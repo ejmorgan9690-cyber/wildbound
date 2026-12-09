@@ -20,12 +20,13 @@ export function calcStats(
   ivs: BaseStats,
   mastery: BaseStats,
 ): BaseStats {
+  const baseHpOffset = Math.max(8, Math.round(species.baseStats.hp / 3.1));
   const hp =
     Math.floor(((2 * species.baseStats.hp + ivs.hp + Math.floor(mastery.hp / 2)) * level) / 50) +
     level +
-    18;
+    baseHpOffset;
   const calc = (base: number, iv: number, m: number) =>
-    Math.floor(((2 * base + iv + Math.floor(m / 2)) * level) / 50) + Math.max(4, Math.floor(base / 8));
+    Math.floor(((2 * base + iv + Math.floor(m / 2)) * level) / 50) + Math.max(3, Math.round(base / 6.5));
   return {
     hp,
     atk: calc(species.baseStats.atk, ivs.atk, mastery.atk),
@@ -161,7 +162,10 @@ export function computeDamage(
   const critMult = isCrit ? 1.5 : 1.0;
 
   const variance = 0.88 + Math.random() * 0.14;
-  const base = (((2 * attacker.level) / 5 + 2) * move.power * (atkStat / Math.max(1, defStat))) / 44 + 2;
+  const statRatio = atkStat / Math.max(1, defStat);
+  const base =
+    (((2 * attacker.level) / 5 + 2) * move.power * statRatio) / 36 +
+    Math.max(1, Math.round(1.5 * statRatio));
   const finalDamage = Math.max(
     1,
     Math.round(base * stab * effectiveness * traitMult * burnPenalty * critMult * variance),

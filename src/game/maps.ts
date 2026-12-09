@@ -629,13 +629,13 @@ function buildSunlitClearing(): GameMapDef {
       { id: 'clearing_super_tonic', x: 19, y: 9, itemId: 'super_tonic', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'dewsnail', minLevel: 2, maxLevel: 3, weight: 18 },
-      { speciesId: 'puddletad', minLevel: 2, maxLevel: 3, weight: 18 },
-      { speciesId: 'pebblite', minLevel: 2, maxLevel: 3, weight: 16 },
-      { speciesId: 'dustmoth', minLevel: 2, maxLevel: 3, weight: 16 },
-      { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 14 },
-      { speciesId: 'acornip', minLevel: 2, maxLevel: 3, weight: 10 },
-      { speciesId: 'fungaloo', minLevel: 2, maxLevel: 3, weight: 8 },
+      { speciesId: 'dewsnail', minLevel: 1, maxLevel: 2, weight: 18 },
+      { speciesId: 'puddletad', minLevel: 1, maxLevel: 2, weight: 18 },
+      { speciesId: 'pebblite', minLevel: 1, maxLevel: 2, weight: 16 },
+      { speciesId: 'dustmoth', minLevel: 1, maxLevel: 2, weight: 16 },
+      { speciesId: 'zephyret', minLevel: 1, maxLevel: 2, weight: 14 },
+      { speciesId: 'acornip', minLevel: 1, maxLevel: 2, weight: 10 },
+      { speciesId: 'fungaloo', minLevel: 1, maxLevel: 2, weight: 8 },
     ],
   };
 }
