@@ -22,17 +22,17 @@ export const HERO_PRESETS: HeroPreset[] = [
     id: 'male_2',
     gender: 'male',
     sheetIndex: 2,
-    name: 'Sunrunner',
+    name: 'Ranger',
     skinLabel: 'Tan',
-    outfitSummary: 'Cobalt Tee · Trail Shorts · White Sneakers',
+    outfitSummary: 'Forest Vest · Amber Scarf · Trail Boots',
   },
   {
     id: 'male_3',
     gender: 'male',
     sheetIndex: 3,
-    name: 'Grovekeeper',
+    name: 'Vanguard',
     skinLabel: 'Deep',
-    outfitSummary: 'Forest Hoodie · Cargo Pants · High-Tops',
+    outfitSummary: 'Navy Wayfarer Coat · Leather Satchel · Boots',
   },
   {
     id: 'female_1',
@@ -46,17 +46,17 @@ export const HERO_PRESETS: HeroPreset[] = [
     id: 'female_2',
     gender: 'female',
     sheetIndex: 2,
-    name: 'Breezestrider',
+    name: 'Skylark',
     skinLabel: 'Tan',
-    outfitSummary: 'Sky Top · Pleated Skirt · Trail Sandals',
+    outfitSummary: 'Cobalt Tunic · Utility Belt · Laced Boots',
   },
   {
     id: 'female_3',
     gender: 'female',
     sheetIndex: 3,
-    name: 'Starbound',
+    name: 'Solstice',
     skinLabel: 'Deep',
-    outfitSummary: 'Violet Hoodie · Joggers · White Sneakers',
+    outfitSummary: 'Crimson Vest · Braided Ponytail · Explorer Boots',
   },
 ];
 
@@ -92,7 +92,7 @@ export function getHeroSpriteUrl(
   sheetIndex: 1 | 2 | 3,
   dir: 'down' | 'up' | 'left' | 'right',
 ): string {
-  return `/sprites/hero-${gender}-${sheetIndex}-${dir}.png?v=hd4`;
+  return `/sprites/hero-${gender}-${sheetIndex}-${dir}.png?v=hd5`;
 }
 
 const heroCache = new Map<string, Promise<HTMLImageElement>>();
