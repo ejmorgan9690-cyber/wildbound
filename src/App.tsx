@@ -26,6 +26,7 @@ import { EvolutionOverlay } from './components/EvolutionOverlay';
 import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
+import { TitleScreen } from './components/TitleScreen';
 import {
   CodexModal,
   PartyModal,
@@ -37,11 +38,14 @@ import {
   applyEvolution,
   createInitialProgress,
   createWildkin,
+  deleteSaveSlot,
   getDisplayName,
   healWildkin,
   learnMoveOnWildkin,
-  loadProgress,
-  saveProgress,
+  loadAllSaveSlots,
+  loadSaveSlot,
+  saveProgressToSlot,
+  type SaveSlotId,
 } from './shared/engine';
 import { ITEMS } from './shared/items';
 import { MOVES } from './shared/moves';
@@ -59,9 +63,14 @@ interface DialogueState {
 }
 
 export function App() {
-  const [hasSavedGame] = useState<boolean>(() => loadProgress() !== null);
+  const [saveSlots, setSaveSlots] = useState<Record<SaveSlotId, PlayerProgress | null>>(() =>
+    loadAllSaveSlots(),
+  );
+  const [activeSlot, setActiveSlot] = useState<SaveSlotId>(1);
   const [started, setStarted] = useState<boolean>(false);
-  const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress() ?? createInitialProgress());
+  const [progress, setProgress] = useState<PlayerProgress>(
+    () => loadSaveSlot(1) ?? createInitialProgress(),
+  );
   const progressRef = useRef(progress);
   progressRef.current = progress;
 
@@ -139,8 +148,17 @@ export function App() {
   // Auto-save whenever key progress changes (after game starts)
   useEffect(() => {
     if (!started) return;
-    saveProgress(progress);
-  }, [progress, started]);
+    saveProgressToSlot(activeSlot, progress);
+  }, [progress, started, activeSlot]);
+
+  // Track playtime while actively playing
+  useEffect(() => {
+    if (!started) return;
+    const timer = setInterval(() => {
+      setProgress((prev) => ({ ...prev, playTimeSeconds: prev.playTimeSeconds + 10 }));
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [started]);
 
   // Sync React state -> Phaser OverworldScene
   useEffect(() => {
@@ -718,15 +736,48 @@ export function App() {
     sceneRef.current?.teleportTo(mapId, x, y, 'down');
   };
 
-  const handleResetSave = () => {
-    const fresh = createInitialProgress();
-    saveProgress(fresh);
-    setProgress(fresh);
+  const handleReturnToTitle = () => {
+    saveProgressToSlot(activeSlot, progressRef.current);
+    setSaveSlots(loadAllSaveSlots());
     setBattle(null);
     setDialogue(null);
+    setActiveCutscene(null);
     setActiveModal('none');
-    sceneRef.current?.teleportTo(fresh.mapId, fresh.tileX, fresh.tileY, fresh.facing);
-    showToast('Started a fresh adventure in Sunmeadow Village!');
+    setEvolutionQueue([]);
+    setPostEvoMoveQueue([]);
+    setStarted(false);
+  };
+
+  const handleContinueSlot = (slot: SaveSlotId) => {
+    const loaded = loadSaveSlot(slot);
+    if (!loaded) return;
+    setActiveSlot(slot);
+    setProgress(loaded);
+    setZoneBanner({
+      name: MAPS[loaded.mapId].name,
+      subtitle: MAPS[loaded.mapId].subtitle,
+    });
+    setStarted(true);
+  };
+
+  const handleNewGameSlot = (slot: SaveSlotId) => {
+    const fresh = createInitialProgress();
+    fresh.soundEnabled = progress.soundEnabled;
+    saveProgressToSlot(slot, fresh);
+    setSaveSlots(loadAllSaveSlots());
+    setActiveSlot(slot);
+    setProgress(fresh);
+    setZoneBanner({
+      name: MAPS[fresh.mapId].name,
+      subtitle: MAPS[fresh.mapId].subtitle,
+    });
+    setStarted(true);
+    playStoryCutscene('prologue_fracture');
+  };
+
+  const handleDeleteSlot = (slot: SaveSlotId) => {
+    deleteSaveSlot(slot);
+    setSaveSlots(loadAllSaveSlots());
   };
 
   // Current goal hint for top bar
@@ -743,78 +794,14 @@ export function App() {
   // ---------------------------------------------------------------------------
   if (!started) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,#1b3b4b_0%,#0b121b_72%)]">
-        <div className="rpg-panel max-w-2xl w-full rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-semibold mb-4">
-            <Sparkles className="w-3.5 h-3.5" /> Complete Campaign · 8 Biomes · {SPECIES_LIST.length} Wildkins · 6 Mythic Guardians
-          </div>
-
-          <h1 className="font-pixel text-2xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-orange-500 drop-shadow-[0_4px_0_rgba(0,0,0,0.5)]">
-            WILDBOUND
-          </h1>
-          <p className="font-pixel text-[10px] sm:text-xs text-sky-300 mt-2 tracking-widest">
-            CHRONICLES OF SOLARA
-          </p>
-
-          {/* Starter Showcase */}
-          <div className="mt-7 flex items-end justify-center gap-4 sm:gap-8">
-            {(['blazeling', 'finspark', 'bramblet'] as const).map((id, i) => (
-              <div key={id} className="flex flex-col items-center">
-                <img
-                  src={`/sprites/${id}.png`}
-                  alt={SPECIES[id].name}
-                  className="w-28 h-28 sm:w-36 sm:h-36 object-contain anim-bob drop-shadow-[0_14px_12px_rgba(0,0,0,0.5)]"
-                  style={{ animationDelay: `${i * 0.35}s` }}
-                />
-                <span className="text-xs font-bold text-slate-200 mt-1">{SPECIES[id].name}</span>
-              </div>
-            ))}
-          </div>
-
-          <p className="text-sm text-slate-300 mt-6 max-w-lg mx-auto leading-relaxed">
-            Explore all 8 biomes of Solara in PokeNexus-inspired HD-2D. Catch &amp; evolve {SPECIES_LIST.length} original Wildkins, earn 8 Trial Sigils, challenge Grand Champion Aurelia, and bind all 6 Mythic Guardians!
-          </p>
-
-          <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
-            {hasSavedGame && (
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.confirm();
-                  setStarted(true);
-                }}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-pixel text-xs shadow-lg transition cursor-pointer"
-              >
-                CONTINUE ADVENTURE
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                sfx.confirm();
-                const fresh = createInitialProgress();
-                saveProgress(fresh);
-                setProgress(fresh);
-                setStarted(true);
-                playStoryCutscene('prologue_fracture');
-              }}
-              className={`w-full sm:w-auto px-7 py-3.5 rounded-xl font-pixel text-xs transition cursor-pointer ${
-                hasSavedGame
-                  ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'
-                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg'
-              }`}
-            >
-              NEW ADVENTURE
-            </button>
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
-            <span>Move: <strong className="text-slate-200">WASD / Arrows</strong></span>
-            <span>Sprint: <strong className="text-slate-200">Shift</strong></span>
-            <span>Interact / Talk: <strong className="text-slate-200">Space / E</strong></span>
-          </div>
-        </div>
-      </div>
+      <TitleScreen
+        slots={saveSlots}
+        soundEnabled={progress.soundEnabled}
+        onToggleSound={() => setProgress((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))}
+        onContinueSlot={handleContinueSlot}
+        onNewGameSlot={handleNewGameSlot}
+        onDeleteSlot={handleDeleteSlot}
+      />
     );
   }
 
@@ -923,11 +910,11 @@ export function App() {
           <button
             type="button"
             onClick={() => {
-              saveProgress(progress);
+              saveProgressToSlot(activeSlot, progress);
               sfx.confirm();
-              showToast('Progress saved!');
+              showToast(`Saved to Slot ${activeSlot}!`);
             }}
-            title="Save Game"
+            title={`Save Game (Slot ${activeSlot})`}
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer"
           >
             <Save className="w-4 h-4" />
@@ -942,9 +929,9 @@ export function App() {
           </button>
           <button
             type="button"
-            onClick={handleResetSave}
-            title="Restart New Adventure"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/70 border border-slate-600 text-slate-300 hover:text-rose-200 cursor-pointer"
+            onClick={handleReturnToTitle}
+            title="Save & Return to Title Screen"
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-sky-900/70 border border-slate-600 text-slate-300 hover:text-sky-200 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
           </button>

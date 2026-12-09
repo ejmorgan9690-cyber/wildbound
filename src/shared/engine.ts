@@ -379,6 +379,12 @@ export function evolveWithShard(
 }
 
 export const SAVE_STORAGE_KEY = 'wildbound_solara_save_v1';
+export type SaveSlotId = 1 | 2 | 3;
+export const SAVE_SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3] as const;
+
+function slotKey(slot: SaveSlotId): string {
+  return `wildbound_solara_save_slot_${slot}`;
+}
 
 export function createInitialProgress(): PlayerProgress {
   return {
@@ -411,9 +417,8 @@ export function createInitialProgress(): PlayerProgress {
   };
 }
 
-export function loadProgress(): PlayerProgress | null {
+function parseSavedProgress(raw: string | null): PlayerProgress | null {
   try {
-    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PlayerProgress>;
     if (!parsed || !parsed.mapId || !Array.isArray(parsed.party)) return null;
@@ -432,10 +437,60 @@ export function loadProgress(): PlayerProgress | null {
   }
 }
 
-export function saveProgress(progress: PlayerProgress): void {
+export function migrateLegacySave(): void {
   try {
-    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(progress));
+    if (!localStorage.getItem(slotKey(1))) {
+      const legacy = localStorage.getItem(SAVE_STORAGE_KEY);
+      if (legacy && parseSavedProgress(legacy)) {
+        localStorage.setItem(slotKey(1), legacy);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadSaveSlot(slot: SaveSlotId): PlayerProgress | null {
+  try {
+    migrateLegacySave();
+    return parseSavedProgress(localStorage.getItem(slotKey(slot)));
+  } catch {
+    return null;
+  }
+}
+
+export function loadAllSaveSlots(): Record<SaveSlotId, PlayerProgress | null> {
+  migrateLegacySave();
+  return {
+    1: loadSaveSlot(1),
+    2: loadSaveSlot(2),
+    3: loadSaveSlot(3),
+  };
+}
+
+export function saveProgressToSlot(slot: SaveSlotId, progress: PlayerProgress): void {
+  try {
+    localStorage.setItem(slotKey(slot), JSON.stringify(progress));
   } catch {
     // ignore quota errors
   }
+}
+
+export function deleteSaveSlot(slot: SaveSlotId): void {
+  try {
+    localStorage.removeItem(slotKey(slot));
+    if (slot === 1) {
+      localStorage.removeItem(SAVE_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadProgress(): PlayerProgress | null {
+  return loadSaveSlot(1);
+}
+
+export function saveProgress(progress: PlayerProgress): void {
+  saveProgressToSlot(1, progress);
 }
