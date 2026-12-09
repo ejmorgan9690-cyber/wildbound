@@ -106,10 +106,10 @@ async function main() {
   const dirs = ['down', 'up', 'left', 'right'];
   const sheets = [
     ['hero-male-1', `${BRAIN}/adventurer_turnaround_sheet_1796851455975.jpg`],
-    ['hero-male-2', `${BRAIN}/adventurer_turnaround_edited_1796857437904.jpg`],
+    ['hero-male-2', `${BRAIN}/adventurer_turnaround_sleek_dark_hair_1796858441374.jpg`],
     ['hero-male-3', `${BRAIN}/wayfarer_turnaround_sheet_edited_1796857458890.jpg`],
     ['hero-female-1', `${BRAIN}/female_adventurer_turnaround_sheet_1796851472062.jpg`],
-    ['hero-female-2', `${BRAIN}/solara_adventurer_turnaround_edited_1796857426091.jpg`],
+    ['hero-female-2', `${BRAIN}/solara_adventurer_turnaround_espresso_wavy_v2_1796858441167.jpg`],
     ['hero-female-3', `${BRAIN}/female_adventurer_solara_wayfarer_turnaround_v3_1796857567149.jpg`],
   ];
 

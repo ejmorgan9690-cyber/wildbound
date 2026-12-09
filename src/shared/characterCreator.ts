@@ -92,7 +92,7 @@ export function getHeroSpriteUrl(
   sheetIndex: 1 | 2 | 3,
   dir: 'down' | 'up' | 'left' | 'right',
 ): string {
-  return `/sprites/hero-${gender}-${sheetIndex}-${dir}.png?v=hd5`;
+  return `/sprites/hero-${gender}-${sheetIndex}-${dir}.png?v=hd6`;
 }
 
 const heroCache = new Map<string, Promise<HTMLImageElement>>();
