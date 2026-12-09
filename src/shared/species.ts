@@ -35,18 +35,18 @@ const ELEMENT_TRAITS: Record<ElementType, { name: string; description: string }>
 };
 
 const ELEMENT_LEARNSETS: Record<ElementType, LearnsetEntry[]> = {
-  Fire:   [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'ember_spark' }, { level: 9, moveId: 'flame_fang' }, { level: 15, moveId: 'magma_charge' }, { level: 24, moveId: 'caldera_eruption' }],
-  Water:    [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'aqua_dart' }, { level: 9, moveId: 'reef_slap' }, { level: 15, moveId: 'coral_whirl' }, { level: 24, moveId: 'abyssal_surge' }],
-  Grass: [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'briar_swipe' }, { level: 9, moveId: 'razor_fern' }, { level: 15, moveId: 'sap_drain' }, { level: 24, moveId: 'sylvan_nova' }],
-  Electric:    [{ level: 1, moveId: 'quick_pounce' }, { level: 4, moveId: 'static_hop' }, { level: 9, moveId: 'arc_kick' }, { level: 15, moveId: 'thunder_wing' }, { level: 24, moveId: 'volt_overdrive' }],
-  Wind:    [{ level: 1, moveId: 'quick_pounce' }, { level: 4, moveId: 'wind_peck' }, { level: 9, moveId: 'zephyr_pulse' }, { level: 15, moveId: 'tempest_dive' }, { level: 24, moveId: 'sky_cyclone' }],
-  Earth:   [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'stone_toss' }, { level: 9, moveId: 'burrow_slam' }, { level: 15, moveId: 'basalt_crash' }, { level: 24, moveId: 'tectonic_quake' }],
-  Ice:   [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'frost_shard' }, { level: 10, moveId: 'glacier_fang' }, { level: 16, moveId: 'aurora_beam' }, { level: 25, moveId: 'permafrost_nova' }],
-  Poison:   [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'spore_puff' }, { level: 9, moveId: 'acid_vial' }, { level: 15, moveId: 'venom_bloom' }, { level: 24, moveId: 'bog_cataclysm' }],
-  Metal:   [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'cog_bite' }, { level: 10, moveId: 'shell_bash' }, { level: 16, moveId: 'gear_rush' }, { level: 25, moveId: 'anchor_crush' }],
-  Shadow:   [{ level: 1, moveId: 'quick_pounce' }, { level: 4, moveId: 'dusk_nip' }, { level: 9, moveId: 'lantern_wisp' }, { level: 15, moveId: 'eclipse_pounce' }, { level: 24, moveId: 'void_reap' }],
-  Aether:  [{ level: 1, moveId: 'focus_mind' }, { level: 4, moveId: 'prism_pulse' }, { level: 10, moveId: 'rune_fang' }, { level: 16, moveId: 'starlight_veil' }, { level: 26, moveId: 'astral_meteor' }],
-  Fighting:   [{ level: 1, moveId: 'tackle' }, { level: 4, moveId: 'pebble_jab' }, { level: 10, moveId: 'heron_kick' }, { level: 16, moveId: 'boulder_knuckle' }, { level: 25, moveId: 'titan_breaker' }],
+  Fire:   [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'ember_spark' }, { level: 10, moveId: 'flame_fang' }, { level: 16, moveId: 'magma_charge' }, { level: 24, moveId: 'caldera_eruption' }],
+  Water:    [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'aqua_dart' }, { level: 10, moveId: 'reef_slap' }, { level: 16, moveId: 'coral_whirl' }, { level: 24, moveId: 'abyssal_surge' }],
+  Grass: [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'briar_swipe' }, { level: 10, moveId: 'razor_fern' }, { level: 16, moveId: 'sap_drain' }, { level: 24, moveId: 'sylvan_nova' }],
+  Electric:    [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'static_hop' }, { level: 10, moveId: 'arc_kick' }, { level: 16, moveId: 'thunder_wing' }, { level: 24, moveId: 'volt_overdrive' }],
+  Wind:    [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'wind_peck' }, { level: 10, moveId: 'zephyr_pulse' }, { level: 16, moveId: 'tempest_dive' }, { level: 24, moveId: 'sky_cyclone' }],
+  Earth:   [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'stone_toss' }, { level: 10, moveId: 'burrow_slam' }, { level: 16, moveId: 'basalt_crash' }, { level: 24, moveId: 'tectonic_quake' }],
+  Ice:   [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'frost_shard' }, { level: 10, moveId: 'glacier_fang' }, { level: 16, moveId: 'aurora_beam' }, { level: 25, moveId: 'permafrost_nova' }],
+  Poison:   [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'spore_puff' }, { level: 10, moveId: 'acid_vial' }, { level: 16, moveId: 'venom_bloom' }, { level: 24, moveId: 'bog_cataclysm' }],
+  Metal:   [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'cog_bite' }, { level: 10, moveId: 'shell_bash' }, { level: 16, moveId: 'gear_rush' }, { level: 25, moveId: 'anchor_crush' }],
+  Shadow:   [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'dusk_nip' }, { level: 10, moveId: 'lantern_wisp' }, { level: 16, moveId: 'eclipse_pounce' }, { level: 24, moveId: 'void_reap' }],
+  Aether:  [{ level: 1, moveId: 'focus_mind' }, { level: 5, moveId: 'prism_pulse' }, { level: 10, moveId: 'rune_fang' }, { level: 16, moveId: 'starlight_veil' }, { level: 26, moveId: 'astral_meteor' }],
+  Fighting:   [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'pebble_jab' }, { level: 10, moveId: 'heron_kick' }, { level: 16, moveId: 'boulder_knuckle' }, { level: 25, moveId: 'titan_breaker' }],
   Normal: [{ level: 1, moveId: 'tackle' }, { level: 5, moveId: 'quick_pounce' }, { level: 12, moveId: 'feral_rend' }],
 };
 

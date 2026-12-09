@@ -141,8 +141,18 @@ export class OverworldScene extends Phaser.Scene {
     const prevMythics = this.bridgeState.defeatedMythics.length;
     const prevStarter = this.bridgeState.starterChosen;
 
+    const wasPaused = this.bridgeState.paused;
     this.bridgeState = { ...this.bridgeState, ...next };
     if (!this.scene || !this.sys?.isActive()) return;
+
+    // Safeguard: when unpausing (e.g. after battle/dialogue), never leave movement or camera fade stuck
+    if (wasPaused && !this.bridgeState.paused) {
+      this.isMoving = false;
+      this.clearWalkPath();
+      if (this.cameras?.main && !this.cameras.main.fadeEffect.isRunning) {
+        this.cameras.main.resetFX();
+      }
+    }
 
     if (prevLead !== this.bridgeState.leadSpeciesId || prevStarter !== this.bridgeState.starterChosen) {
       this.refreshFollower();
@@ -160,7 +170,12 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   public teleportTo(mapId: MapId, tileX: number, tileY: number, facing: 'up' | 'down' | 'left' | 'right' = 'down') {
-    this.loadMap(mapId, tileX, tileY, facing, true);
+    this.isMoving = false;
+    this.clearWalkPath();
+    if (this.cameras?.main) {
+      this.cameras.main.resetFX();
+    }
+    this.loadMap(mapId, tileX, tileY, facing, false);
   }
 
   public setVirtualDirection(dir: 'up' | 'down' | 'left' | 'right' | null) {
@@ -660,12 +675,14 @@ export class OverworldScene extends Phaser.Scene {
     };
 
     if (withFade) {
+      this.cameras.main.resetFX();
       this.cameras.main.fadeOut(150, 8, 12, 20);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         doBuild();
         this.cameras.main.fadeIn(180, 8, 12, 20);
       });
     } else {
+      this.cameras.main.resetFX();
       doBuild();
     }
   }

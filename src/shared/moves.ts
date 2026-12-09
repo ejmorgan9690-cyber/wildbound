@@ -2,8 +2,8 @@ import type { MoveDef } from './types';
 
 export const MOVES: Record<string, MoveDef> = {
   // === NEUTRAL / UTILITY ===
-  tackle: { id: 'tackle', name: 'Ramming Tackle', element: 'Normal', category: 'Physical', power: 40, accuracy: 100, maxUses: 30, description: 'A sturdy full-body charge into the target.', vfx: 'slash' },
-  quick_pounce: { id: 'quick_pounce', name: 'Quick Pounce', element: 'Normal', category: 'Physical', power: 44, accuracy: 100, maxUses: 25, priority: 1, description: 'Lunges at blinding speed, always striking first.', vfx: 'slash' },
+  tackle: { id: 'tackle', name: 'Ramming Tackle', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'A sturdy full-body charge into the target.', vfx: 'slash' },
+  quick_pounce: { id: 'quick_pounce', name: 'Quick Pounce', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 30, priority: 1, description: 'Lunges at blinding speed, always striking first.', vfx: 'slash' },
   feral_rend: { id: 'feral_rend', name: 'Feral Rend', element: 'Normal', category: 'Physical', power: 72, accuracy: 100, maxUses: 18, description: 'A powerful sweeping claw strike.', vfx: 'slash' },
   rally_cry: { id: 'rally_cry', name: 'Rally Cry', element: 'Normal', category: 'Support', power: 0, accuracy: 100, maxUses: 25, description: 'Boosts Attack with a fierce battle cry.', statChange: { target: 'self', stat: 'atk', stages: 1, chance: 1 }, vfx: 'buff' },
   guard_curl: { id: 'guard_curl', name: 'Guard Curl', element: 'Normal', category: 'Support', power: 0, accuracy: 100, maxUses: 25, description: 'Tightens posture to raise Defense.', statChange: { target: 'self', stat: 'def', stages: 1, chance: 1 }, vfx: 'buff' },

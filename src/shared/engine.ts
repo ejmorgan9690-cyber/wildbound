@@ -23,7 +23,7 @@ export function calcStats(
   const hp =
     Math.floor(((2 * species.baseStats.hp + ivs.hp + Math.floor(mastery.hp / 2)) * level) / 50) +
     level +
-    12;
+    18;
   const calc = (base: number, iv: number, m: number) =>
     Math.floor(((2 * base + iv + Math.floor(m / 2)) * level) / 50) + 6;
   return {
