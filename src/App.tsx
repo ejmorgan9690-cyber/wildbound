@@ -27,6 +27,7 @@ import { MoveLearnModal } from './components/MoveLearnModal';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { WildkinPlanner } from './components/WildkinPlanner';
+import { MiniMapWidget, WorldMapModal } from './components/WorldMapModal';
 import {
   CodexModal,
   PartyModal,
@@ -53,7 +54,7 @@ import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from './shared/s
 import { STORY_CUTSCENES, type StoryCutscene } from './shared/story';
 import type { MapId, PlayerProgress } from './shared/types';
 
-type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone';
+type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone' | 'worldmap';
 
 interface DialogueState {
   speaker: string;
@@ -783,6 +784,24 @@ export function App() {
     sceneRef.current?.teleportTo(mapId, x, y, 'down');
   };
 
+  const handleWorldMapTravel = (mapId: MapId) => {
+    const spawns: Partial<Record<MapId, [number, number]>> = {
+      sunmeadow_village: [12, 12],
+      route_1: [14, 22],
+      sunlit_clearing: [11, 14],
+      whispering_woods: [12, 14],
+      millbrook_town: [12, 12],
+      rustcanyon_trail: [12, 11],
+      bogveil_marsh: [12, 11],
+      sunken_coast: [12, 11],
+      frostspire_pass: [12, 11],
+      cinderpeak_wastes: [12, 11],
+      astral_summit: [12, 12],
+    };
+    const [sx, sy] = spawns[mapId] ?? [12, 12];
+    handleWaystoneTravel(mapId, sx, sy);
+  };
+
   const handleReturnToTitle = () => {
     saveProgressToSlot(activeSlot, progressRef.current);
     setSaveSlots(loadAllSaveSlots());
@@ -1015,6 +1034,15 @@ export function App() {
 
 
 
+        {/* Upper-Right Interactive Mini-Map (Click to expand full-screen Solara Map) */}
+        {!battle && !activeCutscene && (
+          <MiniMapWidget
+            currentMap={progress.mapId}
+            visitedMaps={progress.visitedMaps}
+            onExpand={() => setActiveModal('worldmap')}
+          />
+        )}
+
         {/* Mobile / Phone Virtual Touch D-Pad & Action Buttons */}
         <MobileControls
           visible={!battle && !dialogue && !activeCutscene && activeModal === 'none' && showTouchPad}
@@ -1162,6 +1190,14 @@ export function App() {
         sigils={progress.sigils}
         caughtCount={progress.caughtSpecies.length}
         onTravel={handleWaystoneTravel}
+      />
+      <WorldMapModal
+        open={activeModal === 'worldmap'}
+        onClose={() => setActiveModal('none')}
+        currentMap={progress.mapId}
+        visitedMaps={progress.visitedMaps}
+        starterChosen={progress.starterChosen}
+        onTravel={handleWorldMapTravel}
       />
 
       {/* Cinematic Evolution Sequence */}

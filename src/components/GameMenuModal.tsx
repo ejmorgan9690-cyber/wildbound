@@ -31,7 +31,7 @@ interface GameMenuModalProps {
   showTouchPad: boolean;
   inBattle: boolean;
   onSaveNow: () => void;
-  onOpenSection: (section: 'party' | 'bag' | 'codex' | 'waystone') => void;
+  onOpenSection: (section: 'party' | 'bag' | 'codex' | 'worldmap') => void;
   onToggleSound: () => void;
   onToggleExpShare: () => void;
   onToggleTouchPad: () => void;
@@ -165,7 +165,7 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
               disabled={inBattle}
               onClick={() => {
                 sfx.blip();
-                onOpenSection('waystone');
+                onOpenSection('worldmap');
               }}
               className="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
             >
