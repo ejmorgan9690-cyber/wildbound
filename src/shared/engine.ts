@@ -161,7 +161,7 @@ export function computeDamage(
   const critMult = isCrit ? 1.5 : 1.0;
 
   const variance = 0.88 + Math.random() * 0.14;
-  const base = (((2 * attacker.level) / 5 + 2) * move.power * (atkStat / Math.max(1, defStat))) / 28 + 2;
+  const base = (((2 * attacker.level) / 5 + 2) * move.power * (atkStat / Math.max(1, defStat))) / 48 + 2;
   const finalDamage = Math.max(
     1,
     Math.round(base * stab * effectiveness * traitMult * burnPenalty * critMult * variance),

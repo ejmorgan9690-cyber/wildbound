@@ -909,7 +909,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
         </div>
 
         {/* Enemy Wildkin Sprite (Top-Right Arena Ring — always faces LEFT toward player) */}
-        <div className="absolute right-[12%] top-[28%] sm:right-[18%] sm:top-[26%] w-32 h-32 sm:w-44 sm:h-44 flex items-center justify-center">
+        <div className="absolute right-[12%] top-[33%] sm:right-[18%] sm:top-[31%] w-32 h-32 sm:w-44 sm:h-44 flex items-center justify-center">
           {coreState === 'none' ? (
             <div className={`w-full h-full ${enemyAnim}`}>
               <img
@@ -954,7 +954,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
         </div>
 
         {/* Player Wildkin Sprite (Bottom-Left Arena Ring — always faces RIGHT toward enemy) */}
-        <div className="absolute left-[13%] bottom-[8%] sm:left-[18%] sm:bottom-[6%] w-40 h-40 sm:w-48 sm:h-48 flex items-center justify-center">
+        <div className="absolute left-[13%] bottom-[12%] sm:left-[18%] sm:bottom-[10%] w-40 h-40 sm:w-48 sm:h-48 flex items-center justify-center">
           <div className={`w-full h-full ${playerAnim}`}>
             <img
               src={`/sprites/${playerSp.spriteKey}.png`}

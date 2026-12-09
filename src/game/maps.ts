@@ -526,10 +526,10 @@ function buildRoute1(): GameMapDef {
       { id: 'r1_prime_core', x: 4, y: 5, itemId: 'prime_core', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'pebblit', minLevel: 3, maxLevel: 5, weight: 30 },
-      { speciesId: 'zephyret', minLevel: 3, maxLevel: 5, weight: 28 },
-      { speciesId: 'dewgrub', minLevel: 3, maxLevel: 5, weight: 24 },
-      { speciesId: 'sparkit', minLevel: 4, maxLevel: 6, weight: 18 },
+      { speciesId: 'pebblit', minLevel: 2, maxLevel: 4, weight: 32 },
+      { speciesId: 'zephyret', minLevel: 2, maxLevel: 4, weight: 32 },
+      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 4, weight: 24 },
+      { speciesId: 'sparkit', minLevel: 3, maxLevel: 4, weight: 12 },
     ],
   };
 }
@@ -626,11 +626,11 @@ function buildSunlitClearing(): GameMapDef {
       { id: 'clearing_super_tonic', x: 19, y: 9, itemId: 'super_tonic', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'duskimp', minLevel: 5, maxLevel: 7, weight: 26 },
-      { speciesId: 'fungaloo', minLevel: 5, maxLevel: 7, weight: 26 },
-      { speciesId: 'sparkit', minLevel: 5, maxLevel: 7, weight: 20 },
-      { speciesId: 'lumimoth', minLevel: 7, maxLevel: 8, weight: 14 },
-      { speciesId: 'gustwing', minLevel: 7, maxLevel: 9, weight: 14 },
+      { speciesId: 'zephyret', minLevel: 4, maxLevel: 5, weight: 22 },
+      { speciesId: 'pebblit', minLevel: 4, maxLevel: 5, weight: 20 },
+      { speciesId: 'duskimp', minLevel: 4, maxLevel: 6, weight: 22 },
+      { speciesId: 'fungaloo', minLevel: 4, maxLevel: 6, weight: 22 },
+      { speciesId: 'sparkit', minLevel: 4, maxLevel: 6, weight: 14 },
     ],
   };
 }
@@ -750,6 +750,8 @@ function buildWhisperingWoods(): GameMapDef {
       { speciesId: 'fungaloo', minLevel: 8, maxLevel: 10, weight: 18 },
       { speciesId: 'duskimp', minLevel: 8, maxLevel: 11, weight: 14 },
       { speciesId: 'morphkin', minLevel: 9, maxLevel: 11, weight: 10 },
+      { speciesId: 'gustwing', minLevel: 10, maxLevel: 12, weight: 8 },
+      { speciesId: 'lumimoth', minLevel: 10, maxLevel: 12, weight: 8 },
       { speciesId: 'barkbrute', minLevel: 11, maxLevel: 12, weight: 8 },
     ],
   };
