@@ -2,16 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Shuffle, Sparkles } from 'lucide-react';
 import {
   createDefaultAppearance,
+  drawHdCharacterFrame,
   FEMALE_FEATURES,
   FEMALE_HAIRSTYLES,
   HAIR_COLOR_OPTIONS,
-  loadHeroBaseImage,
   MALE_FEATURES,
   MALE_HAIRSTYLES,
-  PANTS_OPTIONS,
-  renderRecoloredHeroCanvas,
-  SHIRT_OPTIONS,
-  SHOES_OPTIONS,
+  PANTS_COLOR_OPTIONS,
+  PANTS_STYLE_OPTIONS,
+  SHIRT_COLOR_OPTIONS,
+  SHIRT_STYLE_OPTIONS,
+  SHOES_COLOR_OPTIONS,
+  SHOES_STYLE_OPTIONS,
   SKIN_OPTIONS,
 } from '../shared/characterCreator';
 import { sfx } from '../game/sound';
@@ -35,7 +37,6 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   const [walkStep, setWalkStep] = useState<0 | 1 | 2>(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Subtle idle walk-cycle animation for the live preview!
   useEffect(() => {
     const seq: Array<0 | 1 | 2> = [0, 1, 0, 2];
     let idx = 0;
@@ -47,33 +48,15 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    loadHeroBaseImage(appearance.gender, previewDir)
-      .then((img) => {
-        if (cancelled) return;
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        const recolored = renderRecoloredHeroCanvas(img, appearance, previewDir, 128, 192);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.save();
-        // Soft sunlit shadow pedestal
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(80, 194, 34, 10, 0, 0, Math.PI * 2);
-        ctx.fill();
-        const bobY = walkStep === 0 ? 0 : -4;
-        const tilt = walkStep === 1 ? -0.035 : walkStep === 2 ? 0.035 : 0;
-        ctx.translate(80, 194 + bobY);
-        ctx.rotate(tilt);
-        ctx.drawImage(recolored, -64, -186, 128, 192);
-        ctx.restore();
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(16, 8);
+    drawHdCharacterFrame(ctx, appearance, previewDir, walkStep);
+    ctx.restore();
   }, [appearance, previewDir, walkStep]);
 
   const hairStyles = appearance.gender === 'male' ? MALE_HAIRSTYLES : FEMALE_HAIRSTYLES;
@@ -103,9 +86,12 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       hairStyleId: pick(styles).id,
       hairColorId: pick(HAIR_COLOR_OPTIONS).id,
       featureId: pick(feats).id,
-      shirtId: pick(SHIRT_OPTIONS).id,
-      pantsId: pick(PANTS_OPTIONS).id,
-      shoesId: pick(SHOES_OPTIONS).id,
+      shirtId: pick(SHIRT_STYLE_OPTIONS).id,
+      shirtColorId: pick(SHIRT_COLOR_OPTIONS).id,
+      pantsId: pick(PANTS_STYLE_OPTIONS).id,
+      pantsColorId: pick(PANTS_COLOR_OPTIONS).id,
+      shoesId: pick(SHOES_STYLE_OPTIONS).id,
+      shoesColorId: pick(SHOES_COLOR_OPTIONS).id,
     });
   };
 
@@ -130,7 +116,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                 CREATE YOUR WAYFARER
               </h1>
               <p className="text-[11px] text-slate-400">
-                Save Slot {slot} · Customize your hero before entering Sunmeadow Village
+                Save Slot {slot} · Customize style & colors before entering Sunmeadow Village
               </p>
             </div>
           </div>
@@ -162,9 +148,9 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
               />
             </div>
 
-            {/* Live Canvas Preview */}
-            <div className="relative flex flex-col items-center justify-center py-2">
-              <div className="w-40 h-40 rounded-full bg-emerald-400/10 border border-emerald-300/25 flex items-center justify-center shadow-inner">
+            {/* Live HD Canvas Preview */}
+            <div className="relative flex flex-col items-center justify-center py-1">
+              <div className="w-44 h-44 rounded-full bg-emerald-400/10 border border-emerald-300/25 flex items-center justify-center shadow-inner">
                 <canvas
                   ref={canvasRef}
                   width={160}
@@ -206,11 +192,11 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
           </div>
 
           {/* Right: Customization Options */}
-          <div className="md:col-span-7 rounded-2xl bg-slate-900/95 border border-slate-700/90 p-4 space-y-3.5 max-h-[68vh] overflow-y-auto">
+          <div className="md:col-span-7 rounded-2xl bg-slate-900/95 border border-slate-700/90 p-4 space-y-4 max-h-[68vh] overflow-y-auto">
             {/* Gender */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Style / Gender
+                Gender
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {(['male', 'female'] as const).map((g) => (
@@ -230,7 +216,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
               </div>
             </div>
 
-            {/* Skin Tone (5 options) */}
+            {/* Skin Tone */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                 Skin Tone
@@ -262,10 +248,10 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
               </div>
             </div>
 
-            {/* Hairstyle (5 options) */}
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Hairstyle
+            {/* Hairstyle + Hair Color */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Hairstyle & Color
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                 {hairStyles.map((opt) => (
@@ -286,13 +272,6 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Hair Color (5 options) */}
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Hair Color
-              </div>
               <div className="grid grid-cols-5 gap-2">
                 {HAIR_COLOR_OPTIONS.map((opt) => (
                   <button
@@ -302,23 +281,23 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       sfx.blip();
                       setAppearance((p) => ({ ...p, hairColorId: opt.id }));
                     }}
-                    className={`p-1.5 rounded-xl border-2 flex flex-col items-center gap-1 cursor-pointer transition ${
+                    className={`p-1.5 rounded-xl border-2 flex items-center justify-center gap-1.5 cursor-pointer transition ${
                       appearance.hairColorId === opt.id
                         ? 'border-amber-300 bg-amber-400/10'
                         : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
                     }`}
                   >
                     <span
-                      className="w-6 h-6 rounded-full border border-white/25"
+                      className="w-4 h-4 rounded-full border border-white/25 shrink-0"
                       style={{ backgroundColor: opt.color }}
                     />
-                    <span className="text-[9px] text-slate-300 truncate max-w-full">{opt.label}</span>
+                    <span className="text-[9px] text-slate-300 truncate hidden sm:inline">{opt.label}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Gender-Specific Features (5 Beards / 5 Feminine Features) */}
+            {/* Facial Hair / Female Features */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                 {appearance.gender === 'male' ? 'Facial Hair' : 'Features & Accessories'}
@@ -344,13 +323,13 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
               </div>
             </div>
 
-            {/* Shirt (5 options) */}
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Shirt / Jacket
+            {/* Shirt Style (5) + Shirt Color (5) */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Shirt / Top Style & Color
               </div>
-              <div className="grid grid-cols-5 gap-2">
-                {SHIRT_OPTIONS.map((opt) => (
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                {SHIRT_STYLE_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
@@ -358,29 +337,48 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       sfx.blip();
                       setAppearance((p) => ({ ...p, shirtId: opt.id }));
                     }}
-                    className={`p-1.5 rounded-xl border-2 flex flex-col items-center gap-1 cursor-pointer transition ${
+                    className={`py-1.5 px-2 rounded-xl text-[10px] font-bold border-2 transition cursor-pointer ${
                       appearance.shirtId === opt.id
+                        ? 'bg-amber-400/20 border-amber-300 text-amber-200'
+                        : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {SHIRT_COLOR_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      sfx.blip();
+                      setAppearance((p) => ({ ...p, shirtColorId: opt.id }));
+                    }}
+                    className={`p-1.5 rounded-xl border-2 flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                      (appearance.shirtColorId ?? 'teal') === opt.id
                         ? 'border-amber-300 bg-amber-400/10'
                         : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
                     }`}
                   >
                     <span
-                      className="w-6 h-6 rounded-md border border-white/25"
+                      className="w-4 h-4 rounded-md border border-white/25 shrink-0"
                       style={{ backgroundColor: opt.color }}
                     />
-                    <span className="text-[9px] text-slate-300 truncate max-w-full">{opt.label}</span>
+                    <span className="text-[9px] text-slate-300 truncate hidden sm:inline">{opt.label}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Pants (5 options) */}
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Pants
+            {/* Pants Style (5) + Pants Color (5) */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Pants / Bottoms Style & Color
               </div>
-              <div className="grid grid-cols-5 gap-2">
-                {PANTS_OPTIONS.map((opt) => (
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                {PANTS_STYLE_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
@@ -388,29 +386,48 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       sfx.blip();
                       setAppearance((p) => ({ ...p, pantsId: opt.id }));
                     }}
-                    className={`p-1.5 rounded-xl border-2 flex flex-col items-center gap-1 cursor-pointer transition ${
+                    className={`py-1.5 px-2 rounded-xl text-[10px] font-bold border-2 transition cursor-pointer ${
                       appearance.pantsId === opt.id
+                        ? 'bg-amber-400/20 border-amber-300 text-amber-200'
+                        : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {PANTS_COLOR_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      sfx.blip();
+                      setAppearance((p) => ({ ...p, pantsColorId: opt.id }));
+                    }}
+                    className={`p-1.5 rounded-xl border-2 flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                      (appearance.pantsColorId ?? 'slate') === opt.id
                         ? 'border-amber-300 bg-amber-400/10'
                         : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
                     }`}
                   >
                     <span
-                      className="w-6 h-6 rounded-md border border-white/25"
+                      className="w-4 h-4 rounded-md border border-white/25 shrink-0"
                       style={{ backgroundColor: opt.color }}
                     />
-                    <span className="text-[9px] text-slate-300 truncate max-w-full">{opt.label}</span>
+                    <span className="text-[9px] text-slate-300 truncate hidden sm:inline">{opt.label}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Shoes (5 options) */}
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Shoes
+            {/* Shoes Style (5) + Shoes Color (5) */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Shoes Style & Color
               </div>
-              <div className="grid grid-cols-5 gap-2">
-                {SHOES_OPTIONS.map((opt) => (
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                {SHOES_STYLE_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
@@ -418,17 +435,36 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       sfx.blip();
                       setAppearance((p) => ({ ...p, shoesId: opt.id }));
                     }}
-                    className={`p-1.5 rounded-xl border-2 flex flex-col items-center gap-1 cursor-pointer transition ${
+                    className={`py-1.5 px-2 rounded-xl text-[10px] font-bold border-2 transition cursor-pointer ${
                       appearance.shoesId === opt.id
+                        ? 'bg-amber-400/20 border-amber-300 text-amber-200'
+                        : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {SHOES_COLOR_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      sfx.blip();
+                      setAppearance((p) => ({ ...p, shoesColorId: opt.id }));
+                    }}
+                    className={`p-1.5 rounded-xl border-2 flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                      (appearance.shoesColorId ?? 'brown') === opt.id
                         ? 'border-amber-300 bg-amber-400/10'
                         : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
                     }`}
                   >
                     <span
-                      className="w-6 h-6 rounded-md border border-white/25"
+                      className="w-4 h-4 rounded-md border border-white/25 shrink-0"
                       style={{ backgroundColor: opt.color }}
                     />
-                    <span className="text-[9px] text-slate-300 truncate max-w-full">{opt.label}</span>
+                    <span className="text-[9px] text-slate-300 truncate hidden sm:inline">{opt.label}</span>
                   </button>
                 ))}
               </div>

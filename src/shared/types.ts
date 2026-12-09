@@ -179,8 +179,11 @@ export interface PlayerAppearance {
   hairColorId: string;
   featureId: string;
   shirtId: string;
+  shirtColorId?: string;
   pantsId: string;
+  pantsColorId?: string;
   shoesId: string;
+  shoesColorId?: string;
 }
 
 export interface PlayerProgress {
