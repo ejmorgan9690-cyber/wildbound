@@ -3,7 +3,7 @@ import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type Map
 import { gameBus } from './events';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
-import { buildCustomPlayerSpritesheetAsync, createDefaultAppearance } from '../shared/characterCreator';
+import { buildCustomPlayerSpritesheetSync, createDefaultAppearance } from '../shared/characterCreator';
 import type { MapId, PlayerAppearance } from '../shared/types';
 
 const TILE_SIZE = 32;
@@ -100,29 +100,30 @@ export class OverworldScene extends Phaser.Scene {
       frameWidth: CHAR_W,
       frameHeight: CHAR_H,
     });
-    // HD PokeNexus-style multi-tile buildings & layered props
-    this.load.image('prop_oak', '/sprites/prop-tree-oak.png');
-    this.load.image('prop_pine', '/sprites/prop-tree-pine.png');
-    this.load.image('prop_blossom', '/sprites/prop-tree-blossom.png');
-    this.load.image('prop_lab', '/sprites/prop-lab.png');
-    this.load.image('prop_sanctuary', '/sprites/prop-sanctuary.png');
-    this.load.image('prop_clinic', '/sprites/prop-clinic.png');
-    this.load.image('prop_shop', '/sprites/prop-shop.png');
-    this.load.image('prop_cottage', '/sprites/prop-cottage.png');
-    this.load.image('prop_archway', '/sprites/prop-archway.png');
-    this.load.image('prop_plaza', '/sprites/prop-plaza.png');
-    this.load.image('prop_lamp', '/sprites/prop-lamp.png');
-    this.load.image('prop_bench', '/sprites/prop-bench.png');
-    this.load.image('prop_sanctum', '/sprites/prop-sanctum.png');
-    this.load.image('prop_canyon_rock', '/sprites/prop-canyon-rock.png');
-    this.load.image('prop_snow', '/sprites/prop-tree-snow.png');
-    this.load.image('prop_marsh', '/sprites/prop-tree-marsh.png');
-    this.load.image('prop_palm', '/sprites/prop-palm.png');
-    this.load.image('prop_shrine', '/sprites/prop-mythic-shrine.png');
-    this.load.image('prop_pickup', '/sprites/prop-pickup.png');
+    // HD-2D Painted Buildings & Layered Props (cache-busted so phones immediately fetch fresh art)
+    const v = 'hd2';
+    this.load.image('prop_oak', `/sprites/prop-tree-oak.png?v=${v}`);
+    this.load.image('prop_pine', `/sprites/prop-tree-pine.png?v=${v}`);
+    this.load.image('prop_blossom', `/sprites/prop-tree-blossom.png?v=${v}`);
+    this.load.image('prop_lab', `/sprites/prop-lab.png?v=${v}`);
+    this.load.image('prop_sanctuary', `/sprites/prop-sanctuary.png?v=${v}`);
+    this.load.image('prop_clinic', `/sprites/prop-clinic.png?v=${v}`);
+    this.load.image('prop_shop', `/sprites/prop-shop.png?v=${v}`);
+    this.load.image('prop_cottage', `/sprites/prop-cottage.png?v=${v}`);
+    this.load.image('prop_archway', `/sprites/prop-archway.png?v=${v}`);
+    this.load.image('prop_plaza', `/sprites/prop-plaza.png?v=${v}`);
+    this.load.image('prop_lamp', `/sprites/prop-lamp.png?v=${v}`);
+    this.load.image('prop_bench', `/sprites/prop-bench.png?v=${v}`);
+    this.load.image('prop_sanctum', `/sprites/prop-sanctum.png?v=${v}`);
+    this.load.image('prop_canyon_rock', `/sprites/prop-canyon-rock.png?v=${v}`);
+    this.load.image('prop_snow', `/sprites/prop-tree-snow.png?v=${v}`);
+    this.load.image('prop_marsh', `/sprites/prop-tree-marsh.png?v=${v}`);
+    this.load.image('prop_palm', `/sprites/prop-palm.png?v=${v}`);
+    this.load.image('prop_shrine', `/sprites/prop-mythic-shrine.png?v=${v}`);
+    this.load.image('prop_pickup', `/sprites/prop-pickup.png?v=${v}`);
 
     for (let i = 1; i <= 6; i++) {
-      this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}.png`);
+      this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}.png?v=${v}`);
     }
     for (const sp of SPECIES_LIST) {
       this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png`);
@@ -133,6 +134,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   create() {
+    this.buildCustomPlayerTexture();
     this.createCharacterAnims();
     this.setupControls();
     this.loadMap(
@@ -142,7 +144,6 @@ export class OverworldScene extends Phaser.Scene {
       this.bridgeState.facing,
       false,
     );
-    void this.buildCustomPlayerTextureAsync();
 
     this.time.addEvent({
       delay: 520,
@@ -215,44 +216,33 @@ export class OverworldScene extends Phaser.Scene {
     this.handleInteract();
   }
 
-  private async buildCustomPlayerTextureAsync() {
+  private buildCustomPlayerTexture() {
     const appearance = this.bridgeState.appearance ?? createDefaultAppearance('male');
-    try {
-      const canvas = await buildCustomPlayerSpritesheetAsync(appearance);
-      if (!this.scene || !this.sys?.isActive()) return;
-      if (this.textures.exists('player_custom')) {
-        this.textures.remove('player_custom');
-      }
-      this.textures.addSpriteSheet('player_custom', canvas as unknown as HTMLImageElement, {
-        frameWidth: 64,
-        frameHeight: 96,
-      });
-      const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
-      dirs.forEach((dir, dIdx) => {
-        const base = dIdx * 3;
-        const pKey = `player_${dir}`;
-        if (this.anims.exists(pKey)) this.anims.remove(pKey);
-        this.anims.create({
-          key: pKey,
-          frames: [
-            { key: 'player_custom', frame: base + 1 },
-            { key: 'player_custom', frame: base },
-            { key: 'player_custom', frame: base + 2 },
-            { key: 'player_custom', frame: base },
-          ],
-          frameRate: 9,
-          repeat: -1,
-        });
-      });
-      if (this.playerSprite && this.playerSprite.active) {
-        const idleFrame =
-          this.facing === 'down' ? 0 : this.facing === 'up' ? 3 : this.facing === 'left' ? 6 : 9;
-        this.playerSprite.setTexture('player_custom', idleFrame);
-        this.playerSprite.setDisplaySize(38, 56);
-      }
-    } catch {
-      // Fallback safely to base spritesheet if needed
+    const canvas = buildCustomPlayerSpritesheetSync(appearance);
+    if (this.textures.exists('player_custom')) {
+      this.textures.remove('player_custom');
     }
+    this.textures.addSpriteSheet('player_custom', canvas as unknown as HTMLImageElement, {
+      frameWidth: 64,
+      frameHeight: 96,
+    });
+    const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+    dirs.forEach((dir, dIdx) => {
+      const base = dIdx * 3;
+      const pKey = `player_${dir}`;
+      if (this.anims.exists(pKey)) this.anims.remove(pKey);
+      this.anims.create({
+        key: pKey,
+        frames: [
+          { key: 'player_custom', frame: base + 1 },
+          { key: 'player_custom', frame: base },
+          { key: 'player_custom', frame: base + 2 },
+          { key: 'player_custom', frame: base },
+        ],
+        frameRate: 9,
+        repeat: -1,
+      });
+    });
   }
 
   private createCharacterAnims() {

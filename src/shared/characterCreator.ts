@@ -838,9 +838,9 @@ export function drawHdCharacterFrame(
  * Generates a crisp HD 768x96 (12 frames x 64x96: Down 0-2, Up 3-5, Left 6-8, Right 9-11)
  * zero-glitch custom character spritesheet for Phaser 3!
  */
-export async function buildCustomPlayerSpritesheetAsync(
+export function buildCustomPlayerSpritesheetSync(
   appearance: PlayerAppearance,
-): Promise<HTMLCanvasElement> {
+): HTMLCanvasElement {
   const fw = 64;
   const fh = 96;
   const canvas = document.createElement('canvas');
@@ -863,4 +863,10 @@ export async function buildCustomPlayerSpritesheetAsync(
   });
 
   return canvas;
+}
+
+export async function buildCustomPlayerSpritesheetAsync(
+  appearance: PlayerAppearance,
+): Promise<HTMLCanvasElement> {
+  return buildCustomPlayerSpritesheetSync(appearance);
 }
