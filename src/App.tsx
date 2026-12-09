@@ -793,6 +793,7 @@ export function App() {
   const handleContinueSlot = (slot: SaveSlotId) => {
     const loaded = loadSaveSlot(slot);
     if (!loaded) return;
+    progressRef.current = loaded;
     setActiveSlot(slot);
     setProgress(loaded);
     setZoneBanner({
@@ -805,6 +806,7 @@ export function App() {
   const handleNewGameSlot = (slot: SaveSlotId) => {
     const fresh = createInitialProgress();
     fresh.soundEnabled = progress.soundEnabled;
+    progressRef.current = fresh;
     saveProgressToSlot(slot, fresh);
     setSaveSlots(loadAllSaveSlots());
     setActiveSlot(slot);

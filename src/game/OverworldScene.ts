@@ -489,12 +489,33 @@ export class OverworldScene extends Phaser.Scene {
     const doBuild = () => {
       this.clearMap();
       this.mapDef = MAPS[mapId];
-      this.playerTileX = tileX;
-      this.playerTileY = tileY;
-      const behindX = tileX + (facing === 'left' ? 1 : facing === 'right' ? -1 : 0);
-      const behindY = tileY + (facing === 'up' ? 1 : facing === 'down' ? -1 : 0);
-      this.prevTileX = Math.max(0, Math.min(this.mapDef.width - 1, behindX));
-      this.prevTileY = Math.max(0, Math.min(this.mapDef.height - 1, behindY));
+
+      // Safeguard: clamp & verify spawn tile so a save can never spawn out-of-bounds or inside a wall
+      let safeX = Math.max(1, Math.min(this.mapDef.width - 2, tileX));
+      let safeY = Math.max(1, Math.min(this.mapDef.height - 2, tileY));
+      if (!this.canWalkToSilent(safeX, safeY)) {
+        const cx = Math.floor(this.mapDef.width / 2);
+        const cy = Math.floor(this.mapDef.height / 2);
+        let found = false;
+        for (let r = 0; r <= Math.max(this.mapDef.width, this.mapDef.height) && !found; r++) {
+          for (let dy = -r; dy <= r && !found; dy++) {
+            for (let dx = -r; dx <= r && !found; dx++) {
+              if (this.canWalkToSilent(cx + dx, cy + dy)) {
+                safeX = cx + dx;
+                safeY = cy + dy;
+                found = true;
+              }
+            }
+          }
+        }
+      }
+
+      this.playerTileX = safeX;
+      this.playerTileY = safeY;
+      const behindX = safeX + (facing === 'left' ? 1 : facing === 'right' ? -1 : 0);
+      const behindY = safeY + (facing === 'up' ? 1 : facing === 'down' ? -1 : 0);
+      this.prevTileX = Math.max(1, Math.min(this.mapDef.width - 2, behindX));
+      this.prevTileY = Math.max(1, Math.min(this.mapDef.height - 2, behindY));
       this.facing = facing;
       if (facing === 'right') this.followerFacingRight = true;
       else if (facing === 'left') this.followerFacingRight = false;
