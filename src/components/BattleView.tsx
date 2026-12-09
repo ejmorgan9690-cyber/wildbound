@@ -10,7 +10,7 @@ import {
 } from '../shared/engine';
 import { MoveLearnModal } from './MoveLearnModal';
 import { MoveVfxLayer, type ActiveMoveVfx } from './MoveVfxLayer';
-import { shouldFlipSprite } from '../shared/spriteFacing';
+import { getPlayerBattleSprite, shouldFlipSprite } from '../shared/spriteFacing';
 import { ITEMS } from '../shared/items';
 import { MOVES } from '../shared/moves';
 import { SPECIES } from '../shared/species';
@@ -795,8 +795,68 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </span>
         </div>
 
-        {/* Sleek Player Top-Left MMO HP Bar + Mini Party Strip (inspired by PokeNexus!) */}
-        <div className="absolute top-12 left-3 sm:left-5 w-[min(46%,320px)] bg-slate-950/80 backdrop-blur-md border border-slate-600/70 rounded-xl px-3.5 py-2 shadow-xl">
+        {/* Enemy HP Bar — Top-Left (classic layout so top-right stays clear for Enemy Wildkin!) */}
+        <div className="absolute top-12 left-3 sm:left-5 w-[min(48%,310px)] bg-slate-950/85 backdrop-blur-md border border-slate-600/70 rounded-xl px-3.5 py-2 shadow-xl z-10">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              {caughtSpecies.includes(enemySp.id) && (
+                <span title="Already Bound in Field Codex">
+                  <Hexagon className="w-3.5 h-3.5 text-sky-400 fill-sky-400/30 shrink-0" />
+                </span>
+              )}
+              <span className="font-bold text-xs sm:text-sm text-white truncate">{enemySp.name}</span>
+              {enemySp.isMythic && (
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 shrink-0">
+                  MYTHIC
+                </span>
+              )}
+              {enemyKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+            </div>
+            <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">Lv {enemyKin.level}</span>
+          </div>
+          <div className="mt-1.5 relative h-3 rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
+            <div
+              className={`h-full transition-all duration-300 ${hpBarColor(enemyHpRatio)}`}
+              style={{ width: `${Math.max(0, enemyHpRatio * 100)}%` }}
+            />
+            <span className="absolute inset-0 flex items-center justify-center text-[9px] font-mono-num font-bold text-white drop-shadow">
+              {Math.round(enemyHpRatio * 100)}%
+            </span>
+          </div>
+          <div className="flex items-center justify-between mt-1.5 gap-2">
+            <div className="flex items-center gap-1">
+              {enemySp.elements.map((el) => (
+                <span
+                  key={el}
+                  className="text-[9px] font-bold px-1.5 py-0.5 rounded"
+                  style={{ backgroundColor: ELEMENT_META[el].bg, color: ELEMENT_META[el].text }}
+                >
+                  {el}
+                </span>
+              ))}
+              {enemyKin.status !== 'None' && STATUS_BADGE[enemyKin.status] && (
+                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${STATUS_BADGE[enemyKin.status].color}`}>
+                  {STATUS_BADGE[enemyKin.status].label}
+                </span>
+              )}
+            </div>
+            {config.mode === 'trainer' && (
+              <div className="flex gap-1">
+                {enemyTeam.map((e, i) => (
+                  <span
+                    key={e.uid}
+                    className={`w-2.5 h-2.5 rounded-full border border-slate-900 ${
+                      e.currentHp > 0 ? (i === enemyIdx ? 'bg-amber-400' : 'bg-sky-400') : 'bg-slate-600'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Player HP Bar — Bottom-Right (classic layout so bottom-left stays clear for Player Wildkin!) */}
+        <div className="absolute bottom-3 right-3 sm:right-5 w-[min(50%,320px)] bg-slate-950/85 backdrop-blur-md border border-slate-600/70 rounded-xl px-3.5 py-2 shadow-xl z-10">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="font-bold text-xs sm:text-sm text-white truncate">{getDisplayName(playerKin)}</span>
@@ -804,13 +864,13 @@ export const BattleView: React.FC<BattleViewProps> = ({
             </div>
             <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">Lv {playerKin.level}</span>
           </div>
-          <div className="mt-1.5 relative h-3.5 rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
+          <div className="mt-1.5 relative h-3 rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
             <div
               className={`h-full transition-all duration-300 ${hpBarColor(playerHpRatio)}`}
               style={{ width: `${Math.max(0, playerHpRatio * 100)}%` }}
             />
-            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono-num font-bold text-white drop-shadow">
-              {Math.round(playerHpRatio * 100)}% ({playerKin.currentHp}/{playerKin.maxHp})
+            <span className="absolute inset-0 flex items-center justify-center text-[9px] font-mono-num font-bold text-white drop-shadow">
+              {playerKin.currentHp}/{playerKin.maxHp} HP
             </span>
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-slate-900 overflow-hidden">
@@ -848,68 +908,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
         </div>
 
-        {/* Sleek Enemy Top-Right MMO HP Bar (inspired by PokeNexus!) */}
-        <div className="absolute top-12 right-3 sm:right-5 w-[min(46%,320px)] bg-slate-950/80 backdrop-blur-md border border-slate-600/70 rounded-xl px-3.5 py-2 shadow-xl">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              {caughtSpecies.includes(enemySp.id) && (
-                <span title="Already Bound in Field Codex">
-                  <Hexagon className="w-3.5 h-3.5 text-sky-400 fill-sky-400/30 shrink-0" />
-                </span>
-              )}
-              <span className="font-bold text-xs sm:text-sm text-white truncate">{enemySp.name}</span>
-              {enemySp.isMythic && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 shrink-0">
-                  MYTHIC
-                </span>
-              )}
-              {enemyKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
-            </div>
-            <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">Lv {enemyKin.level}</span>
-          </div>
-          <div className="mt-1.5 relative h-3.5 rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
-            <div
-              className={`h-full transition-all duration-300 ${hpBarColor(enemyHpRatio)}`}
-              style={{ width: `${Math.max(0, enemyHpRatio * 100)}%` }}
-            />
-            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono-num font-bold text-white drop-shadow">
-              {Math.round(enemyHpRatio * 100)}%
-            </span>
-          </div>
-          <div className="flex items-center justify-between mt-1.5 gap-2">
-            <div className="flex items-center gap-1">
-              {enemySp.elements.map((el) => (
-                <span
-                  key={el}
-                  className="text-[9px] font-bold px-1.5 py-0.5 rounded"
-                  style={{ backgroundColor: ELEMENT_META[el].bg, color: ELEMENT_META[el].text }}
-                >
-                  {el}
-                </span>
-              ))}
-              {enemyKin.status !== 'None' && STATUS_BADGE[enemyKin.status] && (
-                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${STATUS_BADGE[enemyKin.status].color}`}>
-                  {STATUS_BADGE[enemyKin.status].label}
-                </span>
-              )}
-            </div>
-            {config.mode === 'trainer' && (
-              <div className="flex gap-1">
-                {enemyTeam.map((e, i) => (
-                  <span
-                    key={e.uid}
-                    className={`w-2.5 h-2.5 rounded-full border border-slate-900 ${
-                      e.currentHp > 0 ? (i === enemyIdx ? 'bg-amber-400' : 'bg-sky-400') : 'bg-slate-600'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Enemy Wildkin Sprite (Top-Right Arena Ring — always faces LEFT toward player) */}
-        <div className="absolute right-[12%] top-[33%] sm:right-[18%] sm:top-[31%] w-32 h-32 sm:w-44 sm:h-44 flex items-center justify-center">
+        {/* Enemy Wildkin Sprite (Top-Right Arena Ring — front view facing LEFT toward player) */}
+        <div className="absolute right-[12%] top-[20%] sm:right-[18%] sm:top-[18%] w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center">
           {coreState === 'none' ? (
             <div className={`w-full h-full ${enemyAnim}`}>
               <img
@@ -953,20 +953,25 @@ export const BattleView: React.FC<BattleViewProps> = ({
           )}
         </div>
 
-        {/* Player Wildkin Sprite (Bottom-Left Arena Ring — always faces RIGHT toward enemy) */}
-        <div className="absolute left-[13%] bottom-[12%] sm:left-[18%] sm:bottom-[10%] w-40 h-40 sm:w-48 sm:h-48 flex items-center justify-center">
-          <div className={`w-full h-full ${playerAnim}`}>
-            <img
-              src={`/sprites/${playerSp.spriteKey}.png`}
-              alt={playerSp.name}
-              style={{
-                transform: shouldFlipSprite(playerSp.id, 'right') ? 'scaleX(-1)' : undefined,
-              }}
-              className={`w-full h-full object-contain drop-shadow-[0_14px_10px_rgba(0,0,0,0.5)] ${
-                playerKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
-              }`}
-            />
-          </div>
+        {/* Player Wildkin Sprite (Bottom-Left Arena Ring — 3/4 over-the-shoulder back view facing UP-RIGHT toward enemy!) */}
+        <div className="absolute left-[10%] bottom-[4%] sm:left-[15%] sm:bottom-[4%] w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center">
+          {(() => {
+            const pSprite = getPlayerBattleSprite(playerSp.id, playerSp.spriteKey);
+            return (
+              <div className={`w-full h-full ${playerAnim}`}>
+                <img
+                  src={pSprite.src}
+                  alt={playerSp.name}
+                  style={{
+                    transform: pSprite.flip ? 'scaleX(-1)' : undefined,
+                  }}
+                  className={`w-full h-full object-contain drop-shadow-[0_14px_10px_rgba(0,0,0,0.5)] ${
+                    playerKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
+                  }`}
+                />
+              </div>
+            );
+          })()}
           {vfxFlash?.target === 'player' && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div

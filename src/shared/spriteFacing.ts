@@ -48,6 +48,23 @@ export const RIGHT_FACING_SPRITES = new Set<string>([
   'coralotl',
 ]);
 
+// Species that have dedicated 3/4 over-the-shoulder battle back sprites (/sprites/<id>-back.png)
+export const BACK_SPRITES = new Set<string>([
+  'blazeling',
+  'finspark',
+  'bramblet',
+  'zephyret',
+  'dewgrub',
+  'pebblit',
+]);
+
+export function getPlayerBattleSprite(speciesId: string, spriteKey: string): { src: string; flip: boolean } {
+  if (BACK_SPRITES.has(speciesId)) {
+    return { src: `/sprites/${speciesId}-back.png`, flip: false };
+  }
+  return { src: `/sprites/${spriteKey}.png`, flip: shouldFlipSprite(speciesId, 'right') };
+}
+
 export function shouldFlipSprite(speciesId: string, wantFacing: 'left' | 'right'): boolean {
   const naturallyRight = RIGHT_FACING_SPRITES.has(speciesId);
   return wantFacing === 'right' ? !naturallyRight : naturallyRight;
