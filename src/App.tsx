@@ -1013,14 +1013,7 @@ export function App() {
           </div>
         )}
 
-        {/* Controls Hint Pill (Desktop only when Touch Pad is off) */}
-        {!battle && !dialogue && !activeCutscene && !showTouchPad && (
-          <div className="hidden sm:flex absolute bottom-3 right-3 z-10 px-3 py-1.5 rounded-lg bg-slate-950/75 border border-slate-700/80 text-[11px] text-slate-300 items-center gap-3">
-            <span><strong className="text-white">WASD / Arrows</strong> Move</span>
-            <span><strong className="text-white">Shift</strong> Sprint</span>
-            <span><strong className="text-white">Space / E</strong> Talk & Interact</span>
-          </div>
-        )}
+
 
         {/* Mobile / Phone Virtual Touch D-Pad & Action Buttons */}
         <MobileControls
