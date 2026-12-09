@@ -263,9 +263,9 @@ function buildSunmeadowVillage(): GameMapDef {
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
     ],
     encounters: [
-      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 3, weight: 45 },
-      { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 40 },
-      { speciesId: 'pebblit', minLevel: 2, maxLevel: 3, weight: 15 },
+      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 2, weight: 45 },
+      { speciesId: 'zephyret', minLevel: 1, maxLevel: 2, weight: 40 },
+      { speciesId: 'pebblit', minLevel: 1, maxLevel: 2, weight: 15 },
     ],
   };
 }
@@ -335,7 +335,7 @@ function buildWayfarerLab(): GameMapDef {
           'Haha, alright, you got me this time! Your bond with that Wildkin is already legit. I’m heading north to train in Sunlit Clearing—catch up if you can!',
         ],
         trainerTeam: [
-          { speciesId: 'finspark', level: 5 },
+          { speciesId: 'finspark', level: 1 },
         ],
         rewardGold: 280,
       },
@@ -491,8 +491,8 @@ function buildRoute1(): GameMapDef {
           'Nice battle! Pro tip: weaken wild Wildkins and inflict Drowsy or Jolted before throwing a Bind Core!',
         ],
         trainerTeam: [
-          { speciesId: 'pebblit', level: 4 },
-          { speciesId: 'zephyret', level: 5 },
+          { speciesId: 'pebblit', level: 2 },
+          { speciesId: 'zephyret', level: 2 },
         ],
         rewardGold: 220,
       },
@@ -508,17 +508,17 @@ function buildRoute1(): GameMapDef {
           'Dewgrub evolves super fast at Level 7 into the dazzling Lumimoth! Let me show you our woodland synergy!',
         ],
         afterDefeatDialogue: [
-          'Splendidly fought! Just north lies the Sunlit Clearing where Duskimp, Fungaloo, and rare Gustwing dwell.',
+          'Splendidly fought! Just north lies the Sunlit Clearing where Duskimp, Fungaloo, and Sparkit dwell.',
         ],
         trainerTeam: [
-          { speciesId: 'dewgrub', level: 5 },
-          { speciesId: 'fungaloo', level: 6 },
+          { speciesId: 'dewgrub', level: 3 },
+          { speciesId: 'fungaloo', level: 3 },
         ],
         rewardGold: 260,
       },
     ],
     signs: [
-      { x: 12, y: 23, text: 'ROUTE 1: DEWDROP TRAIL — Wild Pebblit, Zephyret, Dewgrub & Sparkit inhabit the tall grass.' },
+      { x: 12, y: 23, text: 'ROUTE 1: DEWDROP TRAIL — Wild Dewgrub, Zephyret & Pebblit inhabit the tall grass.' },
       { x: 11, y: 3, text: 'NORTH: SUNLIT CLEARING — Home to twilight Wildkins and Trial Apprentice Vance!' },
     ],
     pickups: [
@@ -526,10 +526,9 @@ function buildRoute1(): GameMapDef {
       { id: 'r1_prime_core', x: 4, y: 5, itemId: 'prime_core', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'pebblit', minLevel: 2, maxLevel: 4, weight: 32 },
-      { speciesId: 'zephyret', minLevel: 2, maxLevel: 4, weight: 32 },
-      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 4, weight: 24 },
-      { speciesId: 'sparkit', minLevel: 3, maxLevel: 4, weight: 12 },
+      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 3, weight: 38 },
+      { speciesId: 'zephyret', minLevel: 1, maxLevel: 3, weight: 36 },
+      { speciesId: 'pebblit', minLevel: 1, maxLevel: 3, weight: 26 },
     ],
   };
 }
@@ -610,27 +609,28 @@ function buildSunlitClearing(): GameMapDef {
           'Incredible battle! You truly have the spark of a Grand Wayfarer. Wear the Sunmeadow Gale Sigil with pride!',
         ],
         trainerTeam: [
-          { speciesId: 'duskimp', level: 7 },
-          { speciesId: 'lumimoth', level: 8 },
-          { speciesId: 'gustwing', level: 9 },
+          { speciesId: 'zephyret', level: 5 },
+          { speciesId: 'duskimp', level: 5 },
+          { speciesId: 'fungaloo', level: 6 },
         ],
         rewardGold: 650,
         sigilReward: 'Sunmeadow Gale Sigil',
       },
     ],
     signs: [
-      { x: 9, y: 18, text: 'SUNLIT CLEARING — Rare Duskimp, Fungaloo, Lumimoth & Gustwing gather beneath the Waystones.' },
+      { x: 9, y: 18, text: 'SUNLIT CLEARING — Duskimp, Fungaloo & Sparkit gather beneath the Waystones.' },
     ],
     pickups: [
       { id: 'clearing_dusk_cores', x: 4, y: 9, itemId: 'dusk_core', quantity: 3 },
       { id: 'clearing_super_tonic', x: 19, y: 9, itemId: 'super_tonic', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'zephyret', minLevel: 4, maxLevel: 5, weight: 22 },
-      { speciesId: 'pebblit', minLevel: 4, maxLevel: 5, weight: 20 },
-      { speciesId: 'duskimp', minLevel: 4, maxLevel: 6, weight: 22 },
-      { speciesId: 'fungaloo', minLevel: 4, maxLevel: 6, weight: 22 },
-      { speciesId: 'sparkit', minLevel: 4, maxLevel: 6, weight: 14 },
+      { speciesId: 'zephyret', minLevel: 3, maxLevel: 4, weight: 24 },
+      { speciesId: 'pebblit', minLevel: 3, maxLevel: 4, weight: 20 },
+      { speciesId: 'dewgrub', minLevel: 3, maxLevel: 4, weight: 16 },
+      { speciesId: 'fungaloo', minLevel: 3, maxLevel: 5, weight: 18 },
+      { speciesId: 'duskimp', minLevel: 4, maxLevel: 5, weight: 12 },
+      { speciesId: 'sparkit', minLevel: 4, maxLevel: 5, weight: 10 },
     ],
   };
 }

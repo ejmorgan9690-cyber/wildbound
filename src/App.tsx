@@ -452,7 +452,7 @@ export function App() {
           if (kaelPick !== p.kaelStarterId) {
             setProgress((prev) => ({ ...prev, kaelStarterId: kaelPick }));
           }
-          teamSpec = [{ speciesId: kaelPick, level: 5 }];
+          teamSpec = [{ speciesId: kaelPick, level: 1 }];
         }
         const team = teamSpec.map((t) =>
           createWildkin(t.speciesId, t.level, npc.name, false),
@@ -517,7 +517,7 @@ export function App() {
 
   const handleChooseStarter = (speciesId: string) => {
     sfx.captureSuccess();
-    const starter = createWildkin(speciesId, 5, 'Wayfarer Lab', false);
+    const starter = createWildkin(speciesId, 1, 'Wayfarer Lab', false);
     const otherStarters = STARTER_IDS.filter((id) => id !== speciesId);
     const kaelStarter = otherStarters[Math.floor(Math.random() * otherStarters.length)] ?? 'finspark';
     setProgress((prev) => ({
