@@ -43,6 +43,7 @@ export interface MoveDef {
   accuracy: number;
   maxUses: number;
   priority?: number;
+  highCrit?: boolean;
   description: string;
   statusEffect?: {
     type: Exclude<StatusEffect, 'None'>;

@@ -4,7 +4,7 @@ export const MOVES: Record<string, MoveDef> = {
   // === NEUTRAL / UTILITY ===
   tackle: { id: 'tackle', name: 'Ramming Tackle', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'A sturdy full-body charge into the target.', vfx: 'slash' },
   quick_pounce: { id: 'quick_pounce', name: 'Quick Pounce', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 30, priority: 1, description: 'Lunges at blinding speed, always striking first.', vfx: 'slash' },
-  feral_rend: { id: 'feral_rend', name: 'Feral Rend', element: 'Normal', category: 'Physical', power: 72, accuracy: 100, maxUses: 18, description: 'A powerful sweeping claw strike.', vfx: 'slash' },
+  feral_rend: { id: 'feral_rend', name: 'Feral Rend', element: 'Normal', category: 'Physical', power: 72, accuracy: 100, maxUses: 18, highCrit: true, description: 'A powerful sweeping claw strike. High critical-hit ratio.', vfx: 'slash' },
   rally_cry: { id: 'rally_cry', name: 'Rally Cry', element: 'Normal', category: 'Support', power: 0, accuracy: 100, maxUses: 25, description: 'Boosts Attack with a fierce battle cry.', statChange: { target: 'self', stat: 'atk', stages: 1, chance: 1 }, vfx: 'buff' },
   guard_curl: { id: 'guard_curl', name: 'Guard Curl', element: 'Normal', category: 'Support', power: 0, accuracy: 100, maxUses: 25, description: 'Tightens posture to raise Defense.', statChange: { target: 'self', stat: 'def', stages: 1, chance: 1 }, vfx: 'buff' },
   focus_mind: { id: 'focus_mind', name: 'Aether Focus', element: 'Aether', category: 'Support', power: 0, accuracy: 100, maxUses: 20, description: 'Calms the spirit to raise Spirit Attack.', statChange: { target: 'self', stat: 'spi', stages: 1, chance: 1 }, vfx: 'buff' },
@@ -22,16 +22,16 @@ export const MOVES: Record<string, MoveDef> = {
   aqua_dart: { id: 'aqua_dart', name: 'Aqua Dart', element: 'Water', category: 'Spirit', power: 48, accuracy: 100, maxUses: 25, description: 'Fires pressurized foam jets at the target.', vfx: 'wave' },
   reef_slap: { id: 'reef_slap', name: 'Reef Tail', element: 'Water', category: 'Physical', power: 58, accuracy: 95, maxUses: 20, description: 'Whips the opponent with a water-slick tail.', vfx: 'wave' },
   coral_whirl: { id: 'coral_whirl', name: 'Coral Vortex', element: 'Water', category: 'Spirit', power: 74, accuracy: 95, maxUses: 16, description: 'Traps the target in a shimmering tidal gyre.', vfx: 'wave' },
-  riptide_lance: { id: 'riptide_lance', name: 'Riptide Lance', element: 'Water', category: 'Physical', power: 84, accuracy: 95, maxUses: 15, description: 'Pierces the foe with a spiraling tidal current.', vfx: 'wave' },
+  riptide_lance: { id: 'riptide_lance', name: 'Riptide Lance', element: 'Water', category: 'Physical', power: 84, accuracy: 95, maxUses: 15, highCrit: true, description: 'Pierces the foe with a spiraling tidal current. High critical-hit ratio.', vfx: 'wave' },
   abyssal_surge: { id: 'abyssal_surge', name: 'Abyssal Surge', element: 'Water', category: 'Spirit', power: 96, accuracy: 92, maxUses: 10, description: 'Summons a crushing deep-sea torrent.', vfx: 'wave' },
   maelstrom_roar: { id: 'maelstrom_roar', name: 'Trench Maelstrom', element: 'Water', category: 'Spirit', power: 112, accuracy: 92, maxUses: 8, description: 'Thalassor’s signature oceanic abyss wave.', vfx: 'wave' },
 
   // === VERDANT ===
   briar_swipe: { id: 'briar_swipe', name: 'Briar Swipe', element: 'Grass', category: 'Physical', power: 48, accuracy: 100, maxUses: 25, description: 'Slashes swiftly with thorny forest vines.', vfx: 'leaf' },
-  razor_fern: { id: 'razor_fern', name: 'Razor Fern', element: 'Grass', category: 'Spirit', power: 58, accuracy: 95, maxUses: 20, description: 'Hurls spinning sharpened fern fronds.', vfx: 'leaf' },
+  razor_fern: { id: 'razor_fern', name: 'Razor Fern', element: 'Grass', category: 'Spirit', power: 58, accuracy: 95, maxUses: 20, highCrit: true, description: 'Hurls spinning sharpened fern fronds. High critical-hit ratio.', vfx: 'leaf' },
   sap_drain: { id: 'sap_drain', name: 'Vital Sap', element: 'Grass', category: 'Spirit', power: 68, accuracy: 100, maxUses: 14, drainFraction: 0.45, description: 'Drains forest vitality to restore 45% of damage dealt.', vfx: 'leaf' },
   sun_bloom: { id: 'sun_bloom', name: 'Sun Bloom', element: 'Grass', category: 'Support', power: 0, accuracy: 100, maxUses: 10, description: 'Absorbs sunlight to restore 45% of max HP.', healFraction: 0.45, vfx: 'buff' },
-  canopy_storm: { id: 'canopy_storm', name: 'Canopy Rend', element: 'Grass', category: 'Physical', power: 82, accuracy: 95, maxUses: 15, description: 'A ferocious emerald ambush powered by forest energy.', vfx: 'leaf' },
+  canopy_storm: { id: 'canopy_storm', name: 'Canopy Rend', element: 'Grass', category: 'Physical', power: 82, accuracy: 95, maxUses: 15, highCrit: true, description: 'A ferocious emerald ambush powered by forest energy. High critical-hit ratio.', vfx: 'leaf' },
   timber_crush: { id: 'timber_crush', name: 'Timber Slam', element: 'Grass', category: 'Physical', power: 88, accuracy: 92, maxUses: 12, description: 'Crashes down with ancient oak-hardened bark.', vfx: 'leaf' },
   sylvan_nova: { id: 'sylvan_nova', name: 'Sylvan Nova', element: 'Grass', category: 'Spirit', power: 98, accuracy: 92, maxUses: 10, description: 'Unleashes radiant emerald petals charged with Aether.', vfx: 'leaf' },
   world_root: { id: 'world_root', name: 'Heartwood Wrath', element: 'Grass', category: 'Physical', power: 112, accuracy: 92, maxUses: 8, description: 'Verdanox’s signature eruption of living world-roots.', vfx: 'leaf' },
@@ -64,7 +64,7 @@ export const MOVES: Record<string, MoveDef> = {
 
   // === FROST ===
   frost_shard: { id: 'frost_shard', name: 'Frost Shard', element: 'Ice', category: 'Spirit', power: 52, accuracy: 100, maxUses: 22, description: 'Launches crystalline ice needles. May Chill.', statusEffect: { type: 'Chilled', chance: 0.15 }, vfx: 'beam' },
-  glacier_fang: { id: 'glacier_fang', name: 'Glacier Fang', element: 'Ice', category: 'Physical', power: 70, accuracy: 96, maxUses: 16, description: 'Bites with subzero fangs. May Chill.', statusEffect: { type: 'Chilled', chance: 0.2 }, vfx: 'slash' },
+  glacier_fang: { id: 'glacier_fang', name: 'Glacier Fang', element: 'Ice', category: 'Physical', power: 70, accuracy: 96, maxUses: 16, highCrit: true, description: 'Bites with subzero fangs. High crit ratio; may Chill.', statusEffect: { type: 'Chilled', chance: 0.2 }, vfx: 'slash' },
   aurora_beam: { id: 'aurora_beam', name: 'Aurora Ray', element: 'Ice', category: 'Spirit', power: 84, accuracy: 98, maxUses: 14, description: 'Fires shimmering polar light that lowers Attack.', statChange: { target: 'enemy', stat: 'atk', stages: -1, chance: 0.25 }, vfx: 'beam' },
   permafrost_nova: { id: 'permafrost_nova', name: 'Blizzard Spire', element: 'Ice', category: 'Spirit', power: 100, accuracy: 90, maxUses: 10, description: 'Engulfs the arena in howling alpine frost.', statusEffect: { type: 'Chilled', chance: 0.25 }, vfx: 'beam' },
 
@@ -84,13 +84,13 @@ export const MOVES: Record<string, MoveDef> = {
   // === GLOOM ===
   dusk_nip: { id: 'dusk_nip', name: 'Dusk Nip', element: 'Shadow', category: 'Physical', power: 48, accuracy: 100, maxUses: 25, description: 'Bites from the edge of twilight.', vfx: 'shadow' },
   lantern_wisp: { id: 'lantern_wisp', name: 'Lantern Wisp', element: 'Shadow', category: 'Spirit', power: 64, accuracy: 98, maxUses: 18, description: 'Eerie violet flame-wisps that may lower Resolve.', statChange: { target: 'enemy', stat: 'res', stages: -1, chance: 0.25 }, vfx: 'shadow' },
-  eclipse_pounce: { id: 'eclipse_pounce', name: 'Eclipse Fang', element: 'Shadow', category: 'Physical', power: 84, accuracy: 95, maxUses: 15, description: 'Strikes silently out of lengthened shadows.', vfx: 'shadow' },
-  void_reap: { id: 'void_reap', name: 'Rift Scythe', element: 'Shadow', category: 'Spirit', power: 98, accuracy: 92, maxUses: 10, description: 'Tears open a crescent of twilight energy.', vfx: 'shadow' },
+  eclipse_pounce: { id: 'eclipse_pounce', name: 'Eclipse Fang', element: 'Shadow', category: 'Physical', power: 84, accuracy: 95, maxUses: 15, highCrit: true, description: 'Strikes silently out of lengthened shadows. High critical-hit ratio.', vfx: 'shadow' },
+  void_reap: { id: 'void_reap', name: 'Rift Scythe', element: 'Shadow', category: 'Spirit', power: 98, accuracy: 92, maxUses: 10, highCrit: true, description: 'Tears open a crescent of twilight energy. High critical-hit ratio.', vfx: 'shadow' },
   umbrath_rift: { id: 'umbrath_rift', name: 'Eclipse Oblivion', element: 'Shadow', category: 'Spirit', power: 112, accuracy: 92, maxUses: 8, description: 'Umbrath’s signature rift of devouring shadow.', vfx: 'shadow' },
 
   // === AETHER ===
   prism_pulse: { id: 'prism_pulse', name: 'Prism Pulse', element: 'Aether', category: 'Spirit', power: 58, accuracy: 100, maxUses: 22, description: 'Emits a shimmering wave of pure adaptable Aether.', vfx: 'beam' },
-  rune_fang: { id: 'rune_fang', name: 'Rune Slash', element: 'Aether', category: 'Spirit', power: 74, accuracy: 100, maxUses: 15, description: 'Unleashes ancient rune energy in a sweeping arc.', vfx: 'beam' },
+  rune_fang: { id: 'rune_fang', name: 'Rune Slash', element: 'Aether', category: 'Spirit', power: 74, accuracy: 100, maxUses: 15, highCrit: true, description: 'Unleashes ancient rune energy in a sweeping arc. High critical-hit ratio.', vfx: 'beam' },
   starlight_veil: { id: 'starlight_veil', name: 'Lunar Beam', element: 'Aether', category: 'Spirit', power: 84, accuracy: 100, maxUses: 14, description: 'Channels luminous moonlight across the field.', vfx: 'beam' },
   astral_meteor: { id: 'astral_meteor', name: 'Astral Comet', element: 'Aether', category: 'Spirit', power: 102, accuracy: 92, maxUses: 10, description: 'Calls down blazing starlight from Solara’s skies.', vfx: 'beam' },
   genesis_ray: { id: 'genesis_ray', name: 'Solara Genesis', element: 'Aether', category: 'Spirit', power: 118, accuracy: 95, maxUses: 8, description: 'Aetherion’s sovereign beam of pure creation.', vfx: 'beam' },

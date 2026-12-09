@@ -50,6 +50,13 @@ export class OverworldScene extends Phaser.Scene {
   private facing: 'up' | 'down' | 'left' | 'right' = 'up';
   private followerFacingRight = true;
   private isMoving = false;
+  private isWarping = false;
+  private warpCooldownUntil = 0;
+  private sanctuaryReturnTarget: { mapId: MapId; tileX: number; tileY: number } = {
+    mapId: 'sunmeadow_village',
+    tileX: 18,
+    tileY: 8,
+  };
   private stepCount = 0;
 
   // OSRS-style click/tap-to-move & click-to-interact state
@@ -149,8 +156,9 @@ export class OverworldScene extends Phaser.Scene {
     // Safeguard: when unpausing (e.g. after battle/dialogue), never leave movement or camera fade stuck
     if (wasPaused && !this.bridgeState.paused) {
       this.isMoving = false;
+      this.isWarping = false;
       this.clearWalkPath();
-      if (this.cameras?.main && !this.cameras.main.fadeEffect.isRunning) {
+      if (this.cameras?.main) {
         this.cameras.main.resetFX();
       }
     }
@@ -172,6 +180,7 @@ export class OverworldScene extends Phaser.Scene {
 
   public teleportTo(mapId: MapId, tileX: number, tileY: number, facing: 'up' | 'down' | 'left' | 'right' = 'down') {
     this.isMoving = false;
+    this.isWarping = false;
     this.clearWalkPath();
     if (this.cameras?.main) {
       this.cameras.main.resetFX();
@@ -188,7 +197,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   public triggerInteract() {
-    if (this.bridgeState.paused || this.isMoving) return;
+    if (this.bridgeState.paused || this.isMoving || this.isWarping) return;
     this.handleInteract();
   }
 
@@ -232,7 +241,7 @@ export class OverworldScene extends Phaser.Scene {
 
     // OSRS-style Click / Tap-to-Move & Click-to-Interact (works on both PC mouse & Phone touch!)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.bridgeState.paused || !this.mapDef) return;
+      if (this.bridgeState.paused || this.isWarping || !this.mapDef) return;
       if (pointer.rightButtonDown()) return;
       this.handleWorldClick(pointer.worldX, pointer.worldY);
     });
@@ -697,16 +706,21 @@ export class OverworldScene extends Phaser.Scene {
       });
     };
 
+    this.isWarping = true;
+    this.isMoving = false;
+    this.clearWalkPath();
+    this.cameras.main.resetFX();
+    doBuild();
+
     if (withFade) {
-      this.cameras.main.resetFX();
-      this.cameras.main.fadeOut(150, 8, 12, 20);
-      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-        doBuild();
-        this.cameras.main.fadeIn(180, 8, 12, 20);
+      this.cameras.main.fadeIn(180, 8, 12, 20);
+      this.warpCooldownUntil = this.time.now + 320;
+      this.time.delayedCall(150, () => {
+        this.isWarping = false;
       });
     } else {
-      this.cameras.main.resetFX();
-      doBuild();
+      this.isWarping = false;
+      this.warpCooldownUntil = this.time.now + 200;
     }
   }
 
@@ -1059,7 +1073,7 @@ export class OverworldScene extends Phaser.Scene {
       else if (p.dot.x > worldW) p.dot.x = 0;
     }
 
-    if (this.bridgeState.paused || this.isMoving || !this.cursors) return;
+    if (this.bridgeState.paused || this.isMoving || this.isWarping || !this.cursors) return;
 
     let manualDir: 'up' | 'down' | 'left' | 'right' | null = this.virtualDir;
     if (!manualDir) {
@@ -1261,7 +1275,20 @@ export class OverworldScene extends Phaser.Scene {
 
   private onStepComplete(x: number, y: number) {
     const warp = this.mapDef.warps.find((w) => w.x === x && w.y === y);
-    if (warp) {
+    if (warp && !this.isWarping && this.time.now >= this.warpCooldownUntil) {
+      if (warp.targetMap === 'sanctuary_lodge' && (this.mapDef.id === 'sunmeadow_village' || this.mapDef.id === 'millbrook_town')) {
+        this.sanctuaryReturnTarget = { mapId: this.mapDef.id, tileX: x, tileY: y + 1 };
+      }
+      if (this.mapDef.id === 'sanctuary_lodge' && warp.targetMap === 'sunmeadow_village') {
+        this.loadMap(
+          this.sanctuaryReturnTarget.mapId,
+          this.sanctuaryReturnTarget.tileX,
+          this.sanctuaryReturnTarget.tileY,
+          'down',
+          true,
+        );
+        return;
+      }
       this.loadMap(warp.targetMap, warp.targetX, warp.targetY, warp.targetFacing ?? this.facing, true);
       return;
     }

@@ -230,16 +230,25 @@ async function buildBuildingsAndProps() {
     'prop-archway.png', 128, 96
   );
 
-  // Decorative Stone Plaza Medallion (192x192, directly inspired by PokeNexus Image 3!)
+  // Original Hexagonal Solara Aether Compass Plaza Mosaic (192x192, zero Poké-Ball look!)
   await svgPng(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
-      <circle cx="96" cy="96" r="90" fill="#a89882" stroke="#6e604f" stroke-width="4"/>
-      <circle cx="96" cy="96" r="78" fill="#c7b8a1" stroke="#857460" stroke-width="3"/>
-      <circle cx="96" cy="96" r="46" fill="#b5a58d" stroke="#7a6a58" stroke-width="3"/>
-      <line x1="6" y1="96" x2="186" y2="96" stroke="#857460" stroke-width="5"/>
-      <line x1="96" y1="6" x2="96" y2="186" stroke="#857460" stroke-width="5"/>
-      <circle cx="96" cy="96" r="24" fill="#d9cbb6" stroke="#6e604f" stroke-width="3.5"/>
-      <circle cx="96" cy="96" r="11" fill="#38bdf8" opacity="0.55"/>
+      <!-- Outer carved sandstone hexagon -->
+      <polygon points="96,8 172,52 172,140 96,184 20,140 20,52" fill="#a89882" stroke="#6e604f" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Inner warm limestone hexagon -->
+      <polygon points="96,20 162,58 162,134 96,172 30,134 30,58" fill="#c7b8a1" stroke="#857460" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Subtle carved radial paving lines to the 6 corners -->
+      <g stroke="#8c7b66" stroke-width="2.5" opacity="0.75">
+        <line x1="96" y1="20" x2="96" y2="172"/>
+        <line x1="30" y1="58" x2="162" y2="134"/>
+        <line x1="162" y1="58" x2="30" y2="134"/>
+      </g>
+      <!-- Rotated recessed gold-trimmed compass star -->
+      <polygon points="96,34 110,74 150,65 122,96 150,127 110,118 96,158 82,118 42,127 70,96 42,65 82,74" fill="#b8a68c" stroke="#7a6a58" stroke-width="2.5" stroke-linejoin="round"/>
+      <!-- Center inlaid Solara Aether Diamond -->
+      <polygon points="96,68 122,96 96,124 70,96" fill="#d9cbb6" stroke="#6e604f" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="96,79 111,96 96,113 81,96" fill="#38bdf8" opacity="0.65" stroke="#0284c7" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="96,86 103,96 96,106 89,96" fill="#fef08a" opacity="0.85"/>
     </svg>`,
     'prop-plaza.png', 192, 192
   );
@@ -507,8 +516,8 @@ async function buildHdTileset() {
 async function buildHdCharacters() {
   const tw = 32, th = 48;
   const palettes = [
-    // 0: Player Tamer (crimson visor cap, crisp jacket, navy jeans, explorer pack)
-    { hat: '#e11d48', hatHi: '#fb7185', hair: '#27272a', jacket: '#dc2626', shirt: '#f8fafc', pants: '#1e3a8a', pack: '#b45309', skin: '#fcd5b5' },
+    // 0: Player Wayfarer (emerald-teal expedition cap, slate-navy adventurer jacket, cream tunic, amber leather pack)
+    { hat: '#0f766e', hatHi: '#2dd4bf', hair: '#27272a', jacket: '#1e3a5f', shirt: '#fef3c7', pants: '#334155', pack: '#d97706', skin: '#fcd5b5' },
     // 1: Prof. Aldric (silver hair, lab coat, emerald tie)
     { hat: '#94a3b8', hatHi: '#e2e8f0', hair: '#cbd5e1', jacket: '#f8fafc', shirt: '#16a34a', pants: '#334155', pack: '#475569', skin: '#f5c7a3' },
     // 2: Healer Mira (rose hair, teal healer dress)

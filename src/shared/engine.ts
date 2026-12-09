@@ -156,8 +156,14 @@ export function computeDamage(
   const burnPenalty =
     attacker.status === 'Scorched' && move.category === 'Physical' ? 0.8 : 1.0;
 
-  const critChance =
-    atkSpecies.trait.name === 'Shadow Play' && move.element === 'Shadow' ? 0.14 : 0.065;
+  const hasShadowCrit = atkSpecies.trait.name === 'Shadow Play' && move.element === 'Shadow';
+  const critChance = move.highCrit
+    ? hasShadowCrit
+      ? 0.25
+      : 0.167
+    : hasShadowCrit
+      ? 0.14
+      : 0.0625;
   const isCrit = Math.random() < critChance;
   const critMult = isCrit ? 1.5 : 1.0;
 
@@ -174,13 +180,13 @@ export function computeDamage(
   return { damage: finalDamage, effectiveness, isCrit, missed: false };
 }
 
-export function computeCatchOutcome(
+export function estimateCatchChance(
   target: WildkinInstance,
   coreMultiplier: number,
   bonusElement?: string,
   guaranteedCatch = false,
-): { caught: boolean; shakes: number } {
-  if (guaranteedCatch) return { caught: true, shakes: 3 };
+): number {
+  if (guaranteedCatch) return 1.0;
   const species = SPECIES[target.speciesId];
   const hpFactor = (3 * target.maxHp - 2 * target.currentHp) / (3 * target.maxHp);
   const statusBonus =
@@ -193,7 +199,17 @@ export function computeCatchOutcome(
     bonusElement && species.elements.includes(bonusElement as never) ? 1.85 : 1.0;
 
   const score = (species.catchRate / 255) * hpFactor * coreMultiplier * statusBonus * elemBonus;
-  const catchProb = Math.min(0.97, Math.max(0.14, score * 1.18));
+  return Math.min(0.97, Math.max(0.04, score * 1.15));
+}
+
+export function computeCatchOutcome(
+  target: WildkinInstance,
+  coreMultiplier: number,
+  bonusElement?: string,
+  guaranteedCatch = false,
+): { caught: boolean; shakes: number } {
+  if (guaranteedCatch) return { caught: true, shakes: 3 };
+  const catchProb = estimateCatchChance(target, coreMultiplier, bonusElement, guaranteedCatch);
 
   if (Math.random() < catchProb) {
     return { caught: true, shakes: 3 };
@@ -398,7 +414,7 @@ export function createInitialProgress(): PlayerProgress {
     tileX: 12,
     tileY: 14,
     facing: 'up',
-    gold: 650,
+    gold: 0,
     sigils: [],
     defeatedTrainers: [],
     defeatedMythics: [],
