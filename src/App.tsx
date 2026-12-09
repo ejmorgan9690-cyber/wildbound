@@ -231,6 +231,13 @@ export function App() {
         activeCutscene !== null ||
         evolutionQueue.length > 0 ||
         postEvoMoveQueue.length > 0,
+      dialogueOpen:
+        dialogue !== null &&
+        activeModal === 'none' &&
+        battle === null &&
+        activeCutscene === null &&
+        evolutionQueue.length === 0 &&
+        postEvoMoveQueue.length === 0,
     });
   }, [progress, activeModal, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
@@ -296,6 +303,15 @@ export function App() {
       }),
       gameBus.on('player:moved', ({ mapId, tileX, tileY, facing }) => {
         setProgress((prev) => ({ ...prev, mapId, tileX, tileY, facing }));
+      }),
+      gameBus.on('dialogue:dismiss', () => {
+        setDialogue((prev) => {
+          if (prev?.onComplete) {
+            const cb = prev.onComplete;
+            setTimeout(cb, 0);
+          }
+          return null;
+        });
       }),
       gameBus.on('blocked:no_starter', () => {
         sfx.blip();

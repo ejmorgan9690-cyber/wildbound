@@ -24,6 +24,7 @@ export interface OverworldBridgeState {
   defeatedTrainers: string[];
   defeatedMythics: string[];
   paused: boolean;
+  dialogueOpen?: boolean;
 }
 
 export class OverworldScene extends Phaser.Scene {
@@ -278,8 +279,18 @@ export class OverworldScene extends Phaser.Scene {
 
     // OSRS-style Click / Tap-to-Move & Click-to-Interact (works on both PC mouse & Phone touch!)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.bridgeState.paused || this.isWarping || !this.mapDef) return;
+      if (this.isWarping || !this.mapDef) return;
       if (pointer.rightButtonDown()) return;
+      if (this.bridgeState.paused) {
+        // If only a dialogue box is open, clicking anywhere on the map dismisses it and walks there!
+        if (this.bridgeState.dialogueOpen) {
+          gameBus.emit('dialogue:dismiss', {});
+          this.bridgeState.paused = false;
+          this.bridgeState.dialogueOpen = false;
+          this.handleWorldClick(pointer.worldX, pointer.worldY);
+        }
+        return;
+      }
       this.handleWorldClick(pointer.worldX, pointer.worldY);
     });
 
@@ -888,10 +899,9 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 2 * 10 + 6),
       );
 
-      // Sakura Cherry Blossom & Lush Oak Trees framing the village buildings!
+      // Sakura Cherry Blossom Trees framing the village buildings (kept clear of signs at (10,3)!)
       const blossoms: Array<[number, number]> = [
         [3.1, 8.8],
-        [10.2, 4.4],
         [15.8, 4.4],
         [22.4, 8.2],
         [10.2, 16.4],

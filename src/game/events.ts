@@ -13,6 +13,7 @@ export type GameEventMap = {
   'interact:waystone': { mapId: MapId };
   'interact:pickup': { pickup: MapPickup };
   'encounter:wild': { speciesId: string; level: number; battleBg: BattleBgType; zoneName: string };
+  'dialogue:dismiss': {};
   'blocked:no_starter': {};
 };
 
