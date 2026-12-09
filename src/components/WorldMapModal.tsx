@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, Heart, Maximize2, MapPin, Navigation, Sparkles, X } from 'lucide-react';
+import { Compass, Heart, MapPin, Navigation, Sparkles, X } from 'lucide-react';
 import { MAPS } from '../game/maps';
 import { sfx } from '../game/sound';
 import type { MapId } from '../shared/types';
@@ -15,21 +15,23 @@ export interface WorldMapNode {
   hasHealing?: boolean;
   hasLab?: boolean;
   mythic?: string;
+  labelSide?: 'left' | 'right' | 'top' | 'bottom';
   connections: Array<{ dir: 'N' | 'S' | 'E' | 'W'; to: MapId }>;
 }
 
-// Exact topology matching src/game/maps.ts warps!
+// Exact topology matching src/game/maps.ts warps (North = Up, East = Right!)
 export const SOLARA_WORLD_NODES: WorldMapNode[] = [
   {
     id: 'sunmeadow_village',
     shortName: 'Sunmeadow',
     label: 'Sunmeadow Village',
-    levelRange: 'Start · Lv.1',
+    levelRange: 'Start · Lv. 1',
     biome: 'town',
-    x: 145,
-    y: 455,
+    x: 165,
+    y: 445,
     hasHealing: true,
     hasLab: true,
+    labelSide: 'right',
     connections: [{ dir: 'N', to: 'route_1' }],
   },
   {
@@ -38,8 +40,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Route 1: Dewdrop Trail',
     levelRange: 'Lv. 1–2',
     biome: 'meadow',
-    x: 145,
+    x: 165,
     y: 370,
+    labelSide: 'right',
     connections: [
       { dir: 'S', to: 'sunmeadow_village' },
       { dir: 'N', to: 'sunlit_clearing' },
@@ -51,8 +54,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Sunlit Clearing',
     levelRange: 'Lv. 2–4',
     biome: 'meadow',
-    x: 145,
-    y: 285,
+    x: 165,
+    y: 295,
+    labelSide: 'right',
     connections: [
       { dir: 'S', to: 'route_1' },
       { dir: 'N', to: 'whispering_woods' },
@@ -64,8 +68,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Whispering Woods',
     levelRange: 'Lv. 4–8',
     biome: 'forest',
-    x: 145,
-    y: 200,
+    x: 165,
+    y: 220,
+    labelSide: 'right',
     connections: [
       { dir: 'S', to: 'sunlit_clearing' },
       { dir: 'N', to: 'millbrook_town' },
@@ -77,9 +82,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Millbrook Town',
     levelRange: 'Town · Sanctum',
     biome: 'town',
-    x: 145,
-    y: 115,
+    x: 165,
+    y: 145,
     hasHealing: true,
+    labelSide: 'top',
     connections: [
       { dir: 'S', to: 'whispering_woods' },
       { dir: 'E', to: 'rustcanyon_trail' },
@@ -91,8 +97,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Rustcanyon Trail',
     levelRange: 'Lv. 10–15',
     biome: 'canyon',
-    x: 315,
-    y: 115,
+    x: 325,
+    y: 145,
+    labelSide: 'bottom',
     connections: [
       { dir: 'W', to: 'millbrook_town' },
       { dir: 'E', to: 'bogveil_marsh' },
@@ -104,9 +111,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Bogveil Marsh',
     levelRange: 'Lv. 15–20',
     biome: 'marsh',
-    x: 485,
-    y: 115,
+    x: 475,
+    y: 145,
     hasHealing: true,
+    labelSide: 'top',
     connections: [
       { dir: 'W', to: 'rustcanyon_trail' },
       { dir: 'E', to: 'sunken_coast' },
@@ -118,9 +126,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Sunken Coast',
     levelRange: 'Lv. 20–26',
     biome: 'coast',
-    x: 655,
-    y: 115,
+    x: 615,
+    y: 350,
     mythic: 'Thalassor',
+    labelSide: 'left',
     connections: [
       { dir: 'W', to: 'bogveil_marsh' },
       { dir: 'N', to: 'frostspire_pass' },
@@ -132,9 +141,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Frostspire Pass',
     levelRange: 'Lv. 26–32',
     biome: 'frost',
-    x: 655,
-    y: 230,
+    x: 615,
+    y: 260,
     mythic: 'Verdanox',
+    labelSide: 'left',
     connections: [
       { dir: 'S', to: 'sunken_coast' },
       { dir: 'N', to: 'cinderpeak_wastes' },
@@ -146,9 +156,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Cinderpeak Wastes',
     levelRange: 'Lv. 32–40',
     biome: 'volcano',
-    x: 655,
-    y: 345,
+    x: 615,
+    y: 165,
     mythic: 'Solarius · Vortexia · Umbrath',
+    labelSide: 'right',
     connections: [
       { dir: 'S', to: 'frostspire_pass' },
       { dir: 'N', to: 'astral_summit' },
@@ -160,61 +171,13 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Astral Summit',
     levelRange: 'Lv. 40–50 · Apex',
     biome: 'astral',
-    x: 655,
-    y: 455,
+    x: 615,
+    y: 75,
     mythic: 'Aetherion',
+    labelSide: 'left',
     connections: [{ dir: 'S', to: 'cinderpeak_wastes' }],
   },
 ];
-
-//Wait: make Frostspire/Cinderpeak/Astral go UPWARD visually (North = Up!) so every arrow matches N/S/E/W!
-const NODE_COORDS: Record<string, { x: number; y: number }> = {
-  sunmeadow_village: { x: 145, y: 455 },
-  route_1: { x: 145, y: 380 },
-  sunlit_clearing: { x: 145, y: 305 },
-  whispering_woods: { x: 145, y: 230 },
-  millbrook_town: { x: 145, y: 155 },
-  rustcanyon_trail: { x: 310, y: 155 },
-  bogveil_marsh: { x: 475, y: 155 },
-  sunken_coast: { x: 645, y: 325 },
-  frostspire_pass: { x: 645, y: 240 },
-  cinderpeak_wastes: { x: 645, y: 155 },
-  astral_summit: { x: 645, y: 70 },
-};
-
-// Apply true North-is-Up layout coordinates!
-for (const n of SOLARA_WORLD_NODES) {
-  const c = NODE_COORDS[n.id];
-  if (c) {
-    n.x = c.x;
-    n.y = c.y;
-  }
-}
-
-export const SOLARA_WORLD_EDGES: Array<[MapId, MapId]> = [
-  ['sunmeadow_village', 'route_1'],
-  ['route_1', 'sunlit_clearing'],
-  ['sunlit_clearing', 'whispering_woods'],
-  ['whispering_woods', 'millbrook_town'],
-  ['millbrook_town', 'rustcanyon_trail'],
-  ['rustcanyon_trail', 'bogveil_marsh'],
-  ['bogveil_marsh', 'sunken_coast'],
-  ['sunken_coast', 'frostspire_pass'],
-  ['frostspire_pass', 'cinderpeak_wastes'],
-  ['cinderpeak_wastes', 'astral_summit'],
-];
-
-const BIOME_FILL: Record<WorldMapNode['biome'], { bg: string; border: string; glow: string }> = {
-  town: { bg: '#0ea5e9', border: '#bae6fd', glow: '#38bdf8' },
-  meadow: { bg: '#22c55e', border: '#bbf7d0', glow: '#4ade80' },
-  forest: { bg: '#15803d', border: '#86efac', glow: '#22c55e' },
-  canyon: { bg: '#d97706', border: '#fde68a', glow: '#f59e0b' },
-  marsh: { bg: '#7e22ce', border: '#e9d5ff', glow: '#a855f7' },
-  coast: { bg: '#0891b2', border: '#a5f3fc', glow: '#22d3ee' },
-  frost: { bg: '#3b82f6', border: '#dbeafe', glow: '#60a5fa' },
-  volcano: { bg: '#dc2626', border: '#fecaca', glow: '#f87171' },
-  astral: { bg: '#6366f1', border: '#fef08a', glow: '#fde047' },
-};
 
 export function resolveOverworldMapId(mapId: MapId): MapId {
   if (mapId === 'wayfarer_lab' || mapId === 'sanctuary_lodge') return 'sunmeadow_village';
@@ -222,21 +185,164 @@ export function resolveOverworldMapId(mapId: MapId): MapId {
   return mapId;
 }
 
+/** Shared vibrant illustrated Solara continent backdrop used in both the tiny corner mini-map and full-screen map */
+const SolaraTerrainBackdrop: React.FC<{ detailed?: boolean }> = ({ detailed = true }) => (
+  <g>
+    <defs>
+      <linearGradient id="solaraSea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#38bdf8" />
+        <stop offset="55%" stopColor="#0ea5e9" />
+        <stop offset="100%" stopColor="#0284c7" />
+      </linearGradient>
+      <linearGradient id="solaraLand" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#86efac" />
+        <stop offset="45%" stopColor="#4ade80" />
+        <stop offset="100%" stopColor="#22c55e" />
+      </linearGradient>
+      <linearGradient id="canyonGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#fdba74" />
+        <stop offset="100%" stopColor="#ea580c" />
+      </linearGradient>
+      <linearGradient id="marshGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#a78bfa" />
+        <stop offset="100%" stopColor="#6d28d9" />
+      </linearGradient>
+      <linearGradient id="frostGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#f0f9ff" />
+        <stop offset="100%" stopColor="#93c5fd" />
+      </linearGradient>
+      <linearGradient id="volcanoGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#7f1d1d" />
+        <stop offset="100%" stopColor="#b91c1c" />
+      </linearGradient>
+    </defs>
+
+    {/* Sunlit Azure Ocean */}
+    <rect x="0" y="0" width="800" height="520" fill="url(#solaraSea)" />
+
+    {/* Shallow turquoise coastal glow around the continent */}
+    <path
+      d="M74,486 Q60,340 76,160 Q84,82 175,78 L495,78 Q535,34 625,30 Q726,34 734,155 Q742,285 716,400 Q696,440 605,435 Q535,430 524,352 L524,242 L266,242 Q268,365 258,472 Q250,502 165,500 Q84,500 74,486 Z"
+      fill="#7dd3fc"
+      opacity="0.65"
+    />
+
+    {/* Sandy Shoreline Outline */}
+    <path
+      d="M88,476 Q76,345 90,165 Q98,96 178,94 L492,94 Q544,48 624,44 Q712,48 718,160 Q726,282 702,388 Q686,422 608,418 Q548,414 540,346 L540,226 L252,226 Q254,358 244,464 Q236,488 166,486 Q96,486 88,476 Z"
+      fill="#fde68a"
+      stroke="#0369a1"
+      strokeWidth="3"
+      strokeLinejoin="round"
+    />
+
+    {/* Main Emerald Continent Landmass */}
+    <path
+      d="M96,468 Q85,345 98,170 Q106,105 180,103 L494,103 Q548,57 624,54 Q703,58 708,164 Q716,278 693,380 Q678,410 610,406 Q558,402 550,342 L550,216 L242,216 Q244,352 234,458 Q228,478 166,476 Q104,476 96,468 Z"
+      fill="url(#solaraLand)"
+    />
+
+    {/* Painted Biome Regions */}
+    {/* Whispering Woods deep canopy */}
+    <ellipse cx="168" cy="222" rx="64" ry="42" fill="#16a34a" opacity="0.55" />
+    {/* Rustcanyon red-rock plateau */}
+    <rect x="264" y="106" width="128" height="92" rx="28" fill="url(#canyonGrad)" opacity="0.72" />
+    {/* Bogveil twilight wetlands */}
+    <ellipse cx="472" cy="152" rx="64" ry="44" fill="url(#marshGrad)" opacity="0.58" />
+    {/* Sunken Coast sandy cove */}
+    <ellipse cx="622" cy="358" rx="68" ry="44" fill="#fef08a" opacity="0.75" />
+    <ellipse cx="648" cy="368" rx="34" ry="20" fill="#38bdf8" opacity="0.6" />
+    {/* Frostspire alpine glacier */}
+    <ellipse cx="620" cy="256" rx="74" ry="46" fill="url(#frostGrad)" opacity="0.82" />
+    {/* Cinderpeak volcanic ridge */}
+    <ellipse cx="620" cy="166" rx="72" ry="42" fill="url(#volcanoGrad)" opacity="0.72" />
+    {/* Astral Summit starlit crown */}
+    <ellipse cx="618" cy="78" rx="58" ry="30" fill="#6366f1" opacity="0.65" />
+
+    {detailed && (
+      <g opacity="0.88">
+        {/* Stylized Forest Tree Clusters (West valley) */}
+        {[
+          [116, 420], [128, 392], [214, 396], [116, 330], [218, 326],
+          [112, 245], [126, 202], [212, 210], [222, 242], [114, 168],
+        ].map(([tx, ty], i) => (
+          <g key={`tree-${i}`} transform={`translate(${tx},${ty})`}>
+            <circle cx="0" cy="0" r="10" fill="#15803d" />
+            <circle cx="-3" cy="-3" r="6" fill="#22c55e" />
+          </g>
+        ))}
+
+        {/* Canyon Mesas */}
+        <polygon points="295,126 312,108 329,126" fill="#9a3412" />
+        <polygon points="342,182 362,160 382,182" fill="#9a3412" />
+
+        {/* Frostspire Snow Peaks */}
+        <polygon points="566,272 584,236 602,272" fill="#64748b" />
+        <polygon points="576,252 584,236 592,252" fill="#ffffff" />
+        <polygon points="646,274 666,232 686,274" fill="#64748b" />
+        <polygon points="656,252 666,232 676,252" fill="#ffffff" />
+
+        {/* Cinderpeak Volcanoes */}
+        <polygon points="560,180 580,142 600,180" fill="#450a0a" />
+        <polygon points="574,154 580,142 586,154" fill="#fb923c" />
+        <polygon points="650,182 672,144 694,182" fill="#450a0a" />
+        <polygon points="665,156 672,144 679,156" fill="#fb923c" />
+
+        {/* Tiny Village Roofs next to Sunmeadow & Millbrook */}
+        <g transform="translate(120, 440)">
+          <rect x="0" y="6" width="16" height="10" fill="#f8fafc" stroke="#1e293b" strokeWidth="1.4" />
+          <polygon points="-2,6 8,-2 18,6" fill="#0284c7" stroke="#0c4a6e" strokeWidth="1.2" />
+        </g>
+        <g transform="translate(194, 440)">
+          <rect x="0" y="6" width="16" height="10" fill="#fffbeb" stroke="#451a03" strokeWidth="1.4" />
+          <polygon points="-2,6 8,-2 18,6" fill="#e11d48" stroke="#881337" strokeWidth="1.2" />
+        </g>
+        <g transform="translate(120, 138)">
+          <rect x="0" y="6" width="16" height="10" fill="#f8fafc" stroke="#1e293b" strokeWidth="1.4" />
+          <polygon points="-2,6 8,-2 18,6" fill="#6366f1" stroke="#312e81" strokeWidth="1.2" />
+        </g>
+
+        {/* Subtle ocean wave lines */}
+        <path d="M310,330 Q325,324 340,330 T370,330" fill="none" stroke="#bae6fd" strokeWidth="2.5" opacity="0.5" />
+        <path d="M360,425 Q375,419 390,425 T420,425" fill="none" stroke="#bae6fd" strokeWidth="2.5" opacity="0.5" />
+        <path d="M290,280 Q305,274 320,280" fill="none" stroke="#bae6fd" strokeWidth="2" opacity="0.45" />
+      </g>
+    )}
+  </g>
+);
+
+/** Crisp white RPG route roads connecting the exact Solara zone topology */
+const SolaraRouteRoads: React.FC<{ roadWidth?: number }> = ({ roadWidth = 10 }) => (
+  <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+    {/* Subtle road border shadow */}
+    <path
+      d="M165,445 L165,145 L475,145 L535,145 L535,350 L615,350 L615,75"
+      stroke="#1e293b"
+      strokeWidth={roadWidth + 4}
+      opacity="0.48"
+    />
+    {/* Crisp bright RPG highway route path */}
+    <path
+      d="M165,445 L165,145 L475,145 L535,145 L535,350 L615,350 L615,75"
+      stroke="#fef9c3"
+      strokeWidth={roadWidth}
+    />
+  </g>
+);
+
 interface MiniMapWidgetProps {
   currentMap: MapId;
   visitedMaps: MapId[];
   onExpand: () => void;
 }
 
+/** Ultra-compact corner Mini-Map (just ~64x54px!) — tap to expand full-screen Solara Region Map */
 export const MiniMapWidget: React.FC<MiniMapWidgetProps> = ({
   currentMap,
-  visitedMaps,
   onExpand,
 }) => {
   const activeId = resolveOverworldMapId(currentMap);
   const currentNode = SOLARA_WORLD_NODES.find((n) => n.id === activeId);
-  const visitedSet = new Set(visitedMaps.map(resolveOverworldMapId));
-  visitedSet.add(activeId);
 
   return (
     <button
@@ -245,83 +351,34 @@ export const MiniMapWidget: React.FC<MiniMapWidgetProps> = ({
         sfx.blip();
         onExpand();
       }}
-      title="Open Full Solara World Map"
-      className="group absolute top-3 right-3 z-20 w-[136px] sm:w-[164px] rounded-xl bg-slate-950/85 hover:bg-slate-900/95 border-2 border-amber-400/55 hover:border-amber-300 shadow-[0_6px_22px_rgba(0,0,0,0.65)] backdrop-blur-md p-1.5 text-left transition cursor-pointer"
+      title={`Open World Map (${currentNode?.label ?? 'Solara'})`}
+      className="group absolute top-2.5 right-2.5 z-20 w-[68px] h-[54px] rounded-lg bg-slate-900/90 border-2 border-slate-200/80 hover:border-amber-300 shadow-[0_4px_14px_rgba(0,0,0,0.65)] overflow-hidden transition transform hover:scale-105 cursor-pointer"
     >
-      <div className="flex items-center justify-between px-1 mb-1">
-        <span className="text-[9px] font-display font-bold uppercase tracking-wider text-amber-300 truncate">
-          {currentNode?.shortName ?? 'Solara'}
-        </span>
-        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-slate-300 group-hover:text-white">
-          <Maximize2 className="w-2.5 h-2.5" />
-        </span>
-      </div>
-
-      <div className="rounded-lg bg-slate-900/90 border border-slate-700/80 overflow-hidden">
-        <svg viewBox="60 30 670 470" className="w-full h-[72px] sm:h-[88px] block">
-          {/* Subtle landmass silhouette */}
-          <path
-            d="M80,485 L80,105 L560,105 L560,35 L710,35 L710,380 L555,380 L555,215 L220,215 L220,485 Z"
-            fill="#132535"
-            stroke="#1e3a5f"
-            strokeWidth="6"
-            strokeLinejoin="round"
-          />
-
-          {/* Connecting roads */}
-          {SOLARA_WORLD_EDGES.map(([aId, bId]) => {
-            const a = SOLARA_WORLD_NODES.find((n) => n.id === aId)!;
-            const b = SOLARA_WORLD_NODES.find((n) => n.id === bId)!;
-            const bothVisited = visitedSet.has(aId) && visitedSet.has(bId);
-            return (
-              <line
-                key={`${aId}-${bId}`}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                stroke={bothVisited ? '#facc15' : '#475569'}
-                strokeWidth={bothVisited ? 10 : 7}
-                strokeLinecap="round"
-                opacity={bothVisited ? 0.85 : 0.55}
+      <svg viewBox="40 15 720 495" className="w-full h-full block">
+        <SolaraTerrainBackdrop detailed={false} />
+        <SolaraRouteRoads roadWidth={18} />
+        {SOLARA_WORLD_NODES.map((node) => {
+          const isHere = node.id === activeId;
+          return (
+            <g key={node.id}>
+              {isHere && (
+                <circle cx={node.x} cy={node.y} r={44} fill="#ef4444" opacity="0.45" />
+              )}
+              <circle
+                cx={node.x}
+                cy={node.y}
+                r={isHere ? 28 : node.biome === 'town' ? 20 : 14}
+                fill={isHere ? '#facc15' : node.biome === 'town' ? '#ffffff' : '#e2e8f0'}
+                stroke={isHere ? '#dc2626' : '#1d4ed8'}
+                strokeWidth={isHere ? 10 : 6}
               />
-            );
-          })}
-
-          {/* Zone nodes */}
-          {SOLARA_WORLD_NODES.map((node) => {
-            const isHere = node.id === activeId;
-            const isVisited = visitedSet.has(node.id);
-            const colors = BIOME_FILL[node.biome];
-            return (
-              <g key={node.id}>
-                {isHere && (
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={32}
-                    fill={colors.glow}
-                    opacity={0.35}
-                  />
-                )}
-                <circle
-                  cx={node.x}
-                  cy={node.y}
-                  r={isHere ? 22 : node.biome === 'town' ? 17 : 13}
-                  fill={isHere ? '#fde047' : isVisited ? colors.bg : '#334155'}
-                  stroke={isHere ? '#ffffff' : isVisited ? colors.border : '#64748b'}
-                  strokeWidth={isHere ? 6 : 4}
-                />
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-
-      <div className="mt-1 px-1 flex items-center justify-between text-[8px] sm:text-[9px] text-slate-400">
-        <span className="truncate">Tap to expand map</span>
-        <span className="text-amber-300 font-bold">N ▲</span>
-      </div>
+            </g>
+          );
+        })}
+      </svg>
+      <span className="absolute bottom-0.5 right-1 px-1 rounded bg-slate-950/80 text-[8px] font-display font-extrabold tracking-wider text-amber-300 leading-tight">
+        MAP
+      </span>
     </button>
   );
 };
@@ -377,17 +434,17 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex flex-col p-3 sm:p-5 overflow-hidden">
       {/* Top Bar */}
-      <div className="max-w-5xl w-full mx-auto flex items-center justify-between gap-3 mb-3 shrink-0">
+      <div className="max-w-5xl w-full mx-auto flex items-center justify-between gap-3 mb-2.5 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/50 flex items-center justify-center shrink-0">
-            <Compass className="w-5 h-5 text-amber-300" />
+          <div className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/50 flex items-center justify-center shrink-0">
+            <Compass className="w-5 h-5 text-sky-300" />
           </div>
           <div className="min-w-0">
             <h2 className="font-display font-extrabold text-base sm:text-xl text-amber-200 tracking-wide truncate">
-              WORLD MAP OF SOLARA
+              SOLARA REGION MAP
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-              Click any zone to inspect paths · Visited zones support instant Fast Travel
+              Click any town or route to inspect roads · Fast Travel unlocked for visited zones
             </p>
           </div>
         </div>
@@ -404,69 +461,43 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
         </button>
       </div>
 
-      {/* Interactive Full-Screen Continent Map */}
+      {/* Main Content */}
       <div className="max-w-5xl w-full mx-auto flex-1 min-h-0 flex flex-col lg:flex-row gap-3">
-        <div className="relative flex-1 min-h-[260px] rounded-2xl bg-gradient-to-b from-[#0b192c] via-[#0e2238] to-[#081524] border-2 border-amber-400/35 shadow-2xl overflow-hidden flex items-center justify-center p-2">
-          {/* Compass Rose */}
-          <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-700/80 text-[10px] font-bold text-amber-300 tracking-widest pointer-events-none">
+        {/* Vibrant Illustrated Region Map */}
+        <div className="relative flex-1 min-h-[260px] rounded-2xl border-4 border-slate-200/85 shadow-2xl overflow-hidden bg-sky-500">
+          <div className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-600/80 text-[10px] font-bold text-amber-300 tracking-wider pointer-events-none">
             N ▲ · S ▼ · W ◀ · E ▶
           </div>
 
-          <svg viewBox="40 20 720 490" className="w-full h-full max-h-[540px]">
-            <defs>
-              <radialGradient id="oceanGlow" cx="50%" cy="50%" r="60%">
-                <stop offset="0%" stopColor="#163554" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#071220" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            <rect x="40" y="20" width="720" height="490" fill="url(#oceanGlow)" />
+          <svg viewBox="30 15 740 495" className="w-full h-full block">
+            <SolaraTerrainBackdrop detailed />
+            <SolaraRouteRoads roadWidth={11} />
 
-            {/* Stylized Continent Landmass */}
-            <path
-              d="M78,492 L78,108 Q78,88 100,88 L540,88 L572,28 L720,28 L720,378 Q720,398 700,398 L575,398 Q555,398 555,375 L555,218 L222,218 L222,492 Z"
-              fill="#142b3d"
-              stroke="#2a4d69"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-
-            {/* Connecting Trail Lines */}
-            {SOLARA_WORLD_EDGES.map(([aId, bId]) => {
-              const a = SOLARA_WORLD_NODES.find((n) => n.id === aId)!;
-              const b = SOLARA_WORLD_NODES.find((n) => n.id === bId)!;
-              const bothVisited = visitedSet.has(aId) && visitedSet.has(bId);
-              return (
-                <g key={`${aId}-${bId}`}>
-                  <line
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    stroke="#020617"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    opacity="0.55"
-                  />
-                  <line
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    stroke={bothVisited ? '#fbbf24' : '#64748b'}
-                    strokeWidth="5"
-                    strokeDasharray={bothVisited ? undefined : '8 6'}
-                    strokeLinecap="round"
-                  />
-                </g>
-              );
-            })}
-
-            {/* Clickable Zone Nodes */}
+            {/* Town Squares & Route Circles */}
             {SOLARA_WORLD_NODES.map((node) => {
               const isHere = node.id === activeId;
               const isSelected = node.id === selectedId;
               const isVisited = visitedSet.has(node.id);
-              const colors = BIOME_FILL[node.biome];
+              const isTown = node.biome === 'town';
+
+              const lx =
+                node.labelSide === 'right'
+                  ? node.x + 24
+                  : node.labelSide === 'left'
+                    ? node.x - 24
+                    : node.x;
+              const ly =
+                node.labelSide === 'top'
+                  ? node.y - 24
+                  : node.labelSide === 'bottom'
+                    ? node.y + 30
+                    : node.y + 4;
+              const anchor =
+                node.labelSide === 'right'
+                  ? 'start'
+                  : node.labelSide === 'left'
+                    ? 'end'
+                    : 'middle';
 
               return (
                 <g
@@ -477,103 +508,85 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
                   }}
                   className="cursor-pointer"
                 >
-                  {/* Selection / Current Glow Ring */}
-                  {(isHere || isSelected) && (
+                  {/* Town Square (classic blue-bordered white square) vs Route Circle */}
+                  {isTown ? (
+                    <g>
+                      <rect
+                        x={node.x - 14}
+                        y={node.y - 14}
+                        width="28"
+                        height="28"
+                        rx="4"
+                        fill="#ffffff"
+                        stroke={isSelected ? '#f59e0b' : '#2563eb'}
+                        strokeWidth={isSelected ? 4.5 : 3.5}
+                      />
+                      <rect
+                        x={node.x - 7}
+                        y={node.y - 7}
+                        width="14"
+                        height="14"
+                        rx="2"
+                        fill={isVisited ? '#38bdf8' : '#cbd5e1'}
+                        stroke="#1e3a8a"
+                        strokeWidth="1.5"
+                      />
+                    </g>
+                  ) : (
                     <circle
                       cx={node.x}
                       cy={node.y}
-                      r={isHere ? 28 : 24}
-                      fill={isHere ? '#fde047' : colors.glow}
-                      opacity={isHere ? 0.28 : 0.22}
+                      r="11.5"
+                      fill={isVisited ? '#ffffff' : '#e2e8f0'}
+                      stroke={isSelected ? '#f59e0b' : node.mythic ? '#9333ea' : '#0f766e'}
+                      strokeWidth={isSelected ? 4.5 : 3}
                     />
                   )}
 
-                  {/* Main Node Circle */}
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={node.biome === 'town' ? 18 : 14}
-                    fill={isVisited ? colors.bg : '#334155'}
-                    stroke={isSelected ? '#fde047' : isHere ? '#ffffff' : isVisited ? colors.border : '#64748b'}
-                    strokeWidth={isSelected || isHere ? 4 : 2.5}
-                  />
-
-                  {/* Town Sanctuary Heart or Mythic Star */}
-                  {node.hasHealing && (
+                  {/* Mythic Star inside node */}
+                  {node.mythic && !isHere && (
                     <text
                       x={node.x}
                       y={node.y + 4}
                       textAnchor="middle"
-                      fontSize="12"
-                      fill="#ffffff"
-                      fontWeight="bold"
-                    >
-                      ♥
-                    </text>
-                  )}
-                  {!node.hasHealing && node.mythic && (
-                    <text
-                      x={node.x}
-                      y={node.y + 4}
-                      textAnchor="middle"
-                      fontSize="12"
-                      fill="#fef08a"
-                      fontWeight="bold"
+                      fontSize="11"
+                      fontWeight="900"
+                      fill="#7e22ce"
                     >
                       ★
                     </text>
                   )}
 
-                  {/* YOU ARE HERE Pin */}
+                  {/* Classic Orange/Red Corner-Bracket Player Reticle (YOU ARE HERE) */}
                   {isHere && (
-                    <g transform={`translate(${node.x}, ${node.y - 26})`}>
+                    <g>
                       <rect
-                        x="-38"
-                        y="-16"
-                        width="76"
-                        height="17"
-                        rx="8"
-                        fill="#facc15"
-                        stroke="#0f172a"
-                        strokeWidth="2"
+                        x={node.x - 20}
+                        y={node.y - 20}
+                        width="40"
+                        height="40"
+                        rx="6"
+                        fill="none"
+                        stroke="#ea580c"
+                        strokeWidth="4"
+                        strokeDasharray="12 16"
                       />
-                      <text
-                        x="0"
-                        y="-4"
-                        textAnchor="middle"
-                        fontSize="9"
-                        fontWeight="900"
-                        fill="#0f172a"
-                      >
-                        YOU ARE HERE
-                      </text>
+                      <circle cx={node.x} cy={node.y} r="8" fill="#ef4444" stroke="#ffffff" strokeWidth="2.5" />
                     </g>
                   )}
 
-                  {/* Zone Name & Level Tag */}
-                  <g
-                    transform={`translate(${
-                      node.x < 250 ? node.x + 26 : node.x > 580 ? node.x - 26 : node.x
-                    }, ${
-                      node.x >= 250 && node.x <= 580 ? node.y + 30 : node.y + 4
-                    })`}
-                  >
+                  {/* High-contrast Map Label Pill */}
+                  <g transform={`translate(${lx}, ${ly})`}>
                     <text
-                      textAnchor={node.x < 250 ? 'start' : node.x > 580 ? 'end' : 'middle'}
-                      fontSize="12"
-                      fontWeight="800"
-                      fill={isSelected || isHere ? '#fef08a' : isVisited ? '#f8fafc' : '#94a3b8'}
+                      textAnchor={anchor}
+                      fontSize="13"
+                      fontWeight="900"
+                      stroke="#0f172a"
+                      strokeWidth="4"
+                      paintOrder="stroke"
+                      fill={isHere || isSelected ? '#fef08a' : '#ffffff'}
                     >
                       {node.shortName}
-                    </text>
-                    <text
-                      y="13"
-                      textAnchor={node.x < 250 ? 'start' : node.x > 580 ? 'end' : 'middle'}
-                      fontSize="9.5"
-                      fontWeight="600"
-                      fill={isVisited ? '#94a3b8' : '#64748b'}
-                    >
-                      {node.levelRange}
                     </text>
                   </g>
                 </g>
@@ -589,7 +602,7 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
                 <MapPin className="w-3.5 h-3.5" />
                 {selectedNode.id === activeId
-                  ? 'Current Location'
+                  ? 'You Are Here'
                   : visitedSet.has(selectedNode.id)
                     ? 'Visited Zone'
                     : 'Unexplored Zone'}
@@ -606,7 +619,7 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
               </span>
               {selectedNode.hasHealing && (
                 <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1">
-                  <Heart className="w-3 h-3" /> Healing Sanctuary
+                  <Heart className="w-3 h-3" /> Sanctuary
                 </span>
               )}
               {selectedNode.hasLab && (
@@ -659,12 +672,12 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
             >
               <Navigation className="w-3.5 h-3.5" />
               {selectedNode.id === activeId
-                ? 'YOU ARE ALREADY HERE'
+                ? 'YOU ARE HERE'
                 : !starterChosen
                   ? 'CHOOSE STARTER FIRST'
                   : visitedSet.has(selectedNode.id)
                     ? `FAST TRAVEL TO ${selectedNode.shortName.toUpperCase()}`
-                    : 'VISIT ZONE TO UNLOCK TRAVEL'}
+                    : 'VISIT ZONE TO UNLOCK'}
             </button>
 
             <button
