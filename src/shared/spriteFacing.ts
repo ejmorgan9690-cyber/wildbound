@@ -2,6 +2,7 @@
 // All other species naturally face LEFT (or front-left).
 export const RIGHT_FACING_SPRITES = new Set<string>([
   'blazeling',
+  'finspark',
   'surgefang',
   'canopyrex',
   'pebblit',

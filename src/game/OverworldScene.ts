@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type MapNpc } from './maps';
 import { gameBus } from './events';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
-import { RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
+import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
 import type { MapId } from '../shared/types';
 
 const TILE_SIZE = 32;
@@ -118,6 +118,9 @@ export class OverworldScene extends Phaser.Scene {
 
     for (const sp of SPECIES_LIST) {
       this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png`);
+    }
+    for (const backId of BACK_SPRITES) {
+      this.load.image(`kin_${backId}_back`, `/sprites/${backId}-back.png`);
     }
   }
 
@@ -457,9 +460,25 @@ export class OverworldScene extends Phaser.Scene {
 
   private updateFollowerFacing(dir: 'up' | 'down' | 'left' | 'right') {
     if (!this.followerSprite || !this.bridgeState.leadSpeciesId) return;
+    const id = this.bridgeState.leadSpeciesId;
+    const backKey = `kin_${id}_back`;
+    if (dir === 'up' && this.textures.exists(backKey)) {
+      if (this.followerSprite.texture.key !== backKey) {
+        this.followerSprite.setTexture(backKey);
+        this.followerSprite.setDisplaySize(34, 34);
+      }
+      this.followerSprite.setFlipX(false);
+      return;
+    }
+
+    const frontKey = `kin_${id}`;
+    if (this.followerSprite.texture.key !== frontKey && this.textures.exists(frontKey)) {
+      this.followerSprite.setTexture(frontKey);
+      this.followerSprite.setDisplaySize(34, 34);
+    }
     if (dir === 'right') this.followerFacingRight = true;
     else if (dir === 'left') this.followerFacingRight = false;
-    const naturallyFacesRight = RIGHT_FACING_SPRITES.has(this.bridgeState.leadSpeciesId);
+    const naturallyFacesRight = RIGHT_FACING_SPRITES.has(id);
     this.followerSprite.setFlipX(this.followerFacingRight !== naturallyFacesRight);
   }
 
@@ -1260,12 +1279,15 @@ export class OverworldScene extends Phaser.Scene {
     this.playerSprite.setDepth(100 + nextY * 10 + 5);
 
     if (this.followerSprite) {
-      // Face the direction the follower is moving if stepping horizontally, otherwise match player facing
+      // Face the exact direction the follower is moving (up/down/left/right) so it always walks behind you!
       const fDestX = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
       const fDestY = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
       const fDx = fDestX - this.followerSprite.x;
-      if (Math.abs(fDx) > 4) {
+      const fDy = fDestY - this.followerSprite.y;
+      if (Math.abs(fDx) > Math.abs(fDy) && Math.abs(fDx) > 4) {
         this.updateFollowerFacing(fDx > 0 ? 'right' : 'left');
+      } else if (Math.abs(fDy) > 4) {
+        this.updateFollowerFacing(fDy > 0 ? 'down' : 'up');
       } else {
         this.updateFollowerFacing(dir);
       }
