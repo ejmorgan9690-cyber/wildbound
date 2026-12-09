@@ -78,7 +78,7 @@ function loadPlannerState(): SavedPlannerState {
 
 export const WildkinPlanner: React.FC = () => {
   const initial = useMemo(() => loadPlannerState(), []);
-  const [tab, setTab] = useState<'poster' | 'zones'>('poster');
+  const [tab, setTab] = useState<'tiers' | 'poster' | 'zones'>('tiers');
   const [rarities, setRarities] = useState<Record<string, RarityTier>>(initial.rarities);
   const [zoneEncounters, setZoneEncounters] = useState<Record<string, EncounterEntry[]>>(
     initial.zoneEncounters,
@@ -87,6 +87,8 @@ export const WildkinPlanner: React.FC = () => {
   const [search, setSearch] = useState('');
   const [rarityFilter, setRarityFilter] = useState<RarityTier | 'ALL' | 'NEW20'>('ALL');
   const [copied, setCopied] = useState(false);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
 
   const persist = (nextR: Record<string, RarityTier>, nextZ: Record<string, EncounterEntry[]>) => {
     try {
@@ -110,6 +112,19 @@ export const WildkinPlanner: React.FC = () => {
 
   const currentZoneList = zoneEncounters[selectedMapId] ?? [];
   const totalWeight = currentZoneList.reduce((acc, e) => acc + e.weight, 0);
+
+  const addToZone = (mapId: MapId, speciesId: string) => {
+    const list = zoneEncounters[mapId] ?? [];
+    if (list.some((e) => e.speciesId === speciesId)) return;
+    const avgMin = list.length > 0 ? list[0].minLevel : 1;
+    const avgMax = list.length > 0 ? list[0].maxLevel : 2;
+    const nextZ = {
+      ...zoneEncounters,
+      [mapId]: [...list, { speciesId, minLevel: avgMin, maxLevel: avgMax, weight: 15 }],
+    };
+    setZoneEncounters(nextZ);
+    persist(rarities, nextZ);
+  };
 
   const toggleInZone = (speciesId: string) => {
     const exists = currentZoneList.some((e) => e.speciesId === speciesId);
@@ -237,14 +252,25 @@ export const WildkinPlanner: React.FC = () => {
         <div className="max-w-7xl mx-auto mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setTab('poster')}
+            onClick={() => setTab('tiers')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition ${
-              tab === 'poster'
+              tab === 'tiers'
                 ? 'bg-amber-400 text-slate-950 shadow'
                 : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
             }`}
           >
-            <Layers className="w-4 h-4" /> 1. All 140 Wildkins &amp; Rarity Poster
+            <Layers className="w-4 h-4" /> 1. Drag &amp; Drop Rarity Tiers
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('poster')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition ${
+              tab === 'poster'
+                ? 'bg-emerald-400 text-slate-950 shadow'
+                : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" /> 2. Full 140-Wildkin Poster
           </button>
           <button
             type="button"
@@ -255,13 +281,113 @@ export const WildkinPlanner: React.FC = () => {
                 : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
             }`}
           >
-            <MapIcon className="w-4 h-4" /> 2. Zone &amp; Tall-Grass Encounter Picker (10 Areas)
+            <MapIcon className="w-4 h-4" /> 3. Zone &amp; Grass Encounter Picker (10 Areas)
           </button>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 mt-5">
-        {tab === 'poster' ? (
+        {tab === 'tiers' ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300">
+              <span>
+                <strong className="text-amber-300">Drag &amp; drop</strong> any Wildkin card into a rarity row below (or click a card to cycle its tier).
+              </span>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter by name or element..."
+                className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white w-52"
+              />
+            </div>
+
+            {RARITY_ORDER.map((tier) => {
+              const st = RARITY_STYLES[tier];
+              const q = search.trim().toLowerCase();
+              const tierSpecies = SPECIES_LIST.filter((sp) => {
+                if ((rarities[sp.id] ?? sp.rarity) !== tier) return false;
+                if (!q) return true;
+                return (
+                  sp.name.toLowerCase().includes(q) ||
+                  sp.elements.some((el) => el.toLowerCase().includes(q)) ||
+                  String(sp.dexNumber).padStart(3, '0').includes(q)
+                );
+              });
+              const isDropTarget = dragOverTarget === `tier:${tier}`;
+              return (
+                <section
+                  key={tier}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverTarget(`tier:${tier}`);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverTarget === `tier:${tier}`) setDragOverTarget(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const id = e.dataTransfer.getData('text/plain') || draggedId;
+                    if (id) setSpeciesRarity(id, tier);
+                    setDraggedId(null);
+                    setDragOverTarget(null);
+                  }}
+                  className={`rounded-2xl border-2 p-3 transition ${
+                    isDropTarget
+                      ? 'bg-amber-500/15 border-amber-300 scale-[1.005]'
+                      : `bg-slate-900/75 ${st.border}`
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2.5 px-1">
+                    <div className="flex items-center gap-2">
+                      <span className={`px-2.5 py-0.5 rounded-lg border text-xs font-extrabold uppercase tracking-wider ${st.bg} ${st.text} ${st.border}`}>
+                        {tier}
+                      </span>
+                      <span className="text-xs text-slate-400 font-mono-num">
+                        {tierSpecies.length} Wildkins
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-slate-500">Drop here to set {tier}</span>
+                  </div>
+
+                  <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 min-h-[76px]">
+                    {tierSpecies.map((sp) => (
+                      <div
+                        key={sp.id}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/plain', sp.id);
+                          setDraggedId(sp.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedId(null);
+                          setDragOverTarget(null);
+                        }}
+                        onClick={() => cycleSpeciesRarity(sp.id)}
+                        title={`#${String(sp.dexNumber).padStart(3, '0')} ${sp.name} (${sp.elements.join('/')}) — Drag to another tier or click to cycle`}
+                        className={`rounded-xl bg-slate-950/85 border p-1.5 flex flex-col items-center text-center cursor-grab active:cursor-grabbing hover:border-amber-400/80 transition ${
+                          sp.dexNumber >= 121 ? 'border-emerald-400/60' : 'border-slate-800'
+                        }`}
+                      >
+                        <img
+                          src={`/sprites/${sp.spriteKey}.png`}
+                          alt={sp.name}
+                          className="w-12 h-12 object-contain pointer-events-none"
+                        />
+                        <span className="text-[10px] font-bold text-white truncate w-full mt-0.5">
+                          {sp.name}
+                        </span>
+                        <span className="text-[9px] text-slate-400 truncate w-full">
+                          {sp.elements[0]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        ) : tab === 'poster' ? (
           <>
             {/* Filter Bar */}
             <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -384,10 +510,29 @@ export const WildkinPlanner: React.FC = () => {
                     key={mapId}
                     type="button"
                     onClick={() => setSelectedMapId(mapId)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOverTarget(`zone:${mapId}`);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverTarget === `zone:${mapId}`) setDragOverTarget(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const id = e.dataTransfer.getData('text/plain') || draggedId;
+                      if (id) {
+                        addToZone(mapId, id);
+                        setSelectedMapId(mapId);
+                      }
+                      setDraggedId(null);
+                      setDragOverTarget(null);
+                    }}
                     className={`w-full text-left rounded-xl p-3 border transition cursor-pointer ${
-                      active
-                        ? 'bg-sky-950/75 border-sky-400 shadow-lg'
-                        : 'bg-slate-900/85 border-slate-700/80 hover:bg-slate-800'
+                      dragOverTarget === `zone:${mapId}`
+                        ? 'bg-amber-500/20 border-amber-300 scale-[1.01]'
+                        : active
+                          ? 'bg-sky-950/75 border-sky-400 shadow-lg'
+                          : 'bg-slate-900/85 border-slate-700/80 hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -538,8 +683,17 @@ export const WildkinPlanner: React.FC = () => {
                       <button
                         key={sp.id}
                         type="button"
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/plain', sp.id);
+                          setDraggedId(sp.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedId(null);
+                          setDragOverTarget(null);
+                        }}
                         onClick={() => toggleInZone(sp.id)}
-                        className={`rounded-xl p-2 border text-center transition cursor-pointer flex flex-col items-center ${
+                        className={`rounded-xl p-2 border text-center transition cursor-grab active:cursor-grabbing flex flex-col items-center ${
                           inZone
                             ? 'bg-sky-900/60 border-sky-400 ring-1 ring-sky-300'
                             : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'
