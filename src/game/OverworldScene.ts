@@ -3,7 +3,7 @@ import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type Map
 import { gameBus } from './events';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
-import { buildCustomPlayerSpritesheetSync, createDefaultAppearance } from '../shared/characterCreator';
+import { buildCustomPlayerSpritesheetAsync, createDefaultAppearance } from '../shared/characterCreator';
 import type { MapId, PlayerAppearance } from '../shared/types';
 
 const TILE_SIZE = 32;
@@ -134,7 +134,6 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   create() {
-    this.buildCustomPlayerTexture();
     this.createCharacterAnims();
     this.setupControls();
     this.loadMap(
@@ -144,6 +143,7 @@ export class OverworldScene extends Phaser.Scene {
       this.bridgeState.facing,
       false,
     );
+    void this.buildCustomPlayerTextureAsync();
 
     this.time.addEvent({
       delay: 520,
@@ -216,33 +216,44 @@ export class OverworldScene extends Phaser.Scene {
     this.handleInteract();
   }
 
-  private buildCustomPlayerTexture() {
+  private async buildCustomPlayerTextureAsync() {
     const appearance = this.bridgeState.appearance ?? createDefaultAppearance('male');
-    const canvas = buildCustomPlayerSpritesheetSync(appearance);
-    if (this.textures.exists('player_custom')) {
-      this.textures.remove('player_custom');
-    }
-    this.textures.addSpriteSheet('player_custom', canvas as unknown as HTMLImageElement, {
-      frameWidth: 64,
-      frameHeight: 96,
-    });
-    const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
-    dirs.forEach((dir, dIdx) => {
-      const base = dIdx * 3;
-      const pKey = `player_${dir}`;
-      if (this.anims.exists(pKey)) this.anims.remove(pKey);
-      this.anims.create({
-        key: pKey,
-        frames: [
-          { key: 'player_custom', frame: base + 1 },
-          { key: 'player_custom', frame: base },
-          { key: 'player_custom', frame: base + 2 },
-          { key: 'player_custom', frame: base },
-        ],
-        frameRate: 9,
-        repeat: -1,
+    try {
+      const canvas = await buildCustomPlayerSpritesheetAsync(appearance);
+      if (!this.scene || !this.sys?.isActive()) return;
+      if (this.textures.exists('player_custom')) {
+        this.textures.remove('player_custom');
+      }
+      this.textures.addSpriteSheet('player_custom', canvas as unknown as HTMLImageElement, {
+        frameWidth: 64,
+        frameHeight: 96,
       });
-    });
+      const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+      dirs.forEach((dir, dIdx) => {
+        const base = dIdx * 3;
+        const pKey = `player_${dir}`;
+        if (this.anims.exists(pKey)) this.anims.remove(pKey);
+        this.anims.create({
+          key: pKey,
+          frames: [
+            { key: 'player_custom', frame: base + 1 },
+            { key: 'player_custom', frame: base },
+            { key: 'player_custom', frame: base + 2 },
+            { key: 'player_custom', frame: base },
+          ],
+          frameRate: 9,
+          repeat: -1,
+        });
+      });
+      if (this.playerSprite && this.playerSprite.active) {
+        const idleFrame =
+          this.facing === 'down' ? 0 : this.facing === 'up' ? 3 : this.facing === 'left' ? 6 : 9;
+        this.playerSprite.setTexture('player_custom', idleFrame);
+        this.playerSprite.setDisplaySize(38, 56);
+      }
+    } catch {
+      // Fallback cleanly if needed
+    }
   }
 
   private createCharacterAnims() {
