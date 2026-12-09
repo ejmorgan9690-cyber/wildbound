@@ -1,5 +1,5 @@
 import { ELEMENT_META } from './elements';
-import type { BaseStats, ElementType, EvolutionRule, LearnsetEntry, SpeciesDef } from './types';
+import type { BaseStats, ElementType, EvolutionRule, LearnsetEntry, RarityTier, SpeciesDef } from './types';
 
 interface CompactSpeciesInput {
   n: number;
@@ -16,6 +16,7 @@ interface CompactSpeciesInput {
   moves?: LearnsetEntry[];
   trait?: { name: string; description: string };
   mythic?: boolean;
+  rarity?: RarityTier;
 }
 
 const ELEMENT_TRAITS: Record<ElementType, { name: string; description: string }> = {
@@ -222,9 +223,48 @@ const RAW_V2: CompactSpeciesInput[] = [
   { n: 118, id: 'astraloth', name: 'Astraloth', title: 'Celestial Reef Dragon Kin', el: ['Water', 'Aether'], stats: [108, 92, 96, 122, 108, 92], catchRate: 30, exp: 245, habitat: 'Evolved from Coralotl', desc: 'Undergoing a miraculous metamorphosis, it ascends into a winged celestial reef-dragon ringed by three aqua halos.' },
 
   // Stage 3 Route 1 Fan-Favorite Evolutions
-  { n: 119, id: 'galvanix', name: 'Galvanix', title: 'Thunder Tempest Kin', el: ['Electric', 'Wind'], stats: [84, 102, 74, 114, 82, 128], catchRate: 35, exp: 235, habitat: 'Evolved from Volthare', desc: 'Cloaked in swirling storm clouds and arcs of cyan lightning, Galvanix outruns the thunder it summons.' },
-  { n: 120, id: 'nyxveil', name: 'Nyxveil', title: 'Eclipse Phantom Kin', el: ['Shadow', 'Aether'], stats: [86, 94, 76, 118, 96, 114], catchRate: 35, exp: 235, habitat: 'Evolved from Shadefox', desc: 'Draped in a starry cloak of living twilight, Nyxveil commands eclipse flames beneath a floating lunar crest.' },
+  { n: 119, id: 'galvanix', name: 'Galvanix', title: 'Thunder Tempest Kin', el: ['Electric', 'Wind'], stats: [84, 102, 74, 114, 82, 128], catchRate: 35, exp: 235, habitat: 'Evolved from Volthare', desc: 'Cloaked in swirling storm clouds and arcs of cyan lightning, Galvanix outruns the thunder it summons.', rarity: 'Ultra Rare' },
+  { n: 120, id: 'nyxveil', name: 'Nyxveil', title: 'Eclipse Phantom Kin', el: ['Shadow', 'Aether'], stats: [86, 94, 76, 118, 96, 114], catchRate: 35, exp: 235, habitat: 'Evolved from Shadefox', desc: 'Draped in a starry cloak of living twilight, Nyxveil commands eclipse flames beneath a floating lunar crest.', rarity: 'Ultra Rare' },
+
+  // === 121-140: 20 NEW ULTRA-BASIC EARLY-GAME COMMON WILDKINS ===
+  { n: 121, id: 'pipmouse', name: 'Pipmouse', title: 'Field Mouse Kin', el: ['Normal'], stats: [34, 28, 26, 22, 24, 42], catchRate: 255, exp: 38, evo: { targetSpeciesId: 'burrowrat', level: 12 }, habitat: 'Sunmeadow & Route 1 (Common)', desc: 'A tiny, nimble meadow mouse that scurries through clover gathering fallen seeds.', rarity: 'Common' },
+  { n: 122, id: 'burrowrat', name: 'Burrowrat', title: 'Meadow Vole Kin', el: ['Normal', 'Earth'], stats: [62, 66, 56, 36, 48, 72], catchRate: 140, exp: 118, habitat: 'Evolved from Pipmouse', desc: 'Digs cozy burrows beneath Route 1 fences and defends its hoard with quick nibbles.', rarity: 'Uncommon' },
+  { n: 123, id: 'cottontuft', name: 'Cottontuft', title: 'Meadow Bunny Kin', el: ['Normal'], stats: [38, 26, 28, 24, 30, 44], catchRate: 255, exp: 40, evo: { targetSpeciesId: 'bramblehare', level: 14 }, habitat: 'Sunmeadow & Route 1 (Common)', desc: 'A gentle floppy-eared field bunny that freezes still in tall grass when startled.', rarity: 'Common' },
+  { n: 124, id: 'bramblehare', name: 'Bramblehare', title: 'Field Rabbit Kin', el: ['Normal'], stats: [66, 68, 56, 44, 58, 84], catchRate: 130, exp: 125, habitat: 'Evolved from Cottontuft', desc: 'Leaps effortlessly over hedgerows on powerful hind legs across Sunmeadow’s plains.', rarity: 'Uncommon' },
+  { n: 125, id: 'twigsprout', name: 'Twigsprout', title: 'Seedling Bulb Kin', el: ['Grass'], stats: [38, 26, 30, 30, 30, 26], catchRate: 255, exp: 38, evo: { targetSpeciesId: 'hedgebush', level: 12 }, habitat: 'Sunmeadow & Route 1 (Common)', desc: 'A humble little seed-bulb that basks in sunny patches along country paths.', rarity: 'Common' },
+  { n: 126, id: 'hedgebush', name: 'Hedgebush', title: 'Berry Hedgehog Kin', el: ['Grass'], stats: [68, 56, 68, 60, 62, 46], catchRate: 135, exp: 122, habitat: 'Evolved from Twigsprout', desc: 'Curls into a leafy meadow bush studded with sweet berries to hide from passing travelers.', rarity: 'Uncommon' },
+  { n: 127, id: 'dewsnail', name: 'Dewsnail', title: 'Garden Snail Kin', el: ['Water'], stats: [42, 24, 38, 28, 34, 18], catchRate: 255, exp: 38, evo: { targetSpeciesId: 'mosshell', level: 13 }, habitat: 'Route 1 & Sunlit Clearing (Common)', desc: 'Leaves a cool glistening trail across dewy morning grass and damp garden stones.', rarity: 'Common' },
+  { n: 128, id: 'mosshell', name: 'Mosshell', title: 'Pond Snail Kin', el: ['Water', 'Grass'], stats: [76, 50, 78, 64, 70, 30], catchRate: 130, exp: 126, habitat: 'Evolved from Dewsnail', desc: 'Carries a thriving tuft of pond moss on its sturdy shell, soaking up rain showers.', rarity: 'Uncommon' },
+  { n: 129, id: 'cloverbug', name: 'Cloverbug', title: 'Garden Beetle Kin', el: ['Grass'], stats: [36, 28, 36, 24, 28, 32], catchRate: 255, exp: 39, evo: { targetSpeciesId: 'shellbeetle', level: 13 }, habitat: 'Route 1 & Sunlit Clearing (Common)', desc: 'A cheerful little beetle spotted with clover markings that naps under oak leaves.', rarity: 'Common' },
+  { n: 130, id: 'shellbeetle', name: 'Shellbeetle', title: 'Bronze Beetle Kin', el: ['Grass', 'Metal'], stats: [64, 66, 82, 44, 58, 52], catchRate: 125, exp: 128, habitat: 'Evolved from Cloverbug', desc: 'Its hardened bronze-green carapace shrugs off light bumps while foraging in the brush.', rarity: 'Uncommon' },
+  { n: 131, id: 'puddletad', name: 'Puddletad', title: 'Pond Tadpole Kin', el: ['Water'], stats: [36, 26, 26, 30, 28, 38], catchRate: 255, exp: 38, evo: { targetSpeciesId: 'creeknewt', level: 12 }, habitat: 'Route 1 & Clearing Ponds (Common)', desc: 'Darts in playful circles through shallow rain puddles and gentle village brooks.', rarity: 'Common' },
+  { n: 132, id: 'creeknewt', name: 'Creeknewt', title: 'River Newt Kin', el: ['Water'], stats: [66, 58, 56, 66, 62, 68], catchRate: 135, exp: 124, habitat: 'Evolved from Puddletad', desc: 'Glides calmly along clear woodland streams, sunning itself on smooth riverbanks.', rarity: 'Uncommon' },
+  { n: 133, id: 'pebblite', name: 'Pebblite', title: 'Pebble Pillbug Kin', el: ['Earth'], stats: [40, 28, 44, 20, 28, 22], catchRate: 255, exp: 40, evo: { targetSpeciesId: 'cobblebug', level: 14 }, habitat: 'Route 1 & Clearing (Common)', desc: 'Rolls into a perfectly round grey river pebble whenever footsteps approach.', rarity: 'Common' },
+  { n: 134, id: 'cobblebug', name: 'Cobblebug', title: 'Cobble Pillbug Kin', el: ['Earth'], stats: [72, 64, 88, 34, 54, 36], catchRate: 125, exp: 128, habitat: 'Evolved from Pebblite', desc: 'Layered smooth river stones form an interlocking shell that tumbles down dirt hills.', rarity: 'Uncommon' },
+  { n: 135, id: 'peepchick', name: 'Peepchick', title: 'Meadow Sparrow Kin', el: ['Normal', 'Wind'], stats: [34, 30, 26, 26, 26, 42], catchRate: 255, exp: 38, evo: { targetSpeciesId: 'fieldlark', level: 12 }, habitat: 'Sunmeadow & Route 1 (Common)', desc: 'Hops along fence posts chirping happily every morning at sunrise.', rarity: 'Common' },
+  { n: 136, id: 'fieldlark', name: 'Fieldlark', title: 'Meadow Lark Kin', el: ['Normal', 'Wind'], stats: [64, 66, 54, 52, 54, 82], catchRate: 135, exp: 122, habitat: 'Evolved from Peepchick', desc: 'Swoops low over golden fields catching wind drafts with crisp speckled wings.', rarity: 'Uncommon' },
+  { n: 137, id: 'fluffseed', name: 'Fluffseed', title: 'Dandelion Puff Kin', el: ['Grass', 'Wind'], stats: [36, 22, 26, 30, 34, 38], catchRate: 255, exp: 38, evo: { targetSpeciesId: 'breezedown', level: 13 }, habitat: 'Sunmeadow & Route 1 (Common)', desc: 'Drifts lazily on gentle afternoon breezes like a tiny smiling dandelion seed.', rarity: 'Common' },
+  { n: 138, id: 'breezedown', name: 'Breezedown', title: 'Cotton Puff Kin', el: ['Grass', 'Wind'], stats: [66, 46, 54, 68, 72, 74], catchRate: 135, exp: 124, habitat: 'Evolved from Fluffseed', desc: 'Bounces lightly across sunny meadows, scattering soft tufts of cotton on the wind.', rarity: 'Uncommon' },
+  { n: 139, id: 'loamworm', name: 'Loamworm', title: 'Garden Worm Kin', el: ['Earth'], stats: [40, 26, 28, 22, 26, 28], catchRate: 255, exp: 36, habitat: 'Sunmeadow & Route 1 (Common)', desc: 'Keeps Sunmeadow’s garden soil rich and soft, popping out after spring rain.', rarity: 'Common' },
+  { n: 140, id: 'dustmoth', name: 'Dustmoth', title: 'Meadow Moth Kin', el: ['Normal', 'Wind'], stats: [38, 24, 28, 32, 32, 38], catchRate: 255, exp: 39, habitat: 'Route 1 & Sunlit Clearing (Common)', desc: 'A quiet, warm-beige meadow moth that flutters gently around village lanterns at dusk.', rarity: 'Common' },
 ];
+
+const STARTER_FAMILY_IDS = new Set([
+  'blazeling', 'scorchrex', 'infernarch',
+  'finspark', 'surgefang', 'abyssaltusk',
+  'bramblet', 'canopyrex', 'verdantyr',
+]);
+
+function inferRarity(r: CompactSpeciesInput): RarityTier {
+  if (r.rarity) return r.rarity;
+  if (r.mythic) return 'Mythic';
+  if (STARTER_FAMILY_IDS.has(r.id)) return 'Starter';
+  const bst = r.stats.reduce((a, b) => a + b, 0);
+  if (bst >= 520 || r.catchRate <= 45) return 'Ultra Rare';
+  if (bst >= 430 || r.catchRate <= 110) return 'Rare';
+  if (bst >= 300 || r.catchRate <= 185) return 'Uncommon';
+  return 'Common';
+}
 
 export const SPECIES: Record<string, SpeciesDef> = {};
 for (const r of [...RAW_100, ...RAW_V2]) {
@@ -250,6 +290,7 @@ for (const r of [...RAW_100, ...RAW_V2]) {
     accentColor: ELEMENT_META[r.el[0]].color,
     implemented: true,
     isMythic: r.mythic,
+    rarity: inferRarity(r),
   };
 }
 

@@ -26,6 +26,7 @@ import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
 import { TitleScreen } from './components/TitleScreen';
+import { WildkinPlanner } from './components/WildkinPlanner';
 import {
   CodexModal,
   PartyModal,
@@ -62,6 +63,10 @@ interface DialogueState {
 }
 
 export function App() {
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('planner') === '1') {
+    return <WildkinPlanner />;
+  }
+
   const [saveSlots, setSaveSlots] = useState<Record<SaveSlotId, PlayerProgress | null>>(() =>
     loadAllSaveSlots(),
   );

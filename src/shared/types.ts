@@ -70,6 +70,8 @@ export interface EvolutionRule {
   shardItemId?: string;
 }
 
+export type RarityTier = 'Common' | 'Uncommon' | 'Rare' | 'Ultra Rare' | 'Starter' | 'Mythic';
+
 export interface SpeciesDef {
   dexNumber: number;
   id: string;
@@ -91,6 +93,7 @@ export interface SpeciesDef {
   accentColor: string;
   implemented: boolean;
   isMythic?: boolean;
+  rarity: RarityTier;
 }
 
 export interface MoveSlot {

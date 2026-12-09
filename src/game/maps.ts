@@ -263,8 +263,10 @@ function buildSunmeadowVillage(): GameMapDef {
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
     ],
     encounters: [
-      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 1, weight: 55 },
-      { speciesId: 'zephyret', minLevel: 1, maxLevel: 1, weight: 45 },
+      { speciesId: 'pipmouse', minLevel: 1, maxLevel: 1, weight: 30 },
+      { speciesId: 'peepchick', minLevel: 1, maxLevel: 1, weight: 28 },
+      { speciesId: 'twigsprout', minLevel: 1, maxLevel: 1, weight: 22 },
+      { speciesId: 'fluffseed', minLevel: 1, maxLevel: 1, weight: 20 },
     ],
   };
 }
@@ -525,9 +527,12 @@ function buildRoute1(): GameMapDef {
       { id: 'r1_prime_core', x: 4, y: 5, itemId: 'prime_core', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 2, weight: 40 },
-      { speciesId: 'zephyret', minLevel: 1, maxLevel: 2, weight: 35 },
-      { speciesId: 'acornip', minLevel: 1, maxLevel: 2, weight: 25 },
+      { speciesId: 'pipmouse', minLevel: 1, maxLevel: 2, weight: 22 },
+      { speciesId: 'cottontuft', minLevel: 1, maxLevel: 2, weight: 20 },
+      { speciesId: 'peepchick', minLevel: 1, maxLevel: 2, weight: 18 },
+      { speciesId: 'cloverbug', minLevel: 1, maxLevel: 2, weight: 16 },
+      { speciesId: 'loamworm', minLevel: 1, maxLevel: 2, weight: 12 },
+      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 2, weight: 12 },
     ],
   };
 }
@@ -624,11 +629,13 @@ function buildSunlitClearing(): GameMapDef {
       { id: 'clearing_super_tonic', x: 19, y: 9, itemId: 'super_tonic', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 3, weight: 26 },
-      { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 26 },
-      { speciesId: 'acornip', minLevel: 2, maxLevel: 3, weight: 20 },
-      { speciesId: 'pebblit', minLevel: 2, maxLevel: 3, weight: 16 },
-      { speciesId: 'fungaloo', minLevel: 2, maxLevel: 3, weight: 12 },
+      { speciesId: 'dewsnail', minLevel: 2, maxLevel: 3, weight: 18 },
+      { speciesId: 'puddletad', minLevel: 2, maxLevel: 3, weight: 18 },
+      { speciesId: 'pebblite', minLevel: 2, maxLevel: 3, weight: 16 },
+      { speciesId: 'dustmoth', minLevel: 2, maxLevel: 3, weight: 16 },
+      { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 14 },
+      { speciesId: 'acornip', minLevel: 2, maxLevel: 3, weight: 10 },
+      { speciesId: 'fungaloo', minLevel: 2, maxLevel: 3, weight: 8 },
     ],
   };
 }
