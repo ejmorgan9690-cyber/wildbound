@@ -76,11 +76,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/20 to-slate-950/85 pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(5,10,18,0.72)_100%)] pointer-events-none" />
 
-      {/* Top Bar: Sound Toggle & Edition Tag */}
-      <div className="relative z-10 flex items-center justify-between px-4 sm:px-7 pt-[calc(0.9rem+env(safe-area-inset-top))]">
-        <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-sky-200/80 drop-shadow">
-          SOLARA EDITION
-        </span>
+      {/* Top Bar: Sound Toggle */}
+      <div className="relative z-10 flex items-center justify-end px-4 sm:px-7 pt-[calc(0.9rem+env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={() => {
@@ -93,17 +90,53 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </button>
       </div>
 
-      {/* Hero Title Emblem */}
-      <div className="relative z-10 flex flex-col items-center text-center px-4 mt-4 sm:mt-8">
-        <h1 className="font-pixel text-3xl sm:text-5xl md:text-6xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-orange-500 drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]">
+      {/* High-Craft Sculpted Fantasy RPG Title Logo */}
+      <div className="relative z-10 flex flex-col items-center text-center px-4 mt-2 sm:mt-6">
+        {/* Luminous Aether Prism Crest */}
+        <svg
+          viewBox="0 0 64 40"
+          className="w-12 h-8 sm:w-14 sm:h-9 mb-1 drop-shadow-[0_0_14px_rgba(56,189,248,0.85)]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="crestGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fef3c7" />
+              <stop offset="50%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+            <linearGradient id="crestGem" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#e0f2fe" />
+              <stop offset="50%" stopColor="#38bdf8" />
+              <stop offset="100%" stopColor="#0284c7" />
+            </linearGradient>
+          </defs>
+          <path d="M6 22 L22 14 L22 26 Z" fill="url(#crestGold)" opacity="0.9" />
+          <path d="M58 22 L42 14 L42 26 Z" fill="url(#crestGold)" opacity="0.9" />
+          <polygon points="32,4 42,20 32,36 22,20" fill="url(#crestGem)" stroke="#fef3c7" strokeWidth="1.8" />
+          <polygon points="32,9 37,20 32,31 27,20" fill="#ffffff" opacity="0.35" />
+        </svg>
+
+        <h1
+          className="font-display font-black text-5xl sm:text-7xl md:text-[5.25rem] leading-none tracking-[0.14em] text-transparent bg-clip-text bg-gradient-to-b from-[#fffbeb] via-[#fcd34d] to-[#d97706]"
+          style={{
+            filter:
+              'drop-shadow(0 3px 0 rgba(45, 22, 4, 0.95)) drop-shadow(0 10px 26px rgba(0, 0, 0, 0.85))',
+          }}
+        >
           WILDBOUND
         </h1>
-        <div className="mt-3 flex items-center gap-3">
-          <span className="h-[1px] w-8 sm:w-14 bg-gradient-to-r from-transparent to-sky-300/80" />
-          <p className="font-pixel text-[10px] sm:text-xs text-sky-200 tracking-[0.28em] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+
+        <div className="mt-2.5 flex items-center gap-3 sm:gap-4">
+          <span className="h-[1.5px] w-10 sm:w-20 bg-gradient-to-r from-transparent via-amber-300/80 to-sky-300" />
+          <p
+            className="font-display font-bold text-xs sm:text-base text-sky-100 tracking-[0.34em] uppercase"
+            style={{
+              textShadow: '0 2px 12px rgba(2, 132, 199, 0.85), 0 2px 6px rgba(0, 0, 0, 0.95)',
+            }}
+          >
             CHRONICLES OF SOLARA
           </p>
-          <span className="h-[1px] w-8 sm:w-14 bg-gradient-to-l from-transparent to-sky-300/80" />
+          <span className="h-[1.5px] w-10 sm:w-20 bg-gradient-to-l from-transparent via-amber-300/80 to-sky-300" />
         </div>
       </div>
 
@@ -115,7 +148,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={handleContinueClick}
-                className="w-full max-w-xs py-4 px-6 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-pixel text-xs sm:text-sm tracking-wider shadow-[0_10px_30px_rgba(245,158,11,0.45)] border border-amber-200/70 flex items-center justify-center gap-2.5 transition cursor-pointer"
+                className="w-full max-w-xs py-3.5 px-6 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-display font-extrabold text-base sm:text-lg tracking-[0.18em] shadow-[0_10px_30px_rgba(245,158,11,0.45)] border border-amber-100/80 flex items-center justify-center gap-2.5 transition cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-slate-950" /> CONTINUE
               </button>
@@ -123,13 +156,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={handleNewGameClick}
-              className={`w-full max-w-xs py-3.5 px-6 rounded-xl font-pixel text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2.5 active:scale-[0.98] transition cursor-pointer ${
+              className={`w-full max-w-xs py-3.5 px-6 rounded-xl font-display font-extrabold text-base sm:text-lg tracking-[0.18em] flex items-center justify-center gap-2.5 active:scale-[0.98] transition cursor-pointer ${
                 hasAnySave
                   ? 'bg-slate-950/75 hover:bg-slate-900/90 text-white border border-white/25 backdrop-blur-md shadow-xl'
-                  : 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow-[0_10px_30px_rgba(245,158,11,0.45)] border border-amber-200/70'
+                  : 'bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-950 shadow-[0_10px_30px_rgba(245,158,11,0.45)] border border-amber-100/80'
               }`}
             >
-              <Plus className="w-4 h-4" /> NEW GAME
+              <Plus className="w-5 h-5" /> NEW GAME
             </button>
           </div>
         ) : (
@@ -137,7 +170,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             {/* Panel Header */}
             <div className="flex items-center justify-between gap-2 mb-3.5">
               <div>
-                <h2 className="font-pixel text-xs sm:text-sm text-amber-300 tracking-wide">
+                <h2 className="font-display font-bold text-base sm:text-lg text-amber-300 tracking-[0.12em]">
                   {view === 'continue' ? 'SELECT SAVE FILE' : 'CHOOSE A SAVE SLOT'}
                 </h2>
                 {view === 'new_game' && allSlotsFull && (
@@ -189,7 +222,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-lg bg-slate-800/80 border border-slate-700 flex items-center justify-center font-pixel text-[11px] text-slate-400">
+                        <div className="w-11 h-11 rounded-lg bg-slate-800/80 border border-slate-700 flex items-center justify-center font-display font-bold text-sm text-slate-400">
                           {slotId}
                         </div>
                         <div>
@@ -242,7 +275,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/40 text-amber-300 font-pixel text-[9px]">
+                            <span className="px-2 py-0.5 rounded bg-amber-400/20 border border-amber-400/40 text-amber-300 font-display font-bold text-[10px] tracking-wider">
                               SLOT {slotId}
                             </span>
                             <span className="font-bold text-sm text-white truncate">{mapName}</span>

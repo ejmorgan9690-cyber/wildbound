@@ -1,9 +1,14 @@
 @import "tailwindcss";
 
 :root {
+  --font-display: "Cinzel", Georgia, serif;
   --font-pixel: "Press Start 2P", monospace;
   --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+}
+
+.font-display {
+  font-family: var(--font-display);
 }
 
 body {
@@ -15,7 +20,9 @@ body {
 }
 
 .font-pixel {
-  font-family: var(--font-pixel);
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.06em;
 }
 
 .font-mono-num {
