@@ -8,12 +8,10 @@ import {
   Compass,
   Gamepad2,
   Map as MapIcon,
-  RotateCcw,
+  Menu,
   Save,
   Sparkles,
   Users,
-  Volume2,
-  VolumeX,
   Zap,
 } from 'lucide-react';
 import { initNativeMobileUi, registerAndroidBackHandler } from './mobile/nativeBridge';
@@ -23,6 +21,7 @@ import { MAPS, type MapNpc } from './game/maps';
 import { sfx } from './game/sound';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
 import { EvolutionOverlay } from './components/EvolutionOverlay';
+import { GameMenuModal } from './components/GameMenuModal';
 import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
@@ -53,7 +52,7 @@ import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from './shared/s
 import { STORY_CUTSCENES, type StoryCutscene } from './shared/story';
 import type { MapId, PlayerProgress } from './shared/types';
 
-type ActiveModal = 'none' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone';
+type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone';
 
 interface DialogueState {
   speaker: string;
@@ -94,6 +93,8 @@ export function App() {
   });
   const [touchSprint, setTouchSprint] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [autoSaveBadge, setAutoSaveBadge] = useState<boolean>(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
   const playStoryCutscene = useCallback((cutsceneId: string, onDone?: () => void) => {
     const scene = STORY_CUTSCENES[cutsceneId];
@@ -149,7 +150,48 @@ export function App() {
   useEffect(() => {
     if (!started) return;
     saveProgressToSlot(activeSlot, progress);
+    setLastSavedAt(
+      new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    );
   }, [progress, started, activeSlot]);
+
+  // Periodic background autosave every 45s + beforeunload safety save with subtle indicator
+  useEffect(() => {
+    if (!started) return;
+    const triggerAutosave = () => {
+      saveProgressToSlot(activeSlot, progressRef.current);
+      setLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      );
+      setAutoSaveBadge(true);
+      setTimeout(() => setAutoSaveBadge(false), 1800);
+    };
+    const interval = setInterval(triggerAutosave, 45000);
+    const onBeforeUnload = () => saveProgressToSlot(activeSlot, progressRef.current);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [started, activeSlot]);
+
+  // Escape key opens/closes the Game Menu on PC
+  useEffect(() => {
+    if (!started) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (activeCutscene || evolutionQueue.length > 0 || postEvoMoveQueue.length > 0) return;
+      if (dialogue) return;
+      if (activeModal === 'menu') {
+        setActiveModal('none');
+      } else if (activeModal === 'none') {
+        sfx.blip();
+        setActiveModal('menu');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [started, activeModal, activeCutscene, dialogue, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Track playtime while actively playing
   useEffect(() => {
@@ -910,30 +952,15 @@ export function App() {
           <button
             type="button"
             onClick={() => {
-              saveProgressToSlot(activeSlot, progress);
-              sfx.confirm();
-              showToast(`Saved to Slot ${activeSlot}!`);
+              sfx.blip();
+              setActiveModal((curr) => (curr === 'menu' ? 'none' : 'menu'));
             }}
-            title={`Save Game (Slot ${activeSlot})`}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer"
+            title="Game Menu (Esc)"
+            aria-label="Open Game Menu"
+            className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <Save className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setProgress((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))}
-            title={progress.soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer"
-          >
-            {progress.soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-400" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
-          </button>
-          <button
-            type="button"
-            onClick={handleReturnToTitle}
-            title="Save & Return to Title Screen"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-sky-900/70 border border-slate-600 text-slate-300 hover:text-sky-200 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
+            <Menu className="w-4 h-4" />
+            <span className="hidden sm:inline">Menu</span>
           </button>
         </div>
       </header>
@@ -1043,6 +1070,13 @@ export function App() {
           </div>
         )}
 
+        {/* Subtle Periodic Auto-Save Indicator */}
+        {autoSaveBadge && (
+          <div className="absolute bottom-3 right-3 z-40 px-3 py-1.5 rounded-full bg-slate-950/85 border border-emerald-400/50 text-emerald-300 text-[11px] font-semibold flex items-center gap-1.5 shadow-lg backdrop-blur-md pointer-events-none">
+            <Save className="w-3.5 h-3.5 animate-pulse" /> Auto-saved
+          </div>
+        )}
+
         {/* Turn-Based Battle View */}
         {battle && (
           <BattleView
@@ -1058,6 +1092,34 @@ export function App() {
       </main>
 
       {/* Modals */}
+      <GameMenuModal
+        open={activeModal === 'menu'}
+        onClose={() => setActiveModal('none')}
+        activeSlot={activeSlot}
+        progress={progress}
+        lastSavedAt={lastSavedAt}
+        showTouchPad={showTouchPad}
+        inBattle={battle !== null}
+        onSaveNow={() => {
+          saveProgressToSlot(activeSlot, progress);
+          setLastSavedAt(
+            new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          );
+          sfx.confirm();
+          showToast(`Saved to Slot ${activeSlot}!`);
+        }}
+        onOpenSection={(section) => setActiveModal(section)}
+        onToggleSound={() => setProgress((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))}
+        onToggleExpShare={() => {
+          sfx.blip();
+          setProgress((prev) => ({ ...prev, expShareEnabled: !prev.expShareEnabled }));
+        }}
+        onToggleTouchPad={() => {
+          sfx.blip();
+          setShowTouchPad((v) => !v);
+        }}
+        onExitToTitle={handleReturnToTitle}
+      />
       <StarterModal
         open={activeModal === 'starter'}
         onClose={() => setActiveModal('none')}

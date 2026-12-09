@@ -1,0 +1,259 @@
+import React from 'react';
+import {
+  Award,
+  Backpack,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Gamepad2,
+  LogOut,
+  Map as MapIcon,
+  Play,
+  Save,
+  Users,
+  Volume2,
+  VolumeX,
+  Zap,
+} from 'lucide-react';
+import { RpgDialog } from './RpgDialog';
+import { MAPS } from '../game/maps';
+import { sfx } from '../game/sound';
+import { SPECIES_LIST } from '../shared/species';
+import type { SaveSlotId } from '../shared/engine';
+import type { PlayerProgress } from '../shared/types';
+
+interface GameMenuModalProps {
+  open: boolean;
+  onClose: () => void;
+  activeSlot: SaveSlotId;
+  progress: PlayerProgress;
+  lastSavedAt: string | null;
+  showTouchPad: boolean;
+  inBattle: boolean;
+  onSaveNow: () => void;
+  onOpenSection: (section: 'party' | 'bag' | 'codex' | 'waystone') => void;
+  onToggleSound: () => void;
+  onToggleExpShare: () => void;
+  onToggleTouchPad: () => void;
+  onExitToTitle: () => void;
+}
+
+function formatPlayTime(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return `${String(hrs).padStart(2, '0')}:${String(remMins).padStart(2, '0')}`;
+}
+
+export const GameMenuModal: React.FC<GameMenuModalProps> = ({
+  open,
+  onClose,
+  activeSlot,
+  progress,
+  lastSavedAt,
+  showTouchPad,
+  inBattle,
+  onSaveNow,
+  onOpenSection,
+  onToggleSound,
+  onToggleExpShare,
+  onToggleTouchPad,
+  onExitToTitle,
+}) => {
+  const mapName = MAPS[progress.mapId]?.name ?? 'Sunmeadow Village';
+
+  return (
+    <RpgDialog
+      open={open}
+      onClose={onClose}
+      title="GAME MENU"
+      subtitle={`Save Slot ${activeSlot} · ${mapName}`}
+    >
+      <div className="space-y-4">
+        {/* Active Save & Autosave Status Banner */}
+        <div className="rounded-xl bg-slate-900/90 border border-slate-700/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-amber-400/20 border border-amber-400/40 text-amber-300 font-display font-bold text-[10px] tracking-wider">
+                SLOT {activeSlot}
+              </span>
+              <span className="text-sm font-bold text-white">{mapName}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300 font-mono-num">
+              <span className="inline-flex items-center gap-1">
+                <Award className="w-3.5 h-3.5 text-amber-300" /> {progress.sigils.length}/9
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <BookOpen className="w-3.5 h-3.5 text-sky-300" /> {progress.caughtSpecies.length}/{SPECIES_LIST.length}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-slate-400" /> {formatPlayTime(progress.playTimeSeconds)}
+              </span>
+            </div>
+          </div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold self-start sm:self-center">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Auto-Save On{lastSavedAt ? ` · ${lastSavedAt}` : ''}</span>
+          </div>
+        </div>
+
+        {/* Primary Actions */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              sfx.confirm();
+              onClose();
+            }}
+            className="w-full py-3 px-4 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-950 font-display font-extrabold text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+          >
+            <Play className="w-4 h-4 fill-slate-950" /> RESUME GAME
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSaveNow();
+            }}
+            className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-sm tracking-wider flex items-center justify-center gap-2 shadow cursor-pointer"
+          >
+            <Save className="w-4 h-4" /> SAVE NOW
+          </button>
+        </div>
+
+        {/* Quick Game Panels */}
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+            Wayfarer Gear
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={inBattle}
+              onClick={() => {
+                sfx.blip();
+                onOpenSection('party');
+              }}
+              className="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-emerald-400" /> Party ({progress.party.length}/6)
+            </button>
+            <button
+              type="button"
+              disabled={inBattle}
+              onClick={() => {
+                sfx.blip();
+                onOpenSection('bag');
+              }}
+              className="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+            >
+              <Backpack className="w-4 h-4 text-amber-400" /> Bag & Prisms
+            </button>
+            <button
+              type="button"
+              disabled={inBattle}
+              onClick={() => {
+                sfx.blip();
+                onOpenSection('codex');
+              }}
+              className="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-sky-400" /> Field Codex
+            </button>
+            <button
+              type="button"
+              disabled={inBattle}
+              onClick={() => {
+                sfx.blip();
+                onOpenSection('waystone');
+              }}
+              className="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+            >
+              <MapIcon className="w-4 h-4 text-indigo-400" /> World Map
+            </button>
+          </div>
+        </div>
+
+        {/* Settings */}
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+            Settings
+          </div>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={onToggleSound}
+              className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between text-xs font-semibold text-slate-100 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                {progress.soundEnabled ? (
+                  <Volume2 className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <VolumeX className="w-4 h-4 text-slate-500" />
+                )}
+                Sound Effects
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  progress.soundEnabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400'
+                }`}
+              >
+                {progress.soundEnabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleExpShare}
+              className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between text-xs font-semibold text-slate-100 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Zap className="w-4 h-4 text-amber-300" />
+                Party EXP Share
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  progress.expShareEnabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400'
+                }`}
+              >
+                {progress.expShareEnabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleTouchPad}
+              className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between text-xs font-semibold text-slate-100 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Gamepad2 className="w-4 h-4 text-sky-400" />
+                On-Screen Touch Controls
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  showTouchPad ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-700 text-slate-400'
+                }`}
+              >
+                {showTouchPad ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Exit to Title Screen */}
+        <div className="pt-2 border-t border-slate-700/70">
+          <button
+            type="button"
+            onClick={() => {
+              sfx.confirm();
+              onExitToTitle();
+            }}
+            className="w-full py-3 px-4 rounded-xl bg-rose-950/75 hover:bg-rose-900/90 border border-rose-500/50 text-rose-100 font-display font-bold text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2 cursor-pointer transition"
+          >
+            <LogOut className="w-4 h-4" /> SAVE &amp; EXIT TO TITLE SCREEN
+          </button>
+        </div>
+      </div>
+    </RpgDialog>
+  );
+};
