@@ -65,16 +65,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   return (
     <div className="relative min-h-[100dvh] w-full overflow-hidden flex flex-col justify-between select-none bg-[#070d17]">
-      {/* Full-Bleed Painted Key Art Poster */}
+      {/* Ambient Softly Blurred Dusk Backdrop (fills any extra vertical space seamlessly) */}
       <img
         src="/sprites/title-keyart.jpg"
-        alt="Wildbound — Chronicles of Solara"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-[1.03]"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-center blur-2xl scale-110 opacity-50 pointer-events-none"
       />
 
-      {/* Cinematic Atmospheric Vignettes for crisp logo & menu readability */}
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/20 to-slate-950/85 pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(5,10,18,0.72)_100%)] pointer-events-none" />
+      {/* Full Uncropped 16:9 Key Art Poster (shows 100% of Blazeling, Finspark, Bramblet, Wayfarer & Solara!) */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none pb-20 sm:pb-16 pt-12 sm:pt-8">
+        <img
+          src="/sprites/title-keyart.jpg"
+          alt="Wildbound — Chronicles of Solara"
+          className="w-full h-full object-contain drop-shadow-[0_12px_40px_rgba(0,0,0,0.75)]"
+        />
+      </div>
+
+      {/* Subtle top & bottom gradient scrims for crisp logo & menu readability without darkening the center art */}
+      <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-slate-950/85 via-slate-950/35 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-slate-950/92 via-slate-950/50 to-transparent pointer-events-none" />
 
       {/* Top Bar: Sound Toggle */}
       <div className="relative z-10 flex items-center justify-end px-4 sm:px-7 pt-[calc(0.9rem+env(safe-area-inset-top))]">
@@ -141,14 +151,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Bottom Interactive Menu / 3-Slot Save Selector */}
-      <div className="relative z-10 w-full max-w-xl mx-auto px-4 pb-[calc(1.75rem+env(safe-area-inset-bottom))] mt-auto pt-6">
+      <div className="relative z-10 w-full max-w-xl mx-auto px-4 pb-[calc(1.1rem+env(safe-area-inset-bottom))] mt-auto pt-2">
         {view === 'main' ? (
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
             {hasAnySave && (
               <button
                 type="button"
                 onClick={handleContinueClick}
-                className="w-full max-w-xs py-3.5 px-6 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-display font-extrabold text-base sm:text-lg tracking-[0.18em] shadow-[0_10px_30px_rgba(245,158,11,0.45)] border border-amber-100/80 flex items-center justify-center gap-2.5 transition cursor-pointer"
+                className="w-full sm:w-56 py-3 px-6 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-display font-extrabold text-sm sm:text-base tracking-[0.16em] shadow-[0_10px_30px_rgba(245,158,11,0.45)] border border-amber-100/80 flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-slate-950" /> CONTINUE
               </button>
@@ -156,7 +166,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={handleNewGameClick}
-              className={`w-full max-w-xs py-3.5 px-6 rounded-xl font-display font-extrabold text-base sm:text-lg tracking-[0.18em] flex items-center justify-center gap-2.5 active:scale-[0.98] transition cursor-pointer ${
+              className={`w-full sm:w-56 py-3 px-6 rounded-xl font-display font-extrabold text-sm sm:text-base tracking-[0.16em] flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer ${
                 hasAnySave
                   ? 'bg-slate-950/75 hover:bg-slate-900/90 text-white border border-white/25 backdrop-blur-md shadow-xl'
                   : 'bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-950 shadow-[0_10px_30px_rgba(245,158,11,0.45)] border border-amber-100/80'
