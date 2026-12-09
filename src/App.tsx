@@ -26,6 +26,7 @@ import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
 import { TitleScreen } from './components/TitleScreen';
+import { CharacterCreatorModal } from './components/CharacterCreatorModal';
 import { WildkinPlanner } from './components/WildkinPlanner';
 import { MiniMapWidget, WorldMapModal } from './components/WorldMapModal';
 import {
@@ -52,7 +53,7 @@ import { ITEMS } from './shared/items';
 import { MOVES } from './shared/moves';
 import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from './shared/species';
 import { STORY_CUTSCENES, type StoryCutscene } from './shared/story';
-import type { MapId, PlayerProgress } from './shared/types';
+import type { MapId, PlayerAppearance, PlayerProgress } from './shared/types';
 
 type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone' | 'worldmap';
 
@@ -72,6 +73,7 @@ export function App() {
     loadAllSaveSlots(),
   );
   const [activeSlot, setActiveSlot] = useState<SaveSlotId>(1);
+  const [pendingNewGameSlot, setPendingNewGameSlot] = useState<SaveSlotId | null>(null);
   const [started, setStarted] = useState<boolean>(false);
   const [progress, setProgress] = useState<PlayerProgress>(
     () => loadSaveSlot(1) ?? createInitialProgress(),
@@ -243,6 +245,8 @@ export function App() {
       tileX: p.tileX,
       tileY: p.tileY,
       facing: p.facing,
+      playerName: p.playerName,
+      appearance: p.appearance,
       starterChosen: p.starterChosen,
       leadSpeciesId: lead?.speciesId,
       leadIsRadiant: lead?.isRadiant,
@@ -862,13 +866,21 @@ export function App() {
   };
 
   const handleNewGameSlot = (slot: SaveSlotId) => {
+    setPendingNewGameSlot(slot);
+  };
+
+  const handleConfirmCharacterCreator = (playerName: string, appearance: PlayerAppearance) => {
+    const slot = pendingNewGameSlot ?? 1;
     const fresh = createInitialProgress();
     fresh.soundEnabled = progress.soundEnabled;
+    fresh.playerName = playerName;
+    fresh.appearance = appearance;
     progressRef.current = fresh;
     saveProgressToSlot(slot, fresh);
     setSaveSlots(loadAllSaveSlots());
     setActiveSlot(slot);
     setProgress(fresh);
+    setPendingNewGameSlot(null);
     setZoneBanner({
       name: MAPS[fresh.mapId].name,
       subtitle: MAPS[fresh.mapId].subtitle,
@@ -895,6 +907,15 @@ export function App() {
   // Title Screen
   // ---------------------------------------------------------------------------
   if (!started) {
+    if (pendingNewGameSlot !== null) {
+      return (
+        <CharacterCreatorModal
+          slot={pendingNewGameSlot}
+          onCancel={() => setPendingNewGameSlot(null)}
+          onConfirm={handleConfirmCharacterCreator}
+        />
+      );
+    }
     return (
       <TitleScreen
         slots={saveSlots}

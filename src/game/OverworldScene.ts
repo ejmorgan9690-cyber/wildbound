@@ -3,7 +3,8 @@ import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type Map
 import { gameBus } from './events';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
-import type { MapId } from '../shared/types';
+import { buildCustomPlayerSpritesheet, createDefaultAppearance } from '../shared/characterCreator';
+import type { MapId, PlayerAppearance } from '../shared/types';
 
 const TILE_SIZE = 32;
 const CHAR_W = 32;
@@ -14,6 +15,8 @@ export interface OverworldBridgeState {
   tileX: number;
   tileY: number;
   facing: 'up' | 'down' | 'left' | 'right';
+  playerName?: string;
+  appearance?: PlayerAppearance;
   starterChosen: boolean;
   leadSpeciesId?: string;
   leadIsRadiant?: boolean;
@@ -125,6 +128,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   create() {
+    this.buildCustomPlayerTexture();
     this.createCharacterAnims();
     this.setupControls();
     this.loadMap(
@@ -206,8 +210,36 @@ export class OverworldScene extends Phaser.Scene {
     this.handleInteract();
   }
 
+  private buildCustomPlayerTexture() {
+    const appearance = this.bridgeState.appearance ?? createDefaultAppearance('male');
+    const canvas = buildCustomPlayerSpritesheet(appearance);
+    if (this.textures.exists('player_custom')) {
+      this.textures.remove('player_custom');
+    }
+    this.textures.addSpriteSheet('player_custom', canvas as unknown as HTMLImageElement, {
+      frameWidth: CHAR_W,
+      frameHeight: CHAR_H,
+    });
+  }
+
   private createCharacterAnims() {
     const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+    dirs.forEach((dir, dIdx) => {
+      const base = dIdx * 3;
+      const pKey = `player_${dir}`;
+      if (this.anims.exists(pKey)) this.anims.remove(pKey);
+      this.anims.create({
+        key: pKey,
+        frames: [
+          { key: 'player_custom', frame: base + 1 },
+          { key: 'player_custom', frame: base },
+          { key: 'player_custom', frame: base + 2 },
+          { key: 'player_custom', frame: base },
+        ],
+        frameRate: 9,
+        repeat: -1,
+      });
+    });
     for (let row = 0; row < 6; row++) {
       dirs.forEach((dir, dIdx) => {
         const base = row * 12 + dIdx * 3;
@@ -461,8 +493,21 @@ export class OverworldScene extends Phaser.Scene {
   private updateFollowerFacing(dir: 'up' | 'down' | 'left' | 'right') {
     if (!this.followerSprite || !this.bridgeState.leadSpeciesId) return;
     const id = this.bridgeState.leadSpeciesId;
+
+    // Always face directly toward the player's tile (or match player's facing if overlapping)
+    const dxToPlayer = this.playerTileX - this.prevTileX;
+    const dyToPlayer = this.playerTileY - this.prevTileY;
+    let faceDir: 'up' | 'down' | 'left' | 'right' = dir;
+    if (dxToPlayer !== 0 || dyToPlayer !== 0) {
+      if (Math.abs(dxToPlayer) >= Math.abs(dyToPlayer)) {
+        faceDir = dxToPlayer > 0 ? 'right' : 'left';
+      } else {
+        faceDir = dyToPlayer > 0 ? 'down' : 'up';
+      }
+    }
+
     const backKey = `kin_${id}_back`;
-    if (dir === 'up' && this.textures.exists(backKey)) {
+    if (faceDir === 'up' && this.textures.exists(backKey)) {
       if (this.followerSprite.texture.key !== backKey) {
         this.followerSprite.setTexture(backKey);
         this.followerSprite.setDisplaySize(34, 34);
@@ -476,8 +521,8 @@ export class OverworldScene extends Phaser.Scene {
       this.followerSprite.setTexture(frontKey);
       this.followerSprite.setDisplaySize(34, 34);
     }
-    if (dir === 'right') this.followerFacingRight = true;
-    else if (dir === 'left') this.followerFacingRight = false;
+    if (faceDir === 'right') this.followerFacingRight = true;
+    else if (faceDir === 'left') this.followerFacingRight = false;
     const naturallyFacesRight = RIGHT_FACING_SPRITES.has(id);
     this.followerSprite.setFlipX(this.followerFacingRight !== naturallyFacesRight);
   }
@@ -650,17 +695,17 @@ export class OverworldScene extends Phaser.Scene {
       // 5. Follower Wildkin
       this.refreshFollower();
 
-      // 6. Player Tamer (32x48 RMXP chibi sprite + floating nameplate)
+      // 6. Custom Player Wayfarer (32x48 custom appearance sprite + floating nameplate)
       const pDirOffset = facing === 'down' ? 0 : facing === 'up' ? 3 : facing === 'left' ? 6 : 9;
       const ppx = this.playerTileX * TILE_SIZE + TILE_SIZE / 2;
       const ppy = this.playerTileY * TILE_SIZE + TILE_SIZE;
       this.playerSprite = this.add
-        .sprite(ppx, ppy, 'characters', pDirOffset)
+        .sprite(ppx, ppy, 'player_custom', pDirOffset)
         .setOrigin(0.5, 0.88)
         .setDepth(100 + this.playerTileY * 10 + 5);
 
       this.playerLabel = this.add
-        .text(ppx, ppy - 44, 'Wayfarer', {
+        .text(ppx, ppy - 44, this.bridgeState.playerName || 'Wayfarer', {
           fontFamily: '"Plus Jakarta Sans", sans-serif',
           fontSize: '10px',
           fontStyle: 'bold',
@@ -1280,22 +1325,13 @@ export class OverworldScene extends Phaser.Scene {
     const sprinting = this.virtualSprint || (this.keys?.SHIFT?.isDown ?? false);
     const duration = sprinting ? 112 : 165;
 
-    this.playerSprite.anims.play(`char_0_${dir}`, true);
+    this.playerSprite.anims.play(`player_${dir}`, true);
     this.playerSprite.setDepth(100 + nextY * 10 + 5);
 
     if (this.followerSprite) {
-      // Face the exact direction the follower is moving (up/down/left/right) so it always walks behind you!
       const fDestX = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
       const fDestY = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
-      const fDx = fDestX - this.followerSprite.x;
-      const fDy = fDestY - this.followerSprite.y;
-      if (Math.abs(fDx) > Math.abs(fDy) && Math.abs(fDx) > 4) {
-        this.updateFollowerFacing(fDx > 0 ? 'right' : 'left');
-      } else if (Math.abs(fDy) > 4) {
-        this.updateFollowerFacing(fDy > 0 ? 'down' : 'up');
-      } else {
-        this.updateFollowerFacing(dir);
-      }
+      this.updateFollowerFacing(dir);
       this.followerSprite.setDepth(100 + this.prevTileY * 10 + 3);
       this.tweens.add({
         targets: this.followerSprite,

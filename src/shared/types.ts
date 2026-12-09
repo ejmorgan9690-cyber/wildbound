@@ -172,8 +172,20 @@ export type BattleBgType =
   | 'volcano'
   | 'astral';
 
+export interface PlayerAppearance {
+  gender: 'male' | 'female';
+  skinId: string;
+  hairStyleId: string;
+  hairColorId: string;
+  featureId: string;
+  shirtId: string;
+  pantsId: string;
+  shoesId: string;
+}
+
 export interface PlayerProgress {
   playerName: string;
+  appearance?: PlayerAppearance;
   starterChosen: boolean;
   starterSpeciesId?: string;
   kaelStarterId?: string;
