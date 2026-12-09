@@ -3,7 +3,7 @@ import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type Map
 import { gameBus } from './events';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
-import { buildCustomPlayerSpritesheet, createDefaultAppearance } from '../shared/characterCreator';
+import { buildCustomPlayerSpritesheetAsync, createDefaultAppearance } from '../shared/characterCreator';
 import type { MapId, PlayerAppearance } from '../shared/types';
 
 const TILE_SIZE = 32;
@@ -39,7 +39,8 @@ export class OverworldScene extends Phaser.Scene {
   private followerSprite?: Phaser.GameObjects.Image;
   private npcSprites: Array<{
     npc: MapNpc;
-    sprite: Phaser.GameObjects.Sprite;
+    sprite: Phaser.GameObjects.Image;
+    shadow?: Phaser.GameObjects.Ellipse;
     label?: Phaser.GameObjects.Text;
     marker?: Phaser.GameObjects.Text;
   }> = [];
@@ -120,6 +121,9 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_shrine', '/sprites/prop-mythic-shrine.png');
     this.load.image('prop_pickup', '/sprites/prop-pickup.png');
 
+    for (let i = 1; i <= 6; i++) {
+      this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}.png`);
+    }
     for (const sp of SPECIES_LIST) {
       this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png`);
     }
@@ -129,7 +133,6 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   create() {
-    this.buildCustomPlayerTexture();
     this.createCharacterAnims();
     this.setupControls();
     this.loadMap(
@@ -139,6 +142,7 @@ export class OverworldScene extends Phaser.Scene {
       this.bridgeState.facing,
       false,
     );
+    void this.buildCustomPlayerTextureAsync();
 
     this.time.addEvent({
       delay: 520,
@@ -211,36 +215,48 @@ export class OverworldScene extends Phaser.Scene {
     this.handleInteract();
   }
 
-  private buildCustomPlayerTexture() {
+  private async buildCustomPlayerTextureAsync() {
     const appearance = this.bridgeState.appearance ?? createDefaultAppearance('male');
-    const canvas = buildCustomPlayerSpritesheet(appearance);
-    if (this.textures.exists('player_custom')) {
-      this.textures.remove('player_custom');
+    try {
+      const canvas = await buildCustomPlayerSpritesheetAsync(appearance);
+      if (!this.scene || !this.sys?.isActive()) return;
+      if (this.textures.exists('player_custom')) {
+        this.textures.remove('player_custom');
+      }
+      this.textures.addSpriteSheet('player_custom', canvas as unknown as HTMLImageElement, {
+        frameWidth: 64,
+        frameHeight: 96,
+      });
+      const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+      dirs.forEach((dir, dIdx) => {
+        const base = dIdx * 3;
+        const pKey = `player_${dir}`;
+        if (this.anims.exists(pKey)) this.anims.remove(pKey);
+        this.anims.create({
+          key: pKey,
+          frames: [
+            { key: 'player_custom', frame: base + 1 },
+            { key: 'player_custom', frame: base },
+            { key: 'player_custom', frame: base + 2 },
+            { key: 'player_custom', frame: base },
+          ],
+          frameRate: 9,
+          repeat: -1,
+        });
+      });
+      if (this.playerSprite && this.playerSprite.active) {
+        const idleFrame =
+          this.facing === 'down' ? 0 : this.facing === 'up' ? 3 : this.facing === 'left' ? 6 : 9;
+        this.playerSprite.setTexture('player_custom', idleFrame);
+        this.playerSprite.setDisplaySize(38, 56);
+      }
+    } catch {
+      // Fallback safely to base spritesheet if needed
     }
-    this.textures.addSpriteSheet('player_custom', canvas as unknown as HTMLImageElement, {
-      frameWidth: CHAR_W,
-      frameHeight: CHAR_H,
-    });
   }
 
   private createCharacterAnims() {
     const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
-    dirs.forEach((dir, dIdx) => {
-      const base = dIdx * 3;
-      const pKey = `player_${dir}`;
-      if (this.anims.exists(pKey)) this.anims.remove(pKey);
-      this.anims.create({
-        key: pKey,
-        frames: [
-          { key: 'player_custom', frame: base + 1 },
-          { key: 'player_custom', frame: base },
-          { key: 'player_custom', frame: base + 2 },
-          { key: 'player_custom', frame: base },
-        ],
-        frameRate: 9,
-        repeat: -1,
-      });
-    });
     for (let row = 0; row < 6; row++) {
       dirs.forEach((dir, dIdx) => {
         const base = row * 12 + dIdx * 3;
@@ -546,6 +562,7 @@ export class OverworldScene extends Phaser.Scene {
     this.grassTileMap.clear();
     this.npcSprites.forEach((n) => {
       n.sprite.destroy();
+      n.shadow?.destroy();
       n.label?.destroy();
       n.marker?.destroy();
     });
@@ -637,11 +654,16 @@ export class OverworldScene extends Phaser.Scene {
                   : tileId === TILES.PINE
                     ? 'prop_pine'
                     : 'prop_oak';
+            this.track(
+              this.add
+                .ellipse(x * TILE_SIZE + TILE_SIZE / 2 + staggerX + 4, y * TILE_SIZE + TILE_SIZE - 4, 44, 14, 0x0b1f14, 0.34)
+                .setDepth(5),
+            );
             const treeImg = this.track(
               this.add
-                .image(x * TILE_SIZE + TILE_SIZE / 2 + staggerX, y * TILE_SIZE + TILE_SIZE - 4, treeKey)
+                .image(x * TILE_SIZE + TILE_SIZE / 2 + staggerX, y * TILE_SIZE + TILE_SIZE - 2, treeKey)
                 .setOrigin(0.5, 0.9)
-                .setScale(0.72)
+                .setScale(0.76)
                 .setDepth(100 + y * 10),
             );
             if ((x * 7 + y * 13) % 5 === 0 && treeKey === 'prop_oak') treeImg.setTint(0xe8ffe8);
@@ -666,18 +688,23 @@ export class OverworldScene extends Phaser.Scene {
       this.refreshPickups();
       this.refreshMythics();
 
-      // 4. NPCs (32x48 RMXP chibi proportions + floating nameplates!)
+      // 4. Painted HD Anime Chibi NPCs + soft cast sunlight shadows + floating nameplates!
       for (const npc of this.mapDef.npcs) {
-        const dirOffset = npc.facing === 'down' ? 0 : npc.facing === 'up' ? 3 : npc.facing === 'left' ? 6 : 9;
         const px = npc.x * TILE_SIZE + TILE_SIZE / 2;
         const py = npc.y * TILE_SIZE + TILE_SIZE;
+        const hdIdx = Math.max(1, Math.min(6, npc.spriteRow === 0 ? 6 : npc.spriteRow));
+        const npcKey = `npc_hd_${hdIdx}`;
+        const shadow = this.add
+          .ellipse(px + 2, py - 2, 24, 9, 0x0b1724, 0.36)
+          .setDepth(100 + npc.y * 10 + 1);
         const sprite = this.add
-          .sprite(px, py, 'characters', npc.spriteRow * 12 + dirOffset)
-          .setOrigin(0.5, 0.88)
+          .image(px, py + 2, this.textures.exists(npcKey) ? npcKey : 'characters')
+          .setOrigin(0.5, 0.92)
+          .setDisplaySize(38, 56)
           .setDepth(100 + npc.y * 10 + 4);
 
         const label = this.add
-          .text(px, py - 44, npc.name, {
+          .text(px, py - 52, npc.name, {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '10px',
             fontStyle: 'bold',
@@ -689,7 +716,7 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(600);
 
         const marker = this.add
-          .text(px, py - 58, '!', {
+          .text(px, py - 66, '!', {
             fontFamily: '"Press Start 2P", monospace',
             fontSize: '11px',
             color: '#facc15',
@@ -699,24 +726,26 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5)
           .setDepth(610);
 
-        this.npcSprites.push({ npc, sprite, label, marker });
+        this.npcSprites.push({ npc, sprite, shadow, label, marker });
       }
       this.refreshNpcMarkers();
 
       // 5. Follower Wildkin
       this.refreshFollower();
 
-      // 6. Custom Player Wayfarer (32x48 custom appearance sprite + floating nameplate)
+      // 6. Custom Painted HD Anime Player Wayfarer + floating nameplate
       const pDirOffset = facing === 'down' ? 0 : facing === 'up' ? 3 : facing === 'left' ? 6 : 9;
       const ppx = this.playerTileX * TILE_SIZE + TILE_SIZE / 2;
       const ppy = this.playerTileY * TILE_SIZE + TILE_SIZE;
+      const hasCustom = this.textures.exists('player_custom');
       this.playerSprite = this.add
-        .sprite(ppx, ppy, 'player_custom', pDirOffset)
-        .setOrigin(0.5, 0.88)
+        .sprite(ppx, ppy + 2, hasCustom ? 'player_custom' : 'characters', pDirOffset)
+        .setOrigin(0.5, 0.92)
+        .setDisplaySize(38, 56)
         .setDepth(100 + this.playerTileY * 10 + 5);
 
       this.playerLabel = this.add
-        .text(ppx, ppy - 44, this.bridgeState.playerName || 'Wayfarer', {
+        .text(ppx, ppy - 52, this.bridgeState.playerName || 'Wayfarer', {
           fontFamily: '"Plus Jakarta Sans", sans-serif',
           fontSize: '10px',
           fontStyle: 'bold',
@@ -1335,7 +1364,8 @@ export class OverworldScene extends Phaser.Scene {
     const sprinting = this.virtualSprint || (this.keys?.SHIFT?.isDown ?? false);
     const duration = sprinting ? 112 : 165;
 
-    this.playerSprite.anims.play(`player_${dir}`, true);
+    const playKey = this.anims.exists(`player_${dir}`) ? `player_${dir}` : `char_0_${dir}`;
+    this.playerSprite.anims.play(playKey, true);
     this.playerSprite.setDepth(100 + nextY * 10 + 5);
 
     if (this.followerSprite) {
@@ -1391,7 +1421,7 @@ export class OverworldScene extends Phaser.Scene {
       this.tweens.add({
         targets: this.playerLabel,
         x: destX,
-        y: destY - 44,
+        y: destY - 52,
         duration,
         ease: 'Linear',
       });
@@ -1510,8 +1540,8 @@ export class OverworldScene extends Phaser.Scene {
 
     const npcEntry = this.npcSprites.find((n) => n.npc.x === tx && n.npc.y === ty);
     if (npcEntry) {
-      const opp = this.facing === 'up' ? 0 : this.facing === 'down' ? 3 : this.facing === 'left' ? 9 : 6;
-      npcEntry.sprite.setFrame(npcEntry.npc.spriteRow * 12 + opp);
+      if (this.facing === 'left') npcEntry.sprite.setFlipX(false);
+      else if (this.facing === 'right') npcEntry.sprite.setFlipX(true);
       gameBus.emit('interact:npc', { npc: npcEntry.npc });
       return;
     }

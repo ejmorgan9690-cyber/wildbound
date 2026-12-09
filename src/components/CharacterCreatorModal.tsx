@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Shuffle, Sparkles } from 'lucide-react';
 import {
   createDefaultAppearance,
-  drawCustomCharacterFrame,
   FEMALE_FEATURES,
   FEMALE_HAIRSTYLES,
   HAIR_COLOR_OPTIONS,
+  loadHeroBaseImage,
   MALE_FEATURES,
   MALE_HAIRSTYLES,
   PANTS_OPTIONS,
+  renderRecoloredHeroCanvas,
   SHIRT_OPTIONS,
   SHOES_OPTIONS,
   SKIN_OPTIONS,
@@ -46,15 +47,33 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   }, []);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.scale(4, 4);
-    drawCustomCharacterFrame(ctx, appearance, previewDir, walkStep, 4, 2);
-    ctx.restore();
+    let cancelled = false;
+    loadHeroBaseImage(appearance.gender, previewDir)
+      .then((img) => {
+        if (cancelled) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const recolored = renderRecoloredHeroCanvas(img, appearance, previewDir, 128, 192);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        // Soft sunlit shadow pedestal
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(80, 194, 34, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const bobY = walkStep === 0 ? 0 : -4;
+        const tilt = walkStep === 1 ? -0.035 : walkStep === 2 ? 0.035 : 0;
+        ctx.translate(80, 194 + bobY);
+        ctx.rotate(tilt);
+        ctx.drawImage(recolored, -64, -186, 128, 192);
+        ctx.restore();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [appearance, previewDir, walkStep]);
 
   const hairStyles = appearance.gender === 'male' ? MALE_HAIRSTYLES : FEMALE_HAIRSTYLES;
