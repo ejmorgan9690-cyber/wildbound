@@ -1120,7 +1120,12 @@ export class OverworldScene extends Phaser.Scene {
   private refreshFollower() {
     this.followerSprite?.destroy();
     this.followerSprite = undefined;
-    if (!this.bridgeState.leadSpeciesId || !this.textures.exists(`kin_${this.bridgeState.leadSpeciesId}`)) {
+    const starterFollowerIds = new Set(['blazeling', 'finspark', 'bramblet']);
+    if (
+      !this.bridgeState.leadSpeciesId ||
+      !starterFollowerIds.has(this.bridgeState.leadSpeciesId) ||
+      !this.textures.exists(`kin_${this.bridgeState.leadSpeciesId}`)
+    ) {
       return;
     }
     this.followerSprite = this.add
