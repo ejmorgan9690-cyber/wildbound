@@ -581,8 +581,9 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // 2. Decorative PokeNexus Architectural Overlays, Plaza Medallion, Lamps & Benches!
+      // 2. Decorative Architectural Overlays, Plaza Medallion, Lamps, Benches & Exit Labels!
       this.decorateMapProps(mapId);
+      this.renderExitLabels();
 
       // 3. Ground Item Pickups & Mythic Guardian Boss Shrines
       this.refreshPickups();
@@ -721,6 +722,61 @@ export class OverworldScene extends Phaser.Scene {
     } else {
       this.isWarping = false;
       this.warpCooldownUntil = this.time.now + 200;
+    }
+  }
+
+  private renderExitLabels() {
+    if (!this.mapDef || this.mapDef.isInterior) return;
+    const groups = new Map<string, { edge: 'N' | 'S' | 'W' | 'E'; targetMap: MapId; xs: number[]; ys: number[] }>();
+    for (const w of this.mapDef.warps) {
+      let edge: 'N' | 'S' | 'W' | 'E' | null = null;
+      if (w.y === 0) edge = 'N';
+      else if (w.y === this.mapDef.height - 1) edge = 'S';
+      else if (w.x === 0) edge = 'W';
+      else if (w.x === this.mapDef.width - 1) edge = 'E';
+      if (!edge) continue;
+      const key = `${edge}:${w.targetMap}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.xs.push(w.x);
+        existing.ys.push(w.y);
+      } else {
+        groups.set(key, { edge, targetMap: w.targetMap, xs: [w.x], ys: [w.y] });
+      }
+    }
+
+    for (const g of groups.values()) {
+      const target = MAPS[g.targetMap];
+      if (!target) continue;
+      const avgX = g.xs.reduce((a, b) => a + b, 0) / g.xs.length;
+      const avgY = g.ys.reduce((a, b) => a + b, 0) / g.ys.length;
+      const arrow = g.edge === 'N' ? '▲' : g.edge === 'S' ? '▼' : g.edge === 'W' ? '◀' : '▶';
+      const px =
+        g.edge === 'W'
+          ? 2.2 * TILE_SIZE
+          : g.edge === 'E'
+            ? (this.mapDef.width - 2.2) * TILE_SIZE
+            : (avgX + 0.5) * TILE_SIZE;
+      const py =
+        g.edge === 'N'
+          ? 1.15 * TILE_SIZE
+          : g.edge === 'S'
+            ? (this.mapDef.height - 1.15) * TILE_SIZE
+            : (avgY + 0.5) * TILE_SIZE;
+
+      this.track(
+        this.add
+          .text(px, py, `${arrow} ${target.name}`, {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#fef08a',
+            backgroundColor: 'rgba(15, 23, 42, 0.86)',
+            padding: { x: 6, y: 3 },
+          })
+          .setOrigin(0.5)
+          .setDepth(620),
+      );
     }
   }
 

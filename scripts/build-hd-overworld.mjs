@@ -215,17 +215,17 @@ async function buildBuildingsAndProps() {
     'prop-cottage.png', 128, 128
   );
 
-  // Ornate Route Archway Gate (128x96 = 4x3 tiles, like PokeNexus Image 3!)
+  // Ornate Solara Trail Archway Gate (128x96 = 4x3 tiles, clean golden crest — no hardcoded zone text!)
   await svgPng(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96" width="128" height="96">
       <ellipse cx="22" cy="88" rx="14" ry="5" fill="#0f291e" opacity="0.4"/>
       <ellipse cx="106" cy="88" rx="14" ry="5" fill="#0f291e" opacity="0.4"/>
-      <rect x="16" y="28" width="12" height="60" rx="2" fill="#991b1b" stroke="#450a0a" stroke-width="2"/>
-      <rect x="100" y="28" width="12" height="60" rx="2" fill="#991b1b" stroke="#450a0a" stroke-width="2"/>
-      <rect x="8" y="26" width="112" height="10" rx="2" fill="#b91c1c" stroke="#450a0a" stroke-width="2"/>
+      <rect x="16" y="28" width="12" height="60" rx="2" fill="#7c4a26" stroke="#3b200d" stroke-width="2"/>
+      <rect x="100" y="28" width="12" height="60" rx="2" fill="#7c4a26" stroke="#3b200d" stroke-width="2"/>
+      <rect x="8" y="26" width="112" height="10" rx="2" fill="#92582e" stroke="#3b200d" stroke-width="2"/>
       <path d="M2 16 Q64 4 126 16 L122 27 Q64 18 6 27 Z" fill="#1e293b" stroke="#020617" stroke-width="2"/>
-      <rect x="46" y="20" width="36" height="16" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
-      <text x="64" y="31" font-family="sans-serif" font-weight="800" font-size="8.5" fill="#fde047" text-anchor="middle">ROUTE 1</text>
+      <rect x="48" y="19" width="32" height="17" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+      <polygon points="64,22 70,27.5 64,33 58,27.5" fill="#38bdf8" stroke="#fef08a" stroke-width="1.2"/>
     </svg>`,
     'prop-archway.png', 128, 96
   );
