@@ -263,9 +263,8 @@ function buildSunmeadowVillage(): GameMapDef {
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
     ],
     encounters: [
-      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 1, weight: 45 },
-      { speciesId: 'zephyret', minLevel: 1, maxLevel: 2, weight: 35 },
-      { speciesId: 'acornip', minLevel: 1, maxLevel: 1, weight: 20 },
+      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 1, weight: 55 },
+      { speciesId: 'zephyret', minLevel: 1, maxLevel: 1, weight: 45 },
     ],
   };
 }
@@ -526,10 +525,9 @@ function buildRoute1(): GameMapDef {
       { id: 'r1_prime_core', x: 4, y: 5, itemId: 'prime_core', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 2, weight: 36 },
-      { speciesId: 'zephyret', minLevel: 1, maxLevel: 2, weight: 34 },
-      { speciesId: 'acornip', minLevel: 1, maxLevel: 2, weight: 18 },
-      { speciesId: 'pebblit', minLevel: 1, maxLevel: 2, weight: 12 },
+      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 2, weight: 40 },
+      { speciesId: 'zephyret', minLevel: 1, maxLevel: 2, weight: 35 },
+      { speciesId: 'acornip', minLevel: 1, maxLevel: 2, weight: 25 },
     ],
   };
 }
@@ -626,12 +624,11 @@ function buildSunlitClearing(): GameMapDef {
       { id: 'clearing_super_tonic', x: 19, y: 9, itemId: 'super_tonic', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 24 },
-      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 3, weight: 22 },
-      { speciesId: 'acornip', minLevel: 2, maxLevel: 3, weight: 18 },
+      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 3, weight: 26 },
+      { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 26 },
+      { speciesId: 'acornip', minLevel: 2, maxLevel: 3, weight: 20 },
       { speciesId: 'pebblit', minLevel: 2, maxLevel: 3, weight: 16 },
-      { speciesId: 'fungaloo', minLevel: 2, maxLevel: 4, weight: 12 },
-      { speciesId: 'duskimp', minLevel: 3, maxLevel: 4, weight: 8 },
+      { speciesId: 'fungaloo', minLevel: 2, maxLevel: 3, weight: 12 },
     ],
   };
 }
@@ -744,16 +741,18 @@ function buildWhisperingWoods(): GameMapDef {
       { id: 'woods_prime_cores', x: 4, y: 4, itemId: 'prime_core', quantity: 3 },
     ],
     encounters: [
-      { speciesId: 'sproutlyn', minLevel: 7, maxLevel: 10, weight: 12 },
-      { speciesId: 'thornfawn', minLevel: 8, maxLevel: 11, weight: 12 },
-      { speciesId: 'acornip', minLevel: 7, maxLevel: 10, weight: 26 },
-      { speciesId: 'tinklet', minLevel: 8, maxLevel: 10, weight: 24 },
-      { speciesId: 'fungaloo', minLevel: 8, maxLevel: 10, weight: 18 },
-      { speciesId: 'duskimp', minLevel: 8, maxLevel: 11, weight: 14 },
-      { speciesId: 'morphkin', minLevel: 9, maxLevel: 11, weight: 10 },
-      { speciesId: 'gustwing', minLevel: 10, maxLevel: 12, weight: 8 },
-      { speciesId: 'lumimoth', minLevel: 10, maxLevel: 12, weight: 8 },
-      { speciesId: 'barkbrute', minLevel: 11, maxLevel: 12, weight: 8 },
+      { speciesId: 'acornip', minLevel: 5, maxLevel: 8, weight: 22 },
+      { speciesId: 'fungaloo', minLevel: 6, maxLevel: 8, weight: 20 },
+      { speciesId: 'pebblit', minLevel: 6, maxLevel: 8, weight: 16 },
+      { speciesId: 'tinklet', minLevel: 7, maxLevel: 9, weight: 12 },
+      { speciesId: 'sparkit', minLevel: 7, maxLevel: 9, weight: 10 },
+      { speciesId: 'duskimp', minLevel: 7, maxLevel: 9, weight: 8 },
+      { speciesId: 'thornfawn', minLevel: 8, maxLevel: 10, weight: 5 },
+      { speciesId: 'sproutlyn', minLevel: 8, maxLevel: 10, weight: 4 },
+      { speciesId: 'morphkin', minLevel: 8, maxLevel: 10, weight: 3 },
+      { speciesId: 'gustwing', minLevel: 10, maxLevel: 12, weight: 4 },
+      { speciesId: 'lumimoth', minLevel: 10, maxLevel: 12, weight: 4 },
+      { speciesId: 'barkbrute', minLevel: 11, maxLevel: 12, weight: 3 },
     ],
   };
 }

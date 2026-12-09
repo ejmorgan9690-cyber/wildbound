@@ -25,7 +25,7 @@ export function calcStats(
     level +
     18;
   const calc = (base: number, iv: number, m: number) =>
-    Math.floor(((2 * base + iv + Math.floor(m / 2)) * level) / 50) + 6;
+    Math.floor(((2 * base + iv + Math.floor(m / 2)) * level) / 50) + Math.max(4, Math.floor(base / 8));
   return {
     hp,
     atk: calc(species.baseStats.atk, ivs.atk, mastery.atk),
@@ -161,7 +161,7 @@ export function computeDamage(
   const critMult = isCrit ? 1.5 : 1.0;
 
   const variance = 0.88 + Math.random() * 0.14;
-  const base = (((2 * attacker.level) / 5 + 2) * move.power * (atkStat / Math.max(1, defStat))) / 48 + 2;
+  const base = (((2 * attacker.level) / 5 + 2) * move.power * (atkStat / Math.max(1, defStat))) / 44 + 2;
   const finalDamage = Math.max(
     1,
     Math.round(base * stab * effectiveness * traitMult * burnPenalty * critMult * variance),
@@ -423,9 +423,25 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
     const parsed = JSON.parse(raw) as Partial<PlayerProgress>;
     if (!parsed || !parsed.mapId || !Array.isArray(parsed.party)) return null;
     const base = createInitialProgress();
+    // Recalculate party & vault stats from current balance curve while preserving HP%
+    const refreshStats = (list: WildkinInstance[]) =>
+      list.map((kin) => {
+        const sp = SPECIES[kin.speciesId];
+        if (!sp) return kin;
+        const freshStats = calcStats(sp, kin.level, kin.ivs, kin.mastery);
+        const ratio = kin.maxHp > 0 ? kin.currentHp / kin.maxHp : 1;
+        return {
+          ...kin,
+          stats: freshStats,
+          maxHp: freshStats.hp,
+          currentHp: kin.currentHp <= 0 ? 0 : Math.max(1, Math.min(freshStats.hp, Math.round(freshStats.hp * ratio))),
+        };
+      });
     return {
       ...base,
       ...parsed,
+      party: refreshStats(parsed.party),
+      vault: Array.isArray(parsed.vault) ? refreshStats(parsed.vault) : [],
       defeatedMythics: Array.isArray(parsed.defeatedMythics) ? parsed.defeatedMythics : [],
       completedCutscenes: Array.isArray(parsed.completedCutscenes) ? parsed.completedCutscenes : [],
       visitedMaps: Array.isArray(parsed.visitedMaps) ? parsed.visitedMaps : [parsed.mapId],
