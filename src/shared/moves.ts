@@ -3,6 +3,11 @@ import type { MoveDef } from './types';
 export const MOVES: Record<string, MoveDef> = {
   // === NEUTRAL / UTILITY ===
   tackle: { id: 'tackle', name: 'Ramming Tackle', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'A sturdy full-body charge into the target.', vfx: 'slash' },
+  scratch: { id: 'scratch', name: 'Claw Scratch', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'Rakes the foe with sharp little claws.', vfx: 'slash' },
+  nibble: { id: 'nibble', name: 'Quick Nibble', element: 'Normal', category: 'Physical', power: 28, accuracy: 100, maxUses: 35, description: 'A swift, scrappy bite aimed at the opponent.', vfx: 'slash' },
+  bug_bite: { id: 'bug_bite', name: 'Bug Bite', element: 'Grass', category: 'Physical', power: 30, accuracy: 100, maxUses: 30, description: 'Nips the target with tiny mandibles.', vfx: 'leaf' },
+  quick_peck: { id: 'quick_peck', name: 'Quick Peck', element: 'Wind', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'A darting beak strike favored by avian Wildkins.', vfx: 'gust' },
+  wing_flutter: { id: 'wing_flutter', name: 'Wing Gust', element: 'Wind', category: 'Spirit', power: 34, accuracy: 100, maxUses: 30, description: 'Beats wings briskly to send a crisp puff of wind.', vfx: 'gust' },
   quick_pounce: { id: 'quick_pounce', name: 'Quick Pounce', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 30, priority: 1, description: 'Lunges at blinding speed, always striking first.', vfx: 'slash' },
   feral_rend: { id: 'feral_rend', name: 'Feral Rend', element: 'Normal', category: 'Physical', power: 72, accuracy: 100, maxUses: 18, highCrit: true, description: 'A powerful sweeping claw strike. High critical-hit ratio.', vfx: 'slash' },
   rally_cry: { id: 'rally_cry', name: 'Rally Cry', element: 'Normal', category: 'Support', power: 0, accuracy: 100, maxUses: 25, description: 'Boosts Attack with a fierce battle cry.', statChange: { target: 'self', stat: 'atk', stages: 1, chance: 1 }, vfx: 'buff' },

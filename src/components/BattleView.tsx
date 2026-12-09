@@ -60,6 +60,21 @@ interface BattleViewProps {
 
 type MenuTab = 'root' | 'fight' | 'bag' | 'party';
 
+const TINY_SPECIES_IDS = new Set([
+  'peepchick', 'pipmouse', 'cloverbug', 'dewgrub', 'dewsnail', 'fluffseed',
+  'loamworm', 'pebblite', 'puddletad', 'twigsprout', 'cottontuft', 'zephyret',
+  'dustmoth', 'acornip', 'burrowrat', 'tinklet', 'silkpod',
+]);
+
+function getSpeciesBattleScale(sp: { id: string; isMythic?: boolean; baseStats: { hp: number; atk: number; def: number; spi: number; res: number; spd: number } }): number {
+  if (TINY_SPECIES_IDS.has(sp.id)) return 0.68;
+  const bst = sp.baseStats.hp + sp.baseStats.atk + sp.baseStats.def + sp.baseStats.spi + sp.baseStats.res + sp.baseStats.spd;
+  if (sp.isMythic || bst >= 580) return 1.18;
+  if (bst >= 480) return 1.08;
+  if (bst >= 370) return 0.98;
+  return 0.88;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
@@ -93,6 +108,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const [inventory, setInventory] = useState<InventorySlot[]>(() => initialInventory.map((s) => ({ ...s })));
 
   const [menuTab, setMenuTab] = useState<MenuTab>('root');
+  const [dragMoveIdx, setDragMoveIdx] = useState<number | null>(null);
+  const [dragOverMoveIdx, setDragOverMoveIdx] = useState<number | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
   const [logText, setLogText] = useState<string>(
     config.mode === 'wild'
@@ -908,20 +925,27 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
         </div>
 
-        {/* Enemy Wildkin Sprite (Top-Right Arena Ring — front view facing LEFT toward player) */}
-        <div className="absolute right-[12%] top-[20%] sm:right-[18%] sm:top-[18%] w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center">
+        {/* Enemy Wildkin Sprite (Top-Right Arena Ring — front view facing LEFT toward player, scaled by species size) */}
+        <div className="absolute right-[12%] top-[20%] sm:right-[18%] sm:top-[18%] w-24 h-24 sm:w-32 sm:h-32 flex items-end justify-center">
           {coreState === 'none' ? (
-            <div className={`w-full h-full ${enemyAnim}`}>
-              <img
-                src={`/sprites/${enemySp.spriteKey}.png`}
-                alt={enemySp.name}
-                style={{
-                  transform: shouldFlipSprite(enemySp.id, 'left') ? 'scaleX(-1)' : undefined,
-                }}
-                className={`w-full h-full object-contain drop-shadow-[0_14px_10px_rgba(0,0,0,0.45)] ${
-                  enemyKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
-                }`}
-              />
+            <div className={`w-full h-full flex items-end justify-center ${enemyAnim}`}>
+              {(() => {
+                const eScale = getSpeciesBattleScale(enemySp);
+                const eFlip = shouldFlipSprite(enemySp.id, 'left') ? -1 : 1;
+                return (
+                  <img
+                    src={`/sprites/${enemySp.spriteKey}.png`}
+                    alt={enemySp.name}
+                    style={{
+                      transform: `scale(${eFlip * eScale}, ${eScale})`,
+                      transformOrigin: 'center bottom',
+                    }}
+                    className={`w-full h-full object-contain drop-shadow-[0_14px_10px_rgba(0,0,0,0.45)] ${
+                      enemyKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
+                    }`}
+                  />
+                );
+              })()}
             </div>
           ) : (
             <div className="relative flex items-center justify-center">
@@ -954,16 +978,19 @@ export const BattleView: React.FC<BattleViewProps> = ({
         </div>
 
         {/* Player Wildkin Sprite (Bottom-Left Arena Ring — 3/4 over-the-shoulder back view facing UP-RIGHT toward enemy!) */}
-        <div className="absolute left-[10%] bottom-[4%] sm:left-[15%] sm:bottom-[4%] w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center">
+        <div className="absolute left-[10%] bottom-[4%] sm:left-[15%] sm:bottom-[4%] w-28 h-28 sm:w-36 sm:h-36 flex items-end justify-center">
           {(() => {
             const pSprite = getPlayerBattleSprite(playerSp.id, playerSp.spriteKey);
+            const pScale = getSpeciesBattleScale(playerSp);
+            const pFlip = pSprite.flip ? -1 : 1;
             return (
-              <div className={`w-full h-full ${playerAnim}`}>
+              <div className={`w-full h-full flex items-end justify-center ${playerAnim}`}>
                 <img
                   src={pSprite.src}
                   alt={playerSp.name}
                   style={{
-                    transform: pSprite.flip ? 'scaleX(-1)' : undefined,
+                    transform: `scale(${pFlip * pScale}, ${pScale})`,
+                    transformOrigin: 'center bottom',
                   }}
                   className={`w-full h-full object-contain drop-shadow-[0_14px_10px_rgba(0,0,0,0.5)] ${
                     playerKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
@@ -1070,7 +1097,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
           {menuTab === 'fight' && (
             <div className="flex flex-col gap-1.5 h-full">
               <div className="flex items-center justify-between px-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Choose Move</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Choose Move <span className="text-slate-500 font-normal normal-case">(drag to reorder)</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => setMenuTab('root')}
@@ -1080,7 +1109,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-1.5 flex-1">
-                {playerKin.moves.map((slot) => {
+                {playerKin.moves.map((slot, mIdx) => {
                   const m = MOVES[slot.moveId];
                   const meta = ELEMENT_META[m.element];
                   const eff = m.category === 'Support' ? 1 : getTypeEffectiveness(m.element, enemySp.elements);
@@ -1088,9 +1117,44 @@ export const BattleView: React.FC<BattleViewProps> = ({
                     <button
                       key={slot.moveId}
                       type="button"
+                      draggable={!busy}
+                      onDragStart={(e) => {
+                        setDragMoveIdx(mIdx);
+                        e.dataTransfer.effectAllowed = 'move';
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dragOverMoveIdx !== mIdx) setDragOverMoveIdx(mIdx);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverMoveIdx === mIdx) setDragOverMoveIdx(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (dragMoveIdx !== null && dragMoveIdx !== mIdx) {
+                          sfx.blip();
+                          setParty((prev) =>
+                            prev.map((kin, idx) => {
+                              if (idx !== activeIdx) return kin;
+                              const nextMoves = [...kin.moves];
+                              const [moved] = nextMoves.splice(dragMoveIdx, 1);
+                              nextMoves.splice(mIdx, 0, moved);
+                              return { ...kin, moves: nextMoves };
+                            }),
+                          );
+                        }
+                        setDragMoveIdx(null);
+                        setDragOverMoveIdx(null);
+                      }}
+                      onDragEnd={() => {
+                        setDragMoveIdx(null);
+                        setDragOverMoveIdx(null);
+                      }}
                       disabled={busy || slot.uses <= 0}
                       onClick={() => handleUseMove(slot.moveId)}
-                      className="flex flex-col justify-between text-left px-2.5 py-1.5 rounded-lg border-2 transition hover:brightness-115 disabled:opacity-40 cursor-pointer"
+                      className={`flex flex-col justify-between text-left px-2.5 py-1.5 rounded-lg border-2 transition hover:brightness-115 disabled:opacity-40 cursor-pointer ${
+                        dragOverMoveIdx === mIdx && dragMoveIdx !== mIdx ? 'ring-2 ring-amber-300 scale-[1.02]' : ''
+                      } ${dragMoveIdx === mIdx ? 'opacity-55' : ''}`}
                       style={{ backgroundColor: meta.bg, borderColor: meta.border, color: meta.text }}
                     >
                       <div className="flex items-center justify-between gap-1">

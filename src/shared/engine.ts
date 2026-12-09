@@ -11,7 +11,7 @@ import type {
 } from './types';
 
 export function xpForLevel(level: number): number {
-  return Math.floor(18 * Math.pow(level, 2.35));
+  return Math.floor(16 * Math.pow(level, 2.32));
 }
 
 export function calcStats(

@@ -1379,9 +1379,9 @@ export class OverworldScene extends Phaser.Scene {
       (tile === TILES.TALL_GRASS_A || tile === TILES.TALL_GRASS_B) &&
       this.bridgeState.starterChosen &&
       this.mapDef.encounters.length > 0 &&
-      this.stepCount >= 2
+      this.stepCount >= 4
     ) {
-      if (Math.random() < 0.2) {
+      if (Math.random() < 0.115) {
         this.stepCount = 0;
         this.clearWalkPath();
         this.stopPlayerAnim();

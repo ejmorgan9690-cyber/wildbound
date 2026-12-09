@@ -101,6 +101,8 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [autoSaveBadge, setAutoSaveBadge] = useState<boolean>(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [dragHudIdx, setDragHudIdx] = useState<number | null>(null);
+  const [dragOverHudIdx, setDragOverHudIdx] = useState<number | null>(null);
 
   const playStoryCutscene = useCallback((cutsceneId: string, onDone?: () => void) => {
     const scene = STORY_CUTSCENES[cutsceneId];
@@ -679,6 +681,38 @@ export function App() {
     });
   };
 
+  const handleReorderParty = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx) return;
+    sfx.blip();
+    setProgress((prev) => {
+      if (fromIdx < 0 || toIdx < 0 || fromIdx >= prev.party.length || toIdx >= prev.party.length) {
+        return prev;
+      }
+      const next = [...prev.party];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return { ...prev, party: next };
+    });
+  };
+
+  const handleReorderMove = (partyIdx: number, fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx) return;
+    sfx.blip();
+    setProgress((prev) => {
+      const nextParty = prev.party.map((kin, idx) => {
+        if (idx !== partyIdx) return kin;
+        if (fromIdx < 0 || toIdx < 0 || fromIdx >= kin.moves.length || toIdx >= kin.moves.length) {
+          return kin;
+        }
+        const nextMoves = [...kin.moves];
+        const [moved] = nextMoves.splice(fromIdx, 1);
+        nextMoves.splice(toIdx, 0, moved);
+        return { ...kin, moves: nextMoves };
+      });
+      return { ...prev, party: nextParty };
+    });
+  };
+
   const handleUseMedicine = (partyIdx: number, itemId: string) => {
     const item = ITEMS[itemId];
     if (!item) return;
@@ -996,9 +1030,9 @@ export function App() {
         {/* Phaser 3 Overworld Canvas */}
         <div ref={phaserHostRef} className="w-full h-full" />
 
-        {/* Live Party Mini-Strip (Top-Left floating when phone D-pad is visible, else Bottom-Left) */}
+        {/* Ultra-Compact Draggable Corner Party Strip (fits all 6 cleanly!) */}
         {!battle && !activeCutscene && progress.party.length > 0 && (
-          <div className={`absolute ${showTouchPad ? 'top-3 left-3' : 'bottom-3 left-3'} z-10 flex items-center gap-1.5 pointer-events-auto`}>
+          <div className={`absolute ${showTouchPad ? 'top-2.5 left-2.5' : 'bottom-2.5 left-2.5'} z-10 flex items-center gap-1 pointer-events-auto`}>
             {progress.party.map((kin, idx) => {
               const sp = SPECIES[kin.speciesId];
               const pct = (kin.currentHp / kin.maxHp) * 100;
@@ -1006,25 +1040,55 @@ export function App() {
                 <button
                   key={kin.uid}
                   type="button"
+                  draggable
+                  onDragStart={(e) => {
+                    setDragHudIdx(idx);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragOverHudIdx !== idx) setDragOverHudIdx(idx);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverHudIdx === idx) setDragOverHudIdx(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragHudIdx !== null && dragHudIdx !== idx) {
+                      handleReorderParty(dragHudIdx, idx);
+                    }
+                    setDragHudIdx(null);
+                    setDragOverHudIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragHudIdx(null);
+                    setDragOverHudIdx(null);
+                  }}
                   onClick={() => setActiveModal('party')}
-                  title={`${getDisplayName(kin)} Lv.${kin.level} (${kin.currentHp}/${kin.maxHp} HP)`}
-                  className={`rpg-panel rounded-lg px-2 py-1 flex items-center gap-1.5 hover:border-amber-400 transition cursor-pointer ${
-                    idx === 0 ? 'border-amber-400/80' : ''
-                  }`}
+                  title={`${getDisplayName(kin)} Lv.${kin.level} (${kin.currentHp}/${kin.maxHp} HP) · Drag to reorder`}
+                  className={`rpg-panel rounded-md px-1 py-0.5 w-[42px] flex flex-col items-center hover:border-amber-400 transition cursor-grab active:cursor-grabbing ${
+                    dragOverHudIdx === idx && dragHudIdx !== idx
+                      ? 'border-amber-300 ring-2 ring-amber-300/70 scale-105'
+                      : idx === 0
+                        ? 'border-amber-400/85'
+                        : ''
+                  } ${dragHudIdx === idx ? 'opacity-50' : ''}`}
                 >
-                  <img
-                    src={`/sprites/${sp.spriteKey}.png`}
-                    alt={sp.name}
-                    className={`w-7 h-7 pixelated object-contain ${kin.currentHp <= 0 ? 'grayscale opacity-50' : ''}`}
-                  />
-                  <div className="w-10">
-                    <div className="text-[9px] font-mono-num text-amber-200 font-bold leading-none">Lv.{kin.level}</div>
-                    <div className="mt-1 h-1.5 rounded-full bg-slate-950 overflow-hidden">
-                      <div
-                        className={`h-full ${pct > 50 ? 'bg-emerald-400' : pct > 22 ? 'bg-amber-400' : 'bg-rose-500'}`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
+                  <div className="relative flex items-center justify-center">
+                    <img
+                      src={`/sprites/${sp.spriteKey}.png`}
+                      alt={sp.name}
+                      className={`w-6 h-6 object-contain ${kin.currentHp <= 0 ? 'grayscale opacity-45' : ''}`}
+                    />
+                    <span className="absolute -top-0.5 -right-2 text-[8px] font-mono-num text-amber-200 font-extrabold drop-shadow">
+                      {kin.level}
+                    </span>
+                  </div>
+                  <div className="w-full mt-0.5 h-1 rounded-full bg-slate-950 overflow-hidden">
+                    <div
+                      className={`h-full ${pct > 50 ? 'bg-emerald-400' : pct > 22 ? 'bg-amber-400' : 'bg-rose-500'}`}
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </button>
               );
@@ -1161,6 +1225,8 @@ export function App() {
         inventory={progress.inventory}
         showVault={activeModal === 'vault'}
         onMakeLead={handleMakeLead}
+        onReorderParty={handleReorderParty}
+        onReorderMove={handleReorderMove}
         onUseMedicine={handleUseMedicine}
         onUseShard={handleUseShard}
         onRelearnMove={handleRelearnMove}

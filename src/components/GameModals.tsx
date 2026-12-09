@@ -98,6 +98,8 @@ export const PartyModal: React.FC<{
   inventory: InventorySlot[];
   showVault?: boolean;
   onMakeLead: (index: number) => void;
+  onReorderParty: (fromIdx: number, toIdx: number) => void;
+  onReorderMove: (partyIdx: number, fromIdx: number, toIdx: number) => void;
   onUseMedicine: (partyIdx: number, itemId: string) => void;
   onUseShard: (partyIdx: number, shardItemId: string) => void;
   onRelearnMove?: (partyIdx: number, moveId: string) => void;
@@ -112,6 +114,8 @@ export const PartyModal: React.FC<{
   inventory,
   showVault = false,
   onMakeLead,
+  onReorderParty,
+  onReorderMove,
   onUseMedicine,
   onUseShard,
   onRelearnMove,
@@ -120,6 +124,10 @@ export const PartyModal: React.FC<{
   onWithdrawFromVault,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [dragPartyIdx, setDragPartyIdx] = useState<number | null>(null);
+  const [dragOverPartyIdx, setDragOverPartyIdx] = useState<number | null>(null);
+  const [dragMoveIdx, setDragMoveIdx] = useState<number | null>(null);
+  const [dragOverMoveIdx, setDragOverMoveIdx] = useState<number | null>(null);
   const [editingNick, setEditingNick] = useState(false);
   const [nickInput, setNickInput] = useState('');
   const medicines = inventory.filter((s) => ITEMS[s.itemId]?.category === 'medicine');
@@ -134,7 +142,7 @@ export const PartyModal: React.FC<{
       open={open}
       onClose={onClose}
       title={showVault ? 'AETHER VAULT & PARTY' : 'WILDKIN PARTY'}
-      subtitle="Your lead Wildkin walks beside you in the overworld and enters battle first."
+      subtitle="Drag & drop Wildkins to reorder your lineup, or drag moves on the right to reorder attacks."
     >
       {party.length === 0 ? (
         <div className="text-center py-10 text-slate-400 text-sm">
@@ -150,13 +158,41 @@ export const PartyModal: React.FC<{
               return (
                 <div
                   key={kin.uid}
+                  draggable
+                  onDragStart={(e) => {
+                    setDragPartyIdx(idx);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragOverPartyIdx !== idx) setDragOverPartyIdx(idx);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverPartyIdx === idx) setDragOverPartyIdx(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragPartyIdx !== null && dragPartyIdx !== idx) {
+                      onReorderParty(dragPartyIdx, idx);
+                      setSelectedIdx(idx);
+                    }
+                    setDragPartyIdx(null);
+                    setDragOverPartyIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragPartyIdx(null);
+                    setDragOverPartyIdx(null);
+                  }}
                   onClick={() => setSelectedIdx(idx)}
-                  className={`flex items-center gap-3 p-2.5 rounded-xl border-2 transition cursor-pointer ${
-                    isSelected
-                      ? 'bg-slate-800 border-sky-400'
-                      : 'bg-slate-900/70 border-slate-700 hover:border-slate-500'
-                  }`}
+                  className={`flex items-center gap-2.5 p-2.5 rounded-xl border-2 transition cursor-grab active:cursor-grabbing ${
+                    dragOverPartyIdx === idx && dragPartyIdx !== idx
+                      ? 'bg-amber-500/20 border-amber-300 scale-[1.01]'
+                      : isSelected
+                        ? 'bg-slate-800 border-sky-400'
+                        : 'bg-slate-900/70 border-slate-700 hover:border-slate-500'
+                  } ${dragPartyIdx === idx ? 'opacity-55' : ''}`}
                 >
+                  <span className="text-slate-500 text-xs select-none font-bold" title="Drag to reorder">⋮⋮</span>
                   <img
                     src={`/sprites/${sp.spriteKey}.png`}
                     alt={sp.name}
@@ -287,17 +323,51 @@ export const PartyModal: React.FC<{
               </div>
 
               <div>
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Moves</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between">
+                  <span>Moves</span>
+                  <span className="text-[9px] font-normal text-slate-500 normal-case">Drag to reorder</span>
+                </h3>
                 <div className="space-y-1">
-                  {activeKin.moves.map((m) => {
+                  {activeKin.moves.map((m, mIdx) => {
                     const def = MOVES[m.moveId];
                     const meta = ELEMENT_META[def.element];
                     return (
                       <div
                         key={m.moveId}
-                        className="flex items-center justify-between text-xs px-2 py-1 rounded bg-slate-800/90 border border-slate-700"
+                        draggable
+                        onDragStart={(e) => {
+                          setDragMoveIdx(mIdx);
+                          e.dataTransfer.effectAllowed = 'move';
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (dragOverMoveIdx !== mIdx) setDragOverMoveIdx(mIdx);
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverMoveIdx === mIdx) setDragOverMoveIdx(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (dragMoveIdx !== null && dragMoveIdx !== mIdx) {
+                            onReorderMove(selectedIdx, dragMoveIdx, mIdx);
+                          }
+                          setDragMoveIdx(null);
+                          setDragOverMoveIdx(null);
+                        }}
+                        onDragEnd={() => {
+                          setDragMoveIdx(null);
+                          setDragOverMoveIdx(null);
+                        }}
+                        className={`flex items-center justify-between text-xs px-2 py-1 rounded border transition cursor-grab active:cursor-grabbing ${
+                          dragOverMoveIdx === mIdx && dragMoveIdx !== mIdx
+                            ? 'bg-amber-500/20 border-amber-300'
+                            : 'bg-slate-800/90 border-slate-700 hover:border-slate-500'
+                        } ${dragMoveIdx === mIdx ? 'opacity-50' : ''}`}
                       >
-                        <span className="font-semibold text-white">{def.name}</span>
+                        <span className="font-semibold text-white flex items-center gap-1.5">
+                          <span className="text-slate-500 text-[10px] select-none">⋮⋮</span>
+                          {def.name}
+                        </span>
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: meta.bg, color: meta.text }}>
                           {def.element} · {m.uses}/{m.maxUses}
                         </span>
