@@ -181,7 +181,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
 
 export function resolveOverworldMapId(mapId: MapId): MapId {
   if (mapId === 'wayfarer_lab' || mapId === 'sanctuary_lodge') return 'sunmeadow_village';
-  if (mapId === 'millbrook_sanctum') return 'millbrook_town';
+  if (mapId === 'millbrook_sanctum' || mapId === 'healing_clinic') return 'millbrook_town';
+  if (mapId === 'outfitter_shop') return 'sunmeadow_village';
   return mapId;
 }
 

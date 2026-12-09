@@ -147,6 +147,8 @@ export type MapId =
   | 'sunmeadow_village'
   | 'wayfarer_lab'
   | 'sanctuary_lodge'
+  | 'healing_clinic'
+  | 'outfitter_shop'
   | 'route_1'
   | 'sunlit_clearing'
   | 'whispering_woods'

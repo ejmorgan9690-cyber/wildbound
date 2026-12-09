@@ -215,6 +215,97 @@ async function buildBuildingsAndProps() {
     'prop-cottage.png', 128, 128
   );
 
+  // Wildkin Emergency Clinic (ER-Style Medical Center, 192x160 = 6x5 tiles, Door centered at x=64..96!)
+  await svgPng(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 160" width="192" height="160">
+      <defs>
+        <linearGradient id="erRoof" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f87171"/><stop offset="45%" stop-color="#dc2626"/><stop offset="100%" stop-color="#991b1b"/>
+        </linearGradient>
+        <linearGradient id="erWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/><stop offset="80%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="erGlass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#cffafe"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="142" width="184" height="16" rx="6" fill="#0f291e" opacity="0.4"/>
+      <!-- Crisp Clinical White Facade -->
+      <rect x="12" y="64" width="168" height="86" rx="4" fill="url(#erWall)" stroke="#1e293b" stroke-width="2.5"/>
+      <!-- Emergency Red Hazard/Medical Stripe -->
+      <rect x="13" y="124" width="166" height="8" fill="#dc2626"/>
+      <rect x="12" y="132" width="168" height="18" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
+      <!-- Bright Clinical Triage Windows -->
+      <g stroke="#1e293b" stroke-width="2">
+        <rect x="20" y="86" width="34" height="30" rx="3" fill="url(#erGlass)"/>
+        <rect x="112" y="86" width="28" height="30" rx="3" fill="url(#erGlass)"/>
+        <rect x="146" y="86" width="26" height="30" rx="3" fill="url(#erGlass)"/>
+      </g>
+      <path d="M24 90 L35 90 L24 104 Z M116 90 L127 90 L116 104 Z" fill="#ffffff" opacity="0.55"/>
+      <!-- Automatic Sliding Glass ER Doors (Aligned to tile col 2 = x:64..96!) -->
+      <rect x="60" y="90" width="40" height="60" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="64" y="96" width="32" height="52" rx="2" fill="url(#erGlass)" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="80" y1="96" x2="80" y2="148" stroke="#0f172a" stroke-width="2"/>
+      <!-- Glowing Red ER Entry Mat -->
+      <rect x="64" y="146" width="32" height="6" rx="1" fill="#ef4444"/>
+      <!-- Curved Emergency Roof with Bold Medical Cross (+) Beacon -->
+      <polygon points="4,70 22,16 170,16 188,70" fill="url(#erRoof)" stroke="#450a0a" stroke-width="2.8"/>
+      <line x1="22" y1="16" x2="170" y2="16" stroke="#fecaca" stroke-width="3"/>
+      <!-- Glowing White Circle + Red Emergency Medical Cross -->
+      <circle cx="96" cy="40" r="18" fill="#ffffff" stroke="#7f1d1d" stroke-width="2.6"/>
+      <rect x="91.5" y="28" width="9" height="24" rx="1.5" fill="#dc2626"/>
+      <rect x="84" y="35.5" width="24" height="9" rx="1.5" fill="#dc2626"/>
+      <!-- Emergency Beacon Lights -->
+      <circle cx="34" cy="42" r="5" fill="#fef08a" stroke="#991b1b" stroke-width="1.8"/>
+      <circle cx="158" cy="42" r="5" fill="#fef08a" stroke="#991b1b" stroke-width="1.8"/>
+      <!-- Signboard -->
+      <rect x="44" y="64" width="104" height="16" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1.6"/>
+      <text x="96" y="75" font-family="sans-serif" font-weight="800" font-size="8.2" fill="#fee2e2" text-anchor="middle">EMERGENCY CLINIC</text>
+    </svg>`,
+    'prop-clinic.png', 192, 160
+  );
+
+  // Outfitter Supply Shop (128x128 = 4x4 tiles, Door centered at x=48..80!)
+  await svgPng(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+      <defs>
+        <linearGradient id="shopRoof" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/>
+        </linearGradient>
+        <linearGradient id="shopGlass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e0f2fe"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="112" width="116" height="14" rx="5" fill="#0f291e" opacity="0.4"/>
+      <!-- Crisp Stone/Cream Storefront -->
+      <rect x="12" y="54" width="104" height="64" rx="3" fill="#f8fafc" stroke="#1e293b" stroke-width="2.4"/>
+      <rect x="12" y="106" width="104" height="12" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
+      <!-- Blue-and-White Striped Awning -->
+      <rect x="10" y="58" width="108" height="11" rx="2" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.6"/>
+      <g fill="#eff6ff">
+        <rect x="20" y="59" width="12" height="9"/><rect x="44" y="59" width="12" height="9"/>
+        <rect x="68" y="59" width="12" height="9"/><rect x="92" y="59" width="12" height="9"/>
+      </g>
+      <!-- Store Display Windows with Colorful Goods -->
+      <rect x="18" y="75" width="26" height="24" rx="2" fill="url(#shopGlass)" stroke="#1e293b" stroke-width="1.8"/>
+      <circle cx="25" cy="92" r="3" fill="#fbbf24"/><circle cx="35" cy="92" r="3" fill="#4ade80"/>
+      <rect x="84" y="75" width="26" height="24" rx="2" fill="url(#shopGlass)" stroke="#1e293b" stroke-width="1.8"/>
+      <polygon points="97,83 102,89 97,95 92,89" fill="#38bdf8" stroke="#ffffff" stroke-width="1"/>
+      <!-- Centered Shop Entry Door -->
+      <rect x="50" y="76" width="28" height="42" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+      <rect x="54" y="80" width="20" height="34" rx="1.5" fill="url(#shopGlass)"/>
+      <line x1="64" y1="80" x2="64" y2="114" stroke="#0f172a" stroke-width="1.6"/>
+      <rect x="52" y="114" width="24" height="5" rx="1" fill="#3b82f6"/>
+      <!-- Sloped Blue Shop Roof -->
+      <polygon points="4,58 20,16 108,16 124,58" fill="url(#shopRoof)" stroke="#172554" stroke-width="2.5"/>
+      <line x1="20" y1="16" x2="108" y2="16" stroke="#bfdbfe" stroke-width="2.5"/>
+      <!-- Shop Signboard -->
+      <rect x="30" y="42" width="68" height="15" rx="3.5" fill="#0f172a" stroke="#60a5fa" stroke-width="1.6"/>
+      <text x="64" y="52.5" font-family="sans-serif" font-weight="800" font-size="8.2" fill="#dbeafe" text-anchor="middle">SUPPLY SHOP</text>
+    </svg>`,
+    'prop-shop.png', 128, 128
+  );
+
   // Ornate Solara Trail Archway Gate (128x96 = 4x3 tiles, clean golden crest — no hardcoded zone text!)
   await svgPng(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96" width="128" height="96">

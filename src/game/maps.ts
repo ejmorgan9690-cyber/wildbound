@@ -185,10 +185,12 @@ function buildSunmeadowVillage(): GameMapDef {
   g[7][18] = TILES.DOOR; // Sanctuary entrance at (18, 7)
   fillRect(g, 18, 8, 2, 2, TILES.COBBLE);
 
-  // Cozy cottage (Southwest)
-  fillRect(g, 4, 15, 5, 2, TILES.ROOF_GREEN);
+  // Outfitter Supply Shop (Southwest: door at x=6, y=17!)
+  fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
   fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
   g[17][6] = TILES.DOOR;
+  fillRect(g, 6, 18, 6, 1, TILES.COBBLE);
+  fillRect(g, 11, 16, 2, 3, TILES.COBBLE);
 
   // Village Brook & Pond (Southeast) with wooden bridge!
   fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
@@ -220,6 +222,7 @@ function buildSunmeadowVillage(): GameMapDef {
     warps: [
       { x: 6, y: 7, targetMap: 'wayfarer_lab', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 18, y: 7, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 0, targetMap: 'route_1', targetX: 13, targetY: 24, targetFacing: 'up' },
       { x: 12, y: 0, targetMap: 'route_1', targetX: 14, targetY: 24, targetFacing: 'up' },
       { x: 13, y: 0, targetMap: 'route_1', targetX: 14, targetY: 24, targetFacing: 'up' },
@@ -249,8 +252,8 @@ function buildSunmeadowVillage(): GameMapDef {
         y: 12,
         facing: 'left',
         dialogue: [
-          'The red-roofed Sanctuary Lodge on the right has a glowing Restoration Fountain and Merchant Bram’s supply stand.',
-          'Hold SHIFT while walking to sprint, and press SPACE or E to talk to anyone!',
+          'The red-roofed Sanctuary Lodge on the northeast heals your Wildkins for free, and the blue Supply Shop to the southwest sells Prisms & Tonics!',
+          'Hold SHIFT while walking to sprint, or just click anywhere to walk and talk!',
         ],
       },
     ],
@@ -371,7 +374,7 @@ function buildSanctuaryLodge(): GameMapDef {
   return {
     id: 'sanctuary_lodge',
     name: 'Sanctuary Lodge',
-    subtitle: 'Healing Fountain & Tamer Mart',
+    subtitle: 'Healing Fountain & Aether Vault',
     width: w,
     height: h,
     battleBg: 'meadow',
@@ -394,16 +397,109 @@ function buildSanctuaryLodge(): GameMapDef {
           'Welcome to Sunmeadow Sanctuary! Let the Restoration Fountain renew your Wildkins’ spirit and stamina.',
         ],
       },
+    ],
+    signs: [],
+    pickups: [],
+    encounters: [],
+  };
+}
+
+function buildHealingClinic(): GameMapDef {
+  const w = 14, h = 12;
+  const g = makeGrid(w, h, TILES.FLOOR_LAB);
+  fillRect(g, 0, 0, w, 2, TILES.WALL_INT);
+  fillRect(g, 0, h - 1, w, 1, TILES.WALL_INT);
+  fillRect(g, 0, 0, 1, h, TILES.WALL_INT);
+  fillRect(g, w - 1, 0, 1, h, TILES.WALL_INT);
+
+  // Triage Recovery Pods & Aether Vault
+  g[3][5] = TILES.FOUNTAIN;
+  g[3][6] = TILES.FOUNTAIN;
+  g[3][7] = TILES.FOUNTAIN;
+  g[2][11] = TILES.VAULT_PC;
+  fillRect(g, 1, 2, 2, 1, TILES.BOOKSHELF);
+  fillRect(g, 1, 5, 1, 3, TILES.BOOKSHELF);
+  fillRect(g, 12, 5, 1, 3, TILES.BOOKSHELF);
+
+  g[11][6] = TILES.EXIT_RUG;
+  g[11][7] = TILES.EXIT_RUG;
+
+  return {
+    id: 'healing_clinic',
+    name: 'Emergency Clinic',
+    subtitle: 'Wildkin Urgent Care & Recovery',
+    width: w,
+    height: h,
+    battleBg: 'meadow',
+    isInterior: true,
+    grid: g,
+    warps: [
+      { x: 6, y: 11, targetMap: 'millbrook_town', targetX: 18, targetY: 8, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: 'millbrook_town', targetX: 18, targetY: 8, targetFacing: 'down' },
+    ],
+    npcs: [
+      {
+        id: 'medic_clara',
+        name: 'Medic Clara',
+        role: 'healer',
+        spriteRow: 2,
+        x: 6,
+        y: 4,
+        facing: 'down',
+        dialogue: [
+          'Welcome to the Wildkin Emergency Clinic! Place your team in the recovery bay and I’ll restore them to peak condition immediately.',
+        ],
+      },
+    ],
+    signs: [],
+    pickups: [],
+    encounters: [],
+  };
+}
+
+function buildOutfitterShop(): GameMapDef {
+  const w = 14, h = 12;
+  const g = makeGrid(w, h, TILES.FLOOR_WOOD);
+  fillRect(g, 0, 0, w, 2, TILES.WALL_INT);
+  fillRect(g, 0, h - 1, w, 1, TILES.WALL_INT);
+  fillRect(g, 0, 0, 1, h, TILES.WALL_INT);
+  fillRect(g, w - 1, 0, 1, h, TILES.WALL_INT);
+
+  // Supply shelves & display aisles (open counter in front of Merchant Bram at x=3, y=6!)
+  fillRect(g, 1, 2, 4, 1, TILES.BOOKSHELF);
+  fillRect(g, 9, 2, 4, 1, TILES.BOOKSHELF);
+  fillRect(g, 9, 5, 3, 1, TILES.BOOKSHELF);
+  fillRect(g, 9, 8, 3, 1, TILES.BOOKSHELF);
+  g[5][2] = TILES.FENCE;
+  g[5][4] = TILES.FENCE;
+
+  g[11][6] = TILES.EXIT_RUG;
+  g[11][7] = TILES.EXIT_RUG;
+
+  return {
+    id: 'outfitter_shop',
+    name: 'Outfitter Supply Shop',
+    subtitle: 'Capture Prisms, Tonics & Shards',
+    width: w,
+    height: h,
+    battleBg: 'meadow',
+    isInterior: true,
+    grid: g,
+    warps: [
+      { x: 6, y: 11, targetMap: 'sunmeadow_village', targetX: 6, targetY: 18, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: 'sunmeadow_village', targetX: 6, targetY: 18, targetFacing: 'down' },
+    ],
+    npcs: [
       {
         id: 'merchant_bram',
         name: 'Merchant Bram',
         role: 'merchant',
         spriteRow: 5,
-        x: 2,
-        y: 6,
-        facing: 'right',
+        x: 3,
+        y: 5,
+        facing: 'down',
         dialogue: [
-          'Stocking up for Dewdrop Trail? I’ve got Bind Cores, Prime Cores, and fresh Sunmeadow Tonics!',
+          'Welcome to the Wayfarer Supply Shop! Stock up on Aether Prisms, Gilded Prisms, Healing Tonics, and Evolution Shards!',
         ],
       },
     ],
@@ -788,13 +884,18 @@ function buildMillbrookTown(): GameMapDef {
   fillRect(g, 4, 6, 6, 2, TILES.WALL_WIN);
   g[7][6] = TILES.DOOR;
 
-  // Millbrook Healing & Shard Lodge (Northeast: open plaza fountain + vault!)
+  // Millbrook Emergency Clinic (Northeast: ER-style healing center, door at x=18, y=7!)
   fillRect(g, 16, 4, 6, 2, TILES.ROOF_RED);
   fillRect(g, 16, 6, 6, 2, TILES.WALL_WIN);
   g[7][18] = TILES.DOOR;
 
-  // Millbrook Canal & Bridges (South-West & South-East)
-  fillRect(g, 3, 15, 7, 4, TILES.WATER_A);
+  // Millbrook Outfitter Supply Shop (Southwest: door at x=6, y=17!)
+  fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
+  g[17][6] = TILES.DOOR;
+  fillRect(g, 6, 18, 6, 1, TILES.COBBLE);
+
+  // Millbrook Canal & Bridge (South-East)
   fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
   fillRect(g, 18, 15, 2, 4, TILES.BRIDGE);
 
@@ -819,34 +920,23 @@ function buildMillbrookTown(): GameMapDef {
       { x: 13, y: 21, targetMap: 'whispering_woods', targetX: 13, targetY: 1, targetFacing: 'down' },
       { x: 14, y: 21, targetMap: 'whispering_woods', targetX: 13, targetY: 1, targetFacing: 'down' },
       { x: 6, y: 7, targetMap: 'millbrook_sanctum', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 18, y: 7, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 18, y: 7, targetMap: 'healing_clinic', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 25, y: 10, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 10, targetFacing: 'right' },
       { x: 25, y: 11, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 11, targetFacing: 'right' },
       { x: 25, y: 12, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 12, targetFacing: 'right' },
     ],
     npcs: [
       {
-        id: 'millbrook_healer',
-        name: 'Healer Clara',
-        role: 'healer',
-        spriteRow: 2,
-        x: 15,
-        y: 13,
-        facing: 'up',
-        dialogue: [
-          'Welcome to Millbrook Town! Let me refresh your Wildkins right here by the square!',
-        ],
-      },
-      {
-        id: 'millbrook_merchant',
-        name: 'Shardsmith Bram',
-        role: 'merchant',
-        spriteRow: 5,
+        id: 'millbrook_guide',
+        name: 'Scout Tessa',
+        role: 'villager',
+        spriteRow: 4,
         x: 10,
         y: 13,
-        facing: 'up',
+        facing: 'right',
         dialogue: [
-          'Looking for Ember, Tide, or Volt Shards to evolve Morphkin—or heavy Terra Cores for Rustcanyon? Take a look!',
+          'Welcome to Millbrook Town! Heal up at the Emergency Clinic to the northeast, or stock up on Prisms and Shards at the Supply Shop to the southwest!',
         ],
       },
     ],
@@ -1581,6 +1671,8 @@ export const MAPS: Record<MapId, GameMapDef> = {
   sunmeadow_village: buildSunmeadowVillage(),
   wayfarer_lab: buildWayfarerLab(),
   sanctuary_lodge: buildSanctuaryLodge(),
+  healing_clinic: buildHealingClinic(),
+  outfitter_shop: buildOutfitterShop(),
   route_1: buildRoute1(),
   sunlit_clearing: buildSunlitClearing(),
   whispering_woods: buildWhisperingWoods(),

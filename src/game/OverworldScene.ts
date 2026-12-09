@@ -101,6 +101,8 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_blossom', '/sprites/prop-tree-blossom.png');
     this.load.image('prop_lab', '/sprites/prop-lab.png');
     this.load.image('prop_sanctuary', '/sprites/prop-sanctuary.png');
+    this.load.image('prop_clinic', '/sprites/prop-clinic.png');
+    this.load.image('prop_shop', '/sprites/prop-shop.png');
     this.load.image('prop_cottage', '/sprites/prop-cottage.png');
     this.load.image('prop_archway', '/sprites/prop-archway.png');
     this.load.image('prop_plaza', '/sprites/prop-plaza.png');
@@ -806,10 +808,10 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 7 * 10 + 1),
       );
 
-      // Cozy Village Cottage (southwest x: 4..9, y: 14..18)
+      // Outfitter Supply Shop (southwest x: 4..9, y: 14..18; door aligned at x=6, y=17!)
       this.track(
         this.add
-          .image(6.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_cottage')
+          .image(6.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_shop')
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 17 * 10 + 1),
       );
@@ -949,12 +951,19 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 7 * 10 + 1),
       );
-      // Millbrook Sanctuary Lodge (NE, door at x=18, y=7!)
+      // Millbrook Emergency Clinic (ER-style medical center, NE, door at x=18, y=7!)
       this.track(
         this.add
-          .image(19 * TILE_SIZE, 8 * TILE_SIZE, 'prop_sanctuary')
+          .image(19 * TILE_SIZE, 8 * TILE_SIZE, 'prop_clinic')
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 7 * 10 + 1),
+      );
+      // Millbrook Outfitter Supply Shop (SW, door at x=6, y=17!)
+      this.track(
+        this.add
+          .image(6.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_shop')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 17 * 10 + 1),
       );
       for (const [bx, by] of [[3.1, 8.8], [10.4, 4.4], [15.6, 4.4], [22.4, 8.2]]) {
         this.track(
@@ -1332,10 +1341,19 @@ export class OverworldScene extends Phaser.Scene {
   private onStepComplete(x: number, y: number) {
     const warp = this.mapDef.warps.find((w) => w.x === x && w.y === y);
     if (warp && !this.isWarping && this.time.now >= this.warpCooldownUntil) {
-      if (warp.targetMap === 'sanctuary_lodge' && (this.mapDef.id === 'sunmeadow_village' || this.mapDef.id === 'millbrook_town')) {
+      if (
+        (warp.targetMap === 'sanctuary_lodge' ||
+          warp.targetMap === 'healing_clinic' ||
+          warp.targetMap === 'outfitter_shop') &&
+        !this.mapDef.isInterior
+      ) {
         this.sanctuaryReturnTarget = { mapId: this.mapDef.id, tileX: x, tileY: y + 1 };
       }
-      if (this.mapDef.id === 'sanctuary_lodge' && warp.targetMap === 'sunmeadow_village') {
+      if (
+        this.mapDef.id === 'sanctuary_lodge' ||
+        this.mapDef.id === 'healing_clinic' ||
+        this.mapDef.id === 'outfitter_shop'
+      ) {
         this.loadMap(
           this.sanctuaryReturnTarget.mapId,
           this.sanctuaryReturnTarget.tileX,
