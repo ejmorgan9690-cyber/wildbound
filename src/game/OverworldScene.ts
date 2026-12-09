@@ -1,0 +1,1302 @@
+import Phaser from 'phaser';
+import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type MapNpc } from './maps';
+import { gameBus } from './events';
+import { SPECIES, SPECIES_LIST } from '../shared/species';
+import { RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
+import type { MapId } from '../shared/types';
+
+const TILE_SIZE = 32;
+const CHAR_W = 32;
+const CHAR_H = 48;
+
+export interface OverworldBridgeState {
+  mapId: MapId;
+  tileX: number;
+  tileY: number;
+  facing: 'up' | 'down' | 'left' | 'right';
+  starterChosen: boolean;
+  leadSpeciesId?: string;
+  leadIsRadiant?: boolean;
+  collectedPickups: string[];
+  defeatedTrainers: string[];
+  defeatedMythics: string[];
+  paused: boolean;
+}
+
+export class OverworldScene extends Phaser.Scene {
+  private mapDef!: GameMapDef;
+  private worldObjects: Phaser.GameObjects.GameObject[] = [];
+  private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
+  private animToggle = false;
+
+  private playerSprite!: Phaser.GameObjects.Sprite;
+  private playerLabel?: Phaser.GameObjects.Text;
+  private followerSprite?: Phaser.GameObjects.Image;
+  private npcSprites: Array<{
+    npc: MapNpc;
+    sprite: Phaser.GameObjects.Sprite;
+    label?: Phaser.GameObjects.Text;
+    marker?: Phaser.GameObjects.Text;
+  }> = [];
+  private mythicSprites = new Map<string, { boss: MapMythicBoss; objs: Phaser.GameObjects.GameObject[] }>();
+  private pickupSprites = new Map<string, Phaser.GameObjects.Image>();
+  private particles: Array<{ dot: Phaser.GameObjects.Arc; vx: number; vy: number; phase: number }> = [];
+
+  private playerTileX = 12;
+  private playerTileY = 14;
+  private prevTileX = 12;
+  private prevTileY = 15;
+  private facing: 'up' | 'down' | 'left' | 'right' = 'up';
+  private followerFacingRight = true;
+  private isMoving = false;
+  private stepCount = 0;
+
+  // OSRS-style click/tap-to-move & click-to-interact state
+  private walkPath: Array<{ x: number; y: number }> = [];
+  private pendingInteractTarget: { x: number; y: number } | null = null;
+  private clickMarker?: Phaser.GameObjects.Arc;
+
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private keys!: {
+    W: Phaser.Input.Keyboard.Key;
+    A: Phaser.Input.Keyboard.Key;
+    S: Phaser.Input.Keyboard.Key;
+    D: Phaser.Input.Keyboard.Key;
+    E: Phaser.Input.Keyboard.Key;
+    SPACE: Phaser.Input.Keyboard.Key;
+    SHIFT: Phaser.Input.Keyboard.Key;
+  };
+
+  private virtualDir: 'up' | 'down' | 'left' | 'right' | null = null;
+  private virtualSprint = false;
+  private bridgeState: OverworldBridgeState;
+
+  constructor(initialState: OverworldBridgeState) {
+    super({ key: 'OverworldScene' });
+    this.bridgeState = initialState;
+  }
+
+  preload() {
+    this.load.spritesheet('tileset', '/sprites/tileset.png', {
+      frameWidth: TILE_SIZE,
+      frameHeight: TILE_SIZE,
+      margin: 1,
+      spacing: 2,
+    });
+    this.load.spritesheet('characters', '/sprites/characters.png', {
+      frameWidth: CHAR_W,
+      frameHeight: CHAR_H,
+    });
+    // HD PokeNexus-style multi-tile buildings & layered props
+    this.load.image('prop_oak', '/sprites/prop-tree-oak.png');
+    this.load.image('prop_pine', '/sprites/prop-tree-pine.png');
+    this.load.image('prop_blossom', '/sprites/prop-tree-blossom.png');
+    this.load.image('prop_lab', '/sprites/prop-lab.png');
+    this.load.image('prop_sanctuary', '/sprites/prop-sanctuary.png');
+    this.load.image('prop_cottage', '/sprites/prop-cottage.png');
+    this.load.image('prop_archway', '/sprites/prop-archway.png');
+    this.load.image('prop_plaza', '/sprites/prop-plaza.png');
+    this.load.image('prop_lamp', '/sprites/prop-lamp.png');
+    this.load.image('prop_bench', '/sprites/prop-bench.png');
+    this.load.image('prop_sanctum', '/sprites/prop-sanctum.png');
+    this.load.image('prop_canyon_rock', '/sprites/prop-canyon-rock.png');
+    this.load.image('prop_snow', '/sprites/prop-tree-snow.png');
+    this.load.image('prop_marsh', '/sprites/prop-tree-marsh.png');
+    this.load.image('prop_palm', '/sprites/prop-palm.png');
+    this.load.image('prop_shrine', '/sprites/prop-mythic-shrine.png');
+    this.load.image('prop_pickup', '/sprites/prop-pickup.png');
+
+    for (const sp of SPECIES_LIST) {
+      this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png`);
+    }
+  }
+
+  create() {
+    this.createCharacterAnims();
+    this.setupControls();
+    this.loadMap(
+      this.bridgeState.mapId,
+      this.bridgeState.tileX,
+      this.bridgeState.tileY,
+      this.bridgeState.facing,
+      false,
+    );
+
+    this.time.addEvent({
+      delay: 520,
+      loop: true,
+      callback: () => {
+        this.animToggle = !this.animToggle;
+        for (const t of this.animTiles) {
+          t.img.setFrame(this.animToggle ? t.frameB : t.frameA);
+        }
+      },
+    });
+  }
+
+  public syncExternalState(next: Partial<OverworldBridgeState>) {
+    const prevLead = this.bridgeState.leadSpeciesId;
+    const prevCollected = this.bridgeState.collectedPickups.length;
+    const prevDefeated = this.bridgeState.defeatedTrainers.length;
+    const prevMythics = this.bridgeState.defeatedMythics.length;
+    const prevStarter = this.bridgeState.starterChosen;
+
+    this.bridgeState = { ...this.bridgeState, ...next };
+    if (!this.scene || !this.sys?.isActive()) return;
+
+    if (prevLead !== this.bridgeState.leadSpeciesId || prevStarter !== this.bridgeState.starterChosen) {
+      this.refreshFollower();
+      this.refreshNpcMarkers();
+    }
+    if (prevCollected !== this.bridgeState.collectedPickups.length) {
+      this.refreshPickups();
+    }
+    if (prevDefeated !== this.bridgeState.defeatedTrainers.length) {
+      this.refreshNpcMarkers();
+    }
+    if (prevMythics !== this.bridgeState.defeatedMythics.length) {
+      this.refreshMythics();
+    }
+  }
+
+  public teleportTo(mapId: MapId, tileX: number, tileY: number, facing: 'up' | 'down' | 'left' | 'right' = 'down') {
+    this.loadMap(mapId, tileX, tileY, facing, true);
+  }
+
+  public setVirtualDirection(dir: 'up' | 'down' | 'left' | 'right' | null) {
+    this.virtualDir = dir;
+  }
+
+  public setVirtualSprint(active: boolean) {
+    this.virtualSprint = active;
+  }
+
+  public triggerInteract() {
+    if (this.bridgeState.paused || this.isMoving) return;
+    this.handleInteract();
+  }
+
+  private createCharacterAnims() {
+    const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+    for (let row = 0; row < 6; row++) {
+      dirs.forEach((dir, dIdx) => {
+        const base = row * 12 + dIdx * 3;
+        const key = `char_${row}_${dir}`;
+        if (!this.anims.exists(key)) {
+          this.anims.create({
+            key,
+            frames: [
+              { key: 'characters', frame: base + 1 },
+              { key: 'characters', frame: base },
+              { key: 'characters', frame: base + 2 },
+              { key: 'characters', frame: base },
+            ],
+            frameRate: 9,
+            repeat: -1,
+          });
+        }
+      });
+    }
+  }
+
+  private setupControls() {
+    if (!this.input.keyboard) return;
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = {
+      W: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+      A: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+      S: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
+      D: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+      E: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
+      SPACE: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
+      SHIFT: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
+    };
+    this.keys.E.on('down', () => this.triggerInteract());
+    this.keys.SPACE.on('down', () => this.triggerInteract());
+
+    // OSRS-style Click / Tap-to-Move & Click-to-Interact (works on both PC mouse & Phone touch!)
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (this.bridgeState.paused || !this.mapDef) return;
+      if (pointer.rightButtonDown()) return;
+      this.handleWorldClick(pointer.worldX, pointer.worldY);
+    });
+
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (this.bridgeState.paused || !this.mapDef || !this.game.canvas) return;
+      const tx = Math.floor(pointer.worldX / TILE_SIZE);
+      const ty = Math.floor(pointer.worldY / TILE_SIZE);
+      const target = this.findInteractableAt(tx, ty);
+      this.game.canvas.style.cursor = target ? 'pointer' : 'default';
+    });
+  }
+
+  private clearWalkPath() {
+    this.walkPath = [];
+    this.pendingInteractTarget = null;
+    this.clickMarker?.destroy();
+    this.clickMarker = undefined;
+  }
+
+  private spawnClickMarker(tx: number, ty: number, color: number) {
+    this.clickMarker?.destroy();
+    const cx = tx * TILE_SIZE + TILE_SIZE / 2;
+    const cy = ty * TILE_SIZE + TILE_SIZE / 2;
+    const ring = this.add
+      .circle(cx, cy, 13, color, 0.16)
+      .setStrokeStyle(2.5, color, 0.95)
+      .setDepth(520);
+    this.clickMarker = ring;
+    this.tweens.add({
+      targets: ring,
+      scale: { from: 0.65, to: 1.12 },
+      alpha: { from: 0.95, to: 0.25 },
+      duration: 520,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  private findInteractableAt(tx: number, ty: number): { x: number; y: number } | null {
+    if (!this.mapDef) return null;
+    // Check exact tile first, then tile below (because 32x48 NPC sprites extend 1 tile upward!)
+    const checkNpc = (x: number, y: number) => this.mapDef.npcs.some((n) => n.x === x && n.y === y);
+    if (checkNpc(tx, ty)) return { x: tx, y: ty };
+    if (checkNpc(tx, ty + 1)) return { x: tx, y: ty + 1 };
+
+    const checkMythic = (x: number, y: number) =>
+      !!this.mapDef.mythics?.some(
+        (m) => m.x === x && m.y === y && !this.bridgeState.defeatedMythics.includes(m.id),
+      );
+    if (checkMythic(tx, ty)) return { x: tx, y: ty };
+    if (checkMythic(tx, ty + 1)) return { x: tx, y: ty + 1 };
+
+    if (
+      this.mapDef.pickups.some(
+        (p) => p.x === tx && p.y === ty && !this.bridgeState.collectedPickups.includes(p.id),
+      )
+    ) {
+      return { x: tx, y: ty };
+    }
+    if (this.mapDef.signs.some((s) => s.x === tx && s.y === ty)) {
+      return { x: tx, y: ty };
+    }
+    const tile = this.mapDef.grid[ty]?.[tx];
+    if (
+      tile === TILES.STARTER_TABLE ||
+      tile === TILES.FOUNTAIN ||
+      tile === TILES.VAULT_PC ||
+      tile === TILES.WAYSTONE
+    ) {
+      return { x: tx, y: ty };
+    }
+    return null;
+  }
+
+  private findPath(
+    startX: number,
+    startY: number,
+    goalX: number,
+    goalY: number,
+  ): Array<{ x: number; y: number }> | null {
+    if (startX === goalX && startY === goalY) return [];
+    const w = this.mapDef.width;
+    const h = this.mapDef.height;
+    const visited = new Uint8Array(w * h);
+    const parent = new Int32Array(w * h).fill(-1);
+    const queue: number[] = [];
+
+    const startIdx = startY * w + startX;
+    visited[startIdx] = 1;
+    queue.push(startIdx);
+
+    const dirs = [
+      [0, -1],
+      [0, 1],
+      [-1, 0],
+      [1, 0],
+    ];
+
+    let head = 0;
+    let found = false;
+    while (head < queue.length) {
+      const curr = queue[head++];
+      const cx = curr % w;
+      const cy = (curr - cx) / w;
+      if (cx === goalX && cy === goalY) {
+        found = true;
+        break;
+      }
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const nIdx = ny * w + nx;
+        if (visited[nIdx]) continue;
+        if (!this.canWalkToSilent(nx, ny)) continue;
+        visited[nIdx] = 1;
+        parent[nIdx] = curr;
+        queue.push(nIdx);
+      }
+    }
+
+    if (!found) return null;
+    const path: Array<{ x: number; y: number }> = [];
+    let cur = goalY * w + goalX;
+    while (cur !== startIdx && cur !== -1) {
+      const cx = cur % w;
+      const cy = (cur - cx) / w;
+      path.push({ x: cx, y: cy });
+      cur = parent[cur];
+    }
+    path.reverse();
+    return path;
+  }
+
+  private handleWorldClick(worldX: number, worldY: number) {
+    const tx = Math.floor(worldX / TILE_SIZE);
+    const ty = Math.floor(worldY / TILE_SIZE);
+    if (tx < 0 || ty < 0 || tx >= this.mapDef.width || ty >= this.mapDef.height) return;
+
+    // 1. Clicked an NPC, Mythic Shrine, Pickup, Sign, or Interactive Object?
+    const interactTarget = this.findInteractableAt(tx, ty);
+    if (interactTarget) {
+      const dist = Math.abs(interactTarget.x - this.playerTileX) + Math.abs(interactTarget.y - this.playerTileY);
+      if (dist === 1 && !this.isMoving) {
+        this.clearWalkPath();
+        this.faceToward(interactTarget.x, interactTarget.y);
+        this.handleInteract();
+        return;
+      }
+      // Pathfind to the shortest reachable adjacent walkable tile!
+      const adj = [
+        { x: interactTarget.x, y: interactTarget.y + 1 },
+        { x: interactTarget.x, y: interactTarget.y - 1 },
+        { x: interactTarget.x - 1, y: interactTarget.y },
+        { x: interactTarget.x + 1, y: interactTarget.y },
+      ];
+      let bestPath: Array<{ x: number; y: number }> | null = null;
+      for (const cand of adj) {
+        if (!this.canWalkToSilent(cand.x, cand.y) && !(cand.x === this.playerTileX && cand.y === this.playerTileY)) {
+          continue;
+        }
+        const p = this.findPath(this.playerTileX, this.playerTileY, cand.x, cand.y);
+        if (p && (!bestPath || p.length < bestPath.length)) {
+          bestPath = p;
+        }
+      }
+      if (bestPath) {
+        this.walkPath = bestPath;
+        this.pendingInteractTarget = interactTarget;
+        this.spawnClickMarker(interactTarget.x, interactTarget.y, 0xfbbf24);
+      }
+      return;
+    }
+
+    // 2. Clicked a ground / doorway tile: pathfind directly (or nearest walkable tile within 1 step)
+    let destX = tx;
+    let destY = ty;
+    if (!this.canWalkToSilent(destX, destY)) {
+      const near = [
+        { x: tx, y: ty + 1 },
+        { x: tx, y: ty - 1 },
+        { x: tx - 1, y: ty },
+        { x: tx + 1, y: ty },
+      ].find((c) => this.canWalkToSilent(c.x, c.y));
+      if (!near) return;
+      destX = near.x;
+      destY = near.y;
+    }
+
+    const path = this.findPath(this.playerTileX, this.playerTileY, destX, destY);
+    if (path && path.length > 0) {
+      this.walkPath = path;
+      this.pendingInteractTarget = null;
+      this.spawnClickMarker(destX, destY, 0x38bdf8);
+    }
+  }
+
+  private faceToward(targetX: number, targetY: number) {
+    const dx = targetX - this.playerTileX;
+    const dy = targetY - this.playerTileY;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      this.facing = dx >= 0 ? 'right' : 'left';
+    } else {
+      this.facing = dy >= 0 ? 'down' : 'up';
+    }
+    this.stopPlayerAnim();
+    this.updateFollowerFacing(this.facing);
+  }
+
+  private updateFollowerFacing(dir: 'up' | 'down' | 'left' | 'right') {
+    if (!this.followerSprite || !this.bridgeState.leadSpeciesId) return;
+    if (dir === 'right') this.followerFacingRight = true;
+    else if (dir === 'left') this.followerFacingRight = false;
+    const naturallyFacesRight = RIGHT_FACING_SPRITES.has(this.bridgeState.leadSpeciesId);
+    this.followerSprite.setFlipX(this.followerFacingRight !== naturallyFacesRight);
+  }
+
+  private clearMap() {
+    this.clearWalkPath();
+    this.worldObjects.forEach((o) => o.destroy());
+    this.worldObjects = [];
+    this.animTiles = [];
+    this.npcSprites.forEach((n) => {
+      n.sprite.destroy();
+      n.label?.destroy();
+      n.marker?.destroy();
+    });
+    this.npcSprites = [];
+    this.mythicSprites.forEach((m) => m.objs.forEach((o) => o.destroy()));
+    this.mythicSprites.clear();
+    this.pickupSprites.forEach((s) => s.destroy());
+    this.pickupSprites.clear();
+    this.particles.forEach((p) => p.dot.destroy());
+    this.particles = [];
+    this.playerSprite?.destroy();
+    this.playerLabel?.destroy();
+    this.followerSprite?.destroy();
+    this.followerSprite = undefined;
+  }
+
+  private track<T extends Phaser.GameObjects.GameObject>(obj: T): T {
+    this.worldObjects.push(obj);
+    return obj;
+  }
+
+  private loadMap(
+    mapId: MapId,
+    tileX: number,
+    tileY: number,
+    facing: 'up' | 'down' | 'left' | 'right',
+    withFade: boolean,
+  ) {
+    const doBuild = () => {
+      this.clearMap();
+      this.mapDef = MAPS[mapId];
+      this.playerTileX = tileX;
+      this.playerTileY = tileY;
+      const behindX = tileX + (facing === 'left' ? 1 : facing === 'right' ? -1 : 0);
+      const behindY = tileY + (facing === 'up' ? 1 : facing === 'down' ? -1 : 0);
+      this.prevTileX = Math.max(0, Math.min(this.mapDef.width - 1, behindX));
+      this.prevTileY = Math.max(0, Math.min(this.mapDef.height - 1, behindY));
+      this.facing = facing;
+      if (facing === 'right') this.followerFacingRight = true;
+      else if (facing === 'left') this.followerFacingRight = false;
+      this.isMoving = false;
+
+      // 1. Base Ground Layer
+      for (let y = 0; y < this.mapDef.height; y++) {
+        for (let x = 0; x < this.mapDef.width; x++) {
+          const tileId = this.mapDef.grid[y][x];
+          const img = this.track(
+            this.add
+              .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2, 'tileset', tileId)
+              .setDepth(1),
+          );
+          if (tileId === TILES.TALL_GRASS_A) {
+            this.animTiles.push({ img, frameA: TILES.TALL_GRASS_A, frameB: TILES.TALL_GRASS_B });
+          } else if (tileId === TILES.WATER_A) {
+            this.animTiles.push({ img, frameA: TILES.WATER_A, frameB: TILES.WATER_B });
+          } else if (tileId === TILES.LAVA_A) {
+            this.animTiles.push({ img, frameA: TILES.LAVA_A, frameB: TILES.LAVA_B });
+          }
+
+          // Render biome-matched overlapping HD trees & rock spires!
+          if (tileId === TILES.TREE || tileId === TILES.PINE) {
+            const staggerX = (y % 2) * 5 - 2;
+            const treeKey =
+              mapId === 'frostspire_pass'
+                ? 'prop_snow'
+                : mapId === 'bogveil_marsh'
+                  ? 'prop_marsh'
+                  : tileId === TILES.PINE
+                    ? 'prop_pine'
+                    : 'prop_oak';
+            const treeImg = this.track(
+              this.add
+                .image(x * TILE_SIZE + TILE_SIZE / 2 + staggerX, y * TILE_SIZE + TILE_SIZE - 4, treeKey)
+                .setOrigin(0.5, 0.9)
+                .setScale(0.72)
+                .setDepth(100 + y * 10),
+            );
+            if ((x * 7 + y * 13) % 5 === 0 && treeKey === 'prop_oak') treeImg.setTint(0xe8ffe8);
+          } else if (tileId === TILES.ROCK && (mapId === 'rustcanyon_trail' || mapId === 'astral_summit') && (x + y) % 2 === 0) {
+            const spire = this.track(
+              this.add
+                .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE - 2, 'prop_canyon_rock')
+                .setOrigin(0.5, 0.9)
+                .setScale(0.68)
+                .setDepth(100 + y * 10),
+            );
+            if (mapId === 'astral_summit') spire.setTint(0xa5b4fc);
+          }
+        }
+      }
+
+      // 2. Decorative PokeNexus Architectural Overlays, Plaza Medallion, Lamps & Benches!
+      this.decorateMapProps(mapId);
+
+      // 3. Ground Item Pickups & Mythic Guardian Boss Shrines
+      this.refreshPickups();
+      this.refreshMythics();
+
+      // 4. NPCs (32x48 RMXP chibi proportions + floating nameplates!)
+      for (const npc of this.mapDef.npcs) {
+        const dirOffset = npc.facing === 'down' ? 0 : npc.facing === 'up' ? 3 : npc.facing === 'left' ? 6 : 9;
+        const px = npc.x * TILE_SIZE + TILE_SIZE / 2;
+        const py = npc.y * TILE_SIZE + TILE_SIZE;
+        const sprite = this.add
+          .sprite(px, py, 'characters', npc.spriteRow * 12 + dirOffset)
+          .setOrigin(0.5, 0.88)
+          .setDepth(100 + npc.y * 10 + 4);
+
+        const label = this.add
+          .text(px, py - 44, npc.name, {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: npc.trainerTeam ? '#fde68a' : '#f1f5f9',
+            backgroundColor: 'rgba(10, 16, 26, 0.72)',
+            padding: { x: 4, y: 1 },
+          })
+          .setOrigin(0.5)
+          .setDepth(600);
+
+        const marker = this.add
+          .text(px, py - 58, '!', {
+            fontFamily: '"Press Start 2P", monospace',
+            fontSize: '11px',
+            color: '#facc15',
+            stroke: '#1e1b4b',
+            strokeThickness: 4,
+          })
+          .setOrigin(0.5)
+          .setDepth(610);
+
+        this.npcSprites.push({ npc, sprite, label, marker });
+      }
+      this.refreshNpcMarkers();
+
+      // 5. Follower Wildkin
+      this.refreshFollower();
+
+      // 6. Player Tamer (32x48 RMXP chibi sprite + floating nameplate)
+      const pDirOffset = facing === 'down' ? 0 : facing === 'up' ? 3 : facing === 'left' ? 6 : 9;
+      const ppx = this.playerTileX * TILE_SIZE + TILE_SIZE / 2;
+      const ppy = this.playerTileY * TILE_SIZE + TILE_SIZE;
+      this.playerSprite = this.add
+        .sprite(ppx, ppy, 'characters', pDirOffset)
+        .setOrigin(0.5, 0.88)
+        .setDepth(100 + this.playerTileY * 10 + 5);
+
+      this.playerLabel = this.add
+        .text(ppx, ppy - 44, 'Wayfarer', {
+          fontFamily: '"Plus Jakarta Sans", sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#7dd3fc',
+          backgroundColor: 'rgba(10, 16, 26, 0.72)',
+          padding: { x: 5, y: 1 },
+        })
+        .setOrigin(0.5)
+        .setDepth(605);
+
+      // 7. Dynamic Biome Weather & Atmospheric Particles!
+      if (!this.mapDef.isInterior) {
+        const wType = this.mapDef.weather ?? (mapId === 'sunlit_clearing' ? 'fireflies' : 'pollen');
+        const count = wType === 'snow' ? 42 : wType === 'embers' ? 32 : wType === 'stars' ? 36 : 20;
+        const color =
+          wType === 'snow'
+            ? 0xffffff
+            : wType === 'embers'
+              ? 0xfb923c
+              : wType === 'mist'
+                ? 0xc084fc
+                : wType === 'stars'
+                  ? 0xfef08a
+                  : wType === 'fireflies'
+                    ? 0x67e8f9
+                    : 0xfef08a;
+        for (let i = 0; i < count; i++) {
+          const dot = this.add
+            .circle(
+              Math.random() * this.mapDef.width * TILE_SIZE,
+              Math.random() * this.mapDef.height * TILE_SIZE,
+              wType === 'snow' ? 2.4 : wType === 'embers' ? 2.6 : 2.0,
+              color,
+              0.78,
+            )
+            .setDepth(550);
+          this.particles.push({
+            dot,
+            vx: wType === 'snow' ? -14 - Math.random() * 14 : (Math.random() - 0.5) * 14,
+            vy: wType === 'snow' ? 22 + Math.random() * 18 : wType === 'embers' ? -22 - Math.random() * 18 : -5 - Math.random() * 9,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      // 8. Wide PokeNexus-style HD Camera Scale (1.28x shows the whole bustling town/route cleanly!)
+      const worldW = this.mapDef.width * TILE_SIZE;
+      const worldH = this.mapDef.height * TILE_SIZE;
+      this.cameras.main.setBounds(0, 0, worldW, worldH);
+      this.cameras.main.setZoom(this.mapDef.isInterior ? 1.55 : 1.28);
+      this.cameras.main.setRoundPixels(true);
+      this.cameras.main.startFollow(this.playerSprite, true, 0.14, 0.14);
+      this.cameras.main.setBackgroundColor(this.mapDef.isInterior ? '#0f172a' : '#18422b');
+
+      gameBus.emit('map:changed', {
+        mapId: this.mapDef.id,
+        name: this.mapDef.name,
+        subtitle: this.mapDef.subtitle,
+      });
+      gameBus.emit('player:moved', {
+        mapId: this.mapDef.id,
+        tileX: this.playerTileX,
+        tileY: this.playerTileY,
+        facing: this.facing,
+      });
+    };
+
+    if (withFade) {
+      this.cameras.main.fadeOut(150, 8, 12, 20);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        doBuild();
+        this.cameras.main.fadeIn(180, 8, 12, 20);
+      });
+    } else {
+      doBuild();
+    }
+  }
+
+  private decorateMapProps(mapId: MapId) {
+    if (mapId === 'sunmeadow_village') {
+      // Iconic Circular Stone Plaza Medallion centered cleanly on the 4-tile avenue!
+      this.track(
+        this.add
+          .image(13 * TILE_SIZE, 11.5 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
+          .setDepth(4),
+      );
+
+      // Unified HD Wayfarer Lab (spans x: 4..10, y: 3..8; door aligned at tile x=6, y=7!)
+      this.track(
+        this.add
+          .image(7 * TILE_SIZE, 8 * TILE_SIZE, 'prop_lab')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 7 * 10 + 1),
+      );
+
+      // Unified HD Sanctuary Lodge (spans x: 16..22, y: 3..8; door aligned at tile x=18, y=7!)
+      this.track(
+        this.add
+          .image(19 * TILE_SIZE, 8 * TILE_SIZE, 'prop_sanctuary')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 7 * 10 + 1),
+      );
+
+      // Cozy Village Cottage (southwest x: 4..9, y: 14..18)
+      this.track(
+        this.add
+          .image(6.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 17 * 10 + 1),
+      );
+
+      // Ornate Crimson Route 1 Archway Gate at North Exit (like PokeNexus Image 3!)
+      this.track(
+        this.add
+          .image(13 * TILE_SIZE, 2.3 * TILE_SIZE, 'prop_archway')
+          .setOrigin(0.5, 0.85)
+          .setDepth(100 + 2 * 10 + 6),
+      );
+
+      // Sakura Cherry Blossom & Lush Oak Trees framing the village buildings!
+      const blossoms: Array<[number, number]> = [
+        [3.1, 8.8],
+        [10.2, 4.4],
+        [15.8, 4.4],
+        [22.4, 8.2],
+        [10.2, 16.4],
+      ];
+      for (const [bx, by] of blossoms) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.76)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+
+      // Cozy Cast-Iron Streetlamps & Wooden Benches cleanly framing the plaza!
+      const lamps: Array<[number, number]> = [
+        [10.3, 9.6],
+        [15.7, 9.6],
+        [9.2, 13.7],
+        [16.8, 13.7],
+      ];
+      for (const [lx, ly] of lamps) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
+      this.track(
+        this.add
+          .image(8.1 * TILE_SIZE, 13.3 * TILE_SIZE, 'prop_bench')
+          .setOrigin(0.5, 0.85)
+          .setScale(0.8)
+          .setDepth(100 + 13 * 10 + 1),
+      );
+      this.track(
+        this.add
+          .image(17.9 * TILE_SIZE, 13.3 * TILE_SIZE, 'prop_bench')
+          .setOrigin(0.5, 0.85)
+          .setScale(0.8)
+          .setDepth(100 + 13 * 10 + 1),
+      );
+    } else if (mapId === 'route_1') {
+      // North Clearing Archway Gate
+      this.track(
+        this.add
+          .image(14 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .setOrigin(0.5, 0.85)
+          .setDepth(100 + 2 * 10 + 6),
+      );
+      // Trailside Lantern Posts
+      this.track(
+        this.add
+          .image(12.2 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_lamp')
+          .setOrigin(0.5, 0.92)
+          .setScale(0.72)
+          .setDepth(100 + 18 * 10 + 2),
+      );
+      this.track(
+        this.add
+          .image(16.6 * TILE_SIZE, 8.2 * TILE_SIZE, 'prop_lamp')
+          .setOrigin(0.5, 0.92)
+          .setScale(0.72)
+          .setDepth(100 + 8 * 10 + 2),
+      );
+    } else if (mapId === 'sunlit_clearing') {
+      // Ancient Plaza Sanctuary Medallion in the heart of Sunlit Clearing
+      this.track(
+        this.add
+          .image(12 * TILE_SIZE, 10 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.85)
+          .setAlpha(0.75)
+          .setDepth(4),
+      );
+      // Two mystical blossom trees flanking the Waystones
+      for (const [bx, by] of [[7.5, 6.5], [16.5, 6.5]]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.82)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+      this.track(
+        this.add
+          .image(12 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .setOrigin(0.5, 0.85)
+          .setDepth(100 + 2 * 10 + 6),
+      );
+    } else if (mapId === 'whispering_woods') {
+      this.track(
+        this.add
+          .image(13 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .setOrigin(0.5, 0.85)
+          .setDepth(100 + 2 * 10 + 6),
+      );
+      for (const [bx, by] of [[10.2, 16.5], [16.4, 9.2]]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.78)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+    } else if (mapId === 'millbrook_town') {
+      // Millbrook Circular Plaza Medallion
+      this.track(
+        this.add
+          .image(13 * TILE_SIZE, 11.5 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
+          .setDepth(4),
+      );
+      // Millbrook Verdant Trial Sanctum (NW, door at x=6, y=7!)
+      this.track(
+        this.add
+          .image(7 * TILE_SIZE, 8 * TILE_SIZE, 'prop_sanctum')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 7 * 10 + 1),
+      );
+      // Millbrook Sanctuary Lodge (NE, door at x=18, y=7!)
+      this.track(
+        this.add
+          .image(19 * TILE_SIZE, 8 * TILE_SIZE, 'prop_sanctuary')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 7 * 10 + 1),
+      );
+      for (const [bx, by] of [[3.1, 8.8], [10.4, 4.4], [15.6, 4.4], [22.4, 8.2]]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.76)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+      for (const [lx, ly] of [[10.3, 9.6], [15.7, 9.6], [9.2, 13.7], [16.8, 13.7]]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
+    } else if (mapId === 'rustcanyon_trail') {
+      this.track(
+        this.add
+          .image(19.5 * TILE_SIZE, 11 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.74)
+          .setTint(0xfde68a)
+          .setDepth(4),
+      );
+    } else if (mapId === 'sunken_coast') {
+      // Coastal Tropical Palms framing the sandy beaches
+      for (const [px, py] of [[4.2, 9.2], [9.4, 3.6], [15.4, 14.5], [22.2, 13.4]]) {
+        this.track(
+          this.add
+            .image(px * TILE_SIZE, py * TILE_SIZE, 'prop_palm')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.84)
+            .setDepth(100 + Math.floor(py) * 10),
+        );
+      }
+    } else if (mapId === 'astral_summit') {
+      this.track(
+        this.add
+          .image(12 * TILE_SIZE, 9.5 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.95)
+          .setTint(0xc4b5fd)
+          .setAlpha(0.75)
+          .setDepth(4),
+      );
+    }
+  }
+
+  private refreshMythics() {
+    this.mythicSprites.forEach((m) => m.objs.forEach((o) => o.destroy()));
+    this.mythicSprites.clear();
+    if (!this.mapDef?.mythics) return;
+
+    for (const boss of this.mapDef.mythics) {
+      if (this.bridgeState.defeatedMythics.includes(boss.id)) continue;
+      const cx = boss.x * TILE_SIZE + TILE_SIZE / 2;
+      const cy = boss.y * TILE_SIZE + TILE_SIZE / 2;
+      const objs: Phaser.GameObjects.GameObject[] = [];
+
+      const shrine = this.add
+        .image(cx, cy + 8, 'prop_shrine')
+        .setOrigin(0.5, 0.72)
+        .setScale(0.76)
+        .setDepth(100 + boss.y * 10);
+      objs.push(shrine);
+
+      const sp = SPECIES[boss.speciesId];
+      if (this.textures.exists(`kin_${boss.speciesId}`)) {
+        const sprite = this.add
+          .image(cx, cy - 10, `kin_${boss.speciesId}`)
+          .setDisplaySize(54, 54)
+          .setDepth(100 + boss.y * 10 + 4);
+        this.tweens.add({
+          targets: sprite,
+          y: sprite.y - 6,
+          duration: 1100,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        objs.push(sprite);
+      }
+
+      const tag = this.add
+        .text(cx, cy - 44, `★ ${sp?.name ?? boss.speciesId} (Lv.${boss.level})`, {
+          fontFamily: '"Plus Jakarta Sans", sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#fde047',
+          backgroundColor: 'rgba(15, 10, 35, 0.85)',
+          padding: { x: 5, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(610);
+      objs.push(tag);
+
+      this.mythicSprites.set(boss.id, { boss, objs });
+    }
+  }
+
+  private refreshPickups() {
+    this.pickupSprites.forEach((s) => s.destroy());
+    this.pickupSprites.clear();
+    if (!this.mapDef) return;
+    for (const p of this.mapDef.pickups) {
+      if (this.bridgeState.collectedPickups.includes(p.id)) continue;
+      const img = this.add
+        .image(p.x * TILE_SIZE + TILE_SIZE / 2, p.y * TILE_SIZE + TILE_SIZE / 2, 'prop_pickup')
+        .setDepth(100 + p.y * 10 + 2);
+      this.tweens.add({
+        targets: img,
+        y: img.y - 3,
+        duration: 750,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      this.pickupSprites.set(p.id, img);
+    }
+  }
+
+  private refreshNpcMarkers() {
+    for (const entry of this.npcSprites) {
+      if (!entry.marker) continue;
+      const isUndefeatedTrainer =
+        !!entry.npc.trainerTeam && !this.bridgeState.defeatedTrainers.includes(entry.npc.id);
+      const isProfNeedStarter =
+        entry.npc.role === 'professor' && !this.bridgeState.starterChosen;
+      entry.marker.setVisible(isUndefeatedTrainer || isProfNeedStarter);
+    }
+  }
+
+  private refreshFollower() {
+    this.followerSprite?.destroy();
+    this.followerSprite = undefined;
+    if (!this.bridgeState.leadSpeciesId || !this.textures.exists(`kin_${this.bridgeState.leadSpeciesId}`)) {
+      return;
+    }
+    this.followerSprite = this.add
+      .image(
+        this.prevTileX * TILE_SIZE + TILE_SIZE / 2,
+        this.prevTileY * TILE_SIZE + TILE_SIZE - 2,
+        `kin_${this.bridgeState.leadSpeciesId}`,
+      )
+      .setOrigin(0.5, 0.85)
+      .setDisplaySize(34, 34)
+      .setDepth(100 + this.prevTileY * 10 + 3);
+    if (this.bridgeState.leadIsRadiant) {
+      this.followerSprite.setTint(0xfef08a);
+    }
+    this.updateFollowerFacing(this.facing);
+  }
+
+  update(time: number, delta: number) {
+    const dt = delta / 1000;
+    const worldW = (this.mapDef?.width ?? 20) * TILE_SIZE;
+    const worldH = (this.mapDef?.height ?? 20) * TILE_SIZE;
+    for (const p of this.particles) {
+      p.dot.x += p.vx * dt + Math.sin(time * 0.002 + p.phase) * 0.16;
+      p.dot.y += p.vy * dt;
+      p.dot.alpha = 0.35 + 0.45 * Math.abs(Math.sin(time * 0.003 + p.phase));
+      if (p.dot.y < 0) {
+        p.dot.y = worldH;
+        p.dot.x = Math.random() * worldW;
+      } else if (p.dot.y > worldH) {
+        p.dot.y = 0;
+        p.dot.x = Math.random() * worldW;
+      }
+      if (p.dot.x < 0) p.dot.x = worldW;
+      else if (p.dot.x > worldW) p.dot.x = 0;
+    }
+
+    if (this.bridgeState.paused || this.isMoving || !this.cursors) return;
+
+    let manualDir: 'up' | 'down' | 'left' | 'right' | null = this.virtualDir;
+    if (!manualDir) {
+      if (this.cursors.up.isDown || this.keys.W.isDown) manualDir = 'up';
+      else if (this.cursors.down.isDown || this.keys.S.isDown) manualDir = 'down';
+      else if (this.cursors.left.isDown || this.keys.A.isDown) manualDir = 'left';
+      else if (this.cursors.right.isDown || this.keys.D.isDown) manualDir = 'right';
+    }
+
+    if (manualDir) {
+      if (this.walkPath.length > 0 || this.pendingInteractTarget) {
+        this.clearWalkPath();
+      }
+      this.facing = manualDir;
+      this.updateFollowerFacing(manualDir);
+      const dx = manualDir === 'left' ? -1 : manualDir === 'right' ? 1 : 0;
+      const dy = manualDir === 'up' ? -1 : manualDir === 'down' ? 1 : 0;
+      const nextX = this.playerTileX + dx;
+      const nextY = this.playerTileY + dy;
+
+      if (this.canWalkTo(nextX, nextY)) {
+        this.movePlayer(nextX, nextY, manualDir);
+      } else {
+        this.stopPlayerAnim();
+      }
+      return;
+    }
+
+    // Continue OSRS click/tap-to-move path if active
+    if (this.walkPath.length > 0) {
+      const nextStep = this.walkPath.shift()!;
+      const dx = nextStep.x - this.playerTileX;
+      const dy = nextStep.y - this.playerTileY;
+      const stepDir: 'up' | 'down' | 'left' | 'right' =
+        dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+      this.facing = stepDir;
+      this.updateFollowerFacing(stepDir);
+      if (this.canWalkTo(nextStep.x, nextStep.y)) {
+        this.movePlayer(nextStep.x, nextStep.y, stepDir);
+      } else {
+        this.clearWalkPath();
+        this.stopPlayerAnim();
+      }
+      return;
+    }
+
+    // Arrived at click-to-interact target!
+    if (this.pendingInteractTarget) {
+      const target = this.pendingInteractTarget;
+      this.clearWalkPath();
+      const dist = Math.abs(target.x - this.playerTileX) + Math.abs(target.y - this.playerTileY);
+      if (dist === 1) {
+        this.faceToward(target.x, target.y);
+        this.handleInteract();
+        return;
+      }
+    }
+
+    if (this.clickMarker) {
+      this.clickMarker.destroy();
+      this.clickMarker = undefined;
+    }
+
+    this.stopPlayerAnim();
+  }
+
+  private stopPlayerAnim() {
+    if (!this.playerSprite) return;
+    this.playerSprite.anims.stop();
+    const idleFrame = this.facing === 'down' ? 0 : this.facing === 'up' ? 3 : this.facing === 'left' ? 6 : 9;
+    this.playerSprite.setFrame(idleFrame);
+  }
+
+  private canWalkToSilent(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.mapDef.width || y >= this.mapDef.height) return false;
+    if (this.mapDef.id === 'sunmeadow_village' && y === 0 && !this.bridgeState.starterChosen) {
+      return false;
+    }
+    const tile = this.mapDef.grid[y][x];
+    if (SOLID_TILES.has(tile)) return false;
+    if (this.mapDef.npcs.some((n) => n.x === x && n.y === y)) return false;
+    if (
+      this.mapDef.mythics?.some(
+        (m) => m.x === x && m.y === y && !this.bridgeState.defeatedMythics.includes(m.id),
+      )
+    ) {
+      return false;
+    }
+    if (
+      this.mapDef.pickups.some(
+        (p) => p.x === x && p.y === y && !this.bridgeState.collectedPickups.includes(p.id),
+      )
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  private canWalkTo(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.mapDef.width || y >= this.mapDef.height) return false;
+    if (this.mapDef.id === 'sunmeadow_village' && y === 0 && !this.bridgeState.starterChosen) {
+      gameBus.emit('blocked:no_starter', {});
+      return false;
+    }
+    return this.canWalkToSilent(x, y);
+  }
+
+  private movePlayer(nextX: number, nextY: number, dir: 'up' | 'down' | 'left' | 'right') {
+    this.isMoving = true;
+    this.prevTileX = this.playerTileX;
+    this.prevTileY = this.playerTileY;
+    this.playerTileX = nextX;
+    this.playerTileY = nextY;
+
+    const sprinting = this.virtualSprint || (this.keys?.SHIFT?.isDown ?? false);
+    const duration = sprinting ? 112 : 165;
+
+    this.playerSprite.anims.play(`char_0_${dir}`, true);
+    this.playerSprite.setDepth(100 + nextY * 10 + 5);
+
+    if (this.followerSprite) {
+      // Face the direction the follower is moving if stepping horizontally, otherwise match player facing
+      const fDestX = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
+      const fDestY = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
+      const fDx = fDestX - this.followerSprite.x;
+      if (Math.abs(fDx) > 4) {
+        this.updateFollowerFacing(fDx > 0 ? 'right' : 'left');
+      } else {
+        this.updateFollowerFacing(dir);
+      }
+      this.followerSprite.setDepth(100 + this.prevTileY * 10 + 3);
+      this.tweens.add({
+        targets: this.followerSprite,
+        x: fDestX,
+        y: fDestY,
+        duration,
+        ease: 'Linear',
+      });
+    }
+
+    const destX = nextX * TILE_SIZE + TILE_SIZE / 2;
+    const destY = nextY * TILE_SIZE + TILE_SIZE;
+
+    if (this.playerLabel) {
+      this.tweens.add({
+        targets: this.playerLabel,
+        x: destX,
+        y: destY - 44,
+        duration,
+        ease: 'Linear',
+      });
+    }
+
+    this.tweens.add({
+      targets: this.playerSprite,
+      x: destX,
+      y: destY,
+      duration,
+      ease: 'Linear',
+      onComplete: () => {
+        this.isMoving = false;
+        this.stepCount += 1;
+        this.onStepComplete(nextX, nextY);
+      },
+    });
+  }
+
+  private onStepComplete(x: number, y: number) {
+    const warp = this.mapDef.warps.find((w) => w.x === x && w.y === y);
+    if (warp) {
+      this.loadMap(warp.targetMap, warp.targetX, warp.targetY, warp.targetFacing ?? this.facing, true);
+      return;
+    }
+
+    gameBus.emit('player:moved', {
+      mapId: this.mapDef.id,
+      tileX: x,
+      tileY: y,
+      facing: this.facing,
+    });
+
+    const tile = this.mapDef.grid[y][x];
+    if (
+      (tile === TILES.TALL_GRASS_A || tile === TILES.TALL_GRASS_B) &&
+      this.bridgeState.starterChosen &&
+      this.mapDef.encounters.length > 0 &&
+      this.stepCount >= 2
+    ) {
+      if (Math.random() < 0.2) {
+        this.stepCount = 0;
+        this.clearWalkPath();
+        this.stopPlayerAnim();
+        const roll = this.rollWildEncounter();
+        if (roll) {
+          this.isMoving = true;
+          // Classic Pokemon-style "!" alert pop over the player before Battle Transition!
+          const alertTxt = this.add
+            .text(this.playerSprite.x, this.playerSprite.y - 54, '!', {
+              fontFamily: '"Press Start 2P", monospace',
+              fontSize: '15px',
+              color: '#fef08a',
+              backgroundColor: '#dc2626',
+              padding: { x: 6, y: 3 },
+            })
+            .setOrigin(0.5)
+            .setDepth(650);
+          this.cameras.main.flash(260, 255, 255, 255);
+          this.time.delayedCall(300, () => {
+            alertTxt.destroy();
+            this.isMoving = false;
+            gameBus.emit('encounter:wild', {
+              speciesId: roll.speciesId,
+              level: roll.level,
+              battleBg: this.mapDef.battleBg,
+              zoneName: this.mapDef.name,
+            });
+          });
+        }
+      }
+    }
+  }
+
+  private rollWildEncounter(): { speciesId: string; level: number } | null {
+    const totalWeight = this.mapDef.encounters.reduce((acc, e) => acc + e.weight, 0);
+    let r = Math.random() * totalWeight;
+    for (const entry of this.mapDef.encounters) {
+      r -= entry.weight;
+      if (r <= 0) {
+        const level =
+          entry.minLevel + Math.floor(Math.random() * (entry.maxLevel - entry.minLevel + 1));
+        return { speciesId: entry.speciesId, level };
+      }
+    }
+    return null;
+  }
+
+  private handleInteract() {
+    const dx = this.facing === 'left' ? -1 : this.facing === 'right' ? 1 : 0;
+    const dy = this.facing === 'up' ? -1 : this.facing === 'down' ? 1 : 0;
+    const tx = this.playerTileX + dx;
+    const ty = this.playerTileY + dy;
+
+    const npcEntry = this.npcSprites.find((n) => n.npc.x === tx && n.npc.y === ty);
+    if (npcEntry) {
+      const opp = this.facing === 'up' ? 0 : this.facing === 'down' ? 3 : this.facing === 'left' ? 9 : 6;
+      npcEntry.sprite.setFrame(npcEntry.npc.spriteRow * 12 + opp);
+      gameBus.emit('interact:npc', { npc: npcEntry.npc });
+      return;
+    }
+
+    // Check Mythic Guardian Boss Shrines
+    const mythicBoss = this.mapDef.mythics?.find(
+      (m) => m.x === tx && m.y === ty && !this.bridgeState.defeatedMythics.includes(m.id),
+    );
+    if (mythicBoss) {
+      gameBus.emit('interact:mythic', { boss: mythicBoss });
+      return;
+    }
+
+    const pickup = this.mapDef.pickups.find(
+      (p) => p.x === tx && p.y === ty && !this.bridgeState.collectedPickups.includes(p.id),
+    );
+    if (pickup) {
+      gameBus.emit('interact:pickup', { pickup });
+      return;
+    }
+
+    const sign = this.mapDef.signs.find((s) => s.x === tx && s.y === ty);
+    if (sign) {
+      gameBus.emit('interact:sign', { text: sign.text });
+      return;
+    }
+
+    const tile = this.mapDef.grid[ty]?.[tx];
+    if (tile === TILES.STARTER_TABLE) gameBus.emit('interact:starter_table', {});
+    else if (tile === TILES.FOUNTAIN) gameBus.emit('interact:fountain', {});
+    else if (tile === TILES.VAULT_PC) gameBus.emit('interact:vault', {});
+    else if (tile === TILES.WAYSTONE) gameBus.emit('interact:waystone', { mapId: this.mapDef.id });
+  }
+}

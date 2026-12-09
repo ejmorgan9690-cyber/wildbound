@@ -1,0 +1,35 @@
+import type { BattleBgType, MapId } from '../shared/types';
+import type { MapMythicBoss, MapNpc, MapPickup } from './maps';
+
+export type GameEventMap = {
+  'map:changed': { mapId: MapId; name: string; subtitle: string };
+  'player:moved': { mapId: MapId; tileX: number; tileY: number; facing: 'up' | 'down' | 'left' | 'right' };
+  'interact:npc': { npc: MapNpc };
+  'interact:mythic': { boss: MapMythicBoss };
+  'interact:sign': { text: string };
+  'interact:starter_table': {};
+  'interact:fountain': {};
+  'interact:vault': {};
+  'interact:waystone': { mapId: MapId };
+  'interact:pickup': { pickup: MapPickup };
+  'encounter:wild': { speciesId: string; level: number; battleBg: BattleBgType; zoneName: string };
+  'blocked:no_starter': {};
+};
+
+type Listener<T> = (payload: T) => void;
+
+class TypedEventBus {
+  private listeners = new Map<keyof GameEventMap, Set<Listener<unknown>>>();
+
+  on<K extends keyof GameEventMap>(event: K, fn: Listener<GameEventMap[K]>): () => void {
+    if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+    this.listeners.get(event)!.add(fn as Listener<unknown>);
+    return () => this.listeners.get(event)?.delete(fn as Listener<unknown>);
+  }
+
+  emit<K extends keyof GameEventMap>(event: K, payload: GameEventMap[K]): void {
+    this.listeners.get(event)?.forEach((fn) => fn(payload));
+  }
+}
+
+export const gameBus = new TypedEventBus();

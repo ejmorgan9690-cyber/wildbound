@@ -1,0 +1,226 @@
+import React, { useEffect, useState } from 'react';
+import { FastForward, Sparkles } from 'lucide-react';
+import type { PortraitKey, StoryCutscene } from '../shared/story';
+import { SPECIES } from '../shared/species';
+import { sfx } from '../game/sound';
+
+interface StoryCutsceneOverlayProps {
+  cutscene: StoryCutscene;
+  onComplete: () => void;
+}
+
+const PORTRAIT_SRC: Partial<Record<PortraitKey, string>> = {
+  aldric: '/sprites/portrait-aldric.png',
+  kael: '/sprites/portrait-kael.png',
+  vex: '/sprites/portrait-vex.png',
+  hero: '/sprites/portrait-hero.png',
+  vance: '/sprites/portrait-vance.png',
+  lyra: '/sprites/portrait-lyra.png',
+};
+
+export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
+  cutscene,
+  onComplete,
+}) => {
+  const [beatIdx, setBeatIdx] = useState(0);
+  const [shownChars, setShownChars] = useState(0);
+  const [shaking, setShaking] = useState(false);
+  const [flashing, setFlashing] = useState(false);
+
+  const beat = cutscene.beats[beatIdx];
+  const fullText = beat.text;
+  const isTyping = shownChars < fullText.length;
+  const backdropKey = beat.backdrop ?? cutscene.defaultBackdrop;
+
+  // Trigger dramatic cues when a beat starts
+  useEffect(() => {
+    setShownChars(0);
+    if (beat.sfxCue) sfx[beat.sfxCue]();
+    if (beat.shake) {
+      setShaking(true);
+      const t = setTimeout(() => setShaking(false), 480);
+      return () => clearTimeout(t);
+    }
+  }, [beatIdx, beat]);
+
+  useEffect(() => {
+    if (!beat.flash) return;
+    setFlashing(true);
+    const t = setTimeout(() => setFlashing(false), 320);
+    return () => clearTimeout(t);
+  }, [beatIdx, beat.flash]);
+
+  // Smooth typewriter text reveal
+  useEffect(() => {
+    if (shownChars >= fullText.length) return;
+    const t = setTimeout(() => setShownChars((c) => Math.min(fullText.length, c + 2)), 18);
+    return () => clearTimeout(t);
+  }, [shownChars, fullText]);
+
+  const handleAdvance = () => {
+    if (isTyping) {
+      setShownChars(fullText.length);
+      return;
+    }
+    sfx.blip();
+    if (beatIdx + 1 < cutscene.beats.length) {
+      setBeatIdx((i) => i + 1);
+    } else {
+      onComplete();
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        handleAdvance();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onComplete();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const leftSrc = beat.leftPortrait ? PORTRAIT_SRC[beat.leftPortrait] : undefined;
+  const rightSrc = beat.rightPortrait ? PORTRAIT_SRC[beat.rightPortrait] : undefined;
+
+  return (
+    <div
+      onClick={handleAdvance}
+      className={`fixed inset-0 z-50 bg-slate-950 flex flex-col justify-between overflow-hidden select-none cursor-pointer ${
+        shaking ? 'anim-hit' : ''
+      }`}
+    >
+      {/* Cinematic Widescreen Backdrop with gentle atmospheric vignette */}
+      <img
+        src={`/sprites/cutscene-${backdropKey}.png`}
+        alt={cutscene.title}
+        className="absolute inset-0 w-full h-full object-cover opacity-90 transition-all duration-700 scale-[1.03]"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/20 to-slate-950/95 pointer-events-none" />
+
+      {/* Dramatic Flash Overlay */}
+      {flashing && <div className="absolute inset-0 bg-white/80 z-40 pointer-events-none transition-opacity" />}
+
+      {/* Top Cinematic Letterbox Header */}
+      <div className="relative z-20 flex items-center justify-between px-4 sm:px-8 pt-3 sm:pt-5">
+        <div className="flex items-center gap-2.5">
+          <span className="px-2.5 py-1 rounded bg-amber-400 text-slate-950 font-pixel text-[9px] sm:text-[10px] shadow">
+            {cutscene.chapterLabel}
+          </span>
+          <span className="font-pixel text-[10px] sm:text-xs text-slate-100 tracking-wider drop-shadow">
+            {cutscene.title}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            sfx.blip();
+            onComplete();
+          }}
+          className="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-600/80 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer"
+        >
+          <FastForward className="w-3.5 h-3.5 text-amber-300" /> Skip
+        </button>
+      </div>
+
+      {/* Stage Area: Expressive Left & Right Character Portraits + Center Showcase */}
+      <div className="relative z-10 flex-1 flex items-end justify-between px-2 sm:px-10 md:px-20 overflow-hidden pointer-events-none">
+        {/* Left Character */}
+        <div className="w-[38%] sm:w-[270px] flex justify-start items-end">
+          {leftSrc && (
+            <img
+              src={leftSrc}
+              alt={beat.speaker}
+              className={`w-full max-h-[44vh] sm:max-h-[54vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)] ${
+                beat.activeSide === 'left'
+                  ? 'scale-105 brightness-105 translate-y-0'
+                  : 'scale-95 brightness-60 translate-y-3 opacity-80'
+              }`}
+            />
+          )}
+        </div>
+
+        {/* Center Showcase (e.g. Floating Aether Prisms + 3 Starter Wildkins!) */}
+        {beat.showcaseSprites && beat.showcaseSprites.length > 0 && (
+          <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 sm:gap-7 z-20">
+            {beat.showcaseSprites.map((spId, idx) => (
+              <div
+                key={spId}
+                className="flex flex-col items-center bg-slate-950/75 backdrop-blur-md border border-sky-400/50 rounded-2xl p-2 sm:p-3 shadow-2xl anim-bob"
+                style={{ animationDelay: `${idx * 0.25}s` }}
+              >
+                <img
+                  src={`/sprites/${spId}.png`}
+                  alt={SPECIES[spId]?.name ?? spId}
+                  className="w-16 h-16 sm:w-24 sm:h-24 object-contain drop-shadow"
+                />
+                <span className="font-bold text-[10px] sm:text-xs text-amber-200 mt-1">
+                  {SPECIES[spId]?.name}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Right Character */}
+        <div className="w-[38%] sm:w-[270px] flex justify-end items-end">
+          {rightSrc && (
+            <img
+              src={rightSrc}
+              alt={beat.speaker}
+              className={`w-full max-h-[44vh] sm:max-h-[54vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)] ${
+                beat.activeSide === 'right'
+                  ? 'scale-105 brightness-105 translate-y-0'
+                  : 'scale-95 brightness-60 translate-y-3 opacity-80'
+              }`}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Cinematic JRPG Dialogue Box */}
+      <div className="relative z-30 px-3 sm:px-8 pb-4 sm:pb-6 pt-2">
+        <div className="max-w-3xl mx-auto rounded-2xl bg-slate-950/92 backdrop-blur-md border-2 border-slate-600/80 shadow-[0_16px_44px_rgba(0,0,0,0.85)] p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className="font-pixel text-[10px] sm:text-xs px-2.5 py-1 rounded-md bg-slate-900 border"
+                style={{
+                  color: beat.accentColor ?? '#fde047',
+                  borderColor: beat.accentColor ?? '#fbbf24',
+                }}
+              >
+                {beat.speaker}
+              </span>
+              {beat.speakerTitle && (
+                <span className="text-[11px] text-slate-400 font-medium">{beat.speakerTitle}</span>
+              )}
+            </div>
+            <span className="text-[10px] font-mono-num text-slate-500">
+              {beatIdx + 1} / {cutscene.beats.length}
+            </span>
+          </div>
+
+          <p className="text-sm sm:text-base text-slate-100 leading-relaxed min-h-[3.2rem]">
+            {fullText.slice(0, shownChars)}
+            {isTyping && <span className="inline-block w-1.5 h-4 bg-amber-300 ml-1 animate-pulse align-middle" />}
+          </p>
+
+          <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400">
+            <span className="flex items-center gap-1 text-sky-300/90">
+              <Sparkles className="w-3.5 h-3.5" /> Story Mode
+            </span>
+            <span className="font-bold text-amber-300 animate-pulse">
+              {isTyping ? 'Tap to reveal' : beatIdx + 1 < cutscene.beats.length ? 'Tap or Press SPACE ▼' : 'Continue Adventure ▶'}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

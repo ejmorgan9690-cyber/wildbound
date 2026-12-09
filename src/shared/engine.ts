@@ -1,0 +1,441 @@
+import { MOVES } from './moves';
+import { SHARD_EVOLUTIONS, SPECIES } from './species';
+import { getTypeEffectiveness } from './elements';
+import type {
+  BaseStats,
+  MoveDef,
+  MoveSlot,
+  PlayerProgress,
+  SpeciesDef,
+  WildkinInstance,
+} from './types';
+
+export function xpForLevel(level: number): number {
+  return Math.floor(18 * Math.pow(level, 2.35));
+}
+
+export function calcStats(
+  species: SpeciesDef,
+  level: number,
+  ivs: BaseStats,
+  mastery: BaseStats,
+): BaseStats {
+  const hp =
+    Math.floor(((2 * species.baseStats.hp + ivs.hp + Math.floor(mastery.hp / 2)) * level) / 50) +
+    level +
+    12;
+  const calc = (base: number, iv: number, m: number) =>
+    Math.floor(((2 * base + iv + Math.floor(m / 2)) * level) / 50) + 6;
+  return {
+    hp,
+    atk: calc(species.baseStats.atk, ivs.atk, mastery.atk),
+    def: calc(species.baseStats.def, ivs.def, mastery.def),
+    spi: calc(species.baseStats.spi, ivs.spi, mastery.spi),
+    res: calc(species.baseStats.res, ivs.res, mastery.res),
+    spd: calc(species.baseStats.spd, ivs.spd, mastery.spd),
+  };
+}
+
+export function createWildkin(
+  speciesId: string,
+  level: number,
+  caughtZone: string,
+  forceRadiant = false,
+): WildkinInstance {
+  const species = SPECIES[speciesId];
+  if (!species) throw new Error(`Unknown species: ${speciesId}`);
+
+  const randIv = () => Math.floor(Math.random() * 16) + 8;
+  const ivs: BaseStats = {
+    hp: randIv(),
+    atk: randIv(),
+    def: randIv(),
+    spi: randIv(),
+    res: randIv(),
+    spd: randIv(),
+  };
+  const mastery: BaseStats = { hp: 0, atk: 0, def: 0, spi: 0, res: 0, spd: 0 };
+  const stats = calcStats(species, level, ivs, mastery);
+
+  const learned = species.learnset
+    .filter((entry) => entry.level <= level)
+    .slice(-4);
+  const moves: MoveSlot[] = learned.map((entry) => {
+    const def = MOVES[entry.moveId];
+    return { moveId: entry.moveId, uses: def.maxUses, maxUses: def.maxUses };
+  });
+
+  if (moves.length === 0) {
+    const fallback = MOVES.tackle;
+    moves.push({ moveId: 'tackle', uses: fallback.maxUses, maxUses: fallback.maxUses });
+  }
+
+  // 1 in 64 radiant odds in Phase 1 vertical slice so players actually have a thrilling shot at seeing one!
+  const isRadiant = forceRadiant || Math.random() < 1 / 64;
+
+  return {
+    uid: `wk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    speciesId,
+    level,
+    exp: 0,
+    nextLevelExp: xpForLevel(level + 1) - xpForLevel(level),
+    currentHp: stats.hp,
+    maxHp: stats.hp,
+    stats,
+    ivs,
+    mastery,
+    moves,
+    status: 'None',
+    isRadiant,
+    bond: 10,
+    caughtZone,
+  };
+}
+
+export function healWildkin(kin: WildkinInstance): WildkinInstance {
+  return {
+    ...kin,
+    currentHp: kin.maxHp,
+    status: 'None',
+    moves: kin.moves.map((m) => ({ ...m, uses: m.maxUses })),
+  };
+}
+
+export function getDisplayName(kin: WildkinInstance): string {
+  return kin.nickname || SPECIES[kin.speciesId]?.name || kin.speciesId;
+}
+
+export interface DamageResult {
+  damage: number;
+  effectiveness: number;
+  isCrit: boolean;
+  missed: boolean;
+}
+
+export function computeDamage(
+  attacker: WildkinInstance,
+  defender: WildkinInstance,
+  move: MoveDef,
+  atkStage = 0,
+  defStage = 0,
+): DamageResult {
+  if (Math.random() * 100 > move.accuracy) {
+    return { damage: 0, effectiveness: 1, isCrit: false, missed: true };
+  }
+  if (move.category === 'Support' || move.power <= 0) {
+    return { damage: 0, effectiveness: 1, isCrit: false, missed: false };
+  }
+
+  const atkSpecies = SPECIES[attacker.speciesId];
+  const defSpecies = SPECIES[defender.speciesId];
+
+  const stageMult = (stage: number) =>
+    stage >= 0 ? (2 + stage) / 2 : 2 / (2 - stage);
+
+  const atkStat =
+    (move.category === 'Physical' ? attacker.stats.atk : attacker.stats.spi) *
+    stageMult(atkStage);
+  const defStat =
+    (move.category === 'Physical' ? defender.stats.def : defender.stats.res) *
+    stageMult(defStage);
+
+  const stab = atkSpecies.elements.includes(move.element) ? 1.25 : 1.0;
+  const effectiveness = getTypeEffectiveness(move.element, defSpecies.elements);
+
+  // Passive trait boosts
+  let traitMult = 1.0;
+  const lowHp = attacker.currentHp / attacker.maxHp <= 0.35;
+  if (lowHp && (atkSpecies.trait.name === 'Kindle Fleece' || atkSpecies.trait.name === 'Magma Core') && move.element === 'Fire') traitMult = 1.3;
+  if (lowHp && atkSpecies.trait.name === 'Tide Surge' && move.element === 'Water') traitMult = 1.3;
+  if (lowHp && atkSpecies.trait.name === 'Overgrowth' && move.element === 'Grass') traitMult = 1.3;
+  if (atkSpecies.trait.name === 'Grit Paws' && move.category === 'Physical') traitMult = 1.1;
+  if (atkSpecies.trait.name === 'Live Wire' && move.element === 'Electric') traitMult = 1.15;
+
+  // Scorched reduces physical damage slightly
+  const burnPenalty =
+    attacker.status === 'Scorched' && move.category === 'Physical' ? 0.8 : 1.0;
+
+  const critChance =
+    atkSpecies.trait.name === 'Shadow Play' && move.element === 'Shadow' ? 0.14 : 0.065;
+  const isCrit = Math.random() < critChance;
+  const critMult = isCrit ? 1.5 : 1.0;
+
+  const variance = 0.88 + Math.random() * 0.14;
+  const base = (((2 * attacker.level) / 5 + 2) * move.power * (atkStat / Math.max(1, defStat))) / 28 + 2;
+  const finalDamage = Math.max(
+    1,
+    Math.round(base * stab * effectiveness * traitMult * burnPenalty * critMult * variance),
+  );
+
+  return { damage: finalDamage, effectiveness, isCrit, missed: false };
+}
+
+export function computeCatchOutcome(
+  target: WildkinInstance,
+  coreMultiplier: number,
+  bonusElement?: string,
+  guaranteedCatch = false,
+): { caught: boolean; shakes: number } {
+  if (guaranteedCatch) return { caught: true, shakes: 3 };
+  const species = SPECIES[target.speciesId];
+  const hpFactor = (3 * target.maxHp - 2 * target.currentHp) / (3 * target.maxHp);
+  const statusBonus =
+    target.status === 'Drowsy' || target.status === 'Chilled'
+      ? 1.65
+      : target.status !== 'None'
+        ? 1.35
+        : 1.0;
+  const elemBonus =
+    bonusElement && species.elements.includes(bonusElement as never) ? 1.85 : 1.0;
+
+  const score = (species.catchRate / 255) * hpFactor * coreMultiplier * statusBonus * elemBonus;
+  const catchProb = Math.min(0.97, Math.max(0.14, score * 1.18));
+
+  if (Math.random() < catchProb) {
+    return { caught: true, shakes: 3 };
+  }
+  const shakes = Math.min(2, Math.floor(Math.random() * 3));
+  return { caught: false, shakes };
+}
+
+export interface LevelUpSummary {
+  updated: WildkinInstance;
+  leveledUp: boolean;
+  newLevel: number;
+  learnedMoveNames: string[];
+  pendingMoveIds: string[];
+  pendingEvolutionTo?: string;
+}
+
+export function learnMoveOnWildkin(
+  kin: WildkinInstance,
+  moveId: string,
+  replaceIndex?: number,
+): WildkinInstance {
+  const mDef = MOVES[moveId];
+  if (!mDef) return kin;
+  if (kin.moves.some((m) => m.moveId === moveId)) return kin;
+  const slot: MoveSlot = { moveId, uses: mDef.maxUses, maxUses: mDef.maxUses };
+  if (kin.moves.length < 4) {
+    return { ...kin, moves: [...kin.moves, slot] };
+  }
+  if (replaceIndex !== undefined && replaceIndex >= 0 && replaceIndex < kin.moves.length) {
+    const nextMoves = kin.moves.map((m, i) => (i === replaceIndex ? slot : m));
+    return { ...kin, moves: nextMoves };
+  }
+  return kin;
+}
+
+export function getRelearnableMoves(kin: WildkinInstance): string[] {
+  const sp = SPECIES[kin.speciesId];
+  if (!sp) return [];
+  const currentIds = new Set(kin.moves.map((m) => m.moveId));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of sp.learnset) {
+    if (entry.level <= kin.level && !currentIds.has(entry.moveId) && !seen.has(entry.moveId) && MOVES[entry.moveId]) {
+      seen.add(entry.moveId);
+      out.push(entry.moveId);
+    }
+  }
+  return out;
+}
+
+export interface EvolutionResult {
+  updated: WildkinInstance;
+  fromSpeciesId: string;
+  toSpeciesId: string;
+  evolvedFrom: string;
+  evolvedTo: string;
+  oldStats: BaseStats;
+  newStats: BaseStats;
+  learnedMoveNames: string[];
+  pendingMoveIds: string[];
+}
+
+export function applyEvolution(kin: WildkinInstance, targetSpeciesId: string): EvolutionResult | null {
+  const oldSp = SPECIES[kin.speciesId];
+  const newSp = SPECIES[targetSpeciesId];
+  if (!oldSp || !newSp) return null;
+
+  const oldStats: BaseStats = { ...kin.stats };
+  const newStats = calcStats(newSp, kin.level, kin.ivs, kin.mastery);
+  const hpGain = Math.max(2, newStats.hp - kin.maxHp);
+
+  let moves = [...kin.moves];
+  const learnedMoveNames: string[] = [];
+  const pendingMoveIds: string[] = [];
+
+  for (const entry of newSp.learnset) {
+    if (entry.level <= kin.level && !moves.some((m) => m.moveId === entry.moveId)) {
+      const mDef = MOVES[entry.moveId];
+      if (!mDef) continue;
+      // Only offer signature/evolution-level moves (at or near current level, or if slots < 4)
+      if (moves.length < 4) {
+        moves = [...moves, { moveId: entry.moveId, uses: mDef.maxUses, maxUses: mDef.maxUses }];
+        learnedMoveNames.push(mDef.name);
+      } else if (entry.level === kin.level) {
+        pendingMoveIds.push(entry.moveId);
+      }
+    }
+  }
+
+  return {
+    updated: {
+      ...kin,
+      speciesId: targetSpeciesId,
+      maxHp: newStats.hp,
+      currentHp: Math.min(newStats.hp, kin.currentHp + hpGain),
+      stats: newStats,
+      moves,
+    },
+    fromSpeciesId: oldSp.id,
+    toSpeciesId: newSp.id,
+    evolvedFrom: oldSp.name,
+    evolvedTo: newSp.name,
+    oldStats,
+    newStats,
+    learnedMoveNames,
+    pendingMoveIds,
+  };
+}
+
+export function grantExp(kin: WildkinInstance, amount: number): LevelUpSummary {
+  let current = { ...kin, exp: kin.exp + amount, bond: Math.min(100, kin.bond + 2) };
+  let leveledUp = false;
+  const learnedMoveNames: string[] = [];
+  const pendingMoveIds: string[] = [];
+  let pendingEvolutionTo: string | undefined;
+
+  while (current.exp >= current.nextLevelExp && current.level < 100) {
+    current.exp -= current.nextLevelExp;
+    current.level += 1;
+    leveledUp = true;
+
+    const species = SPECIES[current.speciesId];
+    // Award a little Mastery growth on level up!
+    current.mastery = {
+      hp: Math.min(40, current.mastery.hp + 1),
+      atk: Math.min(40, current.mastery.atk + 1),
+      def: Math.min(40, current.mastery.def + 1),
+      spi: Math.min(40, current.mastery.spi + 1),
+      res: Math.min(40, current.mastery.res + 1),
+      spd: Math.min(40, current.mastery.spd + 1),
+    };
+
+    const newStats = calcStats(species, current.level, current.ivs, current.mastery);
+    const hpGain = Math.max(1, newStats.hp - current.maxHp);
+    current.maxHp = newStats.hp;
+    current.currentHp = Math.min(newStats.hp, current.currentHp + hpGain);
+    current.stats = newStats;
+    current.nextLevelExp = xpForLevel(current.level + 1) - xpForLevel(current.level);
+
+    // Check newly learned moves at this level
+    for (const entry of species.learnset) {
+      if (
+        entry.level === current.level &&
+        !current.moves.some((m) => m.moveId === entry.moveId) &&
+        !pendingMoveIds.includes(entry.moveId)
+      ) {
+        const mDef = MOVES[entry.moveId];
+        if (mDef) {
+          const slot: MoveSlot = { moveId: entry.moveId, uses: mDef.maxUses, maxUses: mDef.maxUses };
+          if (current.moves.length < 4) {
+            current.moves = [...current.moves, slot];
+            learnedMoveNames.push(mDef.name);
+          } else {
+            pendingMoveIds.push(entry.moveId);
+          }
+        }
+      }
+    }
+
+    // Flag evolution trigger (executed in cinematic EvolutionOverlay after battle!)
+    if (species.evolution?.level && current.level >= species.evolution.level) {
+      if (SPECIES[species.evolution.targetSpeciesId]) {
+        pendingEvolutionTo = species.evolution.targetSpeciesId;
+      }
+    }
+  }
+
+  return {
+    updated: current,
+    leveledUp,
+    newLevel: current.level,
+    learnedMoveNames,
+    pendingMoveIds,
+    pendingEvolutionTo,
+  };
+}
+
+export function evolveWithShard(
+  kin: WildkinInstance,
+  shardItemId: string,
+): EvolutionResult | null {
+  const map = SHARD_EVOLUTIONS[kin.speciesId];
+  const targetId = map?.[shardItemId];
+  if (!targetId) return null;
+  return applyEvolution(kin, targetId);
+}
+
+export const SAVE_STORAGE_KEY = 'wildbound_solara_save_v1';
+
+export function createInitialProgress(): PlayerProgress {
+  return {
+    playerName: 'Wayfarer',
+    starterChosen: false,
+    mapId: 'sunmeadow_village',
+    tileX: 12,
+    tileY: 14,
+    facing: 'up',
+    gold: 650,
+    sigils: [],
+    defeatedTrainers: [],
+    defeatedMythics: [],
+    completedCutscenes: [],
+    collectedPickups: [],
+    visitedMaps: ['sunmeadow_village'],
+    party: [],
+    vault: [],
+    inventory: [
+      { itemId: 'bind_core', quantity: 6 },
+      { itemId: 'herb_tonic', quantity: 4 },
+      { itemId: 'purity_salve', quantity: 2 },
+    ],
+    seenSpecies: [],
+    caughtSpecies: [],
+    expShareEnabled: true,
+    lastCoreId: 'bind_core',
+    playTimeSeconds: 0,
+    soundEnabled: true,
+  };
+}
+
+export function loadProgress(): PlayerProgress | null {
+  try {
+    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PlayerProgress>;
+    if (!parsed || !parsed.mapId || !Array.isArray(parsed.party)) return null;
+    const base = createInitialProgress();
+    return {
+      ...base,
+      ...parsed,
+      defeatedMythics: Array.isArray(parsed.defeatedMythics) ? parsed.defeatedMythics : [],
+      completedCutscenes: Array.isArray(parsed.completedCutscenes) ? parsed.completedCutscenes : [],
+      visitedMaps: Array.isArray(parsed.visitedMaps) ? parsed.visitedMaps : [parsed.mapId],
+      expShareEnabled: parsed.expShareEnabled ?? true,
+      lastCoreId: parsed.lastCoreId ?? 'bind_core',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveProgress(progress: PlayerProgress): void {
+  try {
+    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // ignore quota errors
+  }
+}

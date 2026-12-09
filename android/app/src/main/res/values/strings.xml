@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wildbound</string>
+    <string name="title_activity_main">Wildbound</string>
+    <string name="package_name">com.wildbound.solara</string>
+    <string name="custom_url_scheme">com.wildbound.solara</string>
+</resources>

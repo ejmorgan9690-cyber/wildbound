@@ -1,0 +1,194 @@
+export type ElementType =
+  | 'Fire'
+  | 'Water'
+  | 'Grass'
+  | 'Electric'
+  | 'Wind'
+  | 'Earth'
+  | 'Ice'
+  | 'Poison'
+  | 'Metal'
+  | 'Shadow'
+  | 'Aether'
+  | 'Fighting'
+  | 'Normal';
+
+export type MoveCategory = 'Physical' | 'Spirit' | 'Support';
+
+export type StatusEffect =
+  | 'None'
+  | 'Scorched'
+  | 'Chilled'
+  | 'Jolted'
+  | 'Toxified'
+  | 'Drowsy';
+
+export type StatKey = 'hp' | 'atk' | 'def' | 'spi' | 'res' | 'spd';
+
+export interface BaseStats {
+  hp: number;
+  atk: number;
+  def: number;
+  spi: number;
+  res: number;
+  spd: number;
+}
+
+export interface MoveDef {
+  id: string;
+  name: string;
+  element: ElementType;
+  category: MoveCategory;
+  power: number;
+  accuracy: number;
+  maxUses: number;
+  priority?: number;
+  description: string;
+  statusEffect?: {
+    type: Exclude<StatusEffect, 'None'>;
+    chance: number;
+  };
+  statChange?: {
+    target: 'self' | 'enemy';
+    stat: Exclude<StatKey, 'hp'>;
+    stages: number;
+    chance: number;
+  };
+  healFraction?: number;
+  drainFraction?: number;
+  vfx: 'slash' | 'beam' | 'burst' | 'wave' | 'spark' | 'leaf' | 'gust' | 'rock' | 'shadow' | 'buff';
+}
+
+export interface LearnsetEntry {
+  level: number;
+  moveId: string;
+}
+
+export interface EvolutionRule {
+  targetSpeciesId: string;
+  level?: number;
+  shardItemId?: string;
+}
+
+export interface SpeciesDef {
+  dexNumber: number;
+  id: string;
+  name: string;
+  title: string;
+  elements: [ElementType] | [ElementType, ElementType];
+  baseStats: BaseStats;
+  trait: {
+    name: string;
+    description: string;
+  };
+  catchRate: number;
+  baseExpYield: number;
+  learnset: LearnsetEntry[];
+  evolution?: EvolutionRule;
+  habitat: string;
+  description: string;
+  spriteKey: string;
+  accentColor: string;
+  implemented: boolean;
+  isMythic?: boolean;
+}
+
+export interface MoveSlot {
+  moveId: string;
+  uses: number;
+  maxUses: number;
+}
+
+export interface WildkinInstance {
+  uid: string;
+  speciesId: string;
+  nickname?: string;
+  level: number;
+  exp: number;
+  nextLevelExp: number;
+  currentHp: number;
+  maxHp: number;
+  stats: BaseStats;
+  ivs: BaseStats;
+  mastery: BaseStats;
+  moves: MoveSlot[];
+  status: StatusEffect;
+  isRadiant: boolean;
+  bond: number;
+  caughtZone: string;
+}
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  category: 'core' | 'medicine' | 'shard' | 'tool';
+  price: number;
+  description: string;
+  catchMultiplier?: number;
+  guaranteedCatch?: boolean;
+  bonusElement?: ElementType;
+  healAmount?: number;
+  fullRestore?: boolean;
+  curesStatus?: boolean;
+  revive?: boolean;
+  iconColor: string;
+}
+
+export interface InventorySlot {
+  itemId: string;
+  quantity: number;
+}
+
+export type MapId =
+  | 'sunmeadow_village'
+  | 'wayfarer_lab'
+  | 'sanctuary_lodge'
+  | 'route_1'
+  | 'sunlit_clearing'
+  | 'whispering_woods'
+  | 'millbrook_town'
+  | 'millbrook_sanctum'
+  | 'rustcanyon_trail'
+  | 'bogveil_marsh'
+  | 'sunken_coast'
+  | 'frostspire_pass'
+  | 'cinderpeak_wastes'
+  | 'astral_summit';
+
+export type BattleBgType =
+  | 'meadow'
+  | 'clearing'
+  | 'woods'
+  | 'canyon'
+  | 'marsh'
+  | 'coast'
+  | 'frost'
+  | 'volcano'
+  | 'astral';
+
+export interface PlayerProgress {
+  playerName: string;
+  starterChosen: boolean;
+  starterSpeciesId?: string;
+  kaelStarterId?: string;
+  mapId: MapId;
+  tileX: number;
+  tileY: number;
+  facing: 'up' | 'down' | 'left' | 'right';
+  gold: number;
+  sigils: string[];
+  defeatedTrainers: string[];
+  defeatedMythics: string[];
+  completedCutscenes: string[];
+  collectedPickups: string[];
+  visitedMaps: MapId[];
+  party: WildkinInstance[];
+  vault: WildkinInstance[];
+  inventory: InventorySlot[];
+  seenSpecies: string[];
+  caughtSpecies: string[];
+  expShareEnabled: boolean;
+  lastCoreId: string;
+  playTimeSeconds: number;
+  soundEnabled: boolean;
+}
