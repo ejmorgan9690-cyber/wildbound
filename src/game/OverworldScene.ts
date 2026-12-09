@@ -27,6 +27,7 @@ export class OverworldScene extends Phaser.Scene {
   private mapDef!: GameMapDef;
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
+  private grassTileMap = new Map<string, Phaser.GameObjects.Image>();
   private animToggle = false;
 
   private playerSprite!: Phaser.GameObjects.Sprite;
@@ -456,6 +457,7 @@ export class OverworldScene extends Phaser.Scene {
     this.worldObjects.forEach((o) => o.destroy());
     this.worldObjects = [];
     this.animTiles = [];
+    this.grassTileMap.clear();
     this.npcSprites.forEach((n) => {
       n.sprite.destroy();
       n.label?.destroy();
@@ -531,7 +533,7 @@ export class OverworldScene extends Phaser.Scene {
               .setDepth(1),
           );
           if (tileId === TILES.TALL_GRASS_A) {
-            this.animTiles.push({ img, frameA: TILES.TALL_GRASS_A, frameB: TILES.TALL_GRASS_B });
+            this.grassTileMap.set(`${x},${y}`, img);
           } else if (tileId === TILES.WATER_A) {
             this.animTiles.push({ img, frameA: TILES.WATER_A, frameB: TILES.WATER_B });
           } else if (tileId === TILES.LAVA_A) {
@@ -1200,6 +1202,38 @@ export class OverworldScene extends Phaser.Scene {
 
     const destX = nextX * TILE_SIZE + TILE_SIZE / 2;
     const destY = nextY * TILE_SIZE + TILE_SIZE;
+
+    // Rustle tall grass ONLY on the specific tile the player steps into!
+    const grassTile = this.grassTileMap.get(`${nextX},${nextY}`);
+    if (grassTile && grassTile.active) {
+      grassTile.setFrame(TILES.TALL_GRASS_B);
+      this.tweens.add({
+        targets: grassTile,
+        scaleX: 1.12,
+        scaleY: 0.9,
+        duration: 110,
+        yoyo: true,
+        ease: 'Sine.easeOut',
+      });
+      this.time.delayedCall(260, () => {
+        if (grassTile.active) grassTile.setFrame(TILES.TALL_GRASS_A);
+      });
+      // Tiny emerald leaf rustle puffs
+      for (let i = 0; i < 3; i++) {
+        const leaf = this.add
+          .circle(destX + (i - 1) * 7, destY - 8, 2.2, 0x4ade80, 0.95)
+          .setDepth(100 + nextY * 10 + 7);
+        this.tweens.add({
+          targets: leaf,
+          x: leaf.x + (i - 1) * 10,
+          y: leaf.y - 12 - Math.random() * 6,
+          alpha: 0,
+          duration: 280,
+          ease: 'Quad.easeOut',
+          onComplete: () => leaf.destroy(),
+        });
+      }
+    }
 
     if (this.playerLabel) {
       this.tweens.add({
