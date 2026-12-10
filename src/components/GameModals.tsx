@@ -15,7 +15,8 @@ import {
 } from '../shared/items';
 import { MOVES } from '../shared/moves';
 import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from '../shared/species';
-import type { ElementType, InventorySlot, MapId, WildkinInstance } from '../shared/types';
+import { DIG_SPOT_BY_ID, TREASURE_TIER_META } from '../shared/treasureMaps';
+import type { ElementType, InventorySlot, MapId, OwnedTreasureMap, WildkinInstance } from '../shared/types';
 
 // -----------------------------------------------------------------------------
 // 1. Starter Selection Modal
@@ -682,11 +683,15 @@ export const ShopBagModal: React.FC<{
   miningXp?: number;
   fishingLevel?: number;
   fishingXp?: number;
+  diggingLevel?: number;
+  diggingXp?: number;
+  treasureMaps?: OwnedTreasureMap[];
   party?: WildkinInstance[];
   onBuy: (itemId: string) => void;
   onSell?: (itemId: string, qty: number) => void;
   onUpgradeBag?: (nextTier: 2 | 3 | 4) => void;
-  onUseTool?: (toolId: 'reed_rod' | 'iron_pickaxe') => void;
+  onUseTool?: (toolId: 'reed_rod' | 'iron_pickaxe' | 'iron_shovel') => void;
+  onOpenTreasureMap?: (mapItem: OwnedTreasureMap) => void;
   onUseMedicine?: (partyIdx: number, itemId: string) => void;
   onUseShard?: (partyIdx: number, shardItemId: string) => void;
 }> = ({
@@ -700,17 +705,21 @@ export const ShopBagModal: React.FC<{
   miningXp = 0,
   fishingLevel = 1,
   fishingXp = 0,
+  diggingLevel = 1,
+  diggingXp = 0,
+  treasureMaps = [],
   party = [],
   onBuy,
   onSell,
   onUpgradeBag,
   onUseTool,
+  onOpenTreasureMap,
   onUseMedicine,
   onUseShard,
 }) => {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [shopTab, setShopTab] = useState<'buy' | 'sell' | 'bags'>('buy');
-  const [bagFilter, setBagFilter] = useState<'all' | 'tool' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
+  const [bagFilter, setBagFilter] = useState<'all' | 'maps' | 'tool' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
 
   const bagCapacity = getBagCapacity(bagTier);
   const usedSlots = getUsedBagSlots(inventory);
@@ -800,10 +809,10 @@ export const ShopBagModal: React.FC<{
 
       {/* Field Skills Summary (Bag mode) */}
       {mode === 'bag' && !selectedItem && (
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <div className="px-3 py-2 rounded-lg bg-slate-900/85 border border-amber-500/30">
-            <div className="flex items-center justify-between text-[11px] font-bold">
-              <span className="text-amber-300">⛏ Mining Skill</span>
+        <div className="grid grid-cols-3 gap-2 mb-3">
+          <div className="px-2.5 py-2 rounded-lg bg-slate-900/85 border border-amber-500/30">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-bold">
+              <span className="text-amber-300">⛏ Mining</span>
               <span className="font-mono-num text-white">Lv.{miningLevel}</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -812,13 +821,13 @@ export const ShopBagModal: React.FC<{
                 style={{ width: `${Math.min(100, Math.round((miningXp / skillXpForNextLevel(miningLevel)) * 100))}%` }}
               />
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 font-mono-num">
+            <div className="text-[9px] text-slate-400 mt-0.5 font-mono-num">
               {miningXp}/{skillXpForNextLevel(miningLevel)} XP
             </div>
           </div>
-          <div className="px-3 py-2 rounded-lg bg-slate-900/85 border border-sky-500/30">
-            <div className="flex items-center justify-between text-[11px] font-bold">
-              <span className="text-sky-300">🎣 Fishing Skill</span>
+          <div className="px-2.5 py-2 rounded-lg bg-slate-900/85 border border-sky-500/30">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-bold">
+              <span className="text-sky-300">🎣 Fishing</span>
               <span className="font-mono-num text-white">Lv.{fishingLevel}</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -827,8 +836,23 @@ export const ShopBagModal: React.FC<{
                 style={{ width: `${Math.min(100, Math.round((fishingXp / skillXpForNextLevel(fishingLevel)) * 100))}%` }}
               />
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 font-mono-num">
+            <div className="text-[9px] text-slate-400 mt-0.5 font-mono-num">
               {fishingXp}/{skillXpForNextLevel(fishingLevel)} XP
+            </div>
+          </div>
+          <div className="px-2.5 py-2 rounded-lg bg-slate-900/85 border border-orange-500/30">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-bold">
+              <span className="text-orange-300">⚱ Digging</span>
+              <span className="font-mono-num text-white">Lv.{diggingLevel}</span>
+            </div>
+            <div className="mt-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-orange-400 transition-all"
+                style={{ width: `${Math.min(100, Math.round((diggingXp / skillXpForNextLevel(diggingLevel)) * 100))}%` }}
+              />
+            </div>
+            <div className="text-[9px] text-slate-400 mt-0.5 font-mono-num">
+              {diggingXp}/{skillXpForNextLevel(diggingLevel)} XP
             </div>
           </div>
         </div>
@@ -1097,6 +1121,7 @@ export const ShopBagModal: React.FC<{
             {(
               [
                 ['all', 'All'],
+                ['maps', `Treasure Maps (${treasureMaps.length})`],
                 ['tool', 'Tools'],
                 ['ore', 'Ores'],
                 ['medicine', 'Medicine'],
@@ -1118,29 +1143,98 @@ export const ShopBagModal: React.FC<{
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {filteredBag.length === 0 ? (
-              <p className="text-sm text-slate-400 col-span-2 text-center py-6">
-                No items in this category yet.
-              </p>
-            ) : (
-              filteredBag.map((slot) => {
-                const item = ITEMS[slot.itemId];
-                if (!item) return null;
-                const isTool = item.category === 'tool' && Boolean(onUseTool);
-                const isUsableOnKin =
-                  (item.category === 'medicine' && Boolean(onUseMedicine)) ||
-                  (item.category === 'shard' && Boolean(onUseShard));
-                if (isTool) {
+
+          {bagFilter === 'maps' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {treasureMaps.length === 0 ? (
+                <p className="text-xs text-slate-400 col-span-2 text-center py-6 leading-relaxed">
+                  No Treasure Maps yet! Wild Wildkins have a rare 5% chance to drop a tiered Treasure Map when defeated, and bottled maps occasionally wash up across Solara’s routes, brooks, and ore veins!
+                </p>
+              ) : (
+                treasureMaps.map((tm) => {
+                  const meta = TREASURE_TIER_META[tm.tier];
+                  const spot = DIG_SPOT_BY_ID[tm.spotId];
                   return (
                     <button
-                      key={slot.itemId}
+                      key={tm.uid}
                       type="button"
-                      onClick={() => {
-                        if (slot.itemId === 'reed_rod' || slot.itemId === 'iron_pickaxe') {
-                          onUseTool?.(slot.itemId);
-                        }
-                      }}
+                      onClick={() => onOpenTreasureMap?.(tm)}
+                      className="p-3 rounded-xl bg-amber-950/30 hover:bg-amber-950/50 border border-amber-400/45 hover:border-amber-300 text-left transition cursor-pointer space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${meta.badgeClass}`}>
+                          {meta.shortLabel}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-400/40">
+                          View Map
+                        </span>
+                      </div>
+                      <div className="font-bold text-sm text-white flex items-center gap-1.5">
+                        <Compass className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        {meta.name}
+                      </div>
+                      <p className="text-[11px] text-slate-300 italic line-clamp-2">
+                        “{spot?.regionClue ?? 'An inked parchment map pointing to buried treasure.'}”
+                      </p>
+                      <div className="text-[10px] text-slate-400">Found in: {tm.foundIn}</div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {bagFilter === 'all' &&
+                treasureMaps.map((tm) => {
+                  const meta = TREASURE_TIER_META[tm.tier];
+                  return (
+                    <button
+                      key={tm.uid}
+                      type="button"
+                      onClick={() => onOpenTreasureMap?.(tm)}
+                      className="p-3 rounded-xl bg-amber-950/25 hover:bg-amber-950/45 border border-amber-400/45 hover:border-amber-300 text-left transition cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-white flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: meta.accentHex }} />
+                          {meta.name}
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-400/40 font-bold">
+                          View Map
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-300 mt-1">
+                        {meta.shortLabel} · Open parchment to locate the crimson ✕ and dig with your Shovel!
+                      </p>
+                    </button>
+                  );
+                })}
+              {filteredBag.length === 0 && (bagFilter !== 'all' || treasureMaps.length === 0) ? (
+                <p className="text-sm text-slate-400 col-span-2 text-center py-6">
+                  No items in this category yet.
+                </p>
+              ) : (
+                filteredBag.map((slot) => {
+                  const item = ITEMS[slot.itemId];
+                  if (!item) return null;
+                  const isTool = item.category === 'tool' && Boolean(onUseTool);
+                  const isUsableOnKin =
+                    (item.category === 'medicine' && Boolean(onUseMedicine)) ||
+                    (item.category === 'shard' && Boolean(onUseShard));
+                  if (isTool) {
+                    return (
+                      <button
+                        key={slot.itemId}
+                        type="button"
+                        onClick={() => {
+                          if (
+                            slot.itemId === 'reed_rod' ||
+                            slot.itemId === 'iron_pickaxe' ||
+                            slot.itemId === 'iron_shovel'
+                          ) {
+                            onUseTool?.(slot.itemId);
+                          }
+                        }}
                       className="p-3 rounded-xl bg-sky-950/45 hover:bg-sky-900/55 border border-sky-400/60 hover:border-sky-300 text-left flex items-start justify-between gap-2 transition cursor-pointer group"
                     >
                       <div className="min-w-0">
@@ -1205,6 +1299,7 @@ export const ShopBagModal: React.FC<{
               })
             )}
           </div>
+          )}
         </div>
       )}
     </RpgDialog>

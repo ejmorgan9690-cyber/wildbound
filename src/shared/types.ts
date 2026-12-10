@@ -216,6 +216,15 @@ export interface PlayerAppearance {
   shoesColorId?: string;
 }
 
+export type TreasureMapTier = 'common' | 'uncommon' | 'rare' | 'mythic';
+
+export interface OwnedTreasureMap {
+  uid: string;
+  tier: TreasureMapTier;
+  spotId: string;
+  foundIn: string;
+}
+
 export interface PlayerProgress {
   playerName: string;
   appearance?: PlayerAppearance;
@@ -258,4 +267,8 @@ export interface PlayerProgress {
   miningXp: number;
   fishingLevel: number;
   fishingXp: number;
+  diggingLevel: number;
+  diggingXp: number;
+  treasureMaps: OwnedTreasureMap[];
+  treasuresDug: number;
 }

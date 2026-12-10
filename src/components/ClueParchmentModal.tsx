@@ -198,6 +198,34 @@ const ParchmentMapSvg: React.FC<{ scene: ClueMapSceneId }> = ({ scene }) => {
           </g>
         </g>
       )}
+
+      {scene === 'coast_crate' && (
+        <g>
+          {/* Coastal ocean water west & south */}
+          <rect x="10" y="10" width="42" height="200" fill="#5c9ab5" fillOpacity="0.6" />
+          {/* Wooden west bridge from Bogveil Marsh */}
+          <rect x="12" y="92" width="52" height="34" fill="#9c6f3e" stroke="#5b3d1e" strokeWidth="1.6" />
+          {[24, 36, 48].map((px) => (
+            <line key={px} x1={px} y1="92" x2={px} y2="126" stroke="#5b3d1e" strokeWidth="1.2" />
+          ))}
+          <text x="38" y="84" textAnchor="middle" fontSize="8.5" fill="#3b2610" fontWeight="bold" fontFamily="serif">
+            ◀ Marsh
+          </text>
+          {/* Cobble Boardwalk Pier */}
+          <rect x="64" y="92" width="230" height="34" fill="#bda57b" fillOpacity="0.68" stroke="#6b4c28" strokeWidth="1.4" />
+          <rect x="180" y="24" width="44" height="180" fill="#bda57b" fillOpacity="0.58" stroke="#6b4c28" strokeWidth="1.3" />
+          <text x="202" y="112" textAnchor="middle" fontSize="8.5" fill="#4f3518" fontStyle="italic" fontFamily="serif">
+            Pier Square
+          </text>
+          {/* Tidepool tall reeds south of west pier */}
+          <path d="M 74 176 l 4 -10 l 4 10 M 92 176 l 4 -10 l 4 10 M 110 176 l 4 -10 l 4 10 M 128 176 l 4 -10 l 4 10" stroke="#3f6212" strokeWidth="1.6" fill="none" />
+          {/* Crimson X tucked just south of the west cobble pier above the reeds */}
+          <g transform="translate(88, 142)">
+            <circle cx="0" cy="0" r="13" fill="none" stroke="#b91c1c" strokeWidth="1.6" strokeDasharray="3 2" />
+            <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#b91c1c" strokeWidth="3.2" strokeLinecap="round" />
+          </g>
+        </g>
+      )}
     </svg>
   );
 };

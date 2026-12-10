@@ -46,6 +46,7 @@ export interface OverworldBridgeState {
   inspectedClues?: string[];
   hasFishingRod?: boolean;
   hasPickaxe?: boolean;
+  hasShovel?: boolean;
   paused: boolean;
   dialogueOpen?: boolean;
 }
@@ -80,6 +81,8 @@ export class OverworldScene extends Phaser.Scene {
   private pickupSprites = new Map<string, Phaser.GameObjects.Image>();
   private oreSprites = new Map<string, { vein: MapOreNode; img: Phaser.GameObjects.Image }>();
   private clueSpotObjs = new Map<string, { spot: MapClueSpot; objs: Phaser.GameObjects.GameObject[] }>();
+  /** Rare randomly spawned bottled Treasure Map on the current outdoor map */
+  private worldMapSpawn: { x: number; y: number; objs: Phaser.GameObjects.GameObject[] } | null = null;
   /** Respawn epoch ms for depleted ore veins */
   private oreDepletedUntil = new Map<string, number>();
   private isBusyFieldAction = false;
@@ -118,6 +121,7 @@ export class OverworldScene extends Phaser.Scene {
     S: Phaser.Input.Keyboard.Key;
     D: Phaser.Input.Keyboard.Key;
     E: Phaser.Input.Keyboard.Key;
+    G: Phaser.Input.Keyboard.Key;
     SPACE: Phaser.Input.Keyboard.Key;
     SHIFT: Phaser.Input.Keyboard.Key;
   };
@@ -316,9 +320,16 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
-  public useToolFromBag(toolId: 'reed_rod' | 'iron_pickaxe'): { ok: boolean; message?: string } {
+  public useToolFromBag(toolId: 'reed_rod' | 'iron_pickaxe' | 'iron_shovel'): { ok: boolean; message?: string } {
     if (!this.mapDef || this.isMoving || this.isWarping || this.isBusyFieldAction) {
       return { ok: false, message: 'Finish moving first before using a tool!' };
+    }
+    if (toolId === 'iron_shovel') {
+      if (this.mapDef.isInterior) {
+        return { ok: false, message: 'You can’t dig indoors! Step outside to use your Relic-Hunter’s Shovel.' };
+      }
+      this.startShovelDig();
+      return { ok: true };
     }
     const adjDirs: Array<{ dx: number; dy: number; dir: 'up' | 'down' | 'left' | 'right' }> = [
       { dx: this.facing === 'left' ? -1 : this.facing === 'right' ? 1 : 0, dy: this.facing === 'up' ? -1 : this.facing === 'down' ? 1 : 0, dir: this.facing },
@@ -408,6 +419,156 @@ export class OverworldScene extends Phaser.Scene {
       statusTxt.destroy();
       this.isBusyFieldAction = false;
       gameBus.emit('interact:water', { mapId: this.mapDef.id, tileX: waterX, tileY: waterY });
+    });
+  }
+
+  public startShovelDig() {
+    if (!this.mapDef || this.mapDef.isInterior || this.isBusyFieldAction || this.isWarping || this.isMoving) {
+      return;
+    }
+    this.isBusyFieldAction = true;
+    this.clearWalkPath();
+    this.stopPlayerAnim();
+    sfx.dig();
+
+    const cx = this.playerTileX * TILE_SIZE + TILE_SIZE / 2;
+    const cy = this.playerTileY * TILE_SIZE + TILE_SIZE / 2 + 6;
+    const baseDepth = 100 + this.playerTileY * 10 + 7;
+
+    // Subtle player dig bob
+    const origY = this.playerSprite.y;
+    this.tweens.add({
+      targets: this.playerSprite,
+      y: origY + 4,
+      duration: 130,
+      yoyo: true,
+      repeat: 1,
+      ease: 'Quad.easeInOut',
+    });
+
+    // Animated shovel blade swooping into the ground
+    const handle = this.add.rectangle(cx + 8, cy - 12, 3, 18, 0xb45309).setAngle(-28).setDepth(baseDepth + 1);
+    const blade = this.add.polygon(cx + 3, cy - 2, [0, 0, 9, 0, 7, 9, 2, 9], 0xcbd5e1).setStrokeStyle(1, 0x334155).setDepth(baseDepth + 1);
+    this.tweens.add({
+      targets: [handle, blade],
+      y: '+=7',
+      angle: '+=18',
+      duration: 140,
+      yoyo: true,
+      repeat: 1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // Floating status badge
+    const statusTxt = this.add
+      .text(this.playerSprite.x, this.playerSprite.y - 60, 'Digging...', {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#fde68a',
+        backgroundColor: 'rgba(15, 23, 42, 0.88)',
+        padding: { x: 6, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(660);
+
+    // Spray earthy dirt clods outward!
+    for (let i = 0; i < 10; i++) {
+      const ang = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+      const dist = 12 + Math.random() * 16;
+      const clod = this.add
+        .circle(cx, cy + 2, 2.2 + Math.random() * 1.4, i % 2 === 0 ? 0x92400e : 0xb45309, 0.95)
+        .setDepth(baseDepth);
+      this.tweens.add({
+        targets: clod,
+        x: cx + Math.cos(ang) * dist,
+        y: cy + Math.sin(ang) * (dist * 0.55) - 10,
+        alpha: 0,
+        duration: 420,
+        delay: i * 18,
+        ease: 'Quad.easeOut',
+        onComplete: () => clod.destroy(),
+      });
+    }
+
+    // Fresh dug-earth pit mark that gently fades over a few seconds
+    const pit = this.add
+      .ellipse(cx, cy + 4, 18, 9, 0x451a03, 0.62)
+      .setStrokeStyle(1.2, 0x78350f, 0.7)
+      .setDepth(5);
+    this.track(pit);
+    this.tweens.add({
+      targets: pit,
+      alpha: 0,
+      duration: 6000,
+      delay: 2500,
+      onComplete: () => pit.destroy(),
+    });
+
+    this.time.delayedCall(520, () => {
+      handle.destroy();
+      blade.destroy();
+      statusTxt.destroy();
+      this.isBusyFieldAction = false;
+      gameBus.emit('action:dig', {
+        mapId: this.mapDef.id,
+        tileX: this.playerTileX,
+        tileY: this.playerTileY,
+      });
+    });
+  }
+
+  public playTreasureChestReveal(tileX: number, tileY: number, accentHex = '#f59e0b') {
+    sfx.chestOpen();
+    const cx = tileX * TILE_SIZE + TILE_SIZE / 2;
+    const cy = tileY * TILE_SIZE + TILE_SIZE / 2;
+    const accentNum = parseInt(accentHex.replace('#', ''), 16) || 0xf59e0b;
+
+    const glow = this.add.circle(cx, cy - 6, 18, accentNum, 0.35).setDepth(640);
+    const chestBody = this.add
+      .rectangle(cx, cy + 2, 24, 16, 0x78350f, 1)
+      .setStrokeStyle(2, 0xfbbf24)
+      .setDepth(645);
+    const chestBand = this.add
+      .rectangle(cx, cy - 2, 24, 4, 0xf59e0b, 1)
+      .setDepth(646);
+    const clasp = this.add.rectangle(cx, cy + 1, 5, 6, 0xfef08a, 1).setDepth(647);
+
+    this.tweens.add({
+      targets: [chestBody, chestBand, clasp],
+      y: '-=16',
+      duration: 450,
+      ease: 'Back.easeOut',
+    });
+    this.tweens.add({
+      targets: glow,
+      scale: { from: 0.6, to: 2.2 },
+      alpha: { from: 0.85, to: 0 },
+      duration: 750,
+      onComplete: () => glow.destroy(),
+    });
+
+    for (let i = 0; i < 16; i++) {
+      const ang = (Math.PI * 2 * i) / 16;
+      const dist = 24 + Math.random() * 24;
+      const spark = this.add
+        .circle(cx, cy - 6, 3, i % 2 === 0 ? 0xfef08a : accentNum, 1)
+        .setDepth(650);
+      this.tweens.add({
+        targets: spark,
+        x: cx + Math.cos(ang) * dist,
+        y: cy - 14 + Math.sin(ang) * dist,
+        alpha: 0,
+        duration: 680,
+        ease: 'Cubic.easeOut',
+        onComplete: () => spark.destroy(),
+      });
+    }
+
+    this.time.delayedCall(1200, () => {
+      chestBody.destroy();
+      chestBand.destroy();
+      clasp.destroy();
     });
   }
 
@@ -550,9 +711,24 @@ export class OverworldScene extends Phaser.Scene {
       S: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
       D: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
       E: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
+      G: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.G),
       SPACE: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
       SHIFT: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
     };
+    this.keys.G.on('down', () => {
+      if (
+        this.bridgeState.paused ||
+        this.isMoving ||
+        this.isWarping ||
+        this.isApproachingTrainer ||
+        this.isBusyFieldAction
+      ) {
+        return;
+      }
+      if (this.bridgeState.hasShovel && !this.mapDef?.isInterior) {
+        this.startShovelDig();
+      }
+    });
     this.keys.E.on('down', () => this.triggerInteract());
     this.keys.SPACE.on('down', () => this.triggerInteract());
 
@@ -647,6 +823,9 @@ export class OverworldScene extends Phaser.Scene {
       return { x: tx, y: ty };
     }
     if (this.mapDef.clueSpots?.some((c) => c.x === tx && c.y === ty)) {
+      return { x: tx, y: ty };
+    }
+    if (this.worldMapSpawn && this.worldMapSpawn.x === tx && this.worldMapSpawn.y === ty) {
       return { x: tx, y: ty };
     }
     if (this.mapDef.signs.some((s) => s.x === tx && s.y === ty)) {
@@ -865,6 +1044,10 @@ export class OverworldScene extends Phaser.Scene {
     this.oreSprites.clear();
     this.clueSpotObjs.forEach((c) => c.objs.forEach((o) => o.destroy()));
     this.clueSpotObjs.clear();
+    if (this.worldMapSpawn) {
+      this.worldMapSpawn.objs.forEach((o) => o.destroy());
+      this.worldMapSpawn = null;
+    }
     this.particles.forEach((p) => p.dot.destroy());
     this.particles = [];
     this.playerSprite?.destroy();
@@ -982,6 +1165,7 @@ export class OverworldScene extends Phaser.Scene {
       this.refreshPickups();
       this.refreshOreNodes();
       this.refreshClueSpots();
+      this.trySpawnWorldTreasureMap();
       this.refreshMythics();
 
       // 4. Painted HD Anime Chibi NPCs + soft cast sunlight shadows + floating nameplates!
@@ -1922,6 +2106,73 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  private trySpawnWorldTreasureMap() {
+    if (this.worldMapSpawn) {
+      this.worldMapSpawn.objs.forEach((o) => o.destroy());
+      this.worldMapSpawn = null;
+    }
+    if (!this.mapDef || this.mapDef.isInterior || !this.bridgeState.starterChosen) return;
+    // Rare ~14% chance per outdoor zone visit for a rolled Treasure Map bottle to wash up / surface!
+    if (Math.random() > 0.14) return;
+
+    const candidates: Array<{ x: number; y: number }> = [];
+    for (let y = 3; y < this.mapDef.height - 3; y++) {
+      for (let x = 3; x < this.mapDef.width - 3; x++) {
+        const t = this.mapDef.grid[y]?.[x];
+        if (
+          t === TILES.GRASS ||
+          t === TILES.DIRT ||
+          t === TILES.MOSS_FLOOR ||
+          t === TILES.BEACH_SAND ||
+          t === TILES.SNOW_FLOOR ||
+          t === TILES.MARSH_FLOOR ||
+          t === TILES.VOLCANO_FLOOR
+        ) {
+          if (Math.abs(x - this.playerTileX) + Math.abs(y - this.playerTileY) < 4) continue;
+          if (this.mapDef.warps.some((w) => w.x === x && w.y === y)) continue;
+          if (this.mapDef.npcs.some((n) => n.x === x && n.y === y)) continue;
+          if (this.mapDef.pickups.some((p) => p.x === x && p.y === y)) continue;
+          if (this.mapDef.oreNodes?.some((o) => o.x === x && o.y === y)) continue;
+          if (this.mapDef.clueSpots?.some((c) => c.x === x && c.y === y)) continue;
+          if (this.mapDef.signs.some((s) => s.x === x && s.y === y)) continue;
+          candidates.push({ x, y });
+        }
+      }
+    }
+    if (candidates.length === 0) return;
+    const spot = candidates[Math.floor(Math.random() * candidates.length)];
+    const cx = spot.x * TILE_SIZE + TILE_SIZE / 2;
+    const cy = spot.y * TILE_SIZE + TILE_SIZE / 2;
+    const depth = 100 + spot.y * 10 + 3;
+
+    const glow = this.add.circle(cx, cy, 11, 0xfbbf24, 0.24).setStrokeStyle(1.4, 0xfef08a, 0.9).setDepth(depth);
+    const scroll = this.add
+      .rectangle(cx, cy, 14, 9, 0xf5e6c3, 1)
+      .setStrokeStyle(1.4, 0x78350f)
+      .setAngle(-18)
+      .setDepth(depth + 0.2);
+    const wax = this.add.circle(cx, cy, 2.6, 0xb91c1c, 1).setDepth(depth + 0.3);
+
+    this.tweens.add({
+      targets: [scroll, wax],
+      y: cy - 3,
+      duration: 850,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.tweens.add({
+      targets: glow,
+      scale: { from: 0.8, to: 1.25 },
+      alpha: { from: 0.85, to: 0.22 },
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+    });
+
+    this.worldMapSpawn = { x: spot.x, y: spot.y, objs: [glow, scroll, wax] };
+  }
+
   private refreshNpcMarkers() {
     const activeQuests = this.bridgeState.activeQuests ?? [];
     const completedQuests = this.bridgeState.completedQuests ?? [];
@@ -2135,6 +2386,9 @@ export class OverworldScene extends Phaser.Scene {
       return false;
     }
     if (this.mapDef.clueSpots?.some((c) => c.x === x && c.y === y)) {
+      return false;
+    }
+    if (this.worldMapSpawn && this.worldMapSpawn.x === x && this.worldMapSpawn.y === y) {
       return false;
     }
     return true;
@@ -2682,6 +2936,16 @@ export class OverworldScene extends Phaser.Scene {
     const clueSpot = this.mapDef.clueSpots?.find((c) => c.x === tx && c.y === ty);
     if (clueSpot) {
       gameBus.emit('interact:clue_spot', { spot: clueSpot });
+      return;
+    }
+
+    if (this.worldMapSpawn && this.worldMapSpawn.x === tx && this.worldMapSpawn.y === ty) {
+      this.worldMapSpawn.objs.forEach((o) => o.destroy());
+      this.worldMapSpawn = null;
+      gameBus.emit('interact:world_treasure_map', {
+        mapId: this.mapDef.id,
+        zoneName: this.mapDef.name,
+      });
       return;
     }
 

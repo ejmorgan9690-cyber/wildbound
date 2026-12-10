@@ -51,6 +51,13 @@ export const KEY_ITEMS: Record<string, KeyItemDef> = {
     chapter: 'Mystery',
     accentColor: '#a78bfa',
   },
+  excavator_seal: {
+    id: 'excavator_seal',
+    name: 'Excavator’s Brass Seal',
+    description: 'Awarded by Frostspire’s chief archaeologist Garrick upon forging your Relic-Hunter’s Shovel.',
+    chapter: 'Expedition',
+    accentColor: '#f59e0b',
+  },
 };
 
 export type QuestObjective =
@@ -98,6 +105,8 @@ export interface QuestDef {
   rewardGold: number;
   rewardItems?: InventorySlot[];
   rewardKeyItemId?: string;
+  /** Optional bonus Treasure Map tier granted upon completing the quest! */
+  rewardTreasureMapTier?: 'common' | 'uncommon' | 'rare' | 'mythic';
 }
 
 export const QUESTS: Record<string, QuestDef> = {
@@ -690,6 +699,116 @@ export const QUESTS: Record<string, QuestDef> = {
       { itemId: 'dusk_core', quantity: 3 },
     ],
     rewardKeyItemId: 'surveyor_seal',
+  },
+
+  tool_frost_shovel: {
+    id: 'tool_frost_shovel',
+    category: 'mystery',
+    chapterLabel: 'EXPEDITION TOOL QUEST · SHOVEL',
+    title: 'Buried Beneath the Frost & Ash',
+    giverNpcId: 'frost_excavator',
+    giverName: 'Excavator Garrick',
+    locationLabel: 'Frostspire Pass',
+    summary:
+      'Master archaeologist Excavator Garrick can forge you a Relic-Hunter’s Shovel capable of digging up Solara’s buried Treasure Maps—but first help him trace his lost glacier ledger, recover his coastal survey key, and temper the blade with volcanic Magmite heat!',
+    objective: {
+      type: 'catch_species',
+      speciesId: 'magmite',
+      label: 'Complete Garrick’s 4-stage Frostspire expedition to earn the Relic-Hunter’s Shovel',
+    },
+    stages: [
+      {
+        journalEntry:
+          'Excavator Garrick lost his expedition ledger in the Frostspire blizzards. He gave me a Frostspire Survey Note pointing to an Icebound Survey Stone east of the frozen lake.',
+        clueId: 'clue_riddle_frost_ledger',
+        giverReminderDialogue: [
+          'Read my Frostspire Survey Note in your Quest Log—look northeast past the frozen glacier lake right here in Frostspire Pass for the Icebound Survey Stone!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'frost_clue_marker',
+          label: 'Use Garrick’s Survey Note to inspect the Icebound Survey Stone in Frostspire Pass',
+        },
+        discoverySpeaker: 'Icebound Survey Stone',
+        discoveryDialogue: [
+          'Scraping frost off the etched compass plate reveals Garrick’s waterproof ledger tube tucked inside!',
+          'The final entry reads: “Blizzard closing in — left our locked obsidian tool crate with Quartermaster Jin down at Sunken Coast until the pass clears.”',
+        ],
+        advanceToast: 'Lead Uncovered! Question Quartermaster Jin down in Sunken Coast!',
+      },
+      {
+        journalEntry:
+          'Garrick’s ledger revealed his crew left their locked survey crate with Quartermaster Jin down at Sunken Coast. I should travel south to Sunken Coast and question Jin.',
+        giverReminderDialogue: [
+          'So my crew stashed the survey key with Quartermaster Jin down at Port Tidewatch?! Head south to Sunken Coast and ask Jin where he hid it!',
+        ],
+        objective: {
+          type: 'talk_npc',
+          npcId: 'coast_merchant',
+          label: 'Travel south to Sunken Coast and question Quartermaster Jin',
+        },
+        discoverySpeaker: 'Quartermaster Jin · Expedition Lead',
+        discoveryDialogue: [
+          'Garrick finally sent someone for his obsidian survey crate?! Smart move—Syndicate scavengers were sniffing around the docks last week, so I buried it dry under the beach sand!',
+          'Here—I sketched the spot onto parchment for you. Look south of the western boardwalk pier before the tidepool reeds!',
+        ],
+        advanceToast: 'New Map Received: Jin’s Tidal Smuggler Sketch!',
+      },
+      {
+        journalEntry:
+          'Quartermaster Jin handed me a Tidal Smuggler Sketch marking where he buried Garrick’s expedition crate on the western sands of Sunken Coast.',
+        clueId: 'clue_map_coast_crate',
+        giverReminderDialogue: [
+          'Open Jin’s Tidal Smuggler Sketch in your Quest Log and inspect the buried survey crate on Sunken Coast’s western beach!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'coast_clue_crate',
+          label: 'Follow Jin’s Tidal Sketch to uncover the Buried Survey Crate in Sunken Coast',
+        },
+        discoverySpeaker: 'Buried Survey Crate',
+        discoveryDialogue: [
+          'Brushing away the warm coastal sand reveals Garrick’s heavy iron-bound survey crate — inside rests the Obsidian Spade Head & Survey Key!',
+          'A forged note inside reads: “Final tempering requires volcanic heat from a caldera Magmite in Cinderpeak & Eclipse Wastes before the shovel edge will hold!”',
+        ],
+        advanceToast: 'Obsidian Spade Head recovered! Bind a Magmite in Cinderpeak Wastes!',
+      },
+      {
+        journalEntry:
+          'I recovered Garrick’s Obsidian Spade Head from Sunken Coast! Now I must head north of Frostspire into Cinderpeak & Eclipse Wastes, bind a volcanic Magmite to temper the blade, and return to Excavator Garrick.',
+        giverReminderDialogue: [
+          'You’ve got the Obsidian Spade Head! Just bind a wild Magmite north in Cinderpeak & Eclipse Wastes so we can temper the obsidian edge, then come right back!',
+        ],
+        objective: {
+          type: 'catch_species',
+          speciesId: 'magmite',
+          label: 'Bind a wild Magmite in Cinderpeak & Eclipse Wastes and return to Excavator Garrick',
+        },
+        discoverySpeaker: 'Volcanic Temper Ready',
+        discoveryDialogue: [
+          'Your Magmite’s molten core is hot enough to temper the obsidian blade! Return to Excavator Garrick in Frostspire Pass!',
+        ],
+        advanceToast: 'Magmite bound! Return to Excavator Garrick in Frostspire Pass!',
+      },
+    ],
+    offerDialogue: [
+      'Hold up, Wayfarer! Ever stumbled across one of those rare Treasure Maps dropped by wild Wildkins or washed up along Solara’s trails?',
+      'Regular spades shatter on Solara’s hardened leyline soil—you need a tempered Relic-Hunter’s Shovel! Help me track down my glacier survey ledger, recover my cached obsidian spade head from Sunken Coast, and temper it with Cinderpeak heat, and I’ll forge one just for you!',
+    ],
+    inProgressDialogue: [
+      'Check your Quest Log for your active expedition step—this Relic-Hunter’s Shovel is worth every mile!',
+    ],
+    completeDialogue: [
+      'MAGNIFICENT!! With your Magmite’s volcanic heat, the obsidian blade tempered clean as glass!!',
+      'Here’s your Relic-Hunter’s Shovel — open any Treasure Map in your Bag, match the hand-drawn landmarks, stand right on the crimson ✕, and dig (from your Bag or by pressing G)! I’ve even tucked a Gilded Treasure Map into your pack for your very first dig!',
+    ],
+    rewardGold: 2400,
+    rewardItems: [
+      { itemId: 'iron_shovel', quantity: 1 },
+      { itemId: 'apex_core', quantity: 2 },
+    ],
+    rewardKeyItemId: 'excavator_seal',
+    rewardTreasureMapTier: 'uncommon',
   },
 
   side_prism_fox: {

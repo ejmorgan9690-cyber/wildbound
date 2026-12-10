@@ -13,6 +13,7 @@ import {
   Minimize2,
   Save,
   ScrollText,
+  Shovel,
   Sparkles,
   Users,
   Zap,
@@ -26,6 +27,8 @@ import { sfx } from './game/sound';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
 import { ClueParchmentModal } from './components/ClueParchmentModal';
 import { EvolutionOverlay } from './components/EvolutionOverlay';
+import { TreasureChestModal } from './components/TreasureChestModal';
+import { TreasureMapModal } from './components/TreasureMapModal';
 import { GameMenuModal } from './components/GameMenuModal';
 import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
@@ -77,7 +80,15 @@ import {
   isQuestObjectiveMet,
 } from './shared/quests';
 import { STORY_CUTSCENES, type StoryCutscene } from './shared/story';
-import type { MapId, PlayerAppearance, PlayerProgress } from './shared/types';
+import {
+  DIG_SPOT_BY_ID,
+  TREASURE_TIER_META,
+  createRandomTreasureMap,
+  getCompassDirection,
+  rollTreasureChestLoot,
+  type TreasureChestReward,
+} from './shared/treasureMaps';
+import type { MapId, OwnedTreasureMap, PlayerAppearance, PlayerProgress } from './shared/types';
 
 type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone' | 'worldmap' | 'quests';
 
@@ -111,6 +122,10 @@ export function App() {
   });
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [activeClueId, setActiveClueId] = useState<string | null>(null);
+  const [activeTreasureMap, setActiveTreasureMap] = useState<OwnedTreasureMap | null>(null);
+  const [chestReward, setChestReward] = useState<
+    (TreasureChestReward & { newDiggingLevel: number; leveledUp: boolean }) | null
+  >(null);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [battle, setBattle] = useState<BattleConfig | null>(null);
   const [activeCutscene, setActiveCutscene] = useState<{ scene: StoryCutscene; onDone?: () => void } | null>(null);
@@ -260,6 +275,14 @@ export function App() {
   useEffect(() => {
     void initNativeMobileUi();
     return registerAndroidBackHandler(() => {
+      if (chestReward) {
+        setChestReward(null);
+        return true;
+      }
+      if (activeTreasureMap) {
+        setActiveTreasureMap(null);
+        return true;
+      }
       if (activeClueId) {
         setActiveClueId(null);
         return true;
@@ -274,7 +297,7 @@ export function App() {
       }
       return false;
     });
-  }, [activeClueId, activeModal, dialogue]);
+  }, [chestReward, activeTreasureMap, activeClueId, activeModal, dialogue]);
 
   // Auto-save whenever key progress changes (after game starts)
   useEffect(() => {
@@ -310,6 +333,14 @@ export function App() {
     if (!started) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (chestReward) {
+        setChestReward(null);
+        return;
+      }
+      if (activeTreasureMap) {
+        setActiveTreasureMap(null);
+        return;
+      }
       if (activeClueId) {
         setActiveClueId(null);
         return;
@@ -325,7 +356,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [started, activeClueId, activeModal, activeCutscene, dialogue, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [started, chestReward, activeTreasureMap, activeClueId, activeModal, activeCutscene, dialogue, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Track playtime while actively playing
   useEffect(() => {
@@ -363,9 +394,12 @@ export function App() {
       inspectedClues: progress.inspectedClues,
       hasFishingRod: progress.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
       hasPickaxe: progress.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
+      hasShovel: progress.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0),
       paused:
         activeModal !== 'none' ||
         activeClueId !== null ||
+        activeTreasureMap !== null ||
+        chestReward !== null ||
         dialogue !== null ||
         battle !== null ||
         activeCutscene !== null ||
@@ -375,12 +409,14 @@ export function App() {
         dialogue !== null &&
         activeModal === 'none' &&
         activeClueId === null &&
+        activeTreasureMap === null &&
+        chestReward === null &&
         battle === null &&
         activeCutscene === null &&
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, activeModal, activeClueId, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, activeModal, activeClueId, activeTreasureMap, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -415,6 +451,7 @@ export function App() {
       inspectedClues: p.inspectedClues,
       hasFishingRod: p.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
       hasPickaxe: p.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
+      hasShovel: p.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0),
       paused: false,
     });
     sceneRef.current = scene;
@@ -571,6 +608,12 @@ export function App() {
       gameBus.on('interact:clue_spot', ({ spot }) => {
         handleClueSpotInteract(spot);
       }),
+      gameBus.on('interact:world_treasure_map', ({ mapId, zoneName }) => {
+        handleFoundWorldTreasureMap(mapId, zoneName);
+      }),
+      gameBus.on('action:dig', ({ mapId, tileX, tileY }) => {
+        handleShovelDig(mapId, tileX, tileY);
+      }),
       gameBus.on('interact:water', ({ mapId }) => {
         handleFishingBite(mapId);
       }),
@@ -618,6 +661,118 @@ export function App() {
 
     return () => unsubs.forEach((u) => u());
   }, [started]);
+
+  const handleFoundWorldTreasureMap = (mapId: MapId, zoneName: string) => {
+    const p = progressRef.current;
+    const mapDef = MAPS[mapId];
+    const avgLv =
+      mapDef && mapDef.encounters.length > 0
+        ? Math.round(
+            mapDef.encounters.reduce((acc, e) => acc + (e.minLevel + e.maxLevel) / 2, 0) /
+              mapDef.encounters.length,
+          )
+        : 6;
+    const newMap = createRandomTreasureMap({
+      contextLevel: avgLv,
+      diggingLevel: p.diggingLevel,
+      foundIn: zoneName,
+      visitedMaps: p.visitedMaps,
+      existingSpotIds: p.treasureMaps.map((m) => m.spotId),
+    });
+    const meta = TREASURE_TIER_META[newMap.tier];
+    sfx.captureSuccess();
+    setProgress((prev) => ({
+      ...prev,
+      treasureMaps: [...prev.treasureMaps, newMap],
+    }));
+    setDialogue({
+      speaker: 'Found a Treasure Map!',
+      lines: [
+        `You picked up a sealed parchment scroll tucked along ${zoneName} — it’s a ${meta.name} (${meta.shortLabel})!`,
+        'Check your Bag → Treasure Maps anytime to study the crimson ✕, then dig on that exact spot with a Relic-Hunter’s Shovel!',
+      ],
+      index: 0,
+      onComplete: () => setActiveTreasureMap(newMap),
+    });
+  };
+
+  const handleShovelDig = (mapId: MapId, tileX: number, tileY: number) => {
+    const p = progressRef.current;
+    // 1. Check for an EXACT tile hit on any owned Treasure Map!
+    const exactMatch = p.treasureMaps.find((tm) => {
+      const spot = DIG_SPOT_BY_ID[tm.spotId];
+      return spot && spot.mapId === mapId && spot.x === tileX && spot.y === tileY;
+    });
+
+    if (exactMatch) {
+      const spot = DIG_SPOT_BY_ID[exactMatch.spotId];
+      const meta = TREASURE_TIER_META[exactMatch.tier];
+      const loot = rollTreasureChestLoot(
+        exactMatch.tier,
+        p.diggingLevel,
+        MAPS[spot.mapId]?.name ?? spot.mapId,
+      );
+      const nextDig = grantSkillXp(p.diggingLevel, p.diggingXp, loot.digXp);
+
+      sceneRef.current?.playTreasureChestReveal(tileX, tileY, meta.accentHex);
+
+      setProgress((prev) => {
+        let nextInv = [...prev.inventory];
+        for (const it of loot.items) {
+          const ex = nextInv.find((s) => s.itemId === it.itemId);
+          nextInv = ex
+            ? nextInv.map((s) =>
+                s.itemId === it.itemId ? { ...s, quantity: s.quantity + it.quantity } : s,
+              )
+            : [...nextInv, { ...it }];
+        }
+        return {
+          ...prev,
+          gold: prev.gold + loot.gold,
+          inventory: nextInv,
+          treasureMaps: prev.treasureMaps.filter((m) => m.uid !== exactMatch.uid),
+          diggingLevel: nextDig.level,
+          diggingXp: nextDig.xp,
+          treasuresDug: prev.treasuresDug + 1,
+        };
+      });
+
+      setTimeout(() => {
+        setChestReward({
+          ...loot,
+          newDiggingLevel: nextDig.level,
+          leveledUp: nextDig.leveledUp,
+        });
+      }, 420);
+      return;
+    }
+
+    // 2. If in the same zone as an owned Treasure Map, give OSRS-style hot/cold proximity feedback!
+    let nearestDist = Infinity;
+    let nearestSpot: (typeof DIG_SPOT_BY_ID)[string] | null = null;
+    for (const tm of p.treasureMaps) {
+      const spot = DIG_SPOT_BY_ID[tm.spotId];
+      if (!spot || spot.mapId !== mapId) continue;
+      const dist = Math.abs(spot.x - tileX) + Math.abs(spot.y - tileY);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearestSpot = spot;
+      }
+    }
+
+    if (nearestSpot && nearestDist <= 3) {
+      const dir = getCompassDirection(tileX, tileY, nearestSpot.x, nearestSpot.y);
+      showToast(
+        nearestDist === 1
+          ? `Soft disturbed earth! You’re 1 step away — try digging directly ${dir}!`
+          : `Warm lead! Something is buried just ${nearestDist} steps ${dir} of here!`,
+      );
+    } else if (nearestSpot && nearestDist <= 7) {
+      showToast('Nothing right under your boots — re-check the landmarks on your Treasure Map, you’re in the right area!');
+    } else {
+      showToast('You dug up a clump of earth... nothing buried on this exact spot.');
+    }
+  };
 
   const handleClueSpotInteract = (spot: MapClueSpot) => {
     const p = progressRef.current;
@@ -711,6 +866,17 @@ export function App() {
     const qty = mLv >= 6 && Math.random() < 0.45 ? 2 : mLv >= 3 && Math.random() < 0.25 ? 2 : 1;
     const xpGain = vein.tier === 'surface' ? 24 : vein.tier === 'cavern' ? 36 : vein.tier === 'deep' ? 52 : 70;
     const nextSkill = grantSkillXp(p.miningLevel, p.miningXp, xpGain);
+    // Rare ~4% chance to chip a sealed Treasure Map cylinder out of an Ore Vein!
+    const foundMap =
+      Math.random() < 0.04
+        ? createRandomTreasureMap({
+            contextLevel: vein.tier === 'apex' ? 38 : vein.tier === 'deep' ? 22 : vein.tier === 'cavern' ? 12 : 5,
+            diggingLevel: p.diggingLevel,
+            foundIn: `${MAPS[p.mapId]?.name ?? 'Ore Vein'} (Mining)`,
+            visitedMaps: p.visitedMaps,
+            existingSpotIds: p.treasureMaps.map((m) => m.spotId),
+          })
+        : null;
 
     sfx.mineStrike();
     sceneRef.current?.depleteOreVein(vein.id);
@@ -725,11 +891,15 @@ export function App() {
         inventory: nextInv,
         miningLevel: nextSkill.level,
         miningXp: nextSkill.xp,
+        treasureMaps: foundMap ? [...prev.treasureMaps, foundMap] : prev.treasureMaps,
       };
     });
 
     const oreName = ITEMS[oreId]?.name ?? oreId;
-    if (nextSkill.leveledUp) {
+    if (foundMap) {
+      sfx.pickup();
+      showToast(`Mined ${qty}× ${oreName} + ★ Found a ${TREASURE_TIER_META[foundMap.tier].name}!`);
+    } else if (nextSkill.leveledUp) {
       sfx.levelUp();
       showToast(`Mined ${qty}× ${oreName}! ★ Mining Lv.${nextSkill.level} — rarer ores unlocked!`);
     } else {
@@ -754,18 +924,32 @@ export function App() {
     const fXpGain = 28 + Math.min(24, p.fishingLevel * 3);
     const nextFish = grantSkillXp(p.fishingLevel, p.fishingXp, fXpGain);
 
-    // Bonus chance to hook sunken Gold scaled with Fishing Level
+    // Bonus chance to hook sunken Gold scaled with Fishing Level + rare 5% bottled Treasure Map!
     const treasureChance = Math.min(0.26, 0.08 + p.fishingLevel * 0.025);
     const bonusGold = Math.random() < treasureChance ? 35 + p.fishingLevel * 18 : 0;
+    const fishedMap =
+      Math.random() < 0.05
+        ? createRandomTreasureMap({
+            contextLevel: Math.max(4, p.fishingLevel * 4),
+            diggingLevel: p.diggingLevel,
+            foundIn: `${map.name} (Bottled Map)`,
+            visitedMaps: p.visitedMaps,
+            existingSpotIds: p.treasureMaps.map((m) => m.spotId),
+          })
+        : null;
 
     setProgress((prev) => ({
       ...prev,
       gold: prev.gold + bonusGold,
       fishingLevel: nextFish.level,
       fishingXp: nextFish.xp,
+      treasureMaps: fishedMap ? [...prev.treasureMaps, fishedMap] : prev.treasureMaps,
     }));
 
-    if (nextFish.leveledUp) {
+    if (fishedMap) {
+      sfx.pickup();
+      showToast(`★ Reeled up a bottled ${TREASURE_TIER_META[fishedMap.tier].name} & a wild bite!`);
+    } else if (nextFish.leveledUp) {
       sfx.levelUp();
       showToast(`★ Fishing Lv.${nextFish.level}! Rarer Water Wildkins can now bite!${bonusGold ? ` (+${bonusGold}G found!)` : ''}`);
     } else if (bonusGold > 0) {
@@ -904,11 +1088,24 @@ export function App() {
                   quest.rewardKeyItemId && !prev.keyItems.includes(quest.rewardKeyItemId)
                     ? [...prev.keyItems, quest.rewardKeyItemId]
                     : prev.keyItems;
+                const bonusQuestMap = quest.rewardTreasureMapTier
+                  ? createRandomTreasureMap({
+                      contextLevel: 26,
+                      diggingLevel: prev.diggingLevel,
+                      foundIn: quest.title,
+                      visitedMaps: prev.visitedMaps,
+                      existingSpotIds: prev.treasureMaps.map((m) => m.spotId),
+                      forcedTier: quest.rewardTreasureMapTier,
+                    })
+                  : null;
                 return {
                   ...prev,
                   gold: prev.gold + quest.rewardGold,
                   inventory: nextInv,
                   keyItems: nextKeyItems,
+                  treasureMaps: bonusQuestMap
+                    ? [...prev.treasureMaps, bonusQuestMap]
+                    : prev.treasureMaps,
                   activeQuests: prev.activeQuests.filter((id) => id !== quest.id),
                   completedQuests: [...prev.completedQuests, quest.id],
                 };
@@ -1134,6 +1331,7 @@ export function App() {
   };
 
   const handleBattleFinish: React.ComponentProps<typeof BattleView>['onFinish'] = (res) => {
+    const finishedBattle = battle;
     setBattle(null);
 
     if (res.outcome === 'defeat') {
@@ -1153,17 +1351,25 @@ export function App() {
       return;
     }
 
+    // 5% rare Treasure Map drop when defeating a wild Wildkin in battle!
+    const wildVictory =
+      finishedBattle?.mode === 'wild' && res.outcome === 'victory' && !res.caughtWildkin;
+    const droppedBattleMap =
+      wildVictory && Math.random() < 0.05
+        ? createRandomTreasureMap({
+            contextLevel: finishedBattle.enemyTeam[0]?.level ?? 5,
+            diggingLevel: progressRef.current.diggingLevel,
+            foundIn: `${finishedBattle.zoneName} (Wild Drop)`,
+            visitedMaps: progressRef.current.visitedMaps,
+            existingSpotIds: progressRef.current.treasureMaps.map((m) => m.spotId),
+          })
+        : null;
+
     setProgress((prev) => {
       const nextParty = [...res.updatedParty];
       const nextVault = [...prev.vault];
-      if (res.pendingEvolutions && res.pendingEvolutions.length > 0) {
-      setEvolutionQueue((prev) => [
-        ...prev,
-        ...res.pendingEvolutions!.map((e) => ({ ...e, allowCancel: true })),
-      ]);
-    }
 
-    if (res.caughtWildkin) {
+      if (res.caughtWildkin) {
         if (nextParty.length < 6) nextParty.push(res.caughtWildkin);
         else nextVault.push(res.caughtWildkin);
       }
@@ -1192,8 +1398,17 @@ export function App() {
         defeatedMythics: nextMythics,
         sigils: nextSigils,
         lastCoreId: res.usedCoreId ?? prev.lastCoreId,
+        treasureMaps: droppedBattleMap
+          ? [...prev.treasureMaps, droppedBattleMap]
+          : prev.treasureMaps,
       };
     });
+
+    if (droppedBattleMap) {
+      sfx.pickup();
+      const tMeta = TREASURE_TIER_META[droppedBattleMap.tier];
+      showToast(`★ Wildkin dropped a ${tMeta.name} (${tMeta.shortLabel})! Check your Bag!`);
+    }
 
     if (res.pendingEvolutions && res.pendingEvolutions.length > 0) {
       setEvolutionQueue((prev) => [
@@ -1400,7 +1615,7 @@ export function App() {
     showToast(`Upgraded to ${tier.name} (${tier.slots} inventory slots)!`);
   };
 
-  const handleUseTool = (toolId: 'reed_rod' | 'iron_pickaxe') => {
+  const handleUseTool = (toolId: 'reed_rod' | 'iron_pickaxe' | 'iron_shovel') => {
     setActiveModal('none');
     setTimeout(() => {
       const res = sceneRef.current?.useToolFromBag(toolId);
@@ -1618,13 +1833,31 @@ export function App() {
             type="button"
             disabled={battle !== null}
             onClick={() => { sfx.blip(); setActiveModal('bag'); }}
-            title="Wayfarer Bag"
+            title="Wayfarer Bag & Treasure Maps"
             aria-label="Wayfarer Bag"
             className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-600 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
           >
             <Backpack className="w-3.5 h-3.5 text-amber-400" />
             <span className="hidden md:inline">Bag</span>
+            {progress.treasureMaps.length > 0 && (
+              <span className="px-1.5 rounded-full bg-amber-500/25 border border-amber-400/50 font-mono-num text-[10px] text-amber-200">
+                {progress.treasureMaps.length}
+              </span>
+            )}
           </button>
+          {progress.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0) && (
+            <button
+              type="button"
+              disabled={battle !== null || MAPS[progress.mapId]?.isInterior}
+              onClick={() => handleUseTool('iron_shovel')}
+              title="Dig with Relic-Hunter’s Shovel (G)"
+              aria-label="Dig with Shovel"
+              className="px-2.5 py-1.5 rounded-lg bg-amber-600/25 hover:bg-amber-500/35 disabled:opacity-40 border border-amber-400/60 text-xs font-bold text-amber-200 flex items-center gap-1 cursor-pointer"
+            >
+              <Shovel className="w-3.5 h-3.5 text-amber-300" />
+              <span className="hidden lg:inline">Dig</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={battle !== null}
@@ -1957,11 +2190,18 @@ export function App() {
         miningXp={progress.miningXp}
         fishingLevel={progress.fishingLevel}
         fishingXp={progress.fishingXp}
+        diggingLevel={progress.diggingLevel}
+        diggingXp={progress.diggingXp}
+        treasureMaps={progress.treasureMaps}
         party={progress.party}
         onBuy={handleBuyItem}
         onSell={handleSellItem}
         onUpgradeBag={handleUpgradeBag}
         onUseTool={handleUseTool}
+        onOpenTreasureMap={(tm) => {
+          setActiveModal('none');
+          setActiveTreasureMap(tm);
+        }}
         onUseMedicine={handleUseMedicine}
         onUseShard={handleUseShard}
       />
@@ -1994,6 +2234,17 @@ export function App() {
       <ClueParchmentModal
         clueId={activeClueId}
         onClose={() => setActiveClueId(null)}
+      />
+      <TreasureMapModal
+        mapItem={activeTreasureMap}
+        hasShovel={progress.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0)}
+        currentMapId={progress.mapId}
+        onClose={() => setActiveTreasureMap(null)}
+        onDigNow={() => handleUseTool('iron_shovel')}
+      />
+      <TreasureChestModal
+        reward={chestReward}
+        onClose={() => setChestReward(null)}
       />
 
       {/* Cinematic Evolution Sequence */}

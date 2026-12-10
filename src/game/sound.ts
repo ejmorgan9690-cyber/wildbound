@@ -294,6 +294,20 @@ class RetroSoundEngine {
     this.tone(1620, 0.07, 'triangle', 0.13, 0.12, 1180);
     this.noiseBurst(0.1, 'bandpass', 1400, 0.18, 0.14, 1.1);
   }
+
+  dig() {
+    // Crunchy earthy shovel plunge + tossed dirt clods
+    this.noiseBurst(0.12, 'bandpass', 620, 0.22, 0, 1.0);
+    this.tone(130, 0.1, 'triangle', 0.18, 0, 52);
+    this.noiseBurst(0.14, 'bandpass', 960, 0.16, 0.14, 1.2);
+    this.tone(165, 0.08, 'sine', 0.11, 0.15, 78);
+  }
+
+  chestOpen() {
+    // Triumphant sparkling buried treasure chest fanfare
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((n, i) => this.tone(n, i === 5 ? 0.42 : 0.11, 'triangle', 0.11, i * 0.085));
+  }
 }
 
 export const sfx = new RetroSoundEngine();

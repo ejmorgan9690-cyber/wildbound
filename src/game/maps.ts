@@ -2723,6 +2723,26 @@ function buildSunkenCoast(): GameMapDef {
       { id: 'coast_tide_cores', x: 5, y: 5, itemId: 'tide_core', quantity: 4 },
       { id: 'coast_apex_cores', x: 21, y: 17, itemId: 'apex_core', quantity: 2 },
     ],
+    clueSpots: [
+      {
+        id: 'coast_clue_crate',
+        x: 4,
+        y: 13,
+        name: 'Buried Survey Crate',
+        style: 'lockbox',
+        dormantText:
+          'The corner of a salt-crusted expedition crate pokes out of the beach sand south of the western boardwalk. It’s locked tight with a Frostspire survey seal.',
+        completedText:
+          'The unlatched expedition crate rests half-buried in the sand—you already recovered Garrick’s Obsidian Survey Key from inside.',
+      },
+    ],
+    waterEncounters: [
+      { speciesId: 'nibblefin', minLevel: 21, maxLevel: 25, weight: 22, minFishingLevel: 1 },
+      { speciesId: 'coralyn', minLevel: 22, maxLevel: 26, weight: 24, minFishingLevel: 2 },
+      { speciesId: 'zapray', minLevel: 23, maxLevel: 27, weight: 22, minFishingLevel: 3 },
+      { speciesId: 'ripjaw', minLevel: 25, maxLevel: 29, weight: 18, minFishingLevel: 4 },
+      { speciesId: 'reefguard', minLevel: 26, maxLevel: 30, weight: 14, minFishingLevel: 5 },
+    ],
     encounters: [
       { speciesId: 'rippup', minLevel: 22, maxLevel: 26, weight: 12 },
       { speciesId: 'tidecrest', minLevel: 22, maxLevel: 26, weight: 12 },
@@ -2806,6 +2826,20 @@ function buildFrostspirePass(): GameMapDef {
         rewardGold: 2700,
         sigilReward: 'Frostspire Glacier Sigil',
       },
+      {
+        id: 'frost_excavator',
+        name: 'Excavator Garrick',
+        role: 'villager',
+        spriteRow: 5,
+        spriteId: 5,
+        x: 15,
+        y: 11,
+        facing: 'left',
+        lookAround: true,
+        dialogue: [
+          'Keep that Relic-Hunter’s Shovel handy, Wayfarer! Stand right on the crimson ✕ of any Treasure Map you find and dig (or press G) to unearth buried chests across Solara!',
+        ],
+      },
     ],
     mythics: [
       {
@@ -2823,6 +2857,23 @@ function buildFrostspirePass(): GameMapDef {
     pickups: [
       { id: 'frost_apex_cores', x: 5, y: 16, itemId: 'apex_core', quantity: 3 },
       { id: 'frost_revival', x: 20, y: 16, itemId: 'revival_dew', quantity: 2 },
+    ],
+    oreNodes: [
+      { id: 'frost_ore_1', x: 6, y: 8, tier: 'deep' },
+      { id: 'frost_ore_2', x: 21, y: 11, tier: 'apex' },
+    ],
+    clueSpots: [
+      {
+        id: 'frost_clue_marker',
+        x: 18,
+        y: 8,
+        name: 'Icebound Survey Stone',
+        style: 'plinth',
+        dormantText:
+          'A frost-encrusted survey stone stands north of the frozen lake’s eastern rim. Its etched compass plate is glazed over with snow.',
+        completedText:
+          'The cleared Icebound Survey Stone where you traced Garrick’s expedition ledger south to Quartermaster Jin at Sunken Coast.',
+      },
     ],
     encounters: [
       { speciesId: 'cubfrost', minLevel: 28, maxLevel: 32, weight: 20 },
@@ -2957,6 +3008,10 @@ function buildCinderpeakWastes(): GameMapDef {
     pickups: [
       { id: 'volcano_apex_cores', x: 5, y: 16, itemId: 'apex_core', quantity: 4 },
       { id: 'volcano_hyper_elixirs', x: 20, y: 16, itemId: 'hyper_tonic', quantity: 3 },
+    ],
+    oreNodes: [
+      { id: 'volcano_ore_1', x: 7, y: 8, tier: 'apex' },
+      { id: 'volcano_ore_2', x: 19, y: 8, tier: 'apex' },
     ],
     encounters: [
       { speciesId: 'magmite', minLevel: 36, maxLevel: 42, weight: 20 },

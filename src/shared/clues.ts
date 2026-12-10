@@ -3,7 +3,8 @@ export type ClueMapSceneId =
   | 'orchard_pond'
   | 'cavern_lake'
   | 'elder_vault'
-  | 'elder_relay';
+  | 'elder_relay'
+  | 'coast_crate';
 
 export interface ClueScrollDef {
   id: string;
@@ -131,5 +132,34 @@ export const CLUE_SCROLLS: Record<string, ClueScrollDef> = {
     mapScene: 'elder_relay',
     optionalHint:
       'Take the east trail from Sunlit Clearing into Elder Moss Hollow and inspect the Syndicate Listening Relay tucked just northwest of the central cobblestone shrine.',
+  },
+
+  clue_riddle_frost_ledger: {
+    id: 'clue_riddle_frost_ledger',
+    kind: 'riddle',
+    title: 'Garrick’s Frostspire Survey Note',
+    subtitle: 'Expedition Trail · Step 1',
+    waxColor: '#0284c7',
+    marginNote: 'Frost-stiffened expedition note torn from Excavator Garrick’s field book.',
+    riddleLines: [
+      'East of the frosted Waystone, past the frozen lake’s bright rim,',
+      'Where aurora winds blow softly and the pine shadows grow dim,',
+      'Between the sheet of glacier ice and the Mythic glade up north,',
+      'Our icebound survey stone still holds the crate’s true heading forth.',
+    ],
+    optionalHint:
+      'Right here in Frostspire Pass, walk northeast past the eastern end of the frozen ice lake and inspect the Icebound Survey Stone.',
+  },
+
+  clue_map_coast_crate: {
+    id: 'clue_map_coast_crate',
+    kind: 'map',
+    title: 'Jin’s Tidal Smuggler Sketch',
+    subtitle: 'Coastal Dig Map · Step 3',
+    waxColor: '#0e7490',
+    marginNote: '“Buried dry beneath the beach sand right south of the western pier, north of the tide reeds!”',
+    mapScene: 'coast_crate',
+    optionalHint:
+      'In Sunken Coast, walk west along the main pier toward the Bogveil Marsh bridge and inspect the buried survey crate just south of the western boardwalk.',
   },
 };

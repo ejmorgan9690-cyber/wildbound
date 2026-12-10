@@ -87,6 +87,11 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Mine gleaming Ore Veins across caves and rocky ledges! Levels up your Mining skill to uncover rarer ores.',
     iconColor: '#94a3b8',
   },
+  iron_shovel: {
+    id: 'iron_shovel', name: 'Relic-Hunter’s Shovel', category: 'tool', price: 0,
+    description: 'Tempered obsidian-edged spade for unearthing buried Treasure Chests marked on Treasure Maps! Stand on the exact ✕ and dig (or press G). Levels up Excavation.',
+    iconColor: '#f59e0b',
+  },
   // === MINEABLE ORES (Sell at Merchants or deliver for Quests!) ===
   copper_ore: {
     id: 'copper_ore', name: 'Copper Ore', category: 'ore', price: 70, sellPrice: 35,

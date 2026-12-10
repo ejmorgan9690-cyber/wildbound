@@ -449,6 +449,10 @@ export function createInitialProgress(): PlayerProgress {
     miningXp: 0,
     fishingLevel: 1,
     fishingXp: 0,
+    diggingLevel: 1,
+    diggingXp: 0,
+    treasureMaps: [],
+    treasuresDug: 0,
   };
 }
 
@@ -500,6 +504,10 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
       miningXp: typeof parsed.miningXp === 'number' && parsed.miningXp >= 0 ? parsed.miningXp : 0,
       fishingLevel: typeof parsed.fishingLevel === 'number' && parsed.fishingLevel >= 1 ? parsed.fishingLevel : 1,
       fishingXp: typeof parsed.fishingXp === 'number' && parsed.fishingXp >= 0 ? parsed.fishingXp : 0,
+      diggingLevel: typeof parsed.diggingLevel === 'number' && parsed.diggingLevel >= 1 ? parsed.diggingLevel : 1,
+      diggingXp: typeof parsed.diggingXp === 'number' && parsed.diggingXp >= 0 ? parsed.diggingXp : 0,
+      treasureMaps: Array.isArray(parsed.treasureMaps) ? parsed.treasureMaps : [],
+      treasuresDug: typeof parsed.treasuresDug === 'number' && parsed.treasuresDug >= 0 ? parsed.treasuresDug : 0,
     };
   } catch {
     return null;
