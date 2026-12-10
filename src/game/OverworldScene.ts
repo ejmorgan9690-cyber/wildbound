@@ -178,7 +178,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_ore_vein', '/sprites/prop-ore-vein.png?v=hd3');
     this.load.image('prop_waystone', '/sprites/prop-waystone.png?v=hd1');
 
-    for (let i = 1; i <= 13; i++) {
+    for (let i = 1; i <= 16; i++) {
       this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}-down.png?v=hd3`);
     }
     for (const sp of SPECIES_LIST) {
@@ -657,7 +657,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private resolveNpcSpriteId(npc: MapNpc): number {
-    if (npc.spriteId && npc.spriteId >= 1 && npc.spriteId <= 13) return npc.spriteId;
+    if (npc.spriteId && npc.spriteId >= 1 && npc.spriteId <= 16) return npc.spriteId;
     return Math.max(1, Math.min(6, npc.spriteRow === 0 ? 6 : npc.spriteRow));
   }
 
@@ -682,7 +682,7 @@ export class OverworldScene extends Phaser.Scene {
   private async buildAllNpcTexturesAsync() {
     const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
     await Promise.all(
-      Array.from({ length: 13 }, (_, idx) => idx + 1).map(async (id) => {
+      Array.from({ length: 16 }, (_, idx) => idx + 1).map(async (id) => {
         const sheetKey = `npc_sheet_${id}`;
         if (this.textures.exists(sheetKey)) return;
         try {
