@@ -834,6 +834,10 @@ export const BattleView: React.FC<BattleViewProps> = ({
     if (busy) return;
     const item = ITEMS[itemId];
     if (!item) return;
+    // Safety guard: never allow tools, mined ores, or evolution shards to be consumed in battle!
+    if (item.category !== 'core' && (item.category !== 'medicine' || item.revive)) {
+      return;
+    }
 
     if (item.category === 'core' && config.mode === 'trainer') {
       setLogText('You can’t cast an Aether Prism at another Wayfarer’s Wildkin!');
@@ -1479,12 +1483,17 @@ export const BattleView: React.FC<BattleViewProps> = ({
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 overflow-y-auto flex-1">
-                  {inventory.filter((s) => ITEMS[s.itemId] && !ITEMS[s.itemId].revive).length === 0 ? (
-                    <p className="text-xs text-slate-400 col-span-2 text-center my-auto">Your satchel is empty!</p>
+                  {inventory.filter((s) => {
+                    const it = ITEMS[s.itemId];
+                    return it && (it.category === 'core' || (it.category === 'medicine' && !it.revive));
+                  }).length === 0 ? (
+                    <p className="text-xs text-slate-400 col-span-2 text-center my-auto">No Prisms or Tonics in your satchel!</p>
                   ) : (
                     inventory.map((slot) => {
                       const item = ITEMS[slot.itemId];
-                      if (!item || item.revive) return null;
+                      if (!item || (item.category !== 'core' && (item.category !== 'medicine' || item.revive))) {
+                        return null;
+                      }
                       return (
                         <button
                           key={slot.itemId}

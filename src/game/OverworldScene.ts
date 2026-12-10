@@ -2149,7 +2149,18 @@ export class OverworldScene extends Phaser.Scene {
           if (this.mapDef.pickups.some((p) => p.x === x && p.y === y)) continue;
           if (this.mapDef.oreNodes?.some((o) => o.x === x && o.y === y)) continue;
           if (this.mapDef.clueSpots?.some((c) => c.x === x && c.y === y)) continue;
+          if (this.mapDef.mythics?.some((m) => m.x === x && m.y === y)) continue;
           if (this.mapDef.signs.some((s) => s.x === x && s.y === y)) continue;
+          const adjOk = [
+            [0, 1],
+            [0, -1],
+            [1, 0],
+            [-1, 0],
+          ].some(([dx, dy]) => {
+            const nt = this.mapDef.grid[y + dy]?.[x + dx];
+            return nt !== undefined && !SOLID_TILES.has(nt);
+          });
+          if (!adjOk) continue;
           candidates.push({ x, y });
         }
       }
@@ -2624,6 +2635,9 @@ export class OverworldScene extends Phaser.Scene {
     ) {
       return false;
     }
+    if (this.mapDef.oreNodes?.some((o) => o.x === x && o.y === y)) return false;
+    if (this.mapDef.clueSpots?.some((c) => c.x === x && c.y === y)) return false;
+    if (this.worldMapSpawn && this.worldMapSpawn.x === x && this.worldMapSpawn.y === y) return false;
     return true;
   }
 
@@ -2801,6 +2815,17 @@ export class OverworldScene extends Phaser.Scene {
           break;
         }
         if (this.npcSprites.some((o) => o.npc.id !== npc.id && o.tileX === cx && o.tileY === cy)) {
+          clear = false;
+          break;
+        }
+        if (
+          this.mapDef.oreNodes?.some((o) => o.x === cx && o.y === cy) ||
+          this.mapDef.clueSpots?.some((c) => c.x === cx && c.y === cy) ||
+          this.mapDef.pickups.some(
+            (p) => p.x === cx && p.y === cy && !this.bridgeState.collectedPickups.includes(p.id),
+          ) ||
+          (this.worldMapSpawn && this.worldMapSpawn.x === cx && this.worldMapSpawn.y === cy)
+        ) {
           clear = false;
           break;
         }
