@@ -21,12 +21,12 @@ export const MoveVfxLayer: React.FC<MoveVfxLayerProps> = ({ active }) => {
   const primary = meta.color;
   const light = meta.border;
 
-  // Coordinates in a 1000 x 560 arena SVG viewBox:
-  // Player stands bottom-left (~245, 395), Enemy stands top-right (~760, 225)
-  const sx = active.from === 'player' ? 255 : 745;
-  const sy = active.from === 'player' ? 385 : 225;
-  const tx = active.target === 'enemy' ? 755 : 245;
-  const ty = active.target === 'enemy' ? 225 : 385;
+  // Coordinates in a 1000 x 560 arena SVG viewBox (Side-by-Side JRPG Duel):
+  // Player stands left-center (~270, 345), Enemy stands right-center (~730, 345)
+  const sx = active.from === 'player' ? 280 : 720;
+  const sy = 345;
+  const tx = active.target === 'enemy' ? 730 : 270;
+  const ty = 345;
   const dx = tx - sx;
   const dy = ty - sy;
   const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;

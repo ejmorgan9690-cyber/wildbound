@@ -1,5 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Backpack, Footprints, Hexagon, RefreshCw, Sparkles, Swords } from 'lucide-react';
+import {
+  Backpack,
+  Droplets,
+  Flame,
+  Footprints,
+  Hexagon,
+  Leaf,
+  Moon,
+  Mountain,
+  Shield,
+  Snowflake,
+  Sparkles,
+  Swords,
+  Users,
+  Wind,
+  Zap,
+} from 'lucide-react';
 import { ELEMENT_META, getTypeEffectiveness } from '../shared/elements';
 import {
   computeCatchOutcome,
@@ -10,11 +26,11 @@ import {
 } from '../shared/engine';
 import { MoveLearnModal } from './MoveLearnModal';
 import { MoveVfxLayer, type ActiveMoveVfx } from './MoveVfxLayer';
-import { getPlayerBattleSprite, getWildkinSpriteUrl, shouldFlipSprite } from '../shared/spriteFacing';
+import { getWildkinSpriteUrl, shouldFlipSprite } from '../shared/spriteFacing';
 import { ITEMS } from '../shared/items';
 import { MOVES } from '../shared/moves';
 import { SPECIES } from '../shared/species';
-import type { BattleBgType, InventorySlot, WildkinInstance } from '../shared/types';
+import type { BattleBgType, ElementType, InventorySlot, WildkinInstance } from '../shared/types';
 import { sfx } from '../game/sound';
 
 export interface BattleConfig {
@@ -58,7 +74,101 @@ interface BattleViewProps {
   }) => void;
 }
 
-type MenuTab = 'root' | 'fight' | 'bag' | 'party';
+type MenuTab = 'skills' | 'bag' | 'party';
+
+function ElementIcon({ element, className = 'w-4 h-4' }: { element: ElementType; className?: string }) {
+  switch (element) {
+    case 'Fire':
+      return <Flame className={className} />;
+    case 'Water':
+      return <Droplets className={className} />;
+    case 'Grass':
+      return <Leaf className={className} />;
+    case 'Electric':
+      return <Zap className={className} />;
+    case 'Wind':
+      return <Wind className={className} />;
+    case 'Earth':
+    case 'Metal':
+      return <Mountain className={className} />;
+    case 'Ice':
+      return <Snowflake className={className} />;
+    case 'Shadow':
+    case 'Poison':
+      return <Moon className={className} />;
+    case 'Aether':
+      return <Sparkles className={className} />;
+    default:
+      return <Swords className={className} />;
+  }
+}
+
+function RunicGroundCircle({
+  variant,
+  surging = false,
+}: {
+  variant: 'player' | 'enemy';
+  surging?: boolean;
+}) {
+  const strokeMain = variant === 'player' ? (surging ? '#fde047' : '#67e8f9') : '#fbbf24';
+  const strokeSoft = variant === 'player' ? (surging ? '#38bdf8' : '#38bdf8') : '#f59e0b';
+  const glow =
+    variant === 'player'
+      ? surging
+        ? 'rgba(250,204,21,0.55)'
+        : 'rgba(56,189,248,0.42)'
+      : 'rgba(251,191,36,0.38)';
+
+  return (
+    <div className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 w-[132%] h-14 sm:h-16 flex items-center justify-center">
+      <div
+        className="absolute inset-x-3 bottom-1 h-10 sm:h-12 rounded-[100%] blur-md transition-all duration-300"
+        style={{ backgroundColor: glow }}
+      />
+      <svg viewBox="0 0 260 90" className="w-full h-full overflow-visible drop-shadow">
+        <ellipse
+          cx="130"
+          cy="48"
+          rx="116"
+          ry="31"
+          fill="rgba(7,13,24,0.34)"
+          stroke={strokeMain}
+          strokeWidth="2.4"
+          strokeOpacity="0.9"
+        />
+        <ellipse
+          cx="130"
+          cy="48"
+          rx="102"
+          ry="26"
+          fill="none"
+          stroke={strokeSoft}
+          strokeWidth="1.5"
+          strokeDasharray="10 7"
+          strokeOpacity="0.8"
+        />
+        <ellipse
+          cx="130"
+          cy="48"
+          rx="74"
+          ry="18"
+          fill="none"
+          stroke={strokeMain}
+          strokeWidth="1.6"
+          strokeOpacity="0.7"
+        />
+        <polygon
+          points="130,30 198,48 130,66 62,48"
+          fill="none"
+          stroke={strokeSoft}
+          strokeWidth="1.2"
+          strokeOpacity="0.55"
+        />
+        <ellipse cx="130" cy="48" rx="54" ry="12" fill="rgba(2,6,23,0.48)" />
+      </svg>
+    </div>
+  );
+}
 
 const TINY_SPECIES_IDS = new Set([
   'peepchick', 'pipmouse', 'cloverbug', 'dewgrub', 'dewsnail', 'fluffseed',
@@ -107,7 +217,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const [enemyIdx, setEnemyIdx] = useState<number>(0);
   const [inventory, setInventory] = useState<InventorySlot[]>(() => initialInventory.map((s) => ({ ...s })));
 
-  const [menuTab, setMenuTab] = useState<MenuTab>('root');
+  const [menuTab, setMenuTab] = useState<MenuTab>('skills');
+  const [aetherCharge, setAetherCharge] = useState<number>(25);
+  const [surgeArmed, setSurgeArmed] = useState<boolean>(false);
   const [dragMoveIdx, setDragMoveIdx] = useState<number | null>(null);
   const [dragOverMoveIdx, setDragOverMoveIdx] = useState<number | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
@@ -218,6 +330,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
     eIdx: number,
     pStages: typeof playerStages,
     eStages: typeof enemyStages,
+    useAetherSurge = false,
   ) => {
     const move = MOVES[moveId];
     const nextParty = [...currParty];
@@ -258,7 +371,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
       setParty(nextParty);
     }
 
-    setLogText(`${atkName} used ${move.name}!`);
+    setLogText(
+      side === 'player' && useAetherSurge
+        ? `★ AETHER SURGE! ${atkName} unleashed supercharged ${move.name}!`
+        : `${atkName} used ${move.name}!`,
+    );
     if (side === 'player') setPlayerAnim('anim-lunge-right');
     else setEnemyAnim('anim-lunge-left');
 
@@ -268,7 +385,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
         : side === 'player'
           ? 'enemy'
           : 'player';
-    await playMoveVfx(move.vfx, move.element, side, vfxTarget, move.power >= 75);
+    await playMoveVfx(move.vfx, move.element, side, vfxTarget, move.power >= 75 || (side === 'player' && useAetherSurge));
 
     if (side === 'player') setPlayerAnim('anim-bob');
     else setEnemyAnim('anim-bob');
@@ -323,12 +440,25 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
     const atkStageVal = move.category === 'Physical' ? atkSt.atk : atkSt.spi;
     const defStageVal = move.category === 'Physical' ? defSt.def : defSt.res;
-    const res = computeDamage(attacker, defender, move, atkStageVal, defStageVal);
+    const rawRes = computeDamage(attacker, defender, move, atkStageVal, defStageVal);
+    const res =
+      side === 'player' && useAetherSurge && !rawRes.missed
+        ? { ...rawRes, damage: Math.max(1, Math.round(rawRes.damage * 1.5)) }
+        : rawRes;
 
     if (res.missed) {
       setLogText(`${atkName}’s attack missed!`);
       await sleep(750);
       return { nextParty, nextEnemies, pStages, eStages };
+    }
+
+    // Build Aether Prism Resonance charge during combat
+    if (side === 'player') {
+      if (!useAetherSurge) {
+        setAetherCharge((prev) => Math.min(100, prev + 25));
+      }
+    } else if (res.damage > 0) {
+      setAetherCharge((prev) => Math.min(100, prev + 15));
     }
 
     defender.currentHp = Math.max(0, defender.currentHp - res.damage);
@@ -517,7 +647,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
       setLogText(`${config.trainerName} sent out ${SPECIES[currEnemies[nextEnemyIdx].speciesId].name}!`);
       await sleep(900);
       setBusy(false);
-      setMenuTab('root');
+      setMenuTab('skills');
       return;
     }
 
@@ -574,7 +704,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
     setLogText(`Go, ${getDisplayName(currParty[nextAlive])}!`);
     await sleep(800);
     setBusy(false);
-    setMenuTab('root');
+    setMenuTab('skills');
   };
 
   const pickEnemyMove = (enemy: WildkinInstance): string => {
@@ -586,7 +716,14 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const handleUseMove = async (moveId: string) => {
     if (busy) return;
     setBusy(true);
-    setMenuTab('root');
+    setMenuTab('skills');
+
+    const triggerSurge = surgeArmed && aetherCharge >= 100;
+    if (triggerSurge) {
+      setSurgeArmed(false);
+      setAetherCharge(0);
+      sfx.evolve();
+    }
 
     let currParty = party;
     let currEnemies = enemyTeam;
@@ -607,7 +744,17 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
     for (const side of order) {
       const mId = side === 'player' ? moveId : eMoveId;
-      const stepRes = await executeSingleAttack(side, mId, currParty, activeIdx, currEnemies, enemyIdx, pStages, eStages);
+      const stepRes = await executeSingleAttack(
+        side,
+        mId,
+        currParty,
+        activeIdx,
+        currEnemies,
+        enemyIdx,
+        pStages,
+        eStages,
+        side === 'player' && triggerSurge,
+      );
       currParty = stepRes.nextParty;
       currEnemies = stepRes.nextEnemies;
       pStages = stepRes.pStages;
@@ -646,12 +793,18 @@ export const BattleView: React.FC<BattleViewProps> = ({
     if (!item) return;
 
     if (item.category === 'core' && config.mode === 'trainer') {
-      setLogText('You can’t throw a Bind Core at another Tamer’s Wildkin!');
+      setLogText('You can’t cast an Aether Prism at another Wayfarer’s Wildkin!');
       return;
     }
 
     setBusy(true);
-    setMenuTab('root');
+    setMenuTab('skills');
+
+    const triggerSurgeCatch = item.category === 'core' && surgeArmed && aetherCharge >= 100;
+    if (triggerSurgeCatch) {
+      setSurgeArmed(false);
+      setAetherCharge(0);
+    }
 
     const nextInv = inventory
       .map((s) => (s.itemId === itemId ? { ...s, quantity: s.quantity - 1 } : s))
@@ -663,7 +816,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
     if (item.category === 'core') {
       setUsedCoreId(itemId);
-      setLogText(`You threw a ${item.name} at ${enemySp.name}!`);
+      setLogText(
+        triggerSurgeCatch
+          ? `★ AETHER SURGE! You cast a supercharged ${item.name} at ${enemySp.name}!`
+          : `You cast a ${item.name} at ${enemySp.name}!`,
+      );
       setCoreState('throwing');
       sfx.blip();
       await sleep(550);
@@ -671,7 +828,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
       setCoreState('shaking');
       const result = computeCatchOutcome(
         currEnemies[enemyIdx],
-        item.catchMultiplier ?? 1,
+        (item.catchMultiplier ?? 1) * (triggerSurgeCatch ? 1.45 : 1),
         item.bonusElement,
         item.guaranteedCatch ?? false,
       );
@@ -749,7 +906,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const handleSwitch = async (newIdx: number) => {
     if (busy || newIdx === activeIdx || party[newIdx].currentHp <= 0) return;
     setBusy(true);
-    setMenuTab('root');
+    setMenuTab('skills');
     setActiveIdx(newIdx);
     setPlayerStages({ atk: 0, def: 0, spi: 0, res: 0, spd: 0 });
     sfx.confirm();
@@ -791,172 +948,255 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const playerHpRatio = playerKin.currentHp / playerKin.maxHp;
   const enemyHpRatio = enemyKin.currentHp / enemyKin.maxHp;
   const expRatio = Math.min(1, playerKin.exp / Math.max(1, playerKin.nextLevelExp));
+  const surgeReady = aetherCharge >= 100;
+  const playerFlip = shouldFlipSprite(playerSp.id, 'right') ? -1 : 1;
+  const enemyFlip = shouldFlipSprite(enemySp.id, 'left') ? -1 : 1;
+  const playerScale = getSpeciesBattleScale(playerSp);
+  const enemyScale = getSpeciesBattleScale(enemySp);
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-[#0c131d]">
-      {/* Battle Arena Canvas */}
+    <div className="absolute inset-0 z-30 flex flex-col bg-[#080e18] select-none">
+      {/* Battle Arena Stage */}
       <div className={`relative flex-1 overflow-hidden ${arenaShake ? 'anim-arena-shake' : ''}`}>
         <img
           src={`/sprites/battle-bg-${config.battleBg}.jpg?v=hd2`}
           alt="Battle Arena"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/30 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/60 pointer-events-none" />
         <MoveVfxLayer active={activeMoveVfx} />
 
-        {/* Sleek Top VS Banner */}
-        <div className="absolute top-0 inset-x-0 h-10 bg-gradient-to-r from-sky-900/90 via-slate-950/90 to-rose-900/90 border-b border-slate-600/70 backdrop-blur-sm flex items-center justify-center gap-4 px-4 z-10">
-          <span className="font-bold text-xs sm:text-sm text-sky-200 tracking-wide">Wayfarer</span>
-          <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-pixel text-[10px] shadow">VS</span>
-          <span className="font-bold text-xs sm:text-sm text-rose-200 tracking-wide">
-            {config.mode === 'wild' ? `Wild ${enemySp.name}` : config.trainerName}
-          </span>
-        </div>
-
-        {/* Enemy HP Bar — Top-Left (classic layout so top-right stays clear for Enemy Wildkin!) */}
-        <div className="absolute top-12 left-3 sm:left-5 w-[min(48%,310px)] bg-slate-950/85 backdrop-blur-md border border-slate-600/70 rounded-xl px-3.5 py-2 shadow-xl z-10">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              {caughtSpecies.includes(enemySp.id) && (
-                <span title="Already Bound in Field Codex">
-                  <Hexagon className="w-3.5 h-3.5 text-sky-400 fill-sky-400/30 shrink-0" />
-                </span>
-              )}
-              <span className="font-bold text-xs sm:text-sm text-white truncate">{enemySp.name}</span>
-              {enemySp.isMythic && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 shrink-0">
-                  MYTHIC
-                </span>
-              )}
-              {enemyKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+        {/* TOP ORNATE SOLARA CREST HUD BAR */}
+        <div className="absolute top-2 sm:top-3.5 inset-x-2 sm:inset-x-5 z-20 flex items-start justify-between gap-2 pointer-events-none">
+          {/* Player Solara Crest Plate (Top-Left) */}
+          <div className="pointer-events-auto flex items-center gap-0 max-w-[44%] sm:max-w-[330px] w-full">
+            {/* Circular Gold Portrait Medallion */}
+            <div className="relative z-10 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-slate-800 to-slate-950 border-2 border-[#d4af63] shadow-[0_0_16px_rgba(212,175,99,0.4)] flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src={getWildkinSpriteUrl(playerSp.spriteKey)}
+                alt={getDisplayName(playerKin)}
+                style={{ transform: `scaleX(${playerFlip})` }}
+                className="w-10 h-10 sm:w-14 sm:h-14 object-contain drop-shadow"
+              />
             </div>
-            <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">Lv {enemyKin.level}</span>
-          </div>
-          <div className="mt-1.5 relative h-3 rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
-            <div
-              className={`h-full transition-all duration-300 ${hpBarColor(enemyHpRatio)}`}
-              style={{ width: `${Math.max(0, enemyHpRatio * 100)}%` }}
-            />
-            <span className="absolute inset-0 flex items-center justify-center text-[9px] font-mono-num font-bold text-white drop-shadow">
-              {Math.round(enemyHpRatio * 100)}%
-            </span>
-          </div>
-          <div className="flex items-center justify-between mt-1.5 gap-2">
-            <div className="flex items-center gap-1">
-              {enemySp.elements.map((el) => (
-                <span
-                  key={el}
-                  className="text-[9px] font-bold px-1.5 py-0.5 rounded"
-                  style={{ backgroundColor: ELEMENT_META[el].bg, color: ELEMENT_META[el].text }}
-                >
-                  {el}
-                </span>
-              ))}
-              {enemyKin.status !== 'None' && STATUS_BADGE[enemyKin.status] && (
-                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${STATUS_BADGE[enemyKin.status].color}`}>
-                  {STATUS_BADGE[enemyKin.status].label}
-                </span>
-              )}
-            </div>
-            {config.mode === 'trainer' && (
-              <div className="flex gap-1">
-                {enemyTeam.map((e, i) => (
+            {/* Beveled Obsidian & Gold Crest Bar */}
+            <div className="-ml-4 pl-5 pr-3 py-1.5 sm:py-2 flex-1 min-w-0 rounded-r-xl bg-gradient-to-r from-[#0e1928]/95 via-[#132236]/92 to-[#0e1928]/88 border-y-2 border-r-2 border-[#c8a258]/80 shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md">
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1 min-w-0">
+                  <span className="font-display font-extrabold text-[11px] sm:text-sm tracking-wide text-amber-50 uppercase truncate">
+                    {getDisplayName(playerKin)}
+                  </span>
+                  {playerKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="font-mono-num text-[10px] sm:text-xs font-bold text-[#f3d186]">
+                    Lv.{playerKin.level}
+                  </span>
                   <span
-                    key={e.uid}
-                    className={`w-2.5 h-2.5 rounded-full border border-slate-900 ${
-                      e.currentHp > 0 ? (i === enemyIdx ? 'bg-amber-400' : 'bg-sky-400') : 'bg-slate-600'
-                    }`}
-                  />
-                ))}
+                    className="w-5 h-5 rounded-full flex items-center justify-center border border-white/25 shadow-inner"
+                    style={{ backgroundColor: ELEMENT_META[playerSp.elements[0]].bg, color: ELEMENT_META[playerSp.elements[0]].text }}
+                    title={playerSp.elements.join(' / ')}
+                  >
+                    <ElementIcon element={playerSp.elements[0]} className="w-3 h-3" />
+                  </span>
+                </div>
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* Player HP Bar — Bottom-Right (classic layout so bottom-left stays clear for Player Wildkin!) */}
-        <div className="absolute bottom-3 right-3 sm:right-5 w-[min(50%,320px)] bg-slate-950/85 backdrop-blur-md border border-slate-600/70 rounded-xl px-3.5 py-2 shadow-xl z-10">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-bold text-xs sm:text-sm text-white truncate">{getDisplayName(playerKin)}</span>
-              {playerKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+              {/* Emerald HP Bar */}
+              <div className="mt-1 relative h-3 sm:h-3.5 rounded-full bg-slate-950/90 border border-[#c8a258]/50 overflow-hidden shadow-inner">
+                <div
+                  className={`h-full transition-all duration-300 ${hpBarColor(playerHpRatio)}`}
+                  style={{ width: `${Math.max(0, playerHpRatio * 100)}%` }}
+                />
+                <span className="absolute inset-0 flex items-center justify-end pr-2 text-[9px] sm:text-[10px] font-mono-num font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                  {playerKin.currentHp}/{playerKin.maxHp} HP
+                </span>
+              </div>
+
+              {/* Thin Cyan EXP Bar */}
+              <div className="mt-1 h-1 rounded-full bg-slate-950/80 overflow-hidden">
+                <div className="h-full bg-sky-400 transition-all duration-500" style={{ width: `${expRatio * 100}%` }} />
+              </div>
+
+              {/* Bond Team Gold Orbs + Status */}
+              <div className="mt-1 flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1">
+                  {party.map((k, idx) => (
+                    <span
+                      key={k.uid}
+                      title={`${getDisplayName(k)} (${k.currentHp}/${k.maxHp} HP)`}
+                      className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border transition ${
+                        k.currentHp <= 0
+                          ? 'bg-slate-700 border-slate-500 opacity-50'
+                          : idx === activeIdx
+                            ? 'bg-amber-300 border-white shadow-[0_0_8px_rgba(251,191,36,0.9)] scale-110'
+                            : 'bg-amber-500/80 border-[#f3d186]'
+                      }`}
+                    />
+                  ))}
+                </div>
+                {playerKin.status !== 'None' && STATUS_BADGE[playerKin.status] && (
+                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${STATUS_BADGE[playerKin.status].color}`}>
+                    {STATUS_BADGE[playerKin.status].label}
+                  </span>
+                )}
+              </div>
             </div>
-            <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">Lv {playerKin.level}</span>
           </div>
-          <div className="mt-1.5 relative h-3 rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
-            <div
-              className={`h-full transition-all duration-300 ${hpBarColor(playerHpRatio)}`}
-              style={{ width: `${Math.max(0, playerHpRatio * 100)}%` }}
-            />
-            <span className="absolute inset-0 flex items-center justify-center text-[9px] font-mono-num font-bold text-white drop-shadow">
-              {playerKin.currentHp}/{playerKin.maxHp} HP
+
+          {/* Center Heraldic VS Ribbon Banner */}
+          <div className="hidden md:flex items-center gap-3 px-5 py-1.5 rounded-lg bg-gradient-to-b from-[#172538]/95 to-[#0b1320]/95 border-2 border-[#c8a258]/80 shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md">
+            <span className="font-display font-bold text-xs tracking-[0.14em] text-[#f3d186] uppercase">
+              Wayfarer
+            </span>
+            <span className="font-display font-black text-xs text-amber-300/90 tracking-widest">VS</span>
+            <span className="font-display font-bold text-xs tracking-[0.14em] text-rose-200 uppercase">
+              {config.mode === 'wild' ? `Wild ${enemySp.name}` : config.trainerName}
             </span>
           </div>
-          <div className="mt-1 h-1.5 rounded-full bg-slate-900 overflow-hidden">
-            <div className="h-full bg-sky-400 transition-all duration-500" style={{ width: `${expRatio * 100}%` }} />
-          </div>
-          <div className="flex items-center justify-between mt-1.5 gap-2">
-            <div className="flex items-center gap-1">
-              {party.map((k, idx) => (
-                <img
-                  key={k.uid}
-                  src={`/sprites/${SPECIES[k.speciesId].spriteKey}.png`}
-                  alt={getDisplayName(k)}
-                  className={`w-5 h-5 object-contain rounded-full bg-slate-800/90 border ${
-                    idx === activeIdx ? 'border-amber-400 scale-110' : 'border-slate-600'
-                  } ${k.currentHp <= 0 ? 'grayscale opacity-40' : ''}`}
-                />
-              ))}
+
+          {/* Enemy Solara Crest Plate (Top-Right, Mirrored) */}
+          <div className="pointer-events-auto flex items-center flex-row-reverse gap-0 max-w-[44%] sm:max-w-[330px] w-full">
+            {/* Circular Gold Portrait Medallion */}
+            <div className="relative z-10 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-slate-800 to-slate-950 border-2 border-[#d4af63] shadow-[0_0_16px_rgba(212,175,99,0.4)] flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src={getWildkinSpriteUrl(enemySp.spriteKey)}
+                alt={enemySp.name}
+                style={{ transform: `scaleX(${enemyFlip})` }}
+                className="w-10 h-10 sm:w-14 sm:h-14 object-contain drop-shadow"
+              />
             </div>
-            <div className="flex items-center gap-1">
-              {playerSp.elements.map((el) => (
-                <span
-                  key={el}
-                  className="text-[9px] font-bold px-1.5 py-0.5 rounded"
-                  style={{ backgroundColor: ELEMENT_META[el].bg, color: ELEMENT_META[el].text }}
-                >
-                  {el}
+            {/* Beveled Obsidian & Gold Crest Bar */}
+            <div className="-mr-4 pr-5 pl-3 py-1.5 sm:py-2 flex-1 min-w-0 rounded-l-xl bg-gradient-to-l from-[#1a1522]/95 via-[#1c1a2a]/92 to-[#121624]/88 border-y-2 border-l-2 border-[#c8a258]/80 shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md">
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span
+                    className="w-5 h-5 rounded-full flex items-center justify-center border border-white/25 shadow-inner"
+                    style={{ backgroundColor: ELEMENT_META[enemySp.elements[0]].bg, color: ELEMENT_META[enemySp.elements[0]].text }}
+                    title={enemySp.elements.join(' / ')}
+                  >
+                    <ElementIcon element={enemySp.elements[0]} className="w-3 h-3" />
+                  </span>
+                  {caughtSpecies.includes(enemySp.id) && (
+                    <span title="Already Bound in Field Codex">
+                      <Hexagon className="w-3.5 h-3.5 text-sky-400 fill-sky-400/30 shrink-0" />
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {enemySp.isMythic && (
+                    <span className="text-[8px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 shrink-0">
+                      MYTHIC
+                    </span>
+                  )}
+                  {enemyKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+                  <span className="font-display font-extrabold text-[11px] sm:text-sm tracking-wide text-amber-50 uppercase truncate">
+                    {enemySp.name}
+                  </span>
+                  <span className="font-mono-num text-[10px] sm:text-xs font-bold text-[#f3d186] shrink-0">
+                    Lv.{enemyKin.level}
+                  </span>
+                </div>
+              </div>
+
+              {/* Enemy HP Bar */}
+              <div className="mt-1 relative h-3 sm:h-3.5 rounded-full bg-slate-950/90 border border-[#c8a258]/50 overflow-hidden shadow-inner">
+                <div
+                  className={`h-full ml-auto transition-all duration-300 ${
+                    enemyHpRatio > 0.5
+                      ? 'bg-gradient-to-r from-amber-500 to-rose-500'
+                      : enemyHpRatio > 0.22
+                        ? 'bg-amber-400'
+                        : 'bg-rose-600'
+                  }`}
+                  style={{ width: `${Math.max(0, enemyHpRatio * 100)}%` }}
+                />
+                <span className="absolute inset-0 flex items-center justify-start pl-2 text-[9px] sm:text-[10px] font-mono-num font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                  {Math.round(enemyHpRatio * 100)}%
                 </span>
-              ))}
-              {playerKin.status !== 'None' && STATUS_BADGE[playerKin.status] && (
-                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${STATUS_BADGE[playerKin.status].color}`}>
-                  {STATUS_BADGE[playerKin.status].label}
-                </span>
-              )}
+              </div>
+
+              {/* Enemy Trainer Orbs + Elements/Status */}
+              <div className="mt-1 flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1">
+                  {enemyKin.status !== 'None' && STATUS_BADGE[enemyKin.status] && (
+                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${STATUS_BADGE[enemyKin.status].color}`}>
+                      {STATUS_BADGE[enemyKin.status].label}
+                    </span>
+                  )}
+                  <span className="text-[9px] text-slate-300/90 font-semibold hidden sm:inline">
+                    {enemySp.elements.join(' · ')}
+                  </span>
+                </div>
+                {config.mode === 'trainer' && (
+                  <div className="flex gap-1">
+                    {enemyTeam.map((e, i) => (
+                      <span
+                        key={e.uid}
+                        className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border ${
+                          e.currentHp <= 0
+                            ? 'bg-slate-700 border-slate-500 opacity-50'
+                            : i === enemyIdx
+                              ? 'bg-rose-400 border-white shadow-[0_0_8px_rgba(251,113,133,0.9)] scale-110'
+                              : 'bg-amber-500/80 border-[#f3d186]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Enemy Wildkin Sprite (Upper-Right Ground Platform — locked cleanly inside its own Aether arena ring!) */}
-        <div className="absolute right-[10%] top-[28%] sm:right-[15%] sm:top-[27%] lg:right-[18%] lg:top-[29%] w-32 h-32 sm:w-44 sm:h-44 lg:w-52 lg:h-52 flex items-end justify-center">
-          {/* Dynamic Ground Battle Pad & Contact Shadow (always centered under the Wildkin at every aspect ratio!) */}
-          <div className="pointer-events-none absolute -bottom-3 left-1/2 -translate-x-1/2 w-[118%] h-10 sm:h-12 flex items-center justify-center">
-            <div className="w-full h-full rounded-[100%] bg-slate-950/25 border-2 border-white/40 shadow-[0_0_24px_rgba(255,255,255,0.18)] flex items-center justify-center">
-              <div className="w-[74%] h-[68%] rounded-[100%] border border-sky-200/45" />
-            </div>
-            <div className="absolute w-[58%] h-3.5 sm:h-4 rounded-full bg-slate-950/50 blur-[3px]" />
+        {/* SIDE-BY-SIDE JRPG DUEL STAGE (Guaranteed Facing Each Other on Glowing Runic Circles!) */}
+        {/* Player Wildkin (Left — ALWAYS faces RIGHT toward opponent!) */}
+        <div className="absolute left-[10%] bottom-[13%] sm:left-[16%] sm:bottom-[15%] lg:left-[21%] lg:bottom-[16%] w-36 h-36 sm:w-48 sm:h-48 lg:w-60 lg:h-60 flex items-end justify-center">
+          <RunicGroundCircle variant="player" surging={surgeArmed} />
+          <div className={`relative z-10 w-full h-full flex items-end justify-center ${playerAnim}`}>
+            <img
+              src={getWildkinSpriteUrl(playerSp.spriteKey)}
+              alt={playerSp.name}
+              style={{
+                transform: `scale(${playerFlip * playerScale}, ${playerScale})`,
+                transformOrigin: 'center bottom',
+              }}
+              className={`w-full h-full object-contain transition-all duration-300 drop-shadow-[0_14px_16px_rgba(0,0,0,0.55)] ${
+                playerKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
+              } ${surgeArmed ? 'drop-shadow-[0_0_24px_rgba(250,204,21,0.85)] brightness-110' : ''}`}
+            />
           </div>
+          {vfxFlash?.target === 'player' && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+              <div
+                className="px-2.5 py-1 rounded-lg font-pixel text-xs text-white shadow-lg border-2 border-white/80 animate-bounce"
+                style={{ backgroundColor: vfxFlash.color }}
+              >
+                {vfxFlash.label}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Enemy Wildkin (Right — ALWAYS faces LEFT toward player!) */}
+        <div className="absolute right-[10%] bottom-[13%] sm:right-[16%] sm:bottom-[15%] lg:right-[21%] lg:bottom-[16%] w-36 h-36 sm:w-48 sm:h-48 lg:w-60 lg:h-60 flex items-end justify-center">
+          <RunicGroundCircle variant="enemy" />
           {coreState === 'none' ? (
             <div className={`relative z-10 w-full h-full flex items-end justify-center ${enemyAnim}`}>
-              {(() => {
-                const eScale = getSpeciesBattleScale(enemySp);
-                const eFlip = shouldFlipSprite(enemySp.id, 'left') ? -1 : 1;
-                return (
-                  <img
-                    src={getWildkinSpriteUrl(enemySp.spriteKey)}
-                    alt={enemySp.name}
-                    style={{
-                      transform: `scale(${eFlip * eScale}, ${eScale})`,
-                      transformOrigin: 'center bottom',
-                    }}
-                    className={`w-full h-full object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)] ${
-                      enemyKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
-                    }`}
-                  />
-                );
-              })()}
+              <img
+                src={getWildkinSpriteUrl(enemySp.spriteKey)}
+                alt={enemySp.name}
+                style={{
+                  transform: `scale(${enemyFlip * enemyScale}, ${enemyScale})`,
+                  transformOrigin: 'center bottom',
+                }}
+                className={`w-full h-full object-contain drop-shadow-[0_14px_16px_rgba(0,0,0,0.55)] ${
+                  enemyKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
+                }`}
+              />
             </div>
           ) : (
-            <div className="relative z-10 flex items-center justify-center">
+            <div className="relative z-10 mb-6 flex items-center justify-center">
               <div
                 className={`absolute w-24 h-24 rounded-full border-2 border-dashed ${
                   coreState === 'caught'
@@ -985,145 +1225,101 @@ export const BattleView: React.FC<BattleViewProps> = ({
           )}
         </div>
 
-        {/* Player Wildkin Sprite (Lower-Left Ground Platform — 3/4 back view locked cleanly inside its own Aether arena ring!) */}
-        <div className="absolute left-[8%] bottom-[7%] sm:left-[14%] sm:bottom-[8%] lg:left-[17%] lg:bottom-[9%] w-36 h-36 sm:w-52 sm:h-52 lg:w-60 lg:h-60 flex items-end justify-center">
-          {/* Dynamic Ground Battle Pad & Contact Shadow */}
-          <div className="pointer-events-none absolute -bottom-3.5 left-1/2 -translate-x-1/2 w-[122%] h-12 sm:h-14 flex items-center justify-center">
-            <div className="w-full h-full rounded-[100%] bg-slate-950/28 border-2 border-white/45 shadow-[0_0_26px_rgba(56,189,248,0.2)] flex items-center justify-center">
-              <div className="w-[74%] h-[68%] rounded-[100%] border border-sky-200/50" />
-            </div>
-            <div className="absolute w-[60%] h-4 sm:h-5 rounded-full bg-slate-950/55 blur-[4px]" />
-          </div>
-          {(() => {
-            const pSprite = getPlayerBattleSprite(playerSp.id, playerSp.spriteKey);
-            const pScale = getSpeciesBattleScale(playerSp);
-            const pFlip = pSprite.flip ? -1 : 1;
-            return (
-              <div className={`relative z-10 w-full h-full flex items-end justify-center ${playerAnim}`}>
-                <img
-                  src={pSprite.src}
-                  alt={playerSp.name}
-                  style={{
-                    transform: `scale(${pFlip * pScale}, ${pScale})`,
-                    transformOrigin: 'center bottom',
-                  }}
-                  className={`w-full h-full object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.5)] ${
-                    playerKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
-                  }`}
-                />
-              </div>
-            );
-          })()}
-          {vfxFlash?.target === 'player' && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-              <div
-                className="px-2.5 py-1 rounded-lg font-pixel text-xs text-white shadow-lg border-2 border-white/80 animate-bounce"
-                style={{ backgroundColor: vfxFlash.color }}
-              >
-                {vfxFlash.label}
-              </div>
-            </div>
-          )}
-        </div>
-
         {/* Evolution Celebration Overlay */}
         {evolvingBanner && (
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center pointer-events-none">
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center pointer-events-none z-30">
             <div className="px-6 py-3 rounded-xl bg-amber-500/95 text-slate-950 font-pixel text-xs sm:text-sm shadow-2xl border-2 border-white">
               ★ EVOLVED: {evolvingBanner.from} → {evolvingBanner.to}! ★
             </div>
           </div>
         )}
-      </div>
 
-      {/* Bottom Command Deck (Phone & Desktop Friendly!) */}
-      <div className="h-[230px] sm:h-[188px] bg-[#0e1621] border-t-2 border-slate-700 p-2.5 sm:p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))]">
-        {/* Narrative Dialogue Box */}
-        <div className="sm:col-span-5 rpg-dialogue-box rounded-xl p-3.5 flex flex-col justify-between">
-          <p className="font-semibold text-sm sm:text-base leading-snug">{logText}</p>
-          <div className="flex items-center justify-between text-[11px] text-slate-600 font-medium mt-2">
-            <span>Trait: {playerSp.trait.name}</span>
-            {busy && <span className="animate-pulse text-amber-700 font-bold">Battle in progress...</span>}
+        {/* Translucent Beveled Narrative Strip (Docked Right Above the Fantasy Action Bar!) */}
+        <div className="absolute bottom-2 inset-x-3 z-20 flex justify-center pointer-events-none">
+          <div className="max-w-3xl w-full px-4 py-1.5 rounded-lg bg-[#0a1322]/90 border border-[#c8a258]/70 shadow-[0_6px_20px_rgba(0,0,0,0.75)] backdrop-blur-md flex items-center justify-between gap-3">
+            <p className="text-xs sm:text-sm font-medium text-amber-50/95 truncate">{logText}</p>
+            <div className="flex items-center gap-2 shrink-0 text-[10px] sm:text-[11px]">
+              <span className="hidden sm:inline text-[#d9bc7a]/90 font-semibold">
+                Trait: {playerSp.trait.name}
+              </span>
+              {busy && <span className="animate-pulse text-sky-300 font-bold">Resolving...</span>}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Action Controls */}
-        <div className="sm:col-span-7 rpg-panel rounded-xl p-2.5 flex flex-col justify-center overflow-y-auto">
-          {menuTab === 'root' && (
-            <div className="flex flex-col gap-2 h-full">
-              <div className="grid grid-cols-2 gap-2 flex-1">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => { sfx.blip(); setMenuTab('fight'); }}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-45 text-white font-pixel text-xs py-2.5 border-2 border-rose-400/70 transition cursor-pointer"
-                >
-                  <Swords className="w-4 h-4" /> FIGHT
-                </button>
-                {config.mode === 'wild' && quickCoreSlot ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleUseItem(quickCoreSlot.itemId)}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-45 text-white font-pixel text-[9px] sm:text-xs py-2.5 px-2 border-2 border-sky-300/75 transition cursor-pointer"
-                  >
-                    <Hexagon className="w-4 h-4 shrink-0" /> CAST {ITEMS[quickCoreSlot.itemId]?.name.toUpperCase()} ({quickCoreSlot.quantity})
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => { sfx.blip(); setMenuTab('bag'); }}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-45 text-white font-pixel text-xs py-2.5 border-2 border-amber-400/70 transition cursor-pointer"
-                  >
-                    <Backpack className="w-4 h-4" /> BAG / CORES
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => { sfx.blip(); setMenuTab('party'); }}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white font-pixel text-xs py-2.5 border-2 border-emerald-400/70 transition cursor-pointer"
-                >
-                  <RefreshCw className="w-4 h-4" /> SWITCH
-                </button>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => { sfx.blip(); setMenuTab('bag'); }}
-                    className="flex items-center justify-center gap-1 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-45 text-white font-pixel text-[10px] py-2 border-2 border-amber-400/70 transition cursor-pointer"
-                  >
-                    <Backpack className="w-3.5 h-3.5" /> BAG
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleRun}
-                    className="flex items-center justify-center gap-1 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-45 text-white font-pixel text-[10px] py-2 border-2 border-slate-500/70 transition cursor-pointer"
-                  >
-                    <Footprints className="w-3.5 h-3.5" /> RUN
-                  </button>
-                </div>
-              </div>
+      {/* BOTTOM MODERN FANTASY JRPG COMMAND DOCK */}
+      <div className="shrink-0 bg-gradient-to-b from-[#0f1a2b] via-[#0a1220] to-[#070d17] border-t-2 border-[#c8a258]/80 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] px-2.5 sm:px-4 py-2.5 sm:py-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
+          {/* LEFT: Aether Prism Resonance Gauge & Aether Surge */}
+          <div className="lg:col-span-3 flex items-center gap-3 px-3 py-2 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 shadow-inner">
+            {/* Circular SVG Charge Ring around Glowing Blue Aether Prism */}
+            <div className="relative w-12 h-12 sm:w-14 sm:h-14 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90">
+                <circle cx="30" cy="30" r="25" fill="rgba(7,15,30,0.9)" stroke="#1e314b" strokeWidth="4.5" />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="25"
+                  fill="none"
+                  stroke={surgeReady ? '#fbbf24' : '#38bdf8'}
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 25}
+                  strokeDashoffset={2 * Math.PI * 25 * (1 - aetherCharge / 100)}
+                  className="transition-all duration-500"
+                />
+              </svg>
+              <img
+                src="/sprites/aether-prism.png"
+                alt="Aether Prism"
+                className={`absolute w-7 h-7 sm:w-8 sm:h-8 object-contain transition-all ${
+                  surgeReady
+                    ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.95)] scale-110'
+                    : 'drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]'
+                }`}
+              />
             </div>
-          )}
 
-          {menuTab === 'fight' && (
-            <div className="flex flex-col gap-1.5 h-full">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Choose Move <span className="text-slate-500 font-normal normal-case">(drag to reorder)</span>
+            <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-1">
+                <span className="font-mono-num font-extrabold text-sm sm:text-base text-sky-200 leading-none">
+                  {aetherCharge}%
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setMenuTab('root')}
-                  className="text-[11px] font-bold text-amber-300 hover:text-amber-200 px-2 py-0.5 rounded bg-slate-800 border border-slate-600 cursor-pointer"
-                >
-                  ← Back
-                </button>
+                <span className="font-display text-[10px] tracking-[0.14em] text-[#d9bc7a] font-bold uppercase">
+                  Aether
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 flex-1">
+              <button
+                type="button"
+                disabled={busy || !surgeReady}
+                onClick={() => {
+                  sfx.confirm();
+                  setSurgeArmed((v) => !v);
+                  setLogText(
+                    !surgeArmed
+                      ? '★ Aether Surge armed! Pick a skill (1.5× DMG) or Cast Prism (+45% catch)!'
+                      : `Aether Surge standing by. Choose ${getDisplayName(playerKin)}’s skill.`,
+                  );
+                }}
+                className={`w-full py-1.5 px-2.5 rounded-lg font-display font-extrabold text-[10px] sm:text-xs tracking-wider uppercase border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                  surgeArmed
+                    ? 'bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border-white shadow-[0_0_18px_rgba(250,204,21,0.75)] animate-pulse'
+                    : surgeReady
+                      ? 'bg-gradient-to-r from-[#d4a64a] to-[#b5822b] hover:from-[#ecc269] hover:to-[#d4a64a] text-slate-950 border-amber-200 shadow-[0_0_14px_rgba(212,166,74,0.45)]'
+                      : 'bg-slate-900/80 text-slate-500 border-slate-700/70 cursor-not-allowed'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                {surgeArmed ? 'Surge Armed!' : 'Aether Surge'}
+              </button>
+            </div>
+          </div>
+
+          {/* CENTER: Directly Clickable 4 Elemental Skill Cards (or Satchel / Bond Team drawer) */}
+          <div className="lg:col-span-6 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 p-2 shadow-inner flex flex-col justify-center min-h-[112px]">
+            {menuTab === 'skills' && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 h-full">
                 {playerKin.moves.map((slot, mIdx) => {
                   const m = MOVES[slot.moveId];
                   const meta = ELEMENT_META[m.element];
@@ -1167,107 +1363,219 @@ export const BattleView: React.FC<BattleViewProps> = ({
                       }}
                       disabled={busy || slot.uses <= 0}
                       onClick={() => handleUseMove(slot.moveId)}
-                      className={`flex flex-col justify-between text-left px-2.5 py-1.5 rounded-lg border-2 transition hover:brightness-115 disabled:opacity-40 cursor-pointer ${
-                        dragOverMoveIdx === mIdx && dragMoveIdx !== mIdx ? 'ring-2 ring-amber-300 scale-[1.02]' : ''
-                      } ${dragMoveIdx === mIdx ? 'opacity-55' : ''}`}
-                      style={{ backgroundColor: meta.bg, borderColor: meta.border, color: meta.text }}
+                      className={`group relative flex flex-col items-center justify-between text-center px-2 py-2 rounded-xl border-2 transition-all hover:-translate-y-0.5 hover:brightness-115 disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer overflow-hidden ${
+                        dragOverMoveIdx === mIdx && dragMoveIdx !== mIdx ? 'ring-2 ring-amber-300 scale-[1.03]' : ''
+                      } ${dragMoveIdx === mIdx ? 'opacity-50' : ''} ${
+                        surgeArmed && m.category !== 'Support' ? 'ring-2 ring-amber-300/90' : ''
+                      }`}
+                      style={{
+                        background: `linear-gradient(180deg, ${meta.bg}e6 0%, #0d1626f2 100%)`,
+                        borderColor: meta.border,
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.2), 0 4px 12px rgba(0,0,0,0.45)`,
+                      }}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-bold text-xs truncate">{m.name}</span>
-                        <span className="text-[10px] font-mono-num opacity-90">
-                          {slot.uses}/{slot.maxUses}
-                        </span>
+                      {/* Top-right uses pip + effectiveness tag */}
+                      <div className="w-full flex items-center justify-between text-[9px] font-mono-num text-white/80">
+                        <span>{slot.uses}/{slot.maxUses}</span>
+                        {eff > 1 && (
+                          <span className="px-1 py-0.2 rounded bg-emerald-400 text-slate-950 font-extrabold text-[8px]">
+                            2×
+                          </span>
+                        )}
+                        {eff < 1 && eff > 0 && (
+                          <span className="px-1 rounded bg-slate-950/75 text-slate-300 font-bold text-[8px]">
+                            ½×
+                          </span>
+                        )}
+                        {eff === 0 && (
+                          <span className="px-1 rounded bg-rose-950 text-rose-200 font-bold text-[8px]">
+                            0×
+                          </span>
+                        )}
                       </div>
-                      <div className="flex items-center justify-between text-[10px] opacity-90">
-                        <span>{m.element} · {m.category}{m.power > 0 ? ` · ${m.power}` : ''}</span>
-                        {eff > 1 && <span className="px-1 rounded bg-emerald-500/90 text-slate-950 font-bold">2× SUPER</span>}
-                        {eff < 1 && <span className="px-1 rounded bg-slate-900/70 text-slate-300">0.5×</span>}
+
+                      {/* Elemental Emblem */}
+                      <div
+                        className="my-0.5 w-8 h-8 rounded-full flex items-center justify-center border border-white/30 bg-slate-950/40 shadow-inner"
+                        style={{ color: meta.text }}
+                      >
+                        {m.category === 'Support' ? (
+                          <Shield className="w-4 h-4" />
+                        ) : (
+                          <ElementIcon element={m.element} className="w-4 h-4" />
+                        )}
+                      </div>
+
+                      {/* Move Title & Meta */}
+                      <div className="w-full min-w-0">
+                        <div className="font-bold text-[11px] sm:text-xs text-white truncate leading-tight">
+                          {m.name}
+                        </div>
+                        <div className="text-[9px] sm:text-[10px] text-slate-200/85 truncate mt-0.5">
+                          {m.element} · {m.power > 0 ? `${m.power} PWR` : 'Support'}
+                        </div>
                       </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
-          )}
+            )}
 
-          {menuTab === 'bag' && (
-            <div className="flex flex-col gap-2 h-full">
-              <div className="grid grid-cols-2 gap-2 overflow-y-auto flex-1">
-                {inventory.length === 0 ? (
-                  <p className="text-xs text-slate-400 col-span-2 text-center my-auto">Your bag is empty!</p>
-                ) : (
-                  inventory.map((slot) => {
-                    const item = ITEMS[slot.itemId];
-                    if (!item || item.revive) return null;
+            {menuTab === 'bag' && (
+              <div className="flex flex-col gap-1.5 h-full max-h-[120px]">
+                <div className="flex items-center justify-between px-1">
+                  <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#f3d186]">
+                    Wayfarer Satchel
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { sfx.blip(); setMenuTab('skills'); }}
+                    className="text-[11px] font-bold text-amber-300 hover:text-amber-200 px-2 py-0.5 rounded bg-slate-900 border border-[#c8a258]/50 cursor-pointer"
+                  >
+                    ← Skills
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 overflow-y-auto flex-1">
+                  {inventory.filter((s) => ITEMS[s.itemId] && !ITEMS[s.itemId].revive).length === 0 ? (
+                    <p className="text-xs text-slate-400 col-span-2 text-center my-auto">Your satchel is empty!</p>
+                  ) : (
+                    inventory.map((slot) => {
+                      const item = ITEMS[slot.itemId];
+                      if (!item || item.revive) return null;
+                      return (
+                        <button
+                          key={slot.itemId}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleUseItem(slot.itemId)}
+                          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#121f34] hover:bg-[#1a2c48] border border-[#c8a258]/40 text-left cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-amber-50 flex items-center gap-1.5 truncate">
+                              <span className="w-2.5 h-2.5 rounded-full inline-block shrink-0" style={{ backgroundColor: item.iconColor }} />
+                              <span className="truncate">{item.name}</span>
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              {item.category === 'core' ? 'Aether Prism' : 'Tonic'}
+                            </div>
+                          </div>
+                          <span className="font-mono-num text-xs font-bold text-amber-300 ml-2">×{slot.quantity}</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {menuTab === 'party' && (
+              <div className="flex flex-col gap-1.5 h-full max-h-[120px]">
+                <div className="flex items-center justify-between px-1">
+                  <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#f3d186]">
+                    Bond Team — Swap Active Wildkin
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { sfx.blip(); setMenuTab('skills'); }}
+                    className="text-[11px] font-bold text-amber-300 hover:text-amber-200 px-2 py-0.5 rounded bg-slate-900 border border-[#c8a258]/50 cursor-pointer"
+                  >
+                    ← Skills
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 overflow-y-auto flex-1">
+                  {party.map((kin, idx) => {
+                    const sp = SPECIES[kin.speciesId];
+                    const isCurrent = idx === activeIdx;
                     return (
                       <button
-                        key={slot.itemId}
+                        key={kin.uid}
                         type="button"
-                        disabled={busy}
-                        onClick={() => handleUseItem(slot.itemId)}
-                        className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-left cursor-pointer"
+                        disabled={busy || isCurrent || kin.currentHp <= 0}
+                        onClick={() => handleSwitch(idx)}
+                        className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border text-left cursor-pointer ${
+                          isCurrent
+                            ? 'bg-sky-900/50 border-sky-400'
+                            : 'bg-[#121f34] hover:bg-[#1a2c48] border-[#c8a258]/40 disabled:opacity-45'
+                        }`}
                       >
-                        <div>
-                          <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: item.iconColor }} />
-                            {item.name}
+                        <img src={getWildkinSpriteUrl(sp.spriteKey)} alt={sp.name} className="w-8 h-8 object-contain shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-white truncate">{getDisplayName(kin)}</div>
+                          <div className="text-[10px] font-mono-num text-slate-300">
+                            Lv.{kin.level} · {kin.currentHp}/{kin.maxHp}
                           </div>
-                          <div className="text-[10px] text-slate-400">{item.category === 'core' ? 'Capture Core' : 'Healing'}</div>
                         </div>
-                        <span className="font-mono-num text-xs font-bold text-amber-300">×{slot.quantity}</span>
                       </button>
                     );
-                  })
-                )}
+                  })}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setMenuTab('root')}
-                className="text-xs text-slate-300 hover:text-white self-end px-2 py-0.5 cursor-pointer"
-              >
-                ← Back
-              </button>
-            </div>
-          )}
+            )}
+          </div>
 
-          {menuTab === 'party' && (
-            <div className="flex flex-col gap-2 h-full">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 overflow-y-auto flex-1">
-                {party.map((kin, idx) => {
-                  const sp = SPECIES[kin.speciesId];
-                  const isCurrent = idx === activeIdx;
-                  return (
-                    <button
-                      key={kin.uid}
-                      type="button"
-                      disabled={busy || isCurrent || kin.currentHp <= 0}
-                      onClick={() => handleSwitch(idx)}
-                      className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-left cursor-pointer ${
-                        isCurrent
-                          ? 'bg-sky-900/60 border-sky-400'
-                          : 'bg-slate-800 hover:bg-slate-700 border-slate-600 disabled:opacity-45'
-                      }`}
-                    >
-                      <img src={`/sprites/${sp.spriteKey}.png`} alt={sp.name} className="w-9 h-9 pixelated object-contain" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{getDisplayName(kin)}</div>
-                        <div className="text-[10px] font-mono-num text-slate-300">
-                          Lv.{kin.level} · {kin.currentHp}/{kin.maxHp}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={() => setMenuTab('root')}
-                className="text-xs text-slate-300 hover:text-white self-end px-2 py-0.5 cursor-pointer"
-              >
-                ← Back
-              </button>
-            </div>
-          )}
+          {/* RIGHT: Compact 2x2 Ornate Dark-Gold Utility Grid */}
+          <div className="lg:col-span-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={busy || config.mode === 'trainer' || !quickCoreSlot}
+              onClick={() => quickCoreSlot && handleUseItem(quickCoreSlot.itemId)}
+              title={
+                config.mode === 'trainer'
+                  ? 'Only usable against wild Wildkins'
+                  : quickCoreSlot
+                    ? `Cast ${ITEMS[quickCoreSlot.itemId]?.name} (${quickCoreSlot.quantity} left)`
+                    : 'No Aether Prisms in satchel'
+              }
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                config.mode === 'wild' && quickCoreSlot
+                  ? 'bg-gradient-to-b from-[#16314c] to-[#0e2034] hover:brightness-120 border-sky-400/75 text-sky-100 shadow-[0_0_12px_rgba(56,189,248,0.2)]'
+                  : 'bg-[#111b2c]/70 border-slate-700/70 text-slate-500 cursor-not-allowed'
+              }`}
+            >
+              <Hexagon className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span className="truncate">
+                Cast Prism{config.mode === 'wild' && quickCoreSlot ? ` (${quickCoreSlot.quantity})` : ''}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => { sfx.blip(); setMenuTab((t) => (t === 'bag' ? 'skills' : 'bag')); }}
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                menuTab === 'bag'
+                  ? 'bg-amber-500/25 border-amber-300 text-amber-100'
+                  : 'bg-gradient-to-b from-[#182336] to-[#101828] hover:border-[#e0bd72] border-[#c8a258]/60 text-amber-50'
+              }`}
+            >
+              <Backpack className="w-3.5 h-3.5 text-[#f3d186] shrink-0" />
+              <span>Satchel</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => { sfx.blip(); setMenuTab((t) => (t === 'party' ? 'skills' : 'party')); }}
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                menuTab === 'party'
+                  ? 'bg-emerald-500/25 border-emerald-300 text-emerald-100'
+                  : 'bg-gradient-to-b from-[#182336] to-[#101828] hover:border-[#e0bd72] border-[#c8a258]/60 text-amber-50'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+              <span>Bond Team</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleRun}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-gradient-to-b from-[#182336] to-[#101828] hover:border-slate-400 border border-[#c8a258]/45 text-slate-200 text-xs font-bold transition cursor-pointer disabled:opacity-45"
+            >
+              <Footprints className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              <span>Retreat</span>
+            </button>
+          </div>
         </div>
       </div>
 
