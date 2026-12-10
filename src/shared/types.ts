@@ -180,6 +180,7 @@ export type MapId =
   | 'woods_hermit_cabin'
   | 'millbrook_town'
   | 'millbrook_sanctum'
+  | 'millbrook_cottage'
   | 'rustcanyon_trail'
   | 'bogveil_marsh'
   | 'sunken_coast'

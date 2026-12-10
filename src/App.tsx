@@ -123,6 +123,10 @@ export function App() {
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [activeClueId, setActiveClueId] = useState<string | null>(null);
   const [activeTreasureMap, setActiveTreasureMap] = useState<OwnedTreasureMap | null>(null);
+  const [activeTrade, setActiveTrade] = useState<{
+    npcName: string;
+    offer: NonNullable<MapNpc['tradeOffer']>;
+  } | null>(null);
   const [chestReward, setChestReward] = useState<
     (TreasureChestReward & { newDiggingLevel: number; leveledUp: boolean }) | null
   >(null);
@@ -279,6 +283,10 @@ export function App() {
         setChestReward(null);
         return true;
       }
+      if (activeTrade) {
+        setActiveTrade(null);
+        return true;
+      }
       if (activeTreasureMap) {
         setActiveTreasureMap(null);
         return true;
@@ -399,6 +407,7 @@ export function App() {
         activeModal !== 'none' ||
         activeClueId !== null ||
         activeTreasureMap !== null ||
+        activeTrade !== null ||
         chestReward !== null ||
         dialogue !== null ||
         battle !== null ||
@@ -410,13 +419,14 @@ export function App() {
         activeModal === 'none' &&
         activeClueId === null &&
         activeTreasureMap === null &&
+        activeTrade === null &&
         chestReward === null &&
         battle === null &&
         activeCutscene === null &&
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, activeModal, activeClueId, activeTreasureMap, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, activeModal, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -1194,6 +1204,78 @@ export function App() {
         return;
       }
 
+      if (npc.tradeOffer) {
+        const offer = npc.tradeOffer;
+        const tradeKey = `trade_${offer.id}`;
+        if (curr.collectedPickups.includes(tradeKey)) {
+          setDialogue({
+            speaker: npc.name,
+            lines: offer.completedLines,
+            index: 0,
+          });
+          return;
+        }
+        if (!curr.starterChosen) {
+          setDialogue({
+            speaker: npc.name,
+            lines: ['Pick your starter Wildkin from Professor Aldric first—then come back and we can talk trades!'],
+            index: 0,
+          });
+          return;
+        }
+        setDialogue({
+          speaker: `${npc.name} · Wildkin Trade`,
+          lines: offer.introLines,
+          index: 0,
+          onComplete: () => setActiveTrade({ npcName: npc.name, offer }),
+        });
+        return;
+      }
+
+      if (npc.giftItem) {
+        const gift = npc.giftItem;
+        const giftKey = `gift_${gift.id}`;
+        if (curr.collectedPickups.includes(giftKey)) {
+          setDialogue({
+            speaker: npc.name,
+            lines: gift.afterLines,
+            index: 0,
+          });
+          return;
+        }
+        const itemDef = ITEMS[gift.itemId];
+        setDialogue({
+          speaker: npc.name,
+          lines: gift.introLines,
+          index: 0,
+          onComplete: () => {
+            sfx.confirm();
+            setProgress((prev) => {
+              if (prev.collectedPickups.includes(giftKey)) return prev;
+              const existing = prev.inventory.find((s) => s.itemId === gift.itemId);
+              const nextInv = existing
+                ? prev.inventory.map((s) =>
+                    s.itemId === gift.itemId ? { ...s, quantity: s.quantity + gift.quantity } : s,
+                  )
+                : [...prev.inventory, { itemId: gift.itemId, quantity: gift.quantity }];
+              return {
+                ...prev,
+                inventory: nextInv,
+                collectedPickups: [...prev.collectedPickups, giftKey],
+              };
+            });
+            showToast(`★ Received ${gift.quantity}× ${itemDef?.name ?? gift.itemId}!`);
+          },
+        });
+        return;
+      }
+
+      if (npc.petSpeciesId) {
+        sfx.confirm();
+        setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
+        return;
+      }
+
       if (npc.trainerTeam) {
         if (!curr.starterChosen) {
           setDialogue({
@@ -1686,6 +1768,7 @@ export function App() {
     setActiveModal('none');
     setActiveClueId(null);
     setActiveTreasureMap(null);
+    setActiveTrade(null);
     setChestReward(null);
     setEvolutionQueue([]);
     setPostEvoMoveQueue([]);
@@ -2308,6 +2391,145 @@ export function App() {
               }
             }}
           />
+        );
+      })()}
+
+      {/* Wildkin Trade Confirmation Modal */}
+      {activeTrade && (() => {
+        const { npcName, offer } = activeTrade;
+        const wantSp = SPECIES[offer.wantSpeciesId];
+        const giveSp = SPECIES[offer.giveSpeciesId];
+        if (!wantSp || !giveSp) return null;
+
+        // Find a tradable matching Wildkin in Vault first, or Party (only if party.length > 1)
+        const vaultMatch = progress.vault.find((k) => k.speciesId === offer.wantSpeciesId);
+        const partyMatch =
+          !vaultMatch && progress.party.length > 1
+            ? progress.party.find((k) => k.speciesId === offer.wantSpeciesId)
+            : undefined;
+        const matchSource: 'vault' | 'party' | null = vaultMatch ? 'vault' : partyMatch ? 'party' : null;
+        const matchKin = vaultMatch ?? partyMatch ?? null;
+
+        const handleConfirmTrade = () => {
+          if (!matchKin || !matchSource) return;
+          const tradeKey = `trade_${offer.id}`;
+          const newKin = createWildkin(offer.giveSpeciesId, offer.giveLevel, `Traded with ${npcName}`, false);
+          if (offer.giveNickname) newKin.nickname = offer.giveNickname;
+          sfx.captureSuccess();
+          setProgress((prev) => {
+            if (prev.collectedPickups.includes(tradeKey)) return prev;
+            const nextParty =
+              matchSource === 'party'
+                ? prev.party.map((k) => (k.uid === matchKin.uid ? newKin : k))
+                : prev.party.length < 6
+                  ? [...prev.party, newKin]
+                  : prev.party;
+            const nextVault =
+              matchSource === 'vault'
+                ? prev.party.length < 6
+                  ? prev.vault.filter((k) => k.uid !== matchKin.uid)
+                  : prev.vault.map((k) => (k.uid === matchKin.uid ? newKin : k))
+                : prev.vault;
+            return {
+              ...prev,
+              party: nextParty,
+              vault: nextVault,
+              collectedPickups: [...prev.collectedPickups, tradeKey],
+              seenSpecies: Array.from(new Set([...prev.seenSpecies, offer.giveSpeciesId])),
+              caughtSpecies: Array.from(new Set([...prev.caughtSpecies, offer.giveSpeciesId])),
+            };
+          });
+          setActiveTrade(null);
+          showToast(
+            `⇄ Traded ${getDisplayName(matchKin)} for ${offer.giveNickname ?? giveSp.name} (Lv. ${offer.giveLevel})!`,
+          );
+          setDialogue({
+            speaker: npcName,
+            lines: offer.completedLines,
+            index: 0,
+          });
+        };
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md rounded-2xl border border-cyan-400/40 bg-slate-900/95 p-5 text-slate-100 shadow-2xl">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">
+                    Wildkin Trade Offer
+                  </div>
+                  <h3 className="text-lg font-extrabold text-white">{npcName}</h3>
+                </div>
+                <button
+                  onClick={() => setActiveTrade(null)}
+                  className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="my-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-950/70 p-4">
+                <div className="flex flex-col items-center text-center">
+                  <span className="mb-1 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                    YOU GIVE
+                  </span>
+                  <img
+                    src={`/sprites/${wantSp.spriteKey}.png`}
+                    alt={wantSp.name}
+                    className="h-20 w-20 object-contain drop-shadow"
+                  />
+                  <div className="mt-1 text-sm font-bold text-white">{wantSp.name}</div>
+                  <div className="text-[11px] text-slate-400">{wantSp.elements.join(' / ')}</div>
+                  <div className={`mt-1 text-[10px] font-semibold ${matchKin ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {matchKin
+                      ? `Found Lv.${matchKin.level} in ${matchSource === 'party' ? 'Party' : 'Vault'}`
+                      : 'Need spare in Party/Vault'}
+                  </div>
+                </div>
+
+                <div className="text-2xl font-black text-cyan-300">⇄</div>
+
+                <div className="flex flex-col items-center text-center">
+                  <span className="mb-1 rounded-full bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
+                    YOU RECEIVE
+                  </span>
+                  <img
+                    src={`/sprites/${giveSp.spriteKey}.png`}
+                    alt={giveSp.name}
+                    className="h-20 w-20 object-contain drop-shadow"
+                  />
+                  <div className="mt-1 text-sm font-bold text-amber-300">
+                    {offer.giveNickname ? `${offer.giveNickname} (${giveSp.name})` : giveSp.name}
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Lv. {offer.giveLevel} · {giveSp.elements.join(' / ')}
+                  </div>
+                </div>
+              </div>
+
+              {!matchKin && (
+                <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  {offer.missingLines[0]}
+                </p>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setActiveTrade(null)}
+                  className="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700"
+                >
+                  Maybe Later
+                </button>
+                <button
+                  disabled={!matchKin}
+                  onClick={handleConfirmTrade}
+                  className="flex-1 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ⇄ Confirm Trade
+                </button>
+              </div>
+            </div>
+          </div>
         );
       })()}
 

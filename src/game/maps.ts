@@ -103,6 +103,27 @@ export interface MapNpc {
   sightRange?: number;
   /** Probability (0..1) of approaching when player walks in front of them. */
   challengeChance?: number;
+  /** If set, renders this NPC as a living companion Wildkin pet inside a house/town! */
+  petSpeciesId?: string;
+  /** Optional one-time Wildkin trade offer (tracked via claimedPickups `trade_<id>`) */
+  tradeOffer?: {
+    id: string;
+    wantSpeciesId: string;
+    giveSpeciesId: string;
+    giveLevel: number;
+    giveNickname?: string;
+    introLines: string[];
+    missingLines: string[];
+    completedLines: string[];
+  };
+  /** Optional one-time friendly item gift from a resident (tracked via claimedPickups `gift_<id>`) */
+  giftItem?: {
+    id: string;
+    itemId: string;
+    quantity: number;
+    introLines: string[];
+    afterLines: string[];
+  };
 }
 
 export interface MapSign {
@@ -2275,6 +2296,12 @@ function buildMillbrookTown(): GameMapDef {
   g[7][18] = TILES.DOOR;
   g[7][19] = TILES.DOOR;
 
+  // Millbrook Collector's Cottage (North-Center: cozy enterable home between Sanctum & Clinic, door at x=12..13, y=7!)
+  fillRect(g, 10, 5, 5, 2, TILES.ROOF_GREEN);
+  fillRect(g, 10, 7, 5, 1, TILES.WALL_WIN);
+  g[7][12] = TILES.DOOR;
+  g[7][13] = TILES.DOOR;
+
   // Millbrook Outfitter Supply Shop (Southwest: door at x=6, y=17!)
   fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
   fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
@@ -2309,6 +2336,8 @@ function buildMillbrookTown(): GameMapDef {
       { x: 7, y: 7, targetMap: 'millbrook_sanctum', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 18, y: 7, targetMap: 'healing_clinic', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 19, y: 7, targetMap: 'healing_clinic', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 12, y: 7, targetMap: 'millbrook_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 13, y: 7, targetMap: 'millbrook_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 25, y: 10, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 10, targetFacing: 'right' },
       { x: 25, y: 11, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 11, targetFacing: 'right' },
@@ -3186,7 +3215,7 @@ function buildSunmeadowHome(): GameMapDef {
         role: 'healer',
         spriteRow: 2,
         spriteId: 8,
-        x: 6,
+        x: 5,
         y: 5,
         facing: 'down',
         lookAround: true,
@@ -3196,6 +3225,53 @@ function buildSunmeadowHome(): GameMapDef {
           'Welcome home, sweetheart! Sit for a moment and let me patch up your Wildkins with warm meadow tea.',
         ],
       },
+      {
+        id: 'home_cousin_leo',
+        name: 'Cousin Leo',
+        role: 'villager',
+        spriteRow: 0,
+        spriteId: 3,
+        x: 9,
+        y: 6,
+        facing: 'left',
+        lookAround: true,
+        dialogue: [
+          'Hey! I came back from Glimmerstone Cavern with a rare Glimwisp—want to trade?',
+        ],
+        tradeOffer: {
+          id: 'leo_glimwisp',
+          wantSpeciesId: 'peepchick',
+          giveSpeciesId: 'glimwisp',
+          giveLevel: 4,
+          giveNickname: 'Flicker',
+          introLines: [
+            'I’ve been wanting a cheerful Peepchick from Dewdrop Trail to wake me up at dawn! If you catch one, I’ll trade you my rare Shadow/Fire Glimwisp!',
+          ],
+          missingLines: [
+            'Looks like you don’t have a spare Peepchick on hand right now. Catch one in the tall grass north on Route 1 and come right back!',
+          ],
+          completedLines: [
+            'Peepchick is already singing on the windowsill every morning! Take good care of Flicker the Glimwisp!',
+          ],
+        },
+      },
+      {
+        id: 'home_pet_peepchick',
+        name: 'Pip (House Pet)',
+        role: 'villager',
+        spriteRow: 0,
+        petSpeciesId: 'cloverbug',
+        x: 3,
+        y: 7,
+        facing: 'right',
+        dialogue: [
+          'Bzz-chirp! Pip the Cloverbug wiggles its spotted wings happily by the warm hearth!',
+        ],
+      },
+    ],
+    signs: [
+      { x: 2, y: 2, text: 'AUNT CLARA’S HERBAL JOURNAL — “Sunleaf tea restores tired Wildkins, and a kind heart draws rare creatures out of hiding.”' },
+      { x: 11, y: 2, text: 'SOLARA TRAVEL ATLAS — Pins mark Sunmeadow Village, Blossom Orchard, Dewdrop Brook, and Millbrook Town.' },
     ],
   });
 }
@@ -3216,7 +3292,7 @@ function buildOrchardCottage(): GameMapDef {
         role: 'villager',
         spriteRow: 2,
         spriteId: 2,
-        x: 6,
+        x: 5,
         y: 5,
         facing: 'down',
         cutsceneId: 'chapter2_orchard_syndicate',
@@ -3224,6 +3300,47 @@ function buildOrchardCottage(): GameMapDef {
           'Thank you for saving Blossom Orchard’s Sunpetal Resonance Lens! Keep your eyes sharp up north in Sunlit Clearing.',
         ],
       },
+      {
+        id: 'orchard_herbalist_hazel',
+        name: 'Herbalist Hazel',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 10,
+        x: 9,
+        y: 7,
+        facing: 'left',
+        wanderRadius: 1,
+        dialogue: [
+          'Our orchard blossoms brew the sweetest restorative tonics in Solara!',
+        ],
+        giftItem: {
+          id: 'hazel_orchard_tonic',
+          itemId: 'healing_tonic',
+          quantity: 2,
+          introLines: [
+            'Welcome into our cottage, Wayfarer! I just bottled a fresh batch of Sunleaf Tonics from the orchard petals—please take two for the road!',
+          ],
+          afterLines: [
+            'Blossom petals smell best right after morning rain. Come rest by our hearth anytime!',
+          ],
+        },
+      },
+      {
+        id: 'orchard_pet_fungaloo',
+        name: 'Petal (House Pet)',
+        role: 'villager',
+        spriteRow: 0,
+        petSpeciesId: 'fungaloo',
+        x: 3,
+        y: 8,
+        facing: 'right',
+        dialogue: [
+          'Puff-glow! Petal the Fungaloo bounces softly on the woven rug, scattering tiny sparkles!',
+        ],
+      },
+    ],
+    signs: [
+      { x: 2, y: 2, text: 'ORCHARD LEDGER — “Blossom Honey draws shy Grass Wildkins into the western glades.”' },
     ],
   });
 }
@@ -3244,7 +3361,7 @@ function buildBrookCabin(): GameMapDef {
         role: 'villager',
         spriteRow: 5,
         spriteId: 9,
-        x: 6,
+        x: 5,
         y: 5,
         facing: 'down',
         lookAround: true,
@@ -3252,6 +3369,52 @@ function buildBrookCabin(): GameMapDef {
           'These river charts go back sixty years! Water Wildkins always gather thickest along the eastern bends after sunrise.',
         ],
       },
+      {
+        id: 'cabin_deckhand_coral',
+        name: 'Deckhand Coral',
+        role: 'villager',
+        spriteRow: 4,
+        spriteId: 4,
+        x: 9,
+        y: 6,
+        facing: 'left',
+        lookAround: true,
+        dialogue: [
+          'I’m studying brook tadpoles for Finn’s fishing almanac—got a Puddletad to trade?',
+        ],
+        tradeOffer: {
+          id: 'coral_creeknewt',
+          wantSpeciesId: 'puddletad',
+          giveSpeciesId: 'creeknewt',
+          giveLevel: 6,
+          giveNickname: 'Ripple',
+          introLines: [
+            'I need a lively Puddletad for my stream-current study! Trade me a Puddletad and I’ll send you off with my trained Lv. 6 Creeknewt!',
+          ],
+          missingLines: [
+            'You don’t have a spare Puddletad yet—check the tall grass or fish along Dewdrop Brook right outside!',
+          ],
+          completedLines: [
+            'That little Puddletad loves our wooden water basin! How’s Ripple the Creeknewt treating you?',
+          ],
+        },
+      },
+      {
+        id: 'cabin_pet_dewsnail',
+        name: 'Shelly (House Pet)',
+        role: 'villager',
+        spriteRow: 0,
+        petSpeciesId: 'dewsnail',
+        x: 3,
+        y: 7,
+        facing: 'right',
+        dialogue: [
+          'Bloop! Shelly the Dewsnail peeks out of its glistening shell and nudges your boot!',
+        ],
+      },
+    ],
+    signs: [
+      { x: 2, y: 2, text: 'RIVER FISHING CHARTS — “Higher Fishing skill hooks rarer Water Wildkins—and even sunken Treasure Bottles!”' },
     ],
   });
 }
@@ -3273,7 +3436,7 @@ function buildClearingOutpost(): GameMapDef {
         role: 'villager',
         spriteRow: 1,
         spriteId: 6,
-        x: 6,
+        x: 5,
         y: 5,
         facing: 'down',
         cutsceneId: 'chapter2_outpost_leyline',
@@ -3281,6 +3444,47 @@ function buildClearingOutpost(): GameMapDef {
           'My Waystone Cipher shows Commander Vex’s Siphon Array targeting all six Mythic Shrines across Solara. Head north through Whispering Woods and find Master Wren!',
         ],
       },
+      {
+        id: 'outpost_scout_wrenley',
+        name: 'Scout Wrenley',
+        role: 'villager',
+        spriteRow: 4,
+        spriteId: 5,
+        x: 9,
+        y: 7,
+        facing: 'left',
+        wanderRadius: 1,
+        dialogue: [
+          'We monitor Waystone tremors and buried relic signals from right here!',
+        ],
+        giftItem: {
+          id: 'wrenley_outpost_prisms',
+          itemId: 'prism_core',
+          quantity: 3,
+          introLines: [
+            'Good to see a fellow Wayfarer in the Outpost! Take these 3 spare Capture Prisms from our ranger supply crate—Glimmerstone Cavern to the west is full of rare Earth & Shadow Wildkins!',
+          ],
+          afterLines: [
+            'If you ever find a weathered Treasure Map on the trail, open it from your Pack—some spots hide rare Prisms and Shards!',
+          ],
+        },
+      },
+      {
+        id: 'outpost_pet_zephyret',
+        name: 'Breezy (Outpost Messenger)',
+        role: 'villager',
+        spriteRow: 0,
+        petSpeciesId: 'zephyret',
+        x: 3,
+        y: 7,
+        facing: 'right',
+        dialogue: [
+          'Chirp-wheee! Breezy the Zephyret puffs up its sky-blue feathers proudly on its perch!',
+        ],
+      },
+    ],
+    signs: [
+      { x: 2, y: 2, text: 'WAYSTONE TELEMETRY LOG — “Six Mythic Shrines anchor Solara’s sky-veins. Unusual readings detected at Sunken Coast and Frostspire Pass.”' },
     ],
   });
 }
@@ -3302,7 +3506,7 @@ function buildWoodsHermitCabin(): GameMapDef {
         role: 'villager',
         spriteRow: 1,
         spriteId: 1,
-        x: 6,
+        x: 5,
         y: 5,
         facing: 'down',
         cutsceneId: 'chapter3_hermit_vex_past',
@@ -3310,6 +3514,138 @@ function buildWoodsHermitCabin(): GameMapDef {
           'Remember what separates a true Wayfarer from the Syndicate: strength born from trust always outlasts power taken by force.',
         ],
       },
+      {
+        id: 'hermit_disciple_kora',
+        name: 'Disciple Kora',
+        role: 'villager',
+        spriteRow: 4,
+        spriteId: 11,
+        x: 9,
+        y: 6,
+        facing: 'left',
+        lookAround: true,
+        dialogue: [
+          'Training under Master Wren taught me patience—and how to befriend rare twilight Wildkins!',
+        ],
+        tradeOffer: {
+          id: 'kora_duskimp',
+          wantSpeciesId: 'acornip',
+          giveSpeciesId: 'duskimp',
+          giveLevel: 10,
+          giveNickname: 'Umbra',
+          introLines: [
+            'Master Wren asked me to raise a sturdy Acornip to guard the cabin’s root cellar! If you trade me an Acornip, I’ll entrust you with my rare Shadow-type Duskimp!',
+          ],
+          missingLines: [
+            'You’ll need a spare Acornip in your Party or Vault first—they roll around the mossy grass right outside in Whispering Woods!',
+          ],
+          completedLines: [
+            'Acornip already made a cozy nest by the firewood! Train Umbra the Duskimp well—it evolves into Shadefox!',
+          ],
+        },
+      },
+      {
+        id: 'hermit_pet_glimwisp',
+        name: 'Lantern (House Pet)',
+        role: 'villager',
+        spriteRow: 0,
+        petSpeciesId: 'glimwisp',
+        x: 3,
+        y: 8,
+        facing: 'right',
+        dialogue: [
+          'Fwoosh~ Lantern the Glimwisp hovers gently by the bookshelf, casting warm violet light!',
+        ],
+      },
+    ],
+    signs: [
+      { x: 2, y: 2, text: 'MASTER WREN’S SCROLLS — “Even the quietest woodland cottage holds stories older than the Wardens.”' },
+    ],
+  });
+}
+
+function buildMillbrookCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'millbrook_cottage',
+    name: 'Millbrook Collector’s Cottage',
+    subtitle: 'Dorian & Linnea’s Home',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'millbrook_town',
+    returnX: 12,
+    returnY: 8,
+    hasFountain: true,
+    npcs: [
+      {
+        id: 'millbrook_collector_dorian',
+        name: 'Collector Dorian',
+        role: 'villager',
+        spriteRow: 5,
+        spriteId: 7,
+        x: 5,
+        y: 5,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Welcome to our Millbrook cottage! I travel across Solara trading rare Wildkins with promising Wayfarers.',
+        ],
+        tradeOffer: {
+          id: 'dorian_chirpuff',
+          wantSpeciesId: 'fungaloo',
+          giveSpeciesId: 'chirpuff',
+          giveLevel: 13,
+          giveNickname: 'Chime',
+          introLines: [
+            'I’m looking for a glowing Fungaloo from Whispering Woods for my spore lantern garden! Trade me a Fungaloo and I’ll give you my Lv. 13 Wind/Aether Chirpuff—it’s fantastic against Warden Lyra’s Grass team!',
+          ],
+          missingLines: [
+            'Bring me a spare Fungaloo from Whispering Woods south of town and we’ve got a deal!',
+          ],
+          completedLines: [
+            'Fungaloo’s cyan spots light up the whole cottage at night! Best of luck at the Verdant Sanctum with Chime!',
+          ],
+        },
+      },
+      {
+        id: 'millbrook_weaver_linnea',
+        name: 'Weaver Linnea',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 12,
+        x: 9,
+        y: 7,
+        facing: 'left',
+        wanderRadius: 1,
+        dialogue: [
+          'I weave travel cloaks for Wayfarers heading east toward Rustcanyon Trail!',
+        ],
+        giftItem: {
+          id: 'linnea_super_tonic',
+          itemId: 'super_tonic',
+          quantity: 1,
+          introLines: [
+            'Oh, a visitor! Anyone preparing to challenge Warden Lyra at the Verdant Sanctum deserves a proper boost—please take this Super Tonic!',
+          ],
+          afterLines: [
+            'Wind and Fire moves work wonders inside Millbrook’s Verdant Sanctum. Stay safe out on Rustcanyon Trail too!',
+          ],
+        },
+      },
+      {
+        id: 'millbrook_pet_acornip',
+        name: 'Nutmeg (House Pet)',
+        role: 'villager',
+        spriteRow: 0,
+        petSpeciesId: 'acornip',
+        x: 3,
+        y: 7,
+        facing: 'right',
+        dialogue: [
+          'Tap-tap! Nutmeg the Acornip curls into a happy little ball and rolls against your shoe!',
+        ],
+      },
+    ],
+    signs: [
+      { x: 2, y: 2, text: 'MILLBROOK SANCTUM NOTES — “Warden Lyra’s Verdant team thrives on Grass-type synergy. Fast Wind or Fire partners shine here!”' },
     ],
   });
 }
@@ -3334,6 +3670,7 @@ export const MAPS: Record<MapId, GameMapDef> = {
   woods_hermit_cabin: buildWoodsHermitCabin(),
   millbrook_town: buildMillbrookTown(),
   millbrook_sanctum: buildMillbrookSanctum(),
+  millbrook_cottage: buildMillbrookCottage(),
   rustcanyon_trail: buildRustcanyonTrail(),
   bogveil_marsh: buildBogveilMarsh(),
   sunken_coast: buildSunkenCoast(),

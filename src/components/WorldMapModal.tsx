@@ -235,7 +235,7 @@ export function resolveOverworldMapId(mapId: MapId): MapId {
   if (mapId === 'brook_cabin') return 'dewdrop_brook';
   if (mapId === 'clearing_outpost') return 'sunlit_clearing';
   if (mapId === 'woods_hermit_cabin') return 'whispering_woods';
-  if (mapId === 'millbrook_sanctum' || mapId === 'healing_clinic') return 'millbrook_town';
+  if (mapId === 'millbrook_sanctum' || mapId === 'healing_clinic' || mapId === 'millbrook_cottage') return 'millbrook_town';
   return mapId;
 }
 

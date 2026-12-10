@@ -155,7 +155,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_sanctuary', `/sprites/prop-sanctuary.png?v=${v}`);
     this.load.image('prop_clinic', `/sprites/prop-clinic.png?v=${v}`);
     this.load.image('prop_shop', `/sprites/prop-shop.png?v=${v}`);
-    this.load.image('prop_cottage', `/sprites/prop-cottage.png?v=${v}`);
+    this.load.image('prop_cottage', '/sprites/prop-cottage.png?v=hd4');
     this.load.image('prop_archway', `/sprites/prop-archway.png?v=${v}`);
     this.load.image('prop_plaza', `/sprites/prop-plaza.png?v=${v}`);
     this.load.image('prop_lamp', `/sprites/prop-lamp.png?v=${v}`);
@@ -258,6 +258,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     if (prevCollected !== this.bridgeState.collectedPickups.length) {
       this.refreshPickups();
+      this.refreshNpcMarkers();
     }
     if (prevDefeated !== this.bridgeState.defeatedTrainers.length || prevMarkerKey !== nextMarkerKey) {
       this.refreshNpcMarkers();
@@ -1190,33 +1191,52 @@ export class OverworldScene extends Phaser.Scene {
       for (const npc of this.mapDef.npcs) {
         const px = npc.x * TILE_SIZE + TILE_SIZE / 2;
         const py = npc.y * TILE_SIZE + TILE_SIZE;
+        const isPet = !!npc.petSpeciesId;
+        const petTexKey = isPet ? `kin_${npc.petSpeciesId}` : '';
         const spriteId = this.resolveNpcSpriteId(npc);
         const sheetKey = `npc_sheet_${spriteId}`;
-        const hasSheet = this.textures.exists(sheetKey);
+        const hasSheet = !isPet && this.textures.exists(sheetKey);
         const fallbackKey = `npc_hd_${spriteId}`;
         const idleFrame = this.getDirIdleFrame(npc.facing);
 
         const shadow = this.add
-          .ellipse(px + 2, py - 2, 24, 9, 0x0b1724, 0.36)
+          .ellipse(px + 2, py - 2, isPet ? 22 : 24, isPet ? 8 : 9, 0x0b1724, 0.36)
           .setDepth(100 + npc.y * 10 + 1);
-        const sprite = this.add
-          .sprite(
-            px,
-            py + 2,
-            hasSheet ? sheetKey : this.textures.exists(fallbackKey) ? fallbackKey : 'characters',
-            hasSheet ? idleFrame : 0,
-          )
-          .setOrigin(0.5, 0.92)
-          .setDisplaySize(38, 56)
-          .setDepth(100 + npc.y * 10 + 4);
-        if (!hasSheet && npc.facing === 'left') sprite.setFlipX(true);
+        const sprite = isPet && this.textures.exists(petTexKey)
+          ? this.add
+              .sprite(px, py - 2, petTexKey)
+              .setOrigin(0.5, 0.88)
+              .setDisplaySize(34, 34)
+              .setDepth(100 + npc.y * 10 + 4)
+          : this.add
+              .sprite(
+                px,
+                py + 2,
+                hasSheet ? sheetKey : this.textures.exists(fallbackKey) ? fallbackKey : 'characters',
+                hasSheet ? idleFrame : 0,
+              )
+              .setOrigin(0.5, 0.92)
+              .setDisplaySize(38, 56)
+              .setDepth(100 + npc.y * 10 + 4);
+        if (isPet) {
+          this.tweens.add({
+            targets: sprite,
+            y: py - 6,
+            duration: 950 + Math.floor(Math.random() * 350),
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        } else if (!hasSheet && npc.facing === 'left') {
+          sprite.setFlipX(true);
+        }
 
         const label = this.add
-          .text(px, py - 52, npc.name, {
+          .text(px, isPet ? py - 38 : py - 52, npc.name, {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '10px',
             fontStyle: 'bold',
-            color: npc.trainerTeam ? '#fde68a' : '#f1f5f9',
+            color: isPet ? '#a7f3d0' : npc.trainerTeam ? '#fde68a' : '#f1f5f9',
             backgroundColor: 'rgba(10, 16, 26, 0.72)',
             padding: { x: 4, y: 1 },
           })
@@ -1224,7 +1244,7 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(600);
 
         const marker = this.add
-          .text(px, py - 66, '!', {
+          .text(px, isPet ? py - 52 : py - 66, '!', {
             fontFamily: '"Press Start 2P", monospace',
             fontSize: '11px',
             color: '#facc15',
@@ -1872,6 +1892,13 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 7 * 10 + 1),
       );
+      // Millbrook Collector's Cottage (North-Center between Sanctum & Clinic, door at x=12..13, y=7!)
+      this.track(
+        this.add
+          .image(12.5 * TILE_SIZE, 8.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 7 * 10 + 1),
+      );
       // Millbrook Outfitter Supply Shop (SW, door at x=6, y=17!)
       this.track(
         this.add
@@ -1879,7 +1906,7 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 17 * 10 + 1),
       );
-      for (const [bx, by] of [[3.1, 8.8], [10.4, 4.4], [15.6, 4.4], [22.4, 8.2]]) {
+      for (const [bx, by] of [[3.1, 8.8], [3.1, 13.8], [22.4, 13.8], [22.4, 8.2]]) {
         this.track(
           this.add
             .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
@@ -1925,6 +1952,186 @@ export class OverworldScene extends Phaser.Scene {
           .setAlpha(0.75)
           .setDepth(4),
       );
+    } else if (this.mapDef?.isInterior) {
+      this.decorateInteriorProps(mapId);
+    }
+  }
+
+  private decorateInteriorProps(mapId: MapId) {
+    const isCottage =
+      mapId === 'sunmeadow_home' ||
+      mapId === 'orchard_cottage' ||
+      mapId === 'brook_cabin' ||
+      mapId === 'clearing_outpost' ||
+      mapId === 'woods_hermit_cabin' ||
+      mapId === 'millbrook_cottage';
+
+    const g = this.track(this.add.graphics().setDepth(6));
+    const fg = this.track(this.add.graphics().setDepth(45));
+
+    const themes: Record<
+      string,
+      { rugMain: number; rugBorder: number; quilt: number; curtain: number; accent: number; hasBed: boolean }
+    > = {
+      sunmeadow_home: { rugMain: 0xb45309, rugBorder: 0xfde68a, quilt: 0x0d9488, curtain: 0xf59e0b, accent: 0xfef3c7, hasBed: true },
+      orchard_cottage: { rugMain: 0xbe185d, rugBorder: 0xfbcfe8, quilt: 0x16a34a, curtain: 0xf472b6, accent: 0xfef08a, hasBed: true },
+      brook_cabin: { rugMain: 0x1d4ed8, rugBorder: 0x93c5fd, quilt: 0x0284c7, curtain: 0x38bdf8, accent: 0xe0f2fe, hasBed: true },
+      clearing_outpost: { rugMain: 0x065f46, rugBorder: 0x6ee7b7, quilt: 0x334155, curtain: 0x10b981, accent: 0xa7f3d0, hasBed: false },
+      woods_hermit_cabin: { rugMain: 0x4d7c0f, rugBorder: 0xd9f99d, quilt: 0x7c2d12, curtain: 0x84cc16, accent: 0xfef08a, hasBed: true },
+      millbrook_cottage: { rugMain: 0x6d28d9, rugBorder: 0xddd6fe, quilt: 0xd97706, curtain: 0xa78bfa, accent: 0xfde68a, hasBed: true },
+      wayfarer_lab: { rugMain: 0x1e3a8a, rugBorder: 0x60a5fa, quilt: 0x1e40af, curtain: 0x3b82f6, accent: 0xbfdbfe, hasBed: false },
+      sanctuary_lodge: { rugMain: 0x991b1b, rugBorder: 0xfca5a5, quilt: 0xb91c1c, curtain: 0xf87171, accent: 0xfef2f2, hasBed: false },
+      healing_clinic: { rugMain: 0x0f766e, rugBorder: 0x5eead4, quilt: 0x0d9488, curtain: 0x2dd4bf, accent: 0xccfbf1, hasBed: false },
+      outfitter_shop: { rugMain: 0x1d4ed8, rugBorder: 0xfbbf24, quilt: 0x1e40af, curtain: 0x60a5fa, accent: 0xfef3c7, hasBed: false },
+    };
+    const t = themes[mapId] ?? themes.sunmeadow_home;
+
+    // 1. Center Woven Area Rug
+    const rx = 3.6 * TILE_SIZE;
+    const ry = 4.6 * TILE_SIZE;
+    const rw = 6.8 * TILE_SIZE;
+    const rh = 4.2 * TILE_SIZE;
+    g.fillStyle(0x0f172a, 0.22);
+    g.fillRoundedRect(rx + 2, ry + 3, rw, rh, 8);
+    g.fillStyle(t.rugMain, 0.88);
+    g.fillRoundedRect(rx, ry, rw, rh, 8);
+    g.lineStyle(3, t.rugBorder, 0.92);
+    g.strokeRoundedRect(rx + 5, ry + 5, rw - 10, rh - 10, 5);
+    g.lineStyle(1.5, t.accent, 0.5);
+    g.strokeRoundedRect(rx + 12, ry + 12, rw - 24, rh - 24, 3);
+    g.fillStyle(t.rugBorder, 0.85);
+    for (let i = 0; i < 9; i++) {
+      const ty = ry + 12 + i * ((rh - 24) / 8);
+      g.fillRect(rx - 4, ty, 4, 2);
+      g.fillRect(rx + rw, ty, 4, 2);
+    }
+
+    // 2. Sunlit Back-Wall Windows + Soft Diagonal Floor Light Shafts
+    const drawWindow = (wx: number) => {
+      const wy = 10;
+      g.fillStyle(0xfef9c3, 0.14);
+      g.fillPoints(
+        [
+          { x: wx + 4, y: 2 * TILE_SIZE },
+          { x: wx + 42, y: 2 * TILE_SIZE },
+          { x: wx + 56, y: 4.1 * TILE_SIZE },
+          { x: wx - 6, y: 4.1 * TILE_SIZE },
+        ],
+        true,
+      );
+      fg.fillStyle(0x5c3a21, 1);
+      fg.fillRoundedRect(wx, wy, 46, 36, 4);
+      fg.fillStyle(0xbae6fd, 1);
+      fg.fillRect(wx + 4, wy + 4, 38, 28);
+      fg.fillStyle(0xe0f2fe, 0.8);
+      fg.fillRect(wx + 6, wy + 6, 15, 11);
+      fg.fillStyle(0x78350f, 1);
+      fg.fillRect(wx + 21, wy + 4, 4, 28);
+      fg.fillRect(wx + 4, wy + 16, 38, 4);
+      fg.fillStyle(t.curtain, 0.95);
+      fg.fillRoundedRect(wx - 2, wy + 2, 10, 34, 3);
+      fg.fillRoundedRect(wx + 38, wy + 2, 10, 34, 3);
+    };
+    drawWindow(4.2 * TILE_SIZE);
+    drawWindow(8.4 * TILE_SIZE);
+
+    // 3. Cozy Stone Hearth, Bed, Tea/Map Table & Potted Plants
+    if (isCottage) {
+      const hx = 6.15 * TILE_SIZE;
+      const hy = 6;
+      fg.fillStyle(0x64748b, 1);
+      fg.fillRoundedRect(hx, hy, 54, 54, 4);
+      fg.fillStyle(0x94a3b8, 1);
+      fg.fillRect(hx + 3, hy + 4, 20, 10);
+      fg.fillRect(hx + 27, hy + 4, 22, 10);
+      fg.fillRect(hx + 8, hy + 16, 22, 10);
+      fg.fillStyle(0x78350f, 1);
+      fg.fillRoundedRect(hx - 4, hy + 24, 62, 8, 2);
+      fg.fillStyle(0x1c1917, 1);
+      fg.fillRoundedRect(hx + 10, hy + 34, 34, 20, 4);
+      fg.fillStyle(0x7c2d12, 1);
+      fg.fillRoundedRect(hx + 14, hy + 46, 26, 6, 2);
+      const glow = this.track(
+        this.add.circle(hx + 27, hy + 48, 34, 0xfb923c, 0.16).setDepth(7),
+      );
+      const flameOuter = this.track(
+        this.add.ellipse(hx + 27, hy + 44, 18, 14, 0xf97316, 0.92).setDepth(48),
+      );
+      const flameInner = this.track(
+        this.add.ellipse(hx + 27, hy + 45, 10, 9, 0xfef08a, 0.95).setDepth(49),
+      );
+      this.tweens.add({
+        targets: [flameOuter, flameInner, glow],
+        scaleX: 1.12,
+        scaleY: 0.9,
+        alpha: { from: 0.85, to: 1 },
+        duration: 380,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      if (t.hasBed) {
+        const bx = 1.2 * TILE_SIZE;
+        const by = 8.4 * TILE_SIZE;
+        g.fillStyle(0x0f172a, 0.25);
+        g.fillRoundedRect(bx + 2, by + 4, 48, 60, 6);
+        g.fillStyle(0x78350f, 1);
+        g.fillRoundedRect(bx, by, 48, 58, 6);
+        g.fillStyle(0xf8fafc, 1);
+        g.fillRoundedRect(bx + 6, by + 6, 36, 14, 4);
+        g.fillStyle(t.quilt, 1);
+        g.fillRoundedRect(bx + 4, by + 22, 40, 32, 4);
+        g.fillStyle(t.rugBorder, 0.85);
+        g.fillRect(bx + 4, by + 22, 40, 6);
+      }
+
+      const tx = 10.6 * TILE_SIZE;
+      const ty = 8.6 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.24);
+      g.fillRoundedRect(tx + 3, ty + 4, 56, 38, 6);
+      g.fillStyle(0x92400e, 1);
+      g.fillRoundedRect(tx + 12, ty - 7, 14, 9, 3);
+      g.fillRoundedRect(tx + 30, ty - 7, 14, 9, 3);
+      g.fillStyle(0xb45309, 1);
+      g.fillRoundedRect(tx, ty, 56, 36, 6);
+      g.lineStyle(2, 0x78350f, 1);
+      g.strokeRoundedRect(tx, ty, 56, 36, 6);
+      g.fillStyle(t.accent, 0.9);
+      g.fillRect(tx + 20, ty + 2, 16, 32);
+      g.fillStyle(0xfef08a, 1);
+      g.fillCircle(tx + 14, ty + 16, 4);
+      g.fillStyle(0x38bdf8, 1);
+      g.fillCircle(tx + 42, ty + 18, 4);
+
+      const drawPlant = (px: number, py: number) => {
+        g.fillStyle(0x0f172a, 0.25);
+        g.fillEllipse(px, py + 10, 20, 8);
+        g.fillStyle(0xb45309, 1);
+        g.fillRoundedRect(px - 8, py, 16, 12, 3);
+        g.fillStyle(0x16a34a, 1);
+        g.fillCircle(px, py - 5, 10);
+        g.fillStyle(0x4ade80, 1);
+        g.fillCircle(px - 4, py - 8, 5);
+        g.fillCircle(px + 4, py - 6, 4);
+      };
+      drawPlant(1.6 * TILE_SIZE, 3.8 * TILE_SIZE);
+      drawPlant(12.4 * TILE_SIZE, 3.8 * TILE_SIZE);
+      drawPlant(4.8 * TILE_SIZE, 10.2 * TILE_SIZE);
+      drawPlant(9.2 * TILE_SIZE, 10.2 * TILE_SIZE);
+    } else {
+      const drawPlant = (px: number, py: number) => {
+        g.fillStyle(0x0f172a, 0.22);
+        g.fillEllipse(px, py + 10, 20, 8);
+        g.fillStyle(0x9a3412, 1);
+        g.fillRoundedRect(px - 8, py, 16, 12, 3);
+        g.fillStyle(0x15803d, 1);
+        g.fillCircle(px, py - 5, 10);
+        g.fillStyle(0x4ade80, 1);
+        g.fillCircle(px - 3, py - 7, 4);
+      };
+      drawPlant(4.6 * TILE_SIZE, 10.2 * TILE_SIZE);
+      drawPlant(9.4 * TILE_SIZE, 10.2 * TILE_SIZE);
     }
   }
 
@@ -2219,6 +2426,13 @@ export class OverworldScene extends Phaser.Scene {
         !!entry.npc.trainerTeam && !this.bridgeState.defeatedTrainers.includes(entry.npc.id);
       const isProfNeedStarter =
         entry.npc.role === 'professor' && !this.bridgeState.starterChosen;
+      const isTradeAvailable =
+        !!entry.npc.tradeOffer &&
+        this.bridgeState.starterChosen &&
+        !this.bridgeState.collectedPickups.includes(`trade_${entry.npc.tradeOffer.id}`);
+      const isGiftAvailable =
+        !!entry.npc.giftItem &&
+        !this.bridgeState.collectedPickups.includes(`gift_${entry.npc.giftItem.id}`);
 
       if (isQuestTurnIn) {
         entry.marker.setText('✓').setColor('#4ade80').setVisible(true);
@@ -2226,6 +2440,10 @@ export class OverworldScene extends Phaser.Scene {
         entry.marker.setText('?').setColor('#fbbf24').setVisible(true);
       } else if (isQuestAvailable) {
         entry.marker.setText('?').setColor('#38bdf8').setVisible(true);
+      } else if (isTradeAvailable) {
+        entry.marker.setText('⇄').setColor('#22d3ee').setVisible(true);
+      } else if (isGiftAvailable) {
+        entry.marker.setText('★').setColor('#34d399').setVisible(true);
       } else if (isUndefeatedTrainer || isProfNeedStarter) {
         entry.marker.setText('!').setColor('#facc15').setVisible(true);
       } else {
