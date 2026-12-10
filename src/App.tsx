@@ -1809,6 +1809,10 @@ export function App() {
       subtitle: MAPS[loaded.mapId].subtitle,
     });
     setStarted(true);
+    // If player exited before finishing the opening prologue cutscene, restart it cleanly from the beginning
+    if (!loaded.completedCutscenes.includes('prologue_fracture') && !loaded.starterChosen) {
+      playStoryCutscene('prologue_fracture');
+    }
   };
 
   const handleNewGameSlot = (slot: SaveSlotId) => {
