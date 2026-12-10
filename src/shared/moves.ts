@@ -2,13 +2,13 @@ import type { MoveDef } from './types';
 
 export const MOVES: Record<string, MoveDef> = {
   // === NEUTRAL / UTILITY ===
-  tackle: { id: 'tackle', name: 'Ramming Tackle', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'A sturdy full-body charge into the target.', vfx: 'slash' },
+  tackle: { id: 'tackle', name: 'Ramming Tackle', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'A sturdy full-body charge into the target.', vfx: 'impact' },
   scratch: { id: 'scratch', name: 'Claw Scratch', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'Rakes the foe with sharp little claws.', vfx: 'slash' },
   nibble: { id: 'nibble', name: 'Quick Nibble', element: 'Normal', category: 'Physical', power: 28, accuracy: 100, maxUses: 35, description: 'A swift, scrappy bite aimed at the opponent.', vfx: 'slash' },
   bug_bite: { id: 'bug_bite', name: 'Bug Bite', element: 'Grass', category: 'Physical', power: 30, accuracy: 100, maxUses: 30, description: 'Nips the target with tiny mandibles.', vfx: 'leaf' },
   quick_peck: { id: 'quick_peck', name: 'Quick Peck', element: 'Wind', category: 'Physical', power: 30, accuracy: 100, maxUses: 35, description: 'A darting beak strike favored by avian Wildkins.', vfx: 'gust' },
   wing_flutter: { id: 'wing_flutter', name: 'Wing Gust', element: 'Wind', category: 'Spirit', power: 34, accuracy: 100, maxUses: 30, description: 'Beats wings briskly to send a crisp puff of wind.', vfx: 'gust' },
-  quick_pounce: { id: 'quick_pounce', name: 'Quick Pounce', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 30, priority: 1, description: 'Lunges at blinding speed, always striking first.', vfx: 'slash' },
+  quick_pounce: { id: 'quick_pounce', name: 'Quick Pounce', element: 'Normal', category: 'Physical', power: 30, accuracy: 100, maxUses: 30, priority: 1, description: 'Lunges at blinding speed, always striking first.', vfx: 'impact' },
   feral_rend: { id: 'feral_rend', name: 'Feral Rend', element: 'Normal', category: 'Physical', power: 72, accuracy: 100, maxUses: 18, highCrit: true, description: 'A powerful sweeping claw strike. High critical-hit ratio.', vfx: 'slash' },
   rally_cry: { id: 'rally_cry', name: 'Rally Cry', element: 'Normal', category: 'Support', power: 0, accuracy: 100, maxUses: 25, description: 'Boosts Attack with a fierce battle cry.', statChange: { target: 'self', stat: 'atk', stages: 1, chance: 1 }, vfx: 'buff' },
   guard_curl: { id: 'guard_curl', name: 'Guard Curl', element: 'Normal', category: 'Support', power: 0, accuracy: 100, maxUses: 25, description: 'Tightens posture to raise Defense.', statChange: { target: 'self', stat: 'def', stages: 1, chance: 1 }, vfx: 'buff' },
@@ -57,7 +57,7 @@ export const MOVES: Record<string, MoveDef> = {
 
   // === BRAWL ===
   pebble_jab: { id: 'pebble_jab', name: 'Pebble Jab', element: 'Fighting', category: 'Physical', power: 50, accuracy: 100, maxUses: 25, description: 'A heavy stone-knuckle punch.', vfx: 'rock' },
-  heron_kick: { id: 'heron_kick', name: 'Reed Kick', element: 'Fighting', category: 'Physical', power: 68, accuracy: 98, maxUses: 18, description: 'A sweeping martial arts kick.', vfx: 'slash' },
+  heron_kick: { id: 'heron_kick', name: 'Reed Kick', element: 'Fighting', category: 'Physical', power: 68, accuracy: 98, maxUses: 18, description: 'A sweeping martial arts kick.', vfx: 'impact' },
   boulder_knuckle: { id: 'boulder_knuckle', name: 'Crag Uppercut', element: 'Fighting', category: 'Physical', power: 82, accuracy: 95, maxUses: 15, description: 'A shattering granite-knuckle uppercut.', vfx: 'rock' },
   titan_breaker: { id: 'titan_breaker', name: 'Titan Breaker', element: 'Fighting', category: 'Physical', power: 100, accuracy: 90, maxUses: 10, description: 'An earth-shaking martial slam that crushes armor.', vfx: 'rock' },
 
@@ -82,8 +82,8 @@ export const MOVES: Record<string, MoveDef> = {
 
   // === ALLOY ===
   cog_bite: { id: 'cog_bite', name: 'Cog Bite', element: 'Metal', category: 'Physical', power: 52, accuracy: 100, maxUses: 24, description: 'Clamps down with clockwork steel jaws.', vfx: 'slash' },
-  shell_bash: { id: 'shell_bash', name: 'Shell Guard Bash', element: 'Metal', category: 'Physical', power: 68, accuracy: 100, maxUses: 18, description: 'Armored bash that may raise Defense.', statChange: { target: 'self', stat: 'def', stages: 1, chance: 0.35 }, vfx: 'slash' },
-  gear_rush: { id: 'gear_rush', name: 'Clockwork Rush', element: 'Metal', category: 'Physical', power: 84, accuracy: 95, maxUses: 14, description: 'Spins up steel turbines for a high-velocity tackle.', vfx: 'slash' },
+  shell_bash: { id: 'shell_bash', name: 'Shell Guard Bash', element: 'Metal', category: 'Physical', power: 68, accuracy: 100, maxUses: 18, description: 'Armored bash that may raise Defense.', statChange: { target: 'self', stat: 'def', stages: 1, chance: 0.35 }, vfx: 'impact' },
+  gear_rush: { id: 'gear_rush', name: 'Clockwork Rush', element: 'Metal', category: 'Physical', power: 84, accuracy: 95, maxUses: 14, description: 'Spins up steel turbines for a high-velocity tackle.', vfx: 'impact' },
   anchor_crush: { id: 'anchor_crush', name: 'Dread Anchor', element: 'Metal', category: 'Physical', power: 98, accuracy: 90, maxUses: 10, description: 'Slams a colossal forged anchor onto the foe.', vfx: 'rock' },
 
   // === GLOOM ===

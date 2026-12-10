@@ -55,12 +55,73 @@ class RetroSoundEngine {
     notes.forEach((n, i) => this.tone(n, 0.07, 'square', 0.07, i * 0.05));
   }
 
-  hit(superEffective = false) {
+  private noiseBurst(
+    duration: number,
+    filterType: BiquadFilterType,
+    filterFreq: number,
+    gainPeak = 0.22,
+    delay = 0,
+    q = 1,
+  ) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const sampleRate = ctx.sampleRate;
+    const frameCount = Math.max(1, Math.floor(sampleRate * duration));
+    const buffer = ctx.createBuffer(1, frameCount, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frameCount; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const now = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, now);
+    filter.Q.setValueAtTime(q, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + duration + 0.02);
+  }
+
+  hit(superEffective = false, vfxType?: string) {
+    if (vfxType === 'impact' || vfxType === 'rock') {
+      // Heavy physical tackle / body-slam THUD: low punchy kick-drop + muffled impact crunch
+      this.tone(145, 0.16, 'sine', superEffective ? 0.32 : 0.26, 0, 36);
+      this.tone(95, 0.12, 'triangle', superEffective ? 0.2 : 0.15, 0, 32);
+      this.noiseBurst(0.11, 'lowpass', superEffective ? 920 : 640, superEffective ? 0.26 : 0.2, 0, 0.9);
+      if (superEffective) {
+        this.tone(190, 0.14, 'triangle', 0.16, 0.055, 58);
+        this.noiseBurst(0.09, 'bandpass', 1200, 0.14, 0.05, 1.2);
+      }
+      return;
+    }
+
+    if (vfxType === 'slash') {
+      // Sharp claw/blade slice: crisp high-pass swish + quick snap
+      this.noiseBurst(0.11, 'bandpass', 2100, superEffective ? 0.22 : 0.17, 0, 1.4);
+      this.tone(175, 0.1, 'triangle', 0.15, 0.02, 55);
+      if (superEffective) {
+        this.noiseBurst(0.1, 'highpass', 2600, 0.16, 0.055, 1.1);
+      }
+      return;
+    }
+
+    // Elemental & general strikes: solid low impact + bright shimmer on super-effective
+    this.tone(superEffective ? 210 : 165, 0.14, 'triangle', superEffective ? 0.22 : 0.17, 0, 48);
+    this.noiseBurst(0.1, 'lowpass', superEffective ? 1400 : 950, superEffective ? 0.18 : 0.13, 0);
     if (superEffective) {
-      this.tone(240, 0.14, 'sawtooth', 0.1, 0, 110);
-      this.tone(880, 0.08, 'square', 0.07, 0.04, 1320);
-    } else {
-      this.tone(180, 0.12, 'sawtooth', 0.08, 0, 80);
+      this.tone(740, 0.1, 'triangle', 0.09, 0.04, 1180);
     }
   }
 

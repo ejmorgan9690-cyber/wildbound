@@ -62,6 +62,54 @@ export const MoveVfxLayer: React.FC<MoveVfxLayerProps> = ({ active }) => {
           </filter>
         </defs>
 
+        {/* 0. IMPACT (Ramming Tackle, Pounce, Bash, Kick — kinetic speed lines + blunt shockwave burst!) */}
+        {active.vfx === 'impact' && (
+          <g filter="url(#vfxGlow)">
+            {/* Motion charge speed-lines rushing into target */}
+            {[-30, -10, 12, 32].map((oy, i) => (
+              <line
+                key={i}
+                x1={sx + (dx > 0 ? 55 : -55)}
+                y1={sy + oy}
+                x2={tx - (dx > 0 ? 45 : -45)}
+                y2={ty + oy * 0.7}
+                stroke={i % 2 === 0 ? '#ffffff' : '#fde68a'}
+                strokeWidth={i % 2 === 0 ? '6' : '4'}
+                strokeLinecap="round"
+                opacity="0.82"
+                className="vfx-beam-shoot"
+              />
+            ))}
+            {/* Heavy blunt collision starburst & concentric shockwave rings */}
+            <g transform={`translate(${tx}, ${ty})`}>
+              <circle r="24" fill="#ffffff" opacity="0.95" className="vfx-impact-burst" />
+              <circle r="48" fill="none" stroke="#fef3c7" strokeWidth="9" className="vfx-impact-ring" />
+              <circle r="70" fill="none" stroke="#f59e0b" strokeWidth="4.5" strokeDasharray="18 12" className="vfx-impact-ring" />
+              {[0, 40, 80, 120, 160, 200, 240, 280, 320].map((a) => (
+                <polygon
+                  key={a}
+                  points="0,-24 9,-66 -9,-66"
+                  fill={a % 80 === 0 ? '#ffffff' : '#fde68a'}
+                  transform={`rotate(${a})`}
+                  className="vfx-impact-burst"
+                />
+              ))}
+              {/* Dust/impact debris puffs */}
+              {[-52, -26, 28, 54].map((ox, i) => (
+                <circle
+                  key={i}
+                  cx={ox}
+                  cy={24 - (i % 2) * 34}
+                  r={10 + (i % 2) * 4}
+                  fill="#fef3c7"
+                  opacity="0.75"
+                  className="vfx-impact-burst"
+                />
+              ))}
+            </g>
+          </g>
+        )}
+
         {/* 1. BURST (Fireballs, Magma, Explosions) */}
         {active.vfx === 'burst' && (
           <g filter="url(#vfxGlow)">

@@ -57,7 +57,7 @@ export interface MoveDef {
   };
   healFraction?: number;
   drainFraction?: number;
-  vfx: 'slash' | 'beam' | 'burst' | 'wave' | 'spark' | 'leaf' | 'gust' | 'rock' | 'shadow' | 'buff';
+  vfx: 'impact' | 'slash' | 'beam' | 'burst' | 'wave' | 'spark' | 'leaf' | 'gust' | 'rock' | 'shadow' | 'buff';
 }
 
 export interface LearnsetEntry {

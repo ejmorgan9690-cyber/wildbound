@@ -479,7 +479,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
       setPlayerAnim('anim-hit');
     }
 
-    sfx.hit(res.effectiveness > 1);
+    sfx.hit(res.effectiveness > 1, move.vfx);
     const vfxLabel =
       res.effectiveness > 1
         ? `-${res.damage} SUPER!`
@@ -1249,10 +1249,10 @@ export const BattleView: React.FC<BattleViewProps> = ({
       </div>
 
       {/* BOTTOM MODERN FANTASY JRPG COMMAND DOCK */}
-      <div className="shrink-0 bg-gradient-to-b from-[#0f1a2b] via-[#0a1220] to-[#070d17] border-t-2 border-[#c8a258]/80 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] px-2.5 sm:px-4 py-2.5 sm:py-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))]">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
+      <div className="shrink-0 bg-gradient-to-b from-[#0f1a2b] via-[#0a1220] to-[#070d17] border-t-2 border-[#c8a258]/80 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] px-2.5 sm:px-3.5 py-2 sm:py-2.5 pb-[calc(0.55rem+env(safe-area-inset-bottom))]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-2.5 items-stretch">
           {/* LEFT: Aether Prism Resonance Gauge & Aether Surge */}
-          <div className="lg:col-span-3 flex items-center gap-3 px-3 py-2 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 shadow-inner">
+          <div className="sm:col-span-3 flex items-center gap-2.5 px-2.5 py-1.5 sm:py-2 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 shadow-inner">
             {/* Circular SVG Charge Ring around Glowing Blue Aether Prism */}
             <div className="relative w-12 h-12 sm:w-14 sm:h-14 shrink-0 flex items-center justify-center">
               <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90">
@@ -1317,9 +1317,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
 
           {/* CENTER: Directly Clickable 4 Elemental Skill Cards (or Satchel / Bond Team drawer) */}
-          <div className="lg:col-span-6 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 p-2 shadow-inner flex flex-col justify-center min-h-[112px]">
+          <div className="sm:col-span-6 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 p-2 shadow-inner flex flex-col justify-center min-h-[104px]">
             {menuTab === 'skills' && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 h-full">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-2 h-full">
                 {playerKin.moves.map((slot, mIdx) => {
                   const m = MOVES[slot.moveId];
                   const meta = ELEMENT_META[m.element];
@@ -1514,7 +1514,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
 
           {/* RIGHT: Compact 2x2 Ornate Dark-Gold Utility Grid */}
-          <div className="lg:col-span-3 grid grid-cols-2 gap-2">
+          <div className="sm:col-span-3 grid grid-cols-2 gap-1.5 sm:gap-2">
             <button
               type="button"
               disabled={busy || config.mode === 'trainer' || !quickCoreSlot}

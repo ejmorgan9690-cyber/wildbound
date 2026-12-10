@@ -46,6 +46,15 @@ export const RIGHT_FACING_SPRITES = new Set<string>([
   'cindervulp',
   'runestag',
   'coralotl',
+  // Early-zone common species whose source art faces RIGHT:
+  'pipmouse',
+  'twigsprout',
+  'loamworm',
+  'dewsnail',
+  'pebblite',
+  'bramblehare',
+  'fieldlark',
+  'mosshell',
 ]);
 
 // Species that have dedicated 3/4 over-the-shoulder battle back sprites (/sprites/<id>-back.png)
