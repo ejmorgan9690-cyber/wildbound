@@ -216,6 +216,16 @@ export class OverworldScene extends Phaser.Scene {
     const prevDefeated = this.bridgeState.defeatedTrainers.length;
     const prevMythics = this.bridgeState.defeatedMythics.length;
     const prevStarter = this.bridgeState.starterChosen;
+    const prevMarkerKey = [
+      (this.bridgeState.activeQuests ?? []).join(','),
+      (this.bridgeState.completedQuests ?? []).join(','),
+      (this.bridgeState.questReadyNpcIds ?? []).join(','),
+      (this.bridgeState.questLeadNpcIds ?? []).join(','),
+    ].join('|');
+    const prevClueKey = [
+      (this.bridgeState.activeClueSpotIds ?? []).join(','),
+      (this.bridgeState.inspectedClues ?? []).join(','),
+    ].join('|');
 
     const wasPaused = this.bridgeState.paused;
     this.bridgeState = { ...this.bridgeState, ...next };
@@ -231,6 +241,17 @@ export class OverworldScene extends Phaser.Scene {
       }
     }
 
+    const nextMarkerKey = [
+      (this.bridgeState.activeQuests ?? []).join(','),
+      (this.bridgeState.completedQuests ?? []).join(','),
+      (this.bridgeState.questReadyNpcIds ?? []).join(','),
+      (this.bridgeState.questLeadNpcIds ?? []).join(','),
+    ].join('|');
+    const nextClueKey = [
+      (this.bridgeState.activeClueSpotIds ?? []).join(','),
+      (this.bridgeState.inspectedClues ?? []).join(','),
+    ].join('|');
+
     if (prevLead !== this.bridgeState.leadSpeciesId || prevStarter !== this.bridgeState.starterChosen) {
       this.refreshFollower();
       this.refreshNpcMarkers();
@@ -238,16 +259,10 @@ export class OverworldScene extends Phaser.Scene {
     if (prevCollected !== this.bridgeState.collectedPickups.length) {
       this.refreshPickups();
     }
-    if (
-      prevDefeated !== this.bridgeState.defeatedTrainers.length ||
-      next.activeQuests !== undefined ||
-      next.completedQuests !== undefined ||
-      next.questReadyNpcIds !== undefined ||
-      next.questLeadNpcIds !== undefined
-    ) {
+    if (prevDefeated !== this.bridgeState.defeatedTrainers.length || prevMarkerKey !== nextMarkerKey) {
       this.refreshNpcMarkers();
     }
-    if (next.activeClueSpotIds !== undefined || next.inspectedClues !== undefined) {
+    if (prevClueKey !== nextClueKey) {
       this.refreshClueSpots();
     }
     if (prevMythics !== this.bridgeState.defeatedMythics.length) {

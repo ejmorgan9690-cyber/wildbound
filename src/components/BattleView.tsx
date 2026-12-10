@@ -772,8 +772,15 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
     const pPrio = pMove.priority ?? 0;
     const ePrio = eMove.priority ?? 0;
-    const pSpd = currParty[activeIdx].stats.spd * (currParty[activeIdx].status === 'Jolted' ? 0.6 : 1);
-    const eSpd = currEnemies[enemyIdx].stats.spd * (currEnemies[enemyIdx].status === 'Jolted' ? 0.6 : 1);
+    const spdStageMult = (st: number) => (st >= 0 ? (2 + st) / 2 : 2 / (2 - st));
+    const pSpd =
+      currParty[activeIdx].stats.spd *
+      spdStageMult(pStages.spd) *
+      (currParty[activeIdx].status === 'Jolted' ? 0.6 : 1);
+    const eSpd =
+      currEnemies[enemyIdx].stats.spd *
+      spdStageMult(eStages.spd) *
+      (currEnemies[enemyIdx].status === 'Jolted' ? 0.6 : 1);
     const playerFirst = pPrio !== ePrio ? pPrio > ePrio : pSpd >= eSpd;
 
     const order: Array<'player' | 'enemy'> = playerFirst ? ['player', 'enemy'] : ['enemy', 'player'];

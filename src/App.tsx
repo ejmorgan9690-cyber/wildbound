@@ -1113,7 +1113,10 @@ export function App() {
               const relicTxt = quest.rewardKeyItemId && KEY_ITEMS[quest.rewardKeyItemId]
                 ? ` + ${KEY_ITEMS[quest.rewardKeyItemId].name}`
                 : '';
-              showToast(`Quest Complete: ${quest.title}! (+${quest.rewardGold}G${relicTxt})`);
+              const mapTxt = quest.rewardTreasureMapTier
+                ? ` + ${TREASURE_TIER_META[quest.rewardTreasureMapTier].name}`
+                : '';
+              showToast(`Quest Complete: ${quest.title}! (+${quest.rewardGold}G${relicTxt}${mapTxt})`);
             },
           });
           return;
@@ -1433,7 +1436,7 @@ export function App() {
         speaker: 'Trial Complete!',
         lines: [
           `Congratulations! You earned the ${res.earnedSigil}!`,
-          'You’ve conquered the Sunmeadow vertical slice! Keep catching, leveling, evolving starters at Lv. 10, and hunting rare Radiant Wildkins!',
+          'Your bond with your Wildkins grows stronger with every Trial—press onward across Solara, uncover hidden quests and Treasure Maps, and track down the Syndicate of Cinders!',
         ],
         index: 0,
       });
@@ -1665,7 +1668,7 @@ export function App() {
       millbrook_town: [12, 12],
       rustcanyon_trail: [12, 11],
       bogveil_marsh: [12, 11],
-      sunken_coast: [12, 11],
+      sunken_coast: [12, 12],
       frostspire_pass: [12, 11],
       cinderpeak_wastes: [12, 11],
       astral_summit: [12, 12],

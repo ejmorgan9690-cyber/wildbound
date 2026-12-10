@@ -226,6 +226,11 @@ export const QuestLogModal: React.FC<QuestLogModalProps> = ({
                           ★ {KEY_ITEMS[q.rewardKeyItemId].name}
                         </span>
                       )}
+                      {q.rewardTreasureMapTier && (
+                        <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40">
+                          ★ Bonus Treasure Map
+                        </span>
+                      )}
                     </div>
                   </div>
                 );

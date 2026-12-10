@@ -1160,7 +1160,7 @@ function buildDewdropBrook(): GameMapDef {
         facing: 'right',
         lookAround: true,
         dialogue: [
-          'Old Angler Finn is inside his riverside cabin just northwest of here—he’s been looking for someone to bring him a Nibblefin!',
+          'Old Angler Finn is inside his blue-roofed riverside cabin just northwest of here—he dropped his Brass Fishing Reel out in the hollow and is rewarding whoever finds it with a real Fishing Rod!',
         ],
       },
       {
@@ -2484,7 +2484,7 @@ function buildRustcanyonTrail(): GameMapDef {
           'Bring Water, Grass, or Fighting power—defeat my Canyon team to claim the Rustcanyon Terra Sigil!',
         ],
         afterDefeatDialogue: [
-          'Outstanding! Three Sigils earned! You’ve conquered every zone in Phase 2—keep evolving your starters to Lv. 18 and completing the Field Codex!',
+          'Outstanding! You’ve earned the Rustcanyon Terra Sigil! Head east into the mist of Bogveil Marsh to challenge Warden Vespera next!',
         ],
         trainerTeam: [
           { speciesId: 'flarebat', level: 15 },
