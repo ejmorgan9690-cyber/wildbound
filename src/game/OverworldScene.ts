@@ -1186,17 +1186,17 @@ export class OverworldScene extends Phaser.Scene {
             if (mapId === 'astral_summit') spire.setTint(0xa5b4fc);
           } else if (tileId === TILES.WAYSTONE) {
             const wx = x * TILE_SIZE + TILE_SIZE / 2;
-            const wy = y * TILE_SIZE + TILE_SIZE;
+            const wy = y * TILE_SIZE + TILE_SIZE * 0.86;
             this.track(
-              this.add.ellipse(wx + 2, wy - 3, 36, 13, 0x0b1724, 0.42).setDepth(100 + y * 10),
+              this.add.ellipse(wx, wy - 2, 36, 13, 0x0b1724, 0.42).setDepth(100 + y * 10),
             );
             const aura = this.track(
               this.add.circle(wx, wy - 28, 22, 0x38bdf8, 0.24).setDepth(100 + y * 10 + 1),
             );
             const obelisk = this.track(
               this.add
-                .image(wx, wy + 2, 'prop_waystone')
-                .setOrigin(0.5, 0.9)
+                .image(wx, wy, 'prop_waystone')
+                .setOrigin(0.5, 0.88)
                 .setDisplaySize(46, 69)
                 .setDepth(100 + y * 10 + 3),
             );
@@ -1525,10 +1525,10 @@ export class OverworldScene extends Phaser.Scene {
 
   private decorateMapProps(mapId: MapId) {
     if (mapId === 'sunmeadow_village') {
-      // Iconic Circular Stone Plaza Medallion centered cleanly on the 4-tile avenue!
+      // Iconic Circular Stone Plaza Medallion centered dead-on the Waystone Obelisk at (12, 11)!
       this.track(
         this.add
-          .image(13 * TILE_SIZE, 11.5 * TILE_SIZE, 'prop_plaza')
+          .image(12.5 * TILE_SIZE, 11.55 * TILE_SIZE, 'prop_plaza')
           .setScale(0.76)
           .setDepth(4),
       );
@@ -1927,10 +1927,10 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 13 * 10 + 1),
       );
     } else if (mapId === 'millbrook_town') {
-      // Millbrook Circular Plaza Medallion
+      // Millbrook Circular Plaza Medallion centered dead-on the Waystone Obelisk at (12, 11)!
       this.track(
         this.add
-          .image(13 * TILE_SIZE, 11.5 * TILE_SIZE, 'prop_plaza')
+          .image(12.5 * TILE_SIZE, 11.55 * TILE_SIZE, 'prop_plaza')
           .setScale(0.76)
           .setDepth(4),
       );
