@@ -530,9 +530,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
     setLogText(`${config.mode === 'wild' ? 'Wild ' : ''}${defeatedSp.name} fainted!`);
     await sleep(800);
 
-    // Grant XP (Active 100% + Party EXP Share 50%!) & check level up / moves / evolution!
+    // Grant XP (Active 100% + Party EXP Share 50%!) — Tamer battles award 1.55x faster EXP!
     const expGain = Math.round(
-      ((defeatedSp.baseExpYield * defeated.level) / 4.0) * (config.mode === 'trainer' ? 1.45 : 1.0),
+      ((defeatedSp.baseExpYield * defeated.level) / 4.0) * (config.mode === 'trainer' ? 1.55 : 1.0),
     );
     const nextParty = [...currParty];
     const active = nextParty[pIdx];
@@ -581,10 +581,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
     }
     setParty([...nextParty]);
 
+    const bonusTag = config.mode === 'trainer' ? ' (+55% Tamer Bonus!)' : '';
     setLogText(
       expShareEnabled && nextParty.length > 1
-        ? `${getDisplayName(active)} gained ${expGain} EXP! (Party EXP Share active)`
-        : `${getDisplayName(active)} gained ${expGain} EXP!`,
+        ? `${getDisplayName(active)} gained ${expGain} EXP!${bonusTag} (Party EXP Share active)`
+        : `${getDisplayName(active)} gained ${expGain} EXP!${bonusTag}`,
     );
     await sleep(800);
 
@@ -713,6 +714,14 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const pickEnemyMove = (enemy: WildkinInstance): string => {
     const usable = enemy.moves.filter((m) => m.uses > 0);
     if (usable.length === 0) return 'tackle';
+    // Prefer damaging elemental attacks ~75% of the time so Water/Fire/Grass Wildkins showcase their element!
+    const elementalAttacks = usable.filter((m) => {
+      const def = MOVES[m.moveId];
+      return def && def.category !== 'Support' && def.element !== 'Normal';
+    });
+    if (elementalAttacks.length > 0 && Math.random() < 0.72) {
+      return elementalAttacks[Math.floor(Math.random() * elementalAttacks.length)].moveId;
+    }
     return usable[Math.floor(Math.random() * usable.length)].moveId;
   };
 

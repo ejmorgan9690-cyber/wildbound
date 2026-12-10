@@ -100,15 +100,10 @@ export function getHeroPortraitUrl(appearance?: PlayerAppearance): string {
   return `/sprites/portrait-hero-${preset.gender}-${preset.sheetIndex}.png?v=hd2`;
 }
 
-const heroCache = new Map<string, Promise<HTMLImageElement>>();
+const spriteImgCache = new Map<string, Promise<HTMLImageElement>>();
 
-export function loadHeroSprite(
-  gender: 'male' | 'female',
-  sheetIndex: 1 | 2 | 3,
-  dir: 'down' | 'up' | 'left' | 'right',
-): Promise<HTMLImageElement> {
-  const url = getHeroSpriteUrl(gender, sheetIndex, dir);
-  const hit = heroCache.get(url);
+function loadCachedImage(url: string): Promise<HTMLImageElement> {
+  const hit = spriteImgCache.get(url);
   if (hit) return hit;
   const p = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
@@ -117,18 +112,31 @@ export function loadHeroSprite(
     img.onerror = reject;
     img.src = url;
   });
-  heroCache.set(url, p);
+  spriteImgCache.set(url, p);
   return p;
 }
 
+export function loadHeroSprite(
+  gender: 'male' | 'female',
+  sheetIndex: 1 | 2 | 3,
+  dir: 'down' | 'up' | 'left' | 'right',
+): Promise<HTMLImageElement> {
+  return loadCachedImage(getHeroSpriteUrl(gender, sheetIndex, dir));
+}
+
+export function getNpcSpriteUrl(
+  npcId: number,
+  dir: 'down' | 'up' | 'left' | 'right',
+): string {
+  const clamped = Math.max(1, Math.min(12, Math.round(npcId)));
+  return `/sprites/npc-${clamped}-${dir}.png?v=hd3`;
+}
+
 /**
- * Generates a crisp, 100% untouched HD 768x96 (12 frames x 64x96: Down 0-2, Up 3-5, Left 6-8, Right 9-11)
- * animated spritesheet for Phaser 3 from the chosen painted hero — ZERO pixel-hacking, ZERO glitches!
+ * Shared articulated 12-frame (768x96: Down 0-2, Up 3-5, Left 6-8, Right 9-11)
+ * HD animated spritesheet builder used by BOTH playable Heroes and all 12 Overworld NPCs!
  */
-export async function buildCustomPlayerSpritesheetAsync(
-  appearance: PlayerAppearance,
-): Promise<HTMLCanvasElement> {
-  const preset = resolveHeroPreset(appearance);
+function renderDirectionalSpritesheet(imgs: HTMLImageElement[]): HTMLCanvasElement {
   const fw = 64;
   const fh = 96;
   const canvas = document.createElement('canvas');
@@ -137,15 +145,10 @@ export async function buildCustomPlayerSpritesheetAsync(
   const ctx = canvas.getContext('2d')!;
   const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
 
-  const imgs = await Promise.all(
-    dirs.map((dir) => loadHeroSprite(preset.gender, preset.sheetIndex, dir)),
-  );
-
   dirs.forEach((dir, dIdx) => {
     const img = imgs[dIdx];
     const sw = img.naturalWidth || 128;
     const sh = img.naturalHeight || 192;
-    // Hip seam sits right beneath the tunic/jacket hem (~66% down the 128x192 hero turnaround)
     const splitRatio = 0.66;
     const sSplitY = Math.round(sh * splitRatio);
     const sLegH = sh - sSplitY;
@@ -156,7 +159,6 @@ export async function buildCustomPlayerSpritesheetAsync(
     ([0, 1, 2] as const).forEach((step) => {
       const ox = (dIdx * 3 + step) * fw;
 
-      // Ground shadow dynamically narrows/expands subtly with stride
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
       ctx.beginPath();
@@ -164,18 +166,15 @@ export async function buildCustomPlayerSpritesheetAsync(
       ctx.fill();
       ctx.restore();
 
-      // Idle frame (step 0): crisp untouched full character
       if (step === 0) {
         ctx.drawImage(img, ox, 0, fw, fh - 5);
         return;
       }
 
-      // Stride frames (step 1 = left stride, step 2 = right stride)
       const strideSign = step === 1 ? 1 : -1;
       const bodyBobY = -2.2;
 
       if (!isSide) {
-        // FRONT / BACK WALK: distinctly lift one leg & stride the planted leg opposite it!
         const halfSrcW = Math.floor(sw / 2);
         const halfDstW = fw / 2;
         const leftIsLifted = step === 1;
@@ -188,36 +187,15 @@ export async function buildCustomPlayerSpritesheetAsync(
             ctx.filter = 'brightness(0.86)';
             ctx.translate(dx + halfDstW / 2, dSplitY - 2);
             ctx.rotate((isLeftHalf ? -1 : 1) * 0.09);
-            ctx.drawImage(
-              img,
-              sx,
-              sSplitY,
-              halfSrcW,
-              sLegH,
-              -halfDstW / 2,
-              -3.5,
-              halfDstW,
-              dLegH * 0.82,
-            );
+            ctx.drawImage(img, sx, sSplitY, halfSrcW, sLegH, -halfDstW / 2, -3.5, halfDstW, dLegH * 0.82);
           } else {
             ctx.translate(dx + halfDstW / 2, dSplitY);
             ctx.rotate((isLeftHalf ? 1 : -1) * 0.05);
-            ctx.drawImage(
-              img,
-              sx,
-              sSplitY,
-              halfSrcW,
-              sLegH,
-              -halfDstW / 2,
-              1.5,
-              halfDstW,
-              dLegH * 1.03,
-            );
+            ctx.drawImage(img, sx, sSplitY, halfSrcW, sLegH, -halfDstW / 2, 1.5, halfDstW, dLegH * 1.03);
           }
           ctx.restore();
         };
 
-        // Draw lifted (back) leg first, then planted (front) leg, then upper body cleanly overlapping seam
         if (leftIsLifted) {
           drawLegHalf(true, true);
           drawLegHalf(false, false);
@@ -229,16 +207,13 @@ export async function buildCustomPlayerSpritesheetAsync(
         ctx.save();
         ctx.translate(ox + fw / 2, dSplitY + bodyBobY);
         ctx.rotate(strideSign * 0.032);
-        // Overlap 2px below splitRatio so jacket/tunic hem cleanly covers the hip joint
         ctx.drawImage(img, 0, 0, sw, sSplitY + 4, -fw / 2, -dSplitY, fw, dSplitY + 2);
         ctx.restore();
       } else {
-        // SIDE PROFILE WALK (left / right): scissor two articulated legs cleanly from the hip pivot!
         const hipX = ox + fw / 2;
         const hipY = dSplitY - 1;
         const swingAngle = 0.28 * strideSign;
 
-        // Back swinging leg (slightly darker for clear 3D depth)
         ctx.save();
         ctx.filter = 'brightness(0.8)';
         ctx.translate(hipX - swingAngle * 8, hipY - 1);
@@ -246,14 +221,12 @@ export async function buildCustomPlayerSpritesheetAsync(
         ctx.drawImage(img, 0, sSplitY - 2, sw, sLegH + 2, -fw / 2, -1, fw, dLegH + 1);
         ctx.restore();
 
-        // Front swinging leg
         ctx.save();
         ctx.translate(hipX + swingAngle * 8, hipY);
         ctx.rotate(swingAngle);
         ctx.drawImage(img, 0, sSplitY - 2, sw, sLegH + 2, -fw / 2, -1, fw, dLegH + 1);
         ctx.restore();
 
-        // Upper body with natural walking bounce & slight forward lean
         const lean = dir === 'left' ? -0.03 : 0.03;
         ctx.save();
         ctx.translate(hipX, hipY + bodyBobY);
@@ -265,4 +238,29 @@ export async function buildCustomPlayerSpritesheetAsync(
   });
 
   return canvas;
+}
+
+export async function buildCustomPlayerSpritesheetAsync(
+  appearance: PlayerAppearance,
+): Promise<HTMLCanvasElement> {
+  const preset = resolveHeroPreset(appearance);
+  const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+  const imgs = await Promise.all(
+    dirs.map((dir) => loadHeroSprite(preset.gender, preset.sheetIndex, dir)),
+  );
+  return renderDirectionalSpritesheet(imgs);
+}
+
+const npcSheetCache = new Map<number, Promise<HTMLCanvasElement>>();
+
+export function buildNpcSpritesheetAsync(npcId: number): Promise<HTMLCanvasElement> {
+  const clamped = Math.max(1, Math.min(12, Math.round(npcId)));
+  const hit = npcSheetCache.get(clamped);
+  if (hit) return hit;
+  const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+  const p = Promise.all(
+    dirs.map((dir) => loadCachedImage(getNpcSpriteUrl(clamped, dir))),
+  ).then(renderDirectionalSpritesheet);
+  npcSheetCache.set(clamped, p);
+  return p;
 }

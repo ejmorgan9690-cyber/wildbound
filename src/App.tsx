@@ -12,6 +12,7 @@ import {
   Menu,
   Minimize2,
   Save,
+  ScrollText,
   Sparkles,
   Users,
   Zap,
@@ -20,12 +21,14 @@ import { initNativeMobileUi, registerAndroidBackHandler } from './mobile/nativeB
 import { OverworldScene } from './game/OverworldScene';
 import { gameBus } from './game/events';
 import { MAPS, type MapNpc } from './game/maps';
+import { music, type MusicTrackId } from './game/music';
 import { sfx } from './game/sound';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
 import { EvolutionOverlay } from './components/EvolutionOverlay';
 import { GameMenuModal } from './components/GameMenuModal';
 import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
+import { QuestLogModal } from './components/QuestLogModal';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { CharacterCreatorModal } from './components/CharacterCreatorModal';
@@ -54,10 +57,11 @@ import {
 import { ITEMS } from './shared/items';
 import { MOVES } from './shared/moves';
 import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from './shared/species';
+import { KEY_ITEMS, QUEST_LIST, getQuestForNpc, isQuestObjectiveMet } from './shared/quests';
 import { STORY_CUTSCENES, type StoryCutscene } from './shared/story';
 import type { MapId, PlayerAppearance, PlayerProgress } from './shared/types';
 
-type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone' | 'worldmap';
+type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone' | 'worldmap' | 'quests';
 
 interface DialogueState {
   speaker: string;
@@ -178,10 +182,59 @@ export function App() {
     setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2600);
   }, []);
 
-  // Sync audio enabled flag
+  // Sync audio & separate overworld / battle music volumes + tracks
   useEffect(() => {
     sfx.enabled = progress.soundEnabled;
-  }, [progress.soundEnabled]);
+    music.setOverworldSettings(progress.overworldMusicVolume, progress.overworldMusicMuted);
+    music.setBattleSettings(progress.battleMusicVolume, progress.battleMusicMuted);
+  }, [
+    progress.soundEnabled,
+    progress.overworldMusicVolume,
+    progress.overworldMusicMuted,
+    progress.battleMusicVolume,
+    progress.battleMusicMuted,
+  ]);
+
+  useEffect(() => {
+    if (!started) {
+      music.play('none');
+      return;
+    }
+    if (battle) {
+      music.play(battle.mode === 'trainer' ? 'battle_trainer' : 'battle_wild');
+      return;
+    }
+    if (activeCutscene) {
+      music.play('mystic');
+      return;
+    }
+    const villageMaps = new Set<MapId>([
+      'sunmeadow_village',
+      'sunmeadow_home',
+      'wayfarer_lab',
+      'sanctuary_lodge',
+      'outfitter_shop',
+      'orchard_cottage',
+      'brook_cabin',
+      'millbrook_town',
+      'healing_clinic',
+    ]);
+    const mysticMaps = new Set<MapId>([
+      'sunlit_clearing',
+      'clearing_outpost',
+      'elder_grove',
+      'whispering_woods',
+      'woods_hermit_cabin',
+      'millbrook_sanctum',
+      'astral_summit',
+    ]);
+    const track: MusicTrackId = mysticMaps.has(progress.mapId)
+      ? 'mystic'
+      : villageMaps.has(progress.mapId)
+        ? 'village'
+        : 'route';
+    music.play(track);
+  }, [started, battle, activeCutscene, progress.mapId]);
 
   // Native Android Play Store shell polish (status bar + hardware back button)
   useEffect(() => {
@@ -261,6 +314,12 @@ export function App() {
     if (!scene) return;
     const lead = progress.party[0];
     const activeLead = lead && lead.currentHp > 0 ? lead : undefined;
+    const questReadyNpcIds = QUEST_LIST.filter(
+      (q) =>
+        progress.activeQuests.includes(q.id) &&
+        !progress.completedQuests.includes(q.id) &&
+        isQuestObjectiveMet(q, progress),
+    ).map((q) => q.giverNpcId);
     scene.syncExternalState({
       starterChosen: progress.starterChosen,
       leadSpeciesId: activeLead?.speciesId,
@@ -268,6 +327,9 @@ export function App() {
       collectedPickups: progress.collectedPickups,
       defeatedTrainers: progress.defeatedTrainers,
       defeatedMythics: progress.defeatedMythics,
+      activeQuests: progress.activeQuests,
+      completedQuests: progress.completedQuests,
+      questReadyNpcIds,
       paused:
         activeModal !== 'none' ||
         dialogue !== null ||
@@ -305,6 +367,14 @@ export function App() {
       collectedPickups: p.collectedPickups,
       defeatedTrainers: p.defeatedTrainers,
       defeatedMythics: p.defeatedMythics,
+      activeQuests: p.activeQuests,
+      completedQuests: p.completedQuests,
+      questReadyNpcIds: QUEST_LIST.filter(
+        (q) =>
+          p.activeQuests.includes(q.id) &&
+          !p.completedQuests.includes(q.id) &&
+          isQuestObjectiveMet(q, p),
+      ).map((q) => q.giverNpcId),
       paused: false,
     });
     sceneRef.current = scene;
@@ -492,125 +562,226 @@ export function App() {
     sfx.blip();
     const p = progressRef.current;
 
-    if (npc.role === 'professor') {
-      if (!p.starterChosen) {
-        if (!p.completedCutscenes.includes('chapter1_lab_bonding')) {
-          playStoryCutscene('chapter1_lab_bonding', () => setActiveModal('starter'));
-        } else {
-          setActiveModal('starter');
+    const runQuestOrRegular = () => {
+      const curr = progressRef.current;
+
+      // Grant any one-time story key item tied directly to this NPC
+      if (npc.grantKeyItemId && !curr.keyItems.includes(npc.grantKeyItemId)) {
+        const ki = KEY_ITEMS[npc.grantKeyItemId];
+        setProgress((prev) => ({
+          ...prev,
+          keyItems: prev.keyItems.includes(npc.grantKeyItemId!)
+            ? prev.keyItems
+            : [...prev.keyItems, npc.grantKeyItemId!],
+        }));
+        if (ki) showToast(`Received Story Relic: ${ki.name}!`);
+      }
+
+      // Check if this NPC offers, tracks, or completes a Quest!
+      const quest = getQuestForNpc(npc.id);
+      if (quest && curr.starterChosen && !curr.completedQuests.includes(quest.id)) {
+        const isActive = curr.activeQuests.includes(quest.id);
+        if (!isActive) {
+          setDialogue({
+            speaker: `${npc.name} · ${quest.category === 'story' ? 'Story Quest' : 'Side Quest'}`,
+            lines: quest.offerDialogue,
+            index: 0,
+            onComplete: () => {
+              sfx.confirm();
+              setProgress((prev) => ({
+                ...prev,
+                activeQuests: prev.activeQuests.includes(quest.id)
+                  ? prev.activeQuests
+                  : [...prev.activeQuests, quest.id],
+              }));
+              showToast(`Quest Accepted: ${quest.title}!`);
+            },
+          });
+          return;
         }
-      } else {
+        if (isQuestObjectiveMet(quest, curr)) {
+          setDialogue({
+            speaker: `${npc.name} · Quest Complete!`,
+            lines: quest.completeDialogue,
+            index: 0,
+            onComplete: () => {
+              sfx.captureSuccess();
+              setProgress((prev) => {
+                if (prev.completedQuests.includes(quest.id)) return prev;
+                let nextInv = [...prev.inventory];
+                for (const rewardIt of quest.rewardItems ?? []) {
+                  const ex = nextInv.find((s) => s.itemId === rewardIt.itemId);
+                  nextInv = ex
+                    ? nextInv.map((s) =>
+                        s.itemId === rewardIt.itemId
+                          ? { ...s, quantity: s.quantity + rewardIt.quantity }
+                          : s,
+                      )
+                    : [...nextInv, { ...rewardIt }];
+                }
+                const nextKeyItems =
+                  quest.rewardKeyItemId && !prev.keyItems.includes(quest.rewardKeyItemId)
+                    ? [...prev.keyItems, quest.rewardKeyItemId]
+                    : prev.keyItems;
+                return {
+                  ...prev,
+                  gold: prev.gold + quest.rewardGold,
+                  inventory: nextInv,
+                  keyItems: nextKeyItems,
+                  activeQuests: prev.activeQuests.filter((id) => id !== quest.id),
+                  completedQuests: [...prev.completedQuests, quest.id],
+                };
+              });
+              const relicTxt = quest.rewardKeyItemId && KEY_ITEMS[quest.rewardKeyItemId]
+                ? ` + ${KEY_ITEMS[quest.rewardKeyItemId].name}`
+                : '';
+              showToast(`Quest Complete: ${quest.title}! (+${quest.rewardGold}G${relicTxt})`);
+            },
+          });
+          return;
+        }
         setDialogue({
-          speaker: npc.name,
-          lines: [
-            `Your ${SPECIES[p.starterSpeciesId ?? 'blazeling'].name} looks full of spirit!`,
-            `You’ve bound ${p.caughtSpecies.length}/${SPECIES_LIST.length} species in your Field Codex so far. Follow the Syndicate’s trail across Solara’s eight biomes!`,
-          ],
-          index: 0,
-        });
-      }
-      return;
-    }
-
-    if (npc.role === 'healer') {
-      if (p.party.length > 0) {
-        sfx.heal();
-        setProgress((prev) => ({ ...prev, party: prev.party.map(healWildkin) }));
-      }
-      setDialogue({
-        speaker: npc.name,
-        lines:
-          p.party.length > 0
-            ? [...npc.dialogue, 'All done! Your Wildkins are back at full strength!']
-            : npc.dialogue,
-        index: 0,
-      });
-      return;
-    }
-
-    if (npc.role === 'merchant') {
-      setDialogue({
-        speaker: npc.name,
-        lines: npc.dialogue,
-        index: 0,
-        onComplete: () => setActiveModal('shop'),
-      });
-      return;
-    }
-
-    if (npc.trainerTeam) {
-      if (!p.starterChosen) {
-        setDialogue({
-          speaker: npc.name,
-          lines: ['Hey! Pick your starter Wildkin from Professor Aldric first, then come challenge me!'],
-          index: 0,
-        });
-        return;
-      }
-      const alreadyDefeated = p.defeatedTrainers.includes(npc.id);
-      if (alreadyDefeated && !isRematch) {
-        setDialogue({
-          speaker: npc.name,
-          lines: npc.afterDefeatDialogue ?? ['Great battle earlier! Keep training hard!'],
+          speaker: `${npc.name} · ${quest.title}`,
+          lines: quest.inProgressDialogue,
           index: 0,
         });
         return;
       }
-      const startTrainerBattle = () => {
-        let teamSpec = npc.trainerTeam!;
-        if (npc.id === 'rival_kael') {
-          const playerStarter = p.starterSpeciesId ?? p.party[0]?.speciesId;
-          const others = STARTER_IDS.filter((id) => id !== playerStarter);
-          const kaelPick =
-            p.kaelStarterId && p.kaelStarterId !== playerStarter
-              ? p.kaelStarterId
-              : others[Math.floor(Math.random() * others.length)] ?? 'finspark';
-          if (kaelPick !== p.kaelStarterId) {
-            setProgress((prev) => ({ ...prev, kaelStarterId: kaelPick }));
+
+      if (npc.role === 'professor') {
+        if (!curr.starterChosen) {
+          if (!curr.completedCutscenes.includes('chapter1_lab_bonding')) {
+            playStoryCutscene('chapter1_lab_bonding', () => setActiveModal('starter'));
+          } else {
+            setActiveModal('starter');
           }
-          teamSpec = [{ speciesId: kaelPick, level: 1 }];
+        } else {
+          setDialogue({
+            speaker: npc.name,
+            lines: [
+              `Your ${SPECIES[curr.starterSpeciesId ?? 'blazeling'].name} looks full of spirit!`,
+              `You’ve bound ${curr.caughtSpecies.length}/${SPECIES_LIST.length} species in your Field Codex so far. Follow the Syndicate’s trail across Solara’s eight biomes!`,
+            ],
+            index: 0,
+          });
         }
-        const team = teamSpec.map((t) =>
-          createWildkin(t.speciesId, t.level, npc.name, false),
-        );
-        setBattle({
-          mode: 'trainer',
-          battleBg: MAPS[p.mapId].battleBg,
-          zoneName: MAPS[p.mapId].name,
-          trainerId: npc.id,
-          trainerName: npc.name,
-          rewardGold: npc.rewardGold ?? 250,
-          sigilReward: alreadyDefeated ? undefined : npc.sigilReward,
-          enemyTeam: team,
+        return;
+      }
+
+      if (npc.role === 'healer') {
+        if (curr.party.length > 0) {
+          sfx.heal();
+          setProgress((prev) => ({ ...prev, party: prev.party.map(healWildkin) }));
+        }
+        setDialogue({
+          speaker: npc.name,
+          lines:
+            curr.party.length > 0
+              ? [...npc.dialogue, 'All done! Your Wildkins are back at full strength!']
+              : npc.dialogue,
+          index: 0,
         });
-      };
-
-      if (!isRematch && npc.id === 'warden_vance' && !p.completedCutscenes.includes('chapter2_vance_clearing')) {
-        playStoryCutscene('chapter2_vance_clearing', startTrainerBattle);
-        return;
-      }
-      if (!isRematch && npc.id === 'warden_lyra' && !p.completedCutscenes.includes('chapter3_lyra_sanctum')) {
-        playStoryCutscene('chapter3_lyra_sanctum', startTrainerBattle);
         return;
       }
 
-      const introLines =
-        isRematch
-          ? npc.rematchDialogue ?? [
-              'Hey, our paths crossed again! My Wildkins are itching for a rematch—let’s battle!',
-            ]
-          : npc.dialogue;
+      if (npc.role === 'merchant') {
+        setDialogue({
+          speaker: npc.name,
+          lines: npc.dialogue,
+          index: 0,
+          onComplete: () => setActiveModal('shop'),
+        });
+        return;
+      }
 
-      setDialogue({
-        speaker: isRematch ? `${npc.name} (Rematch!)` : npc.name,
-        lines: introLines,
-        index: 0,
-        onComplete: startTrainerBattle,
-      });
+      if (npc.trainerTeam) {
+        if (!curr.starterChosen) {
+          setDialogue({
+            speaker: npc.name,
+            lines: ['Hey! Pick your starter Wildkin from Professor Aldric first, then come challenge me!'],
+            index: 0,
+          });
+          return;
+        }
+        const alreadyDefeated = curr.defeatedTrainers.includes(npc.id);
+        if (alreadyDefeated && !isRematch) {
+          setDialogue({
+            speaker: npc.name,
+            lines: npc.afterDefeatDialogue ?? ['Great battle earlier! Keep training hard!'],
+            index: 0,
+          });
+          return;
+        }
+        const startTrainerBattle = () => {
+          let teamSpec = npc.trainerTeam!;
+          if (npc.id === 'rival_kael') {
+            const playerStarter = curr.starterSpeciesId ?? curr.party[0]?.speciesId;
+            const others = STARTER_IDS.filter((id) => id !== playerStarter);
+            const kaelPick =
+              curr.kaelStarterId && curr.kaelStarterId !== playerStarter
+                ? curr.kaelStarterId
+                : others[Math.floor(Math.random() * others.length)] ?? 'finspark';
+            if (kaelPick !== curr.kaelStarterId) {
+              setProgress((prev) => ({ ...prev, kaelStarterId: kaelPick }));
+            }
+            teamSpec = [{ speciesId: kaelPick, level: 1 }];
+          }
+          const team = teamSpec.map((t) =>
+            createWildkin(t.speciesId, t.level, npc.name, false),
+          );
+          setBattle({
+            mode: 'trainer',
+            battleBg: MAPS[curr.mapId].battleBg,
+            zoneName: MAPS[curr.mapId].name,
+            trainerId: npc.id,
+            trainerName: npc.name,
+            rewardGold: npc.rewardGold ?? 250,
+            sigilReward: alreadyDefeated ? undefined : npc.sigilReward,
+            enemyTeam: team,
+          });
+        };
+
+        if (!isRematch && npc.id === 'warden_vance' && !curr.completedCutscenes.includes('chapter2_vance_clearing')) {
+          playStoryCutscene('chapter2_vance_clearing', startTrainerBattle);
+          return;
+        }
+        if (!isRematch && npc.id === 'warden_lyra' && !curr.completedCutscenes.includes('chapter3_lyra_sanctum')) {
+          playStoryCutscene('chapter3_lyra_sanctum', startTrainerBattle);
+          return;
+        }
+
+        const introLines =
+          isRematch
+            ? npc.rematchDialogue ?? [
+                'Hey, our paths crossed again! My Wildkins are itching for a rematch—let’s battle!',
+              ]
+            : npc.dialogue;
+
+        setDialogue({
+          speaker: isRematch ? `${npc.name} (Rematch!)` : npc.name,
+          lines: introLines,
+          index: 0,
+          onComplete: startTrainerBattle,
+        });
+        return;
+      }
+
+      setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
+    };
+
+    // If this story character has an unplayed cottage/outpost cutscene (and starter is chosen), play it first!
+    if (
+      !isRematch &&
+      npc.cutsceneId &&
+      p.starterChosen &&
+      !p.completedCutscenes.includes(npc.cutsceneId) &&
+      STORY_CUTSCENES[npc.cutsceneId]
+    ) {
+      playStoryCutscene(npc.cutsceneId, runQuestOrRegular);
       return;
     }
 
-    setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
+    runQuestOrRegular();
   };
 
   // Advance dialogue with Space / Enter / E
@@ -1104,6 +1275,20 @@ export function App() {
           <button
             type="button"
             disabled={battle !== null}
+            onClick={() => { sfx.blip(); setActiveModal('quests'); }}
+            title="Wayfarer Chronicle & Quests"
+            aria-label="Wayfarer Chronicle & Quests"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-amber-500/45 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+          >
+            <ScrollText className="w-3.5 h-3.5 text-amber-300" />
+            <span className="hidden md:inline">Quests</span>
+            <span className="font-mono-num text-[11px] text-amber-300">
+              {progress.activeQuests.filter((id) => !progress.completedQuests.includes(id)).length}
+            </span>
+          </button>
+          <button
+            type="button"
+            disabled={battle !== null}
             onClick={() => { sfx.blip(); setActiveModal('codex'); }}
             title="Solara Field Codex"
             aria-label="Solara Field Codex"
@@ -1336,6 +1521,40 @@ export function App() {
         }}
         onOpenSection={(section) => setActiveModal(section)}
         onToggleSound={() => setProgress((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))}
+        onChangeOverworldMusicVolume={(vol) =>
+          setProgress((prev) => ({
+            ...prev,
+            overworldMusicVolume: vol,
+            overworldMusicMuted: vol <= 0.001,
+          }))
+        }
+        onToggleOverworldMusicMute={() =>
+          setProgress((prev) => ({
+            ...prev,
+            overworldMusicMuted: !prev.overworldMusicMuted,
+            overworldMusicVolume:
+              prev.overworldMusicMuted && prev.overworldMusicVolume <= 0.01
+                ? 0.45
+                : prev.overworldMusicVolume,
+          }))
+        }
+        onChangeBattleMusicVolume={(vol) =>
+          setProgress((prev) => ({
+            ...prev,
+            battleMusicVolume: vol,
+            battleMusicMuted: vol <= 0.001,
+          }))
+        }
+        onToggleBattleMusicMute={() =>
+          setProgress((prev) => ({
+            ...prev,
+            battleMusicMuted: !prev.battleMusicMuted,
+            battleMusicVolume:
+              prev.battleMusicMuted && prev.battleMusicVolume <= 0.01
+                ? 0.5
+                : prev.battleMusicVolume,
+          }))
+        }
         onToggleExpShare={() => {
           sfx.blip();
           setProgress((prev) => ({ ...prev, expShareEnabled: !prev.expShareEnabled }));
@@ -1401,6 +1620,11 @@ export function App() {
         visitedMaps={progress.visitedMaps}
         starterChosen={progress.starterChosen}
         onTravel={handleWorldMapTravel}
+      />
+      <QuestLogModal
+        open={activeModal === 'quests'}
+        onClose={() => setActiveModal('none')}
+        progress={progress}
       />
 
       {/* Cinematic Evolution Sequence */}

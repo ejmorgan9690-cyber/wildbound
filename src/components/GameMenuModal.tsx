@@ -8,8 +8,11 @@ import {
   Gamepad2,
   LogOut,
   Map as MapIcon,
+  Music,
   Play,
   Save,
+  ScrollText,
+  Swords,
   Users,
   Volume2,
   VolumeX,
@@ -31,8 +34,12 @@ interface GameMenuModalProps {
   showTouchPad: boolean;
   inBattle: boolean;
   onSaveNow: () => void;
-  onOpenSection: (section: 'party' | 'bag' | 'codex' | 'worldmap') => void;
+  onOpenSection: (section: 'party' | 'bag' | 'codex' | 'worldmap' | 'quests') => void;
   onToggleSound: () => void;
+  onChangeOverworldMusicVolume: (vol: number) => void;
+  onToggleOverworldMusicMute: () => void;
+  onChangeBattleMusicVolume: (vol: number) => void;
+  onToggleBattleMusicMute: () => void;
   onToggleExpShare: () => void;
   onToggleTouchPad: () => void;
   onExitToTitle: () => void;
@@ -56,6 +63,10 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
   onSaveNow,
   onOpenSection,
   onToggleSound,
+  onChangeOverworldMusicVolume,
+  onToggleOverworldMusicMute,
+  onChangeBattleMusicVolume,
+  onToggleBattleMusicMute,
   onToggleExpShare,
   onToggleTouchPad,
   onExitToTitle,
@@ -171,15 +182,101 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
             >
               <MapIcon className="w-4 h-4 text-indigo-400" /> World Map
             </button>
+            <button
+              type="button"
+              disabled={inBattle}
+              onClick={() => {
+                sfx.blip();
+                onOpenSection('quests');
+              }}
+              className="col-span-2 py-2.5 px-3 rounded-xl bg-amber-950/50 hover:bg-amber-900/60 disabled:opacity-40 border border-amber-500/45 text-xs font-bold text-amber-100 flex items-center justify-between cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <ScrollText className="w-4 h-4 text-amber-300" /> Wayfarer Chronicle &amp; Quests
+              </span>
+              <span className="text-[11px] font-mono-num text-amber-300">
+                {progress.activeQuests.filter((id) => !progress.completedQuests.includes(id)).length} Active · {progress.keyItems.length} Relics
+              </span>
+            </button>
           </div>
         </div>
 
         {/* Settings */}
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-            Settings
+            Audio &amp; Gameplay Settings
           </div>
           <div className="space-y-2">
+            {/* Overworld Background Music Volume & Mute */}
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
+                <span className="flex items-center gap-2">
+                  <Music className={`w-4 h-4 ${progress.overworldMusicMuted ? 'text-slate-500' : 'text-sky-400'}`} />
+                  Overworld Music
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-num text-[11px] text-slate-300 w-9 text-right">
+                    {progress.overworldMusicMuted ? '0%' : `${Math.round(progress.overworldMusicVolume * 100)}%`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onToggleOverworldMusicMute}
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
+                      progress.overworldMusicMuted
+                        ? 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                        : 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+                    }`}
+                  >
+                    {progress.overworldMusicMuted ? 'MUTED' : 'ON'}
+                  </button>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={progress.overworldMusicMuted ? 0 : Math.round(progress.overworldMusicVolume * 100)}
+                onChange={(e) => onChangeOverworldMusicVolume(Number(e.target.value) / 100)}
+                aria-label="Overworld Music Volume"
+                className="w-full accent-sky-400 cursor-pointer h-1.5"
+              />
+            </div>
+
+            {/* Battle Music Volume & Mute */}
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
+                <span className="flex items-center gap-2">
+                  <Swords className={`w-4 h-4 ${progress.battleMusicMuted ? 'text-slate-500' : 'text-amber-400'}`} />
+                  Battle Music
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-num text-[11px] text-slate-300 w-9 text-right">
+                    {progress.battleMusicMuted ? '0%' : `${Math.round(progress.battleMusicVolume * 100)}%`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onToggleBattleMusicMute}
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
+                      progress.battleMusicMuted
+                        ? 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                        : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                    }`}
+                  >
+                    {progress.battleMusicMuted ? 'MUTED' : 'ON'}
+                  </button>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={progress.battleMusicMuted ? 0 : Math.round(progress.battleMusicVolume * 100)}
+                onChange={(e) => onChangeBattleMusicVolume(Number(e.target.value) / 100)}
+                aria-label="Battle Music Volume"
+                className="w-full accent-amber-400 cursor-pointer h-1.5"
+              />
+            </div>
+
             <button
               type="button"
               onClick={onToggleSound}

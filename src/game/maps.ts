@@ -77,7 +77,9 @@ export interface MapNpc {
   id: string;
   name: string;
   role: 'professor' | 'healer' | 'merchant' | 'rival' | 'trainer' | 'villager' | 'warden';
-  spriteRow: number; // 0..5 in characters.png
+  spriteRow: number; // Legacy fallback 0..5
+  /** Explicit 4-directional HD character sprite archetype (1..12) */
+  spriteId?: number;
   x: number;
   y: number;
   facing: 'up' | 'down' | 'left' | 'right';
@@ -87,8 +89,16 @@ export interface MapNpc {
   trainerTeam?: Array<{ speciesId: string; level: number }>;
   rewardGold?: number;
   sigilReward?: string;
+  /** Optional story cutscene triggered on first conversation */
+  cutsceneId?: string;
+  /** Optional key item granted on first conversation / cutscene */
+  grantKeyItemId?: string;
   /** If > 0, this NPC smoothly strolls within this tile radius of home (x, y). */
   wanderRadius?: number;
+  /** If true, NPC stays in place and periodically looks around in different directions. */
+  lookAround?: boolean;
+  /** Optional waypoint patrol path (NPC smoothly walks along these tiles back & forth). */
+  patrolPath?: Array<{ x: number; y: number }>;
   /** Line-of-sight challenge distance in tiles for field trainers (default 4). */
   sightRange?: number;
   /** Probability (0..1) of approaching when player walks in front of them. */
@@ -198,8 +208,13 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
   fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
   g[17][6] = TILES.DOOR;
-  fillRect(g, 6, 18, 6, 1, TILES.COBBLE);
-  fillRect(g, 11, 16, 2, 3, TILES.COBBLE);
+
+  // Wayfarer's Home (South-Center cozy cottage: centered 2-tile doorway at x=12..13, y=17!)
+  fillRect(g, 10, 15, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 10, 17, 5, 1, TILES.WALL_WIN);
+  g[17][12] = TILES.DOOR;
+  g[17][13] = TILES.DOOR;
+  fillRect(g, 6, 18, 12, 2, TILES.COBBLE);
 
   // Village Brook & Pond (Southeast) with wooden bridge!
   fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
@@ -234,6 +249,8 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 18, y: 7, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 19, y: 7, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 12, y: 17, targetMap: 'sunmeadow_home', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 13, y: 17, targetMap: 'sunmeadow_home', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 0, targetMap: 'route_1', targetX: 19, targetY: 34, targetFacing: 'up' },
       { x: 12, y: 0, targetMap: 'route_1', targetX: 20, targetY: 34, targetFacing: 'up' },
       { x: 13, y: 0, targetMap: 'route_1', targetX: 21, targetY: 34, targetFacing: 'up' },
@@ -245,13 +262,14 @@ function buildSunmeadowVillage(): GameMapDef {
         name: 'Scout Lena',
         role: 'villager',
         spriteRow: 4,
+        spriteId: 11,
         x: 10,
         y: 12,
         facing: 'right',
-        wanderRadius: 1,
+        lookAround: true,
         dialogue: [
           'Welcome to Sunmeadow Village, future Tamer!',
-          'Head into the blue-roofed Wayfarer Lab to the northwest to choose your first Wildkin from Professor Aldric.',
+          'Head into the blue-roofed Wayfarer Lab to the northwest to choose your first Wildkin from Professor Aldric—and don’t forget to stop by your cottage south of the square to say goodbye to Aunt Clara!',
           'Once you have a partner, step north onto Dewdrop Trail to explore the meadows, side glades, and bind wild creatures!',
         ],
       },
@@ -260,12 +278,14 @@ function buildSunmeadowVillage(): GameMapDef {
         name: 'Keeper Orin',
         role: 'villager',
         spriteRow: 5,
+        spriteId: 5,
         x: 15,
         y: 12,
         facing: 'left',
+        lookAround: true,
         dialogue: [
           'The red-roofed Sanctuary Lodge on the northeast heals your Wildkins for free, and the blue Supply Shop to the southwest sells Prisms & Tonics!',
-          'Hold SHIFT while walking to sprint, or just click anywhere to walk and talk!',
+          'That Waystone in the square hasn’t hummed this loud since the old Wardens rode through... something big is stirring north of Sunmeadow.',
         ],
       },
       {
@@ -273,13 +293,19 @@ function buildSunmeadowVillage(): GameMapDef {
         name: 'Youngster Leo',
         role: 'villager',
         spriteRow: 4,
+        spriteId: 10,
         x: 17,
         y: 11,
         facing: 'down',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 17, y: 11 },
+          { x: 19, y: 11 },
+          { x: 19, y: 12 },
+          { x: 17, y: 12 },
+        ],
         dialogue: [
-          'I heard there’s a secret Blossom Orchard west of Dewdrop Trail and a sparkling Brook Hollow to the east!',
-          'Careful around wandering Tamers out on the trails — sometimes they’ll spot you and walk right up for a battle!',
+          'I heard there’s a secret Blossom Orchard west of Dewdrop Trail and a sparkling Brook Hollow to the east—complete with cozy cabins you can walk right inside!',
+          'Careful around patrolling Tamers out on the trails — sometimes they’ll spot you and walk right up for a battle!',
         ],
       },
     ],
@@ -635,17 +661,23 @@ function buildRoute1(): GameMapDef {
         name: 'Youngster Pip',
         role: 'trainer',
         spriteRow: 4,
+        spriteId: 10,
         x: 23,
         y: 29,
         facing: 'left',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 23, y: 29 },
+          { x: 23, y: 27 },
+          { x: 23, y: 29 },
+          { x: 23, y: 31 },
+        ],
         sightRange: 4,
         challengeChance: 0.72,
         dialogue: [
-          'Whoa, another rookie Wayfarer! Our eyes met—let’s test our brand-new Wildkins right here!',
+          'Whoa, another rookie Wayfarer! Did you feel the ground rumble before dawn? Even my Pipmouse has been super hyped to battle!',
         ],
         afterDefeatDialogue: [
-          'Aw man, your partner hits hard! Try exploring the side paths at the crossroads up ahead!',
+          'Aw man, your partner hits hard! Try exploring the side paths at the crossroads up ahead—there’s a Blossom Orchard to the west and a Brook Hollow to the east!',
         ],
         rematchDialogue: [
           'Hey, you’re back on Dewdrop Trail! My Wildkins have been training—want a quick rematch?',
@@ -661,17 +693,22 @@ function buildRoute1(): GameMapDef {
         name: 'Scout Milo',
         role: 'trainer',
         spriteRow: 4,
+        spriteId: 4,
         x: 11,
         y: 19,
         facing: 'left',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 11, y: 19 },
+          { x: 11, y: 16 },
+          { x: 11, y: 19 },
+        ],
         sightRange: 4,
         challengeChance: 0.78,
         dialogue: [
-          'Hey, fellow Wayfarer! My Pebblit and Zephyret are itching for a real meadow battle!',
+          'Hey, fellow Wayfarer! I just saw a shady guy in a crimson coat sneak west toward Blossom Orchard—let’s make sure your team is sharp first!',
         ],
         afterDefeatDialogue: [
-          'Nice battle! Pro tip: weaken wild Wildkins and inflict Drowsy or Jolted before throwing an Aether Prism!',
+          'Nice battle! If you head west into Blossom Orchard, stop by Elder Maeve’s cottage—she might need a hand!',
         ],
         rematchDialogue: [
           'Perfect timing! Pebblit and Zephyret were just begging for another round—let’s spar!',
@@ -687,14 +724,15 @@ function buildRoute1(): GameMapDef {
         name: 'Botanist Fern',
         role: 'trainer',
         spriteRow: 2,
+        spriteId: 8,
         x: 30,
         y: 12,
         facing: 'right',
-        wanderRadius: 2,
+        lookAround: true,
         sightRange: 4,
         challengeChance: 0.72,
         dialogue: [
-          'Dewgrub evolves quickly into Silkpod and dazzling Lumimoth! Let me show you our woodland synergy!',
+          'Ever since that violet flash over Celestial Summit, the meadow Wildkins have been restless! Let me show you our woodland synergy!',
         ],
         afterDefeatDialogue: [
           'Splendidly fought! Just north lies the Sunlit Clearing, and east of the crossroads lies Dewdrop Brook Hollow.',
@@ -713,17 +751,21 @@ function buildRoute1(): GameMapDef {
         name: 'Hiker Bren',
         role: 'trainer',
         spriteRow: 5,
+        spriteId: 5,
         x: 14,
         y: 8,
         facing: 'down',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 12, y: 8 },
+          { x: 16, y: 8 },
+        ],
         sightRange: 4,
         challengeChance: 0.68,
         dialogue: [
-          'Nothing beats a brisk hike along the northern ridge! Ready to test your footing against my sturdy team?',
+          'Nothing beats a brisk hike along the northern ridge—though the Waystones up in Sunlit Clearing are humming louder than thunder! Ready to spar?',
         ],
         afterDefeatDialogue: [
-          'Hah! Solid footwork! You’re definitely ready for the Sunlit Clearing just north of here.',
+          'Hah! Solid footwork! You’re definitely ready for the Sunlit Clearing—and don’t miss the Ranger Outpost tucked along its northern rim.',
         ],
         rematchDialogue: [
           'Still trekking these trails? Let’s warm up with another sturdy ridge spar!',
@@ -739,13 +781,14 @@ function buildRoute1(): GameMapDef {
         name: 'Traveler Mara',
         role: 'villager',
         spriteRow: 2,
+        spriteId: 11,
         x: 18,
         y: 14,
         facing: 'down',
         wanderRadius: 2,
         dialogue: [
-          'This crossroads camp is my favorite resting spot! Take the western trail to visit Sunmeadow Blossom Orchard, or head east into Dewdrop Brook Hollow.',
-          'Each off-trail glade hides its own mix of wild Wildkins, extra capsules, and wandering Tamers!',
+          'This crossroads camp is my favorite resting spot! Take the western trail to visit Blossom Orchard and Elder Maeve’s cottage, or head east into Dewdrop Brook Hollow.',
+          'Rumors say crimson-cloaked Syndicate scouts have been poking around Solara’s side glades ever since sunrise...',
         ],
       },
       {
@@ -753,12 +796,13 @@ function buildRoute1(): GameMapDef {
         name: 'Fisher Toby',
         role: 'villager',
         spriteRow: 5,
+        spriteId: 9,
         x: 26,
         y: 20,
         facing: 'down',
-        wanderRadius: 1,
+        lookAround: true,
         dialogue: [
-          'The water in Dewdrop Brook runs straight from the eastern hollow. If you want Water-type Wildkins like Puddletad or Dewsnail, check out Dewdrop Brook Hollow to the east!',
+          'The water in Dewdrop Brook runs straight from the eastern hollow. If you want Water Wildkins like Puddletad, Dewsnail, or Nibblefin, check out Dewdrop Brook Hollow to the east!',
         ],
       },
     ],
@@ -816,11 +860,17 @@ function buildSunmeadowOrchard(): GameMapDef {
   fillRect(g, 8, 11, 2, 1, TILES.FENCE);
   g[10][23] = TILES.SIGN;
 
+  // Hazel & Elder Maeve's Orchard Cottage (North-Center: centered 2-tile doorway at x=13..14, y=4!)
+  fillRect(g, 11, 2, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 11, 4, 5, 1, TILES.WALL_WIN);
+  g[4][13] = TILES.DOOR;
+  g[4][14] = TILES.DOOR;
+
   // Blossom orchard tall grass glades
   fillRect(g, 9, 7, 10, 2, TILES.TALL_GRASS_A);
   fillRect(g, 9, 15, 10, 2, TILES.TALL_GRASS_A);
   fillRect(g, 3, 3, 6, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 17, 3, 8, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 18, 3, 7, 2, TILES.TALL_GRASS_A);
   fillRect(g, 3, 19, 8, 3, TILES.TALL_GRASS_A);
   fillRect(g, 16, 19, 9, 3, TILES.TALL_GRASS_A);
 
@@ -838,6 +888,8 @@ function buildSunmeadowOrchard(): GameMapDef {
       { x: 27, y: 11, targetMap: 'route_1', targetX: 2, targetY: 15, targetFacing: 'right' },
       { x: 27, y: 12, targetMap: 'route_1', targetX: 2, targetY: 16, targetFacing: 'right' },
       { x: 27, y: 13, targetMap: 'route_1', targetX: 2, targetY: 17, targetFacing: 'right' },
+      { x: 13, y: 4, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 14, y: 4, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -845,31 +897,63 @@ function buildSunmeadowOrchard(): GameMapDef {
         name: 'Orchardist Hazel',
         role: 'villager',
         spriteRow: 2,
+        spriteId: 8,
         x: 12,
         y: 11,
         facing: 'right',
         wanderRadius: 2,
         dialogue: [
-          'Welcome to Sunmeadow Blossom Orchard! Cottontuft, Fluffseed, and Acornip love napping beneath these cherry trees.',
-          'Every now and then a speedy Sparkit darts out of the deep orchard grass—keep extra Aether Prisms handy!',
+          'Welcome to Sunmeadow Blossom Orchard! Elder Maeve is inside the north cottage right now—she’s terribly rattled after a red-cloaked stranger ran past the orchard shrine!',
         ],
+      },
+      {
+        id: 'syndicate_ronan',
+        name: 'Syndicate Scout Ronan',
+        role: 'trainer',
+        spriteRow: 3,
+        spriteId: 12,
+        x: 7,
+        y: 7,
+        facing: 'down',
+        patrolPath: [
+          { x: 7, y: 6 },
+          { x: 7, y: 10 },
+        ],
+        sightRange: 4,
+        challengeChance: 0.9,
+        dialogue: [
+          'Tch! One of Aldric’s little Sunmeadow brats tracked me all the way into the orchard?!',
+          'Commander Vex ordered us to collect every Sunpetal Lens before the Wardens catch on—you’re not taking it back without a fight!',
+        ],
+        afterDefeatDialogue: [
+          'Gah!! Take the stupid Sunpetal Lens back to the old woman! The Syndicate already has scouts moving on Sunlit Clearing and Whispering Woods—you’ll never catch Commander Vex!',
+        ],
+        rematchDialogue: [
+          'Still patrolling this orchard, Wayfarer? Fine—let’s settle the score for the Syndicate of Cinders!',
+        ],
+        trainerTeam: [
+          { speciesId: 'duskimp', level: 3 },
+          { speciesId: 'pebblit', level: 4 },
+        ],
+        rewardGold: 340,
       },
       {
         id: 'trainer_claire',
         name: 'Picnicker Claire',
         role: 'trainer',
         spriteRow: 2,
+        spriteId: 2,
         x: 17,
         y: 6,
         facing: 'down',
-        wanderRadius: 2,
+        lookAround: true,
         sightRange: 4,
-        challengeChance: 0.75,
+        challengeChance: 0.72,
         dialogue: [
-          'Nothing like a sunny orchard picnic—and a spirited Wildkin match to go with it!',
+          'Nothing like a sunny orchard picnic—though that red-cloaked guy near the northwest path gave me the creeps! Let’s lift the mood with a battle!',
         ],
         afterDefeatDialogue: [
-          'That was so fun! I love how peaceful this hidden glade is off the main trail.',
+          'That was so fun! Don’t forget to step inside Elder Maeve’s cottage right north of the path!',
         ],
         rematchDialogue: [
           'Back for another orchard picnic battle? My fluffy team is rested and ready!',
@@ -885,10 +969,14 @@ function buildSunmeadowOrchard(): GameMapDef {
         name: 'Forager Theo',
         role: 'trainer',
         spriteRow: 4,
-        x: 8,
+        spriteId: 4,
+        x: 10,
         y: 17,
         facing: 'right',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 8, y: 17 },
+          { x: 14, y: 17 },
+        ],
         sightRange: 4,
         challengeChance: 0.7,
         dialogue: [
@@ -956,8 +1044,14 @@ function buildDewdropBrook(): GameMapDef {
   fillRect(g, 12, 11, 3, 3, TILES.BRIDGE);
   fillRect(g, 12, 17, 3, 2, TILES.BRIDGE);
 
+  // Old Angler Finn's Brookside Cabin (North-West bank: centered 2-tile doorway at x=8..9, y=4!)
+  fillRect(g, 6, 2, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 6, 4, 5, 1, TILES.WALL_WIN);
+  g[4][8] = TILES.DOOR;
+  g[4][9] = TILES.DOOR;
+
   // Tall grass along damp creek banks
-  fillRect(g, 3, 3, 8, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 3, 2, 7, TILES.TALL_GRASS_A);
   fillRect(g, 3, 15, 2, 6, TILES.TALL_GRASS_A);
   fillRect(g, 6, 19, 5, 3, TILES.TALL_GRASS_A);
   fillRect(g, 20, 4, 5, 6, TILES.TALL_GRASS_A);
@@ -981,19 +1075,22 @@ function buildDewdropBrook(): GameMapDef {
       { x: 0, y: 11, targetMap: 'route_1', targetX: 39, targetY: 15, targetFacing: 'left' },
       { x: 0, y: 12, targetMap: 'route_1', targetX: 39, targetY: 16, targetFacing: 'left' },
       { x: 0, y: 13, targetMap: 'route_1', targetX: 39, targetY: 17, targetFacing: 'left' },
+      { x: 8, y: 4, targetMap: 'brook_cabin', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 9, y: 4, targetMap: 'brook_cabin', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
-        id: 'brook_angler',
-        name: 'Old Angler Finn',
+        id: 'brook_traveler',
+        name: 'Camper Sam',
         role: 'villager',
-        spriteRow: 5,
+        spriteRow: 4,
+        spriteId: 10,
         x: 10,
         y: 11,
         facing: 'right',
-        wanderRadius: 1,
+        lookAround: true,
         dialogue: [
-          'Listen to that creek babble! Puddletad, Dewsnail, and scrappy little Nibblefin love the damp tall grass along these banks.',
+          'Old Angler Finn is inside his riverside cabin just northwest of here—he’s been looking for someone to bring him a Nibblefin!',
         ],
       },
       {
@@ -1001,14 +1098,18 @@ function buildDewdropBrook(): GameMapDef {
         name: 'Angler Wade',
         role: 'trainer',
         spriteRow: 5,
+        spriteId: 9,
         x: 18,
         y: 13,
         facing: 'left',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 18, y: 11 },
+          { x: 18, y: 15 },
+        ],
         sightRange: 4,
         challengeChance: 0.75,
         dialogue: [
-          'You crossed the bridge onto my fishing bank! Let’s see how your team handles creekside Water Wildkins!',
+          'You crossed the bridge onto my fishing bank! Ever since the sky shook last night, the creek Water Wildkins have been biting nonstop—let’s battle!',
         ],
         afterDefeatDialogue: [
           'Splash-tastic battle! Water and Earth types make a great balance early on.',
@@ -1027,10 +1128,11 @@ function buildDewdropBrook(): GameMapDef {
         name: 'Scout Cora',
         role: 'trainer',
         spriteRow: 2,
+        spriteId: 11,
         x: 17,
         y: 6,
         facing: 'left',
-        wanderRadius: 2,
+        lookAround: true,
         sightRange: 4,
         challengeChance: 0.7,
         dialogue: [
@@ -1050,11 +1152,12 @@ function buildDewdropBrook(): GameMapDef {
       },
     ],
     signs: [
-      { x: 4, y: 10, text: 'DEWDROP BROOK HOLLOW — Home to Puddletad, Dewsnail, Pebblite & brookside Nibblefin. ◀ WEST: Dewdrop Trail.' },
+      { x: 4, y: 10, text: 'DEWDROP BROOK HOLLOW — Home to Puddletad, Dewsnail, Pebblite & brookside Nibblefin. Visit Angler Finn’s cabin to the north!' },
     ],
     pickups: [
       { id: 'brook_bind_cores', x: 23, y: 5, itemId: 'bind_core', quantity: 4 },
       { id: 'brook_herb_tonics', x: 7, y: 20, itemId: 'herb_tonic', quantity: 3 },
+      { id: 'brook_lucky_lure', x: 19, y: 20, itemId: 'prime_core', quantity: 1 },
     ],
     encounters: [
       { speciesId: 'puddletad', minLevel: 2, maxLevel: 4, weight: 15 },
@@ -1105,6 +1208,13 @@ function buildSunlitClearing(): GameMapDef {
   fillRect(g, 3, 6, 4, 4, TILES.WATER_A);
   fillRect(g, 31, 6, 4, 4, TILES.WATER_A);
 
+  // Waystone Ranger Outpost Cabin (Northwest terrace: centered 2-tile doorway at x=12..13, y=4!)
+  fillRect(g, 10, 2, 5, 2, TILES.ROOF_GREEN);
+  fillRect(g, 10, 4, 5, 1, TILES.WALL_WIN);
+  g[4][12] = TILES.DOOR;
+  g[4][13] = TILES.DOOR;
+  fillRect(g, 12, 5, 2, 1, TILES.DIRT);
+
   // Expansive wild clearing tall grass fields
   fillRect(g, 3, 28, 12, 4, TILES.TALL_GRASS_A);
   fillRect(g, 23, 28, 12, 4, TILES.TALL_GRASS_A);
@@ -1112,7 +1222,6 @@ function buildSunlitClearing(): GameMapDef {
   fillRect(g, 31, 19, 4, 8, TILES.TALL_GRASS_A);
   fillRect(g, 11, 20, 5, 4, TILES.TALL_GRASS_A);
   fillRect(g, 22, 20, 5, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 9, 2, 7, 3, TILES.TALL_GRASS_A);
   fillRect(g, 22, 2, 7, 3, TILES.TALL_GRASS_A);
 
   // Ancient rocks, wildflowers & signposts
@@ -1146,6 +1255,8 @@ function buildSunlitClearing(): GameMapDef {
       { x: 37, y: 15, targetMap: 'elder_grove', targetX: 1, targetY: 11, targetFacing: 'right' },
       { x: 37, y: 16, targetMap: 'elder_grove', targetX: 1, targetY: 12, targetFacing: 'right' },
       { x: 37, y: 17, targetMap: 'elder_grove', targetX: 1, targetY: 13, targetFacing: 'right' },
+      { x: 12, y: 4, targetMap: 'clearing_outpost', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 13, y: 4, targetMap: 'clearing_outpost', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -1153,6 +1264,7 @@ function buildSunlitClearing(): GameMapDef {
         name: 'Warden Apprentice Vance',
         role: 'warden',
         spriteRow: 3,
+        spriteId: 7,
         x: 18,
         y: 14,
         facing: 'down',
@@ -1162,7 +1274,7 @@ function buildSunlitClearing(): GameMapDef {
           'Show me the strength of the Wildkins you raised and bound—defeat my team to earn the Sunmeadow Gale Sigil!',
         ],
         afterDefeatDialogue: [
-          'Incredible battle! You truly have the spark of a Grand Wayfarer. Wear the Sunmeadow Gale Sigil with pride!',
+          'Incredible battle! Stop by the green-roofed Ranger Outpost northwest of the Waystones—Archivist Soren needs your help decoding the Syndicate’s Siphon Array!',
         ],
         trainerTeam: [
           { speciesId: 'zephyret', level: 5 },
@@ -1177,17 +1289,21 @@ function buildSunlitClearing(): GameMapDef {
         name: 'Scout Elena',
         role: 'trainer',
         spriteRow: 2,
+        spriteId: 11,
         x: 11,
         y: 26,
         facing: 'right',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 11, y: 26 },
+          { x: 15, y: 26 },
+        ],
         sightRange: 4,
         challengeChance: 0.75,
         dialogue: [
-          'Before you face Warden Vance in the center ring, let’s warm up right here on the clearing path!',
+          'Hey! Some spiky-haired kid named Kael just sprinted past here chasing a Syndicate scout! Before you follow him, let’s warm up!',
         ],
         afterDefeatDialogue: [
-          'Whoa, your Wildkins are sharp! Don’t forget to check out Elder Moss Hollow through the eastern pines.',
+          'Whoa, your Wildkins are sharp! Don’t forget to check out Elder Moss Hollow through the eastern pines—and the Ranger Outpost to the northwest!',
         ],
         rematchDialogue: [
           'Passing through Sunlit Clearing again? Let’s see if I can top your team this time!',
@@ -1203,14 +1319,15 @@ function buildSunlitClearing(): GameMapDef {
         name: 'Acolyte Darius',
         role: 'trainer',
         spriteRow: 4,
+        spriteId: 6,
         x: 28,
         y: 17,
         facing: 'left',
-        wanderRadius: 2,
+        lookAround: true,
         sightRange: 4,
         challengeChance: 0.72,
         dialogue: [
-          'Heading east toward Elder Moss Hollow? Only prepared Wayfarers pass my patrol without a duel!',
+          'The eastern fireflies have been swirling furiously ever since the Syndicate tampered with the Waystones... Show me you can handle Elder Moss Hollow!',
         ],
         afterDefeatDialogue: [
           'Well earned! Elder Moss Hollow is glowing with fireflies and rare twilight Wildkins today.',
@@ -1229,14 +1346,18 @@ function buildSunlitClearing(): GameMapDef {
         name: 'Ranger Ivy',
         role: 'trainer',
         spriteRow: 2,
+        spriteId: 8,
         x: 10,
         y: 8,
         facing: 'down',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 9, y: 7 },
+          { x: 15, y: 7 },
+        ],
         sightRange: 4,
         challengeChance: 0.7,
         dialogue: [
-          'The pines north of the Waystones shelter some nimble critters—care to spar?',
+          'The pines north of the Waystones shelter some nimble critters—care to spar before stepping into the Ranger Outpost?',
         ],
         afterDefeatDialogue: [
           'Impressive teamwork! Whispering Woods lies just beyond the northern arch.',
@@ -1255,13 +1376,14 @@ function buildSunlitClearing(): GameMapDef {
         name: 'Lorekeeper Soren',
         role: 'villager',
         spriteRow: 1,
+        spriteId: 6,
         x: 24,
         y: 15,
         facing: 'left',
-        wanderRadius: 2,
+        wanderRadius: 1,
         dialogue: [
           'Notice how the local Wildkins blend naturally from Dewdrop Trail into this ancient clearing? You’ll still spot familiar meadow friends alongside glowing Fungaloo and rare Duskimp!',
-          'If you follow the eastern trail, you’ll discover Elder Moss Hollow—a quiet sanctuary hidden off the main road.',
+          'Stop inside our green-roofed Ranger Outpost up north to look at the Waystone readings!',
         ],
       },
     ],
@@ -1351,12 +1473,14 @@ function buildElderGrove(): GameMapDef {
         name: 'Elder Mosskeeper',
         role: 'villager',
         spriteRow: 1,
+        spriteId: 5,
         x: 13,
         y: 12,
         facing: 'left',
-        wanderRadius: 1,
+        lookAround: true,
         dialogue: [
           'Few Wayfarers venture off Sunlit Clearing into Elder Moss Hollow. The fireflies here draw Silkpod, Duskimp, and occasionally even a rare Rune-Antler Thornfawn!',
+          'That glowing capsule beside the shrine has been humming ever since the sky rift opened—Archivist Soren in Sunlit Clearing’s outpost would surely want to examine it!',
         ],
       },
       {
@@ -1364,17 +1488,21 @@ function buildElderGrove(): GameMapDef {
         name: 'Twilight Tamer Sylas',
         role: 'trainer',
         spriteRow: 3,
+        spriteId: 12,
         x: 16,
         y: 17,
         facing: 'up',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 13, y: 17 },
+          { x: 17, y: 17 },
+        ],
         sightRange: 4,
         challengeChance: 0.75,
         dialogue: [
-          'The shadows grow deep in Elder Moss Hollow... Ready to test your bond against my twilight pair?',
+          'The shadows grow deep in Elder Moss Hollow... Are you here for the Harmonic Stone too? Show me if you’re worthy of the twilight!',
         ],
         afterDefeatDialogue: [
-          'Brilliant! Your Wildkins shine right through the dusk.',
+          'Brilliant! Your Wildkins shine right through the dusk—maybe the Syndicate really did underestimate Sunmeadow’s rookies.',
         ],
         rematchDialogue: [
           'Drawn back to the firefly hollow? Let’s clash beneath the pines once more!',
@@ -1390,10 +1518,11 @@ function buildElderGrove(): GameMapDef {
         name: 'Forager Nora',
         role: 'trainer',
         spriteRow: 2,
+        spriteId: 8,
         x: 10,
         y: 6,
         facing: 'right',
-        wanderRadius: 2,
+        lookAround: true,
         sightRange: 4,
         challengeChance: 0.7,
         dialogue: [
@@ -1418,6 +1547,7 @@ function buildElderGrove(): GameMapDef {
     pickups: [
       { id: 'grove_dusk_cores', x: 22, y: 4, itemId: 'dusk_core', quantity: 3 },
       { id: 'grove_revival_dew', x: 22, y: 20, itemId: 'revival_dew', quantity: 1 },
+      { id: 'grove_harmonic_stone', x: 14, y: 13, itemId: 'dusk_core', quantity: 2 },
     ],
     encounters: [
       { speciesId: 'acornip', minLevel: 4, maxLevel: 6, weight: 13 },
@@ -1464,6 +1594,12 @@ function buildWhisperingWoods(): GameMapDef {
   fillRect(g, 19, 18, 4, 2, TILES.BRIDGE);
   fillRect(g, 31, 18, 3, 2, TILES.BRIDGE);
 
+  // Master Wren's Canopy Hermit Cabin (north-west of central camp: centered 2-tile door at x=14..15, y=12!)
+  fillRect(g, 12, 10, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 12, 12, 5, 1, TILES.WALL_WIN);
+  g[12][14] = TILES.DOOR;
+  g[12][15] = TILES.DOOR;
+
   // Expansive tall grass canopy glades
   fillRect(g, 3, 29, 14, 4, TILES.TALL_GRASS_A);
   fillRect(g, 25, 29, 14, 4, TILES.TALL_GRASS_A);
@@ -1473,7 +1609,6 @@ function buildWhisperingWoods(): GameMapDef {
   fillRect(g, 24, 21, 6, 4, TILES.TALL_GRASS_A);
   fillRect(g, 3, 3, 4, 13, TILES.TALL_GRASS_A);
   fillRect(g, 35, 3, 4, 13, TILES.TALL_GRASS_A);
-  fillRect(g, 12, 10, 5, 3, TILES.TALL_GRASS_A);
   fillRect(g, 25, 10, 5, 3, TILES.TALL_GRASS_A);
   fillRect(g, 10, 3, 8, 3, TILES.TALL_GRASS_A);
   fillRect(g, 24, 3, 8, 3, TILES.TALL_GRASS_A);
@@ -1502,6 +1637,8 @@ function buildWhisperingWoods(): GameMapDef {
       { x: 20, y: 0, targetMap: 'millbrook_town', targetX: 12, targetY: 20, targetFacing: 'up' },
       { x: 21, y: 0, targetMap: 'millbrook_town', targetX: 13, targetY: 20, targetFacing: 'up' },
       { x: 22, y: 0, targetMap: 'millbrook_town', targetX: 14, targetY: 20, targetFacing: 'up' },
+      { x: 14, y: 12, targetMap: 'woods_hermit_cabin', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 15, y: 12, targetMap: 'woods_hermit_cabin', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -1509,10 +1646,14 @@ function buildWhisperingWoods(): GameMapDef {
         name: 'Ranger Rowan',
         role: 'trainer',
         spriteRow: 4,
+        spriteId: 4,
         x: 11,
         y: 26,
         facing: 'right',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 11, y: 26 },
+          { x: 15, y: 26 },
+        ],
         sightRange: 4,
         challengeChance: 0.78,
         dialogue: [
@@ -1520,7 +1661,7 @@ function buildWhisperingWoods(): GameMapDef {
           'Show me if your team can handle the deep woods!',
         ],
         afterDefeatDialogue: [
-          'Well fought! If you find a Morphkin, try using an Ember, Tide, or Volt Shard from your Bag or Party screen to evolve it!',
+          'Well fought! Stop by Master Wren’s cabin north of the central creek—the old Warden knows more about Commander Vex than anyone alive.',
         ],
         rematchDialogue: [
           'Hey, back under the canopy! Want to go another round with my woodland squad?',
@@ -1536,10 +1677,11 @@ function buildWhisperingWoods(): GameMapDef {
         name: 'Woodsman Garrett',
         role: 'trainer',
         spriteRow: 5,
+        spriteId: 5,
         x: 31,
         y: 23,
         facing: 'left',
-        wanderRadius: 2,
+        lookAround: true,
         sightRange: 4,
         challengeChance: 0.72,
         dialogue: [
@@ -1562,14 +1704,18 @@ function buildWhisperingWoods(): GameMapDef {
         name: 'Seeker Celeste',
         role: 'trainer',
         spriteRow: 2,
-        x: 11,
+        spriteId: 11,
+        x: 10,
         y: 10,
         facing: 'down',
-        wanderRadius: 2,
+        patrolPath: [
+          { x: 9, y: 8 },
+          { x: 9, y: 13 },
+        ],
         sightRange: 4,
         challengeChance: 0.72,
         dialogue: [
-          'I’m tracking harmonic Chirpuff chimes through the canopy! Let’s test our Aether resonance!',
+          'Your friend Kael raced right past me heading for Millbrook! Before you catch up to him, let’s test our Aether resonance!',
         ],
         afterDefeatDialogue: [
           'Your Wildkins move in total harmony! Millbrook Town is just north of here.',
@@ -1589,17 +1735,18 @@ function buildWhisperingWoods(): GameMapDef {
         name: 'Mystic Nyx',
         role: 'trainer',
         spriteRow: 3,
+        spriteId: 12,
         x: 28,
         y: 9,
         facing: 'left',
-        wanderRadius: 2,
+        lookAround: true,
         sightRange: 4,
         challengeChance: 0.78,
         dialogue: [
-          'Shadows stretch long beneath these pines... Let’s test your resolve against twilight Wildkins!',
+          'Commander Vex’s ideals aren’t as foolish as the Sanctums claim... Prove your bond is stronger than my twilight squad!',
         ],
         afterDefeatDialogue: [
-          'Impressive! Millbrook Town and its Verdant Trial Sanctum lie just ahead to the north.',
+          'Impressive... Maybe Master Wren was right about this new generation of Wayfarers. Millbrook Town lies just ahead.',
         ],
         rematchDialogue: [
           'The shadows whisper you’ve grown stronger... Prove it in a rematch!',
@@ -1616,13 +1763,13 @@ function buildWhisperingWoods(): GameMapDef {
         name: 'Camper Jonas',
         role: 'villager',
         spriteRow: 4,
+        spriteId: 10,
         x: 20,
         y: 15,
         facing: 'down',
         wanderRadius: 2,
         dialogue: [
-          'Whew, Whispering Woods stretches way further than folks realize! I set up camp right here above the creek bridges.',
-          'You’ll still run into Cloverbug, Dewsnail, and Zephyret from the southern zones, plus plenty of Tinklet, Chirpuff, and rare Morphkin!',
+          'Whew, Whispering Woods stretches way further than folks realize! I set up camp right here beside Master Wren’s woodland cabin.',
         ],
       },
     ],
@@ -2470,18 +2617,215 @@ function buildAstralSummit(): GameMapDef {
   };
 }
 
+function buildCozyInterior(opts: {
+  id: MapId;
+  name: string;
+  subtitle: string;
+  floorTile: number;
+  returnMap: MapId;
+  returnX: number;
+  returnY: number;
+  npcs: MapNpc[];
+  hasFountain?: boolean;
+  signs?: MapSign[];
+}): GameMapDef {
+  const w = 14, h = 12;
+  const g = makeGrid(w, h, opts.floorTile);
+  fillRect(g, 0, 0, w, 2, TILES.WALL_INT);
+  fillRect(g, 0, h - 1, w, 1, TILES.WALL_INT);
+  fillRect(g, 0, 0, 1, h, TILES.WALL_INT);
+  fillRect(g, w - 1, 0, 1, h, TILES.WALL_INT);
+
+  fillRect(g, 1, 2, 3, 1, TILES.BOOKSHELF);
+  fillRect(g, 10, 2, 3, 1, TILES.BOOKSHELF);
+  if (opts.hasFountain) {
+    g[3][11] = TILES.FOUNTAIN;
+  }
+  g[11][6] = TILES.EXIT_RUG;
+  g[11][7] = TILES.EXIT_RUG;
+
+  return {
+    id: opts.id,
+    name: opts.name,
+    subtitle: opts.subtitle,
+    width: w,
+    height: h,
+    battleBg: 'indoor',
+    isInterior: true,
+    grid: g,
+    warps: [
+      { x: 6, y: 11, targetMap: opts.returnMap, targetX: opts.returnX, targetY: opts.returnY, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: opts.returnMap, targetX: opts.returnX, targetY: opts.returnY, targetFacing: 'down' },
+    ],
+    npcs: opts.npcs,
+    signs: opts.signs ?? [],
+    pickups: [],
+    encounters: [],
+  };
+}
+
+function buildSunmeadowHome(): GameMapDef {
+  return buildCozyInterior({
+    id: 'sunmeadow_home',
+    name: 'Wayfarer’s Home',
+    subtitle: 'Sunmeadow Cottage',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 12,
+    returnY: 18,
+    hasFountain: true,
+    npcs: [
+      {
+        id: 'home_aunt_clara',
+        name: 'Aunt Clara',
+        role: 'healer',
+        spriteRow: 2,
+        spriteId: 8,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        lookAround: true,
+        cutsceneId: 'chapter1_home_sendoff',
+        grantKeyItemId: 'wayfarer_charm',
+        dialogue: [
+          'Welcome home, sweetheart! Sit for a moment and let me patch up your Wildkins with warm meadow tea.',
+        ],
+      },
+    ],
+  });
+}
+
+function buildOrchardCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'orchard_cottage',
+    name: 'Hazel’s Orchard Cottage',
+    subtitle: 'Blossom Orchard Sanctuary',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_orchard',
+    returnX: 13,
+    returnY: 5,
+    npcs: [
+      {
+        id: 'orchard_elder_maeve',
+        name: 'Elder Maeve',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 2,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        cutsceneId: 'chapter2_orchard_syndicate',
+        dialogue: [
+          'Thank you for saving Blossom Orchard’s Sunpetal Resonance Lens! Keep your eyes sharp up north in Sunlit Clearing.',
+        ],
+      },
+    ],
+  });
+}
+
+function buildBrookCabin(): GameMapDef {
+  return buildCozyInterior({
+    id: 'brook_cabin',
+    name: 'Angler’s Cabin',
+    subtitle: 'Dewdrop Brook Lodge',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'dewdrop_brook',
+    returnX: 8,
+    returnY: 5,
+    npcs: [
+      {
+        id: 'cabin_angler_finn',
+        name: 'Old Angler Finn',
+        role: 'villager',
+        spriteRow: 5,
+        spriteId: 9,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'These river charts go back sixty years! Water Wildkins always gather thickest along the eastern bends after sunrise.',
+        ],
+      },
+    ],
+  });
+}
+
+function buildClearingOutpost(): GameMapDef {
+  return buildCozyInterior({
+    id: 'clearing_outpost',
+    name: 'Waystone Ranger Outpost',
+    subtitle: 'Sunlit Clearing Research Post',
+    floorTile: TILES.FLOOR_LAB,
+    returnMap: 'sunlit_clearing',
+    returnX: 12,
+    returnY: 5,
+    hasFountain: true,
+    npcs: [
+      {
+        id: 'outpost_soren',
+        name: 'Archivist Soren',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 6,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        cutsceneId: 'chapter2_outpost_leyline',
+        dialogue: [
+          'My Waystone Cipher shows Commander Vex’s Siphon Array targeting all six Mythic Shrines across Solara. Head north through Whispering Woods and find Master Wren!',
+        ],
+      },
+    ],
+  });
+}
+
+function buildWoodsHermitCabin(): GameMapDef {
+  return buildCozyInterior({
+    id: 'woods_hermit_cabin',
+    name: 'Canopy Hermit’s Cabin',
+    subtitle: 'Master Wren’s Retreat',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'whispering_woods',
+    returnX: 15,
+    returnY: 13,
+    hasFountain: true,
+    npcs: [
+      {
+        id: 'hermit_wren',
+        name: 'Master Wren',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 1,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        cutsceneId: 'chapter3_hermit_vex_past',
+        dialogue: [
+          'Remember what separates a true Wayfarer from the Syndicate: strength born from trust always outlasts power taken by force.',
+        ],
+      },
+    ],
+  });
+}
+
 export const MAPS: Record<MapId, GameMapDef> = {
   sunmeadow_village: buildSunmeadowVillage(),
+  sunmeadow_home: buildSunmeadowHome(),
   wayfarer_lab: buildWayfarerLab(),
   sanctuary_lodge: buildSanctuaryLodge(),
   healing_clinic: buildHealingClinic(),
   outfitter_shop: buildOutfitterShop(),
   route_1: buildRoute1(),
   sunmeadow_orchard: buildSunmeadowOrchard(),
+  orchard_cottage: buildOrchardCottage(),
   dewdrop_brook: buildDewdropBrook(),
+  brook_cabin: buildBrookCabin(),
   sunlit_clearing: buildSunlitClearing(),
+  clearing_outpost: buildClearingOutpost(),
   elder_grove: buildElderGrove(),
   whispering_woods: buildWhisperingWoods(),
+  woods_hermit_cabin: buildWoodsHermitCabin(),
   millbrook_town: buildMillbrookTown(),
   millbrook_sanctum: buildMillbrookSanctum(),
   rustcanyon_trail: buildRustcanyonTrail(),

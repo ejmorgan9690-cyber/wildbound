@@ -4,7 +4,12 @@ import { gameBus } from './events';
 import { sfx } from './sound';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
-import { buildCustomPlayerSpritesheetAsync, createDefaultAppearance } from '../shared/characterCreator';
+import {
+  buildCustomPlayerSpritesheetAsync,
+  buildNpcSpritesheetAsync,
+  createDefaultAppearance,
+} from '../shared/characterCreator';
+import { getQuestForNpc } from '../shared/quests';
 import type { MapId, PlayerAppearance } from '../shared/types';
 
 const TILE_SIZE = 32;
@@ -24,6 +29,9 @@ export interface OverworldBridgeState {
   collectedPickups: string[];
   defeatedTrainers: string[];
   defeatedMythics: string[];
+  activeQuests?: string[];
+  completedQuests?: string[];
+  questReadyNpcIds?: string[];
   paused: boolean;
   dialogueOpen?: boolean;
 }
@@ -40,7 +48,8 @@ export class OverworldScene extends Phaser.Scene {
   private followerSprite?: Phaser.GameObjects.Image;
   private npcSprites: Array<{
     npc: MapNpc;
-    sprite: Phaser.GameObjects.Image;
+    spriteId: number;
+    sprite: Phaser.GameObjects.Sprite;
     shadow?: Phaser.GameObjects.Ellipse;
     label?: Phaser.GameObjects.Text;
     marker?: Phaser.GameObjects.Text;
@@ -51,6 +60,7 @@ export class OverworldScene extends Phaser.Scene {
     facing: 'up' | 'down' | 'left' | 'right';
     isMoving: boolean;
     nextMoveAt: number;
+    patrolIdx: number;
   }> = [];
   private mythicSprites = new Map<string, { boss: MapMythicBoss; objs: Phaser.GameObjects.GameObject[] }>();
   private pickupSprites = new Map<string, Phaser.GameObjects.Image>();
@@ -135,8 +145,8 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_shrine', `/sprites/prop-mythic-shrine.png?v=${v}`);
     this.load.image('prop_pickup', `/sprites/prop-pickup.png?v=${v}`);
 
-    for (let i = 1; i <= 6; i++) {
-      this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}.png?v=${v}`);
+    for (let i = 1; i <= 12; i++) {
+      this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}-down.png?v=hd3`);
     }
     for (const sp of SPECIES_LIST) {
       this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png?v=${v}`);
@@ -157,6 +167,7 @@ export class OverworldScene extends Phaser.Scene {
       false,
     );
     void this.buildCustomPlayerTextureAsync();
+    void this.buildAllNpcTexturesAsync();
 
     this.scale.on('resize', this.updateCameraLayout);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -203,7 +214,12 @@ export class OverworldScene extends Phaser.Scene {
     if (prevCollected !== this.bridgeState.collectedPickups.length) {
       this.refreshPickups();
     }
-    if (prevDefeated !== this.bridgeState.defeatedTrainers.length) {
+    if (
+      prevDefeated !== this.bridgeState.defeatedTrainers.length ||
+      next.activeQuests !== undefined ||
+      next.completedQuests !== undefined ||
+      next.questReadyNpcIds !== undefined
+    ) {
       this.refreshNpcMarkers();
     }
     if (prevMythics !== this.bridgeState.defeatedMythics.length) {
@@ -242,6 +258,73 @@ export class OverworldScene extends Phaser.Scene {
   public triggerInteract() {
     if (this.bridgeState.paused || this.isMoving || this.isWarping || this.isApproachingTrainer) return;
     this.handleInteract();
+  }
+
+  private resolveNpcSpriteId(npc: MapNpc): number {
+    if (npc.spriteId && npc.spriteId >= 1 && npc.spriteId <= 12) return npc.spriteId;
+    return Math.max(1, Math.min(6, npc.spriteRow === 0 ? 6 : npc.spriteRow));
+  }
+
+  private getDirIdleFrame(dir: 'up' | 'down' | 'left' | 'right'): number {
+    return dir === 'down' ? 0 : dir === 'up' ? 3 : dir === 'left' ? 6 : 9;
+  }
+
+  private setNpcFacing(entry: OverworldScene['npcSprites'][number], dir: 'up' | 'down' | 'left' | 'right') {
+    entry.facing = dir;
+    if (!entry.sprite || !entry.sprite.active) return;
+    const sheetKey = `npc_sheet_${entry.spriteId}`;
+    if (this.textures.exists(sheetKey)) {
+      entry.sprite.anims.stop();
+      entry.sprite.setFlipX(false);
+      entry.sprite.setTexture(sheetKey, this.getDirIdleFrame(dir));
+      entry.sprite.setDisplaySize(38, 56);
+    } else {
+      entry.sprite.setFlipX(dir === 'left');
+    }
+  }
+
+  private async buildAllNpcTexturesAsync() {
+    const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
+    await Promise.all(
+      Array.from({ length: 12 }, (_, idx) => idx + 1).map(async (id) => {
+        const sheetKey = `npc_sheet_${id}`;
+        if (this.textures.exists(sheetKey)) return;
+        try {
+          const canvas = await buildNpcSpritesheetAsync(id);
+          if (!this.scene || !this.textures) return;
+          if (this.textures.exists(sheetKey)) this.textures.remove(sheetKey);
+          const tex = this.textures.addCanvas(sheetKey, canvas);
+          if (!tex) return;
+          for (let i = 0; i < 12; i++) {
+            tex.add(i, 0, i * 64, 0, 64, 96);
+          }
+          dirs.forEach((dir, dIdx) => {
+            const base = dIdx * 3;
+            const animKey = `npc_${id}_${dir}`;
+            if (this.anims.exists(animKey)) this.anims.remove(animKey);
+            this.anims.create({
+              key: animKey,
+              frames: [
+                { key: sheetKey, frame: base + 1 },
+                { key: sheetKey, frame: base },
+                { key: sheetKey, frame: base + 2 },
+                { key: sheetKey, frame: base },
+              ],
+              frameRate: 8,
+              repeat: -1,
+            });
+          });
+          // Immediately upgrade any live NPCs using this spriteId on the active map!
+          for (const entry of this.npcSprites) {
+            if (entry.spriteId === id && entry.sprite.active && !entry.isMoving) {
+              this.setNpcFacing(entry, entry.facing);
+            }
+          }
+        } catch {
+          // Graceful fallback to static front portrait
+        }
+      }),
+    );
   }
 
   private async buildCustomPlayerTextureAsync() {
@@ -737,17 +820,26 @@ export class OverworldScene extends Phaser.Scene {
       for (const npc of this.mapDef.npcs) {
         const px = npc.x * TILE_SIZE + TILE_SIZE / 2;
         const py = npc.y * TILE_SIZE + TILE_SIZE;
-        const hdIdx = Math.max(1, Math.min(6, npc.spriteRow === 0 ? 6 : npc.spriteRow));
-        const npcKey = `npc_hd_${hdIdx}`;
+        const spriteId = this.resolveNpcSpriteId(npc);
+        const sheetKey = `npc_sheet_${spriteId}`;
+        const hasSheet = this.textures.exists(sheetKey);
+        const fallbackKey = `npc_hd_${spriteId}`;
+        const idleFrame = this.getDirIdleFrame(npc.facing);
+
         const shadow = this.add
           .ellipse(px + 2, py - 2, 24, 9, 0x0b1724, 0.36)
           .setDepth(100 + npc.y * 10 + 1);
         const sprite = this.add
-          .image(px, py + 2, this.textures.exists(npcKey) ? npcKey : 'characters')
+          .sprite(
+            px,
+            py + 2,
+            hasSheet ? sheetKey : this.textures.exists(fallbackKey) ? fallbackKey : 'characters',
+            hasSheet ? idleFrame : 0,
+          )
           .setOrigin(0.5, 0.92)
           .setDisplaySize(38, 56)
           .setDepth(100 + npc.y * 10 + 4);
-        if (npc.facing === 'left') sprite.setFlipX(true);
+        if (!hasSheet && npc.facing === 'left') sprite.setFlipX(true);
 
         const label = this.add
           .text(px, py - 52, npc.name, {
@@ -786,6 +878,7 @@ export class OverworldScene extends Phaser.Scene {
 
         this.npcSprites.push({
           npc,
+          spriteId,
           sprite,
           shadow,
           label,
@@ -796,7 +889,8 @@ export class OverworldScene extends Phaser.Scene {
           homeY: npc.y,
           facing: npc.facing,
           isMoving: false,
-          nextMoveAt: this.time.now + 1800 + Math.floor(Math.random() * 2800),
+          nextMoveAt: this.time.now + 1600 + Math.floor(Math.random() * 2400),
+          patrolIdx: 0,
         });
       }
       this.refreshNpcMarkers();
@@ -1017,6 +1111,14 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 17 * 10 + 1),
       );
 
+      // Cozy Wayfarer's Home Cottage (south-center x: 10..15, y: 15..18; door aligned at x=12..13, y=17!)
+      this.track(
+        this.add
+          .image(12.5 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 17 * 10 + 1),
+      );
+
       // Ornate Crimson Route 1 Archway Gate at North Exit (like PokeNexus Image 3!)
       this.track(
         this.add
@@ -1131,6 +1233,13 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'sunmeadow_orchard') {
+      // Hazel & Elder Maeve's Orchard Cottage (north-center x: 11..16, y: 2..5; door at x=13..14, y=4!)
+      this.track(
+        this.add
+          .image(13.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 4 * 10 + 1),
+      );
       this.track(
         this.add
           .image(13 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
@@ -1176,6 +1285,13 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'dewdrop_brook') {
+      // Old Angler Finn's Brookside Cabin (north-west bank x: 6..11, y: 2..5; door at x=8..9, y=4!)
+      this.track(
+        this.add
+          .image(8.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 4 * 10 + 1),
+      );
       for (const [bx, by] of [
         [5.2, 8.5],
         [10.8, 4.6],
@@ -1210,6 +1326,14 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 15 * 10 + 1),
       );
     } else if (mapId === 'sunlit_clearing') {
+      // Waystone Ranger Outpost Cabin (north-west terrace x: 10..15, y: 2..5; door at x=12..13, y=4!)
+      this.track(
+        this.add
+          .image(12.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setTint(0xd9f99d)
+          .setDepth(100 + 4 * 10 + 1),
+      );
       // Grand Ancient Plaza Sanctuary Medallion in the heart of Sunlit Clearing
       this.track(
         this.add
@@ -1276,6 +1400,13 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'whispering_woods') {
+      // Master Wren's Canopy Hermit Cabin (x: 12..17, y: 10..13; door at x=14..15, y=12!)
+      this.track(
+        this.add
+          .image(14.5 * TILE_SIZE, 13.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 12 * 10 + 1),
+      );
       this.track(
         this.add
           .image(21 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
@@ -1475,13 +1606,33 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private refreshNpcMarkers() {
+    const activeQuests = this.bridgeState.activeQuests ?? [];
+    const completedQuests = this.bridgeState.completedQuests ?? [];
+    const readyNpcIds = this.bridgeState.questReadyNpcIds ?? [];
+
     for (const entry of this.npcSprites) {
       if (!entry.marker) continue;
+      const quest = getQuestForNpc(entry.npc.id);
+      const isQuestTurnIn = readyNpcIds.includes(entry.npc.id);
+      const isQuestAvailable =
+        !!quest &&
+        this.bridgeState.starterChosen &&
+        !activeQuests.includes(quest.id) &&
+        !completedQuests.includes(quest.id);
       const isUndefeatedTrainer =
         !!entry.npc.trainerTeam && !this.bridgeState.defeatedTrainers.includes(entry.npc.id);
       const isProfNeedStarter =
         entry.npc.role === 'professor' && !this.bridgeState.starterChosen;
-      entry.marker.setVisible(isUndefeatedTrainer || isProfNeedStarter);
+
+      if (isQuestTurnIn) {
+        entry.marker.setText('✓').setColor('#4ade80').setVisible(true);
+      } else if (isQuestAvailable) {
+        entry.marker.setText('?').setColor('#38bdf8').setVisible(true);
+      } else if (isUndefeatedTrainer || isProfNeedStarter) {
+        entry.marker.setText('!').setColor('#facc15').setVisible(true);
+      } else {
+        entry.marker.setVisible(false);
+      }
     }
   }
 
@@ -1867,8 +2018,15 @@ export class OverworldScene extends Phaser.Scene {
     entry.facing = dir;
     entry.tileX = nextX;
     entry.tileY = nextY;
-    if (dir === 'left') entry.sprite.setFlipX(true);
-    else if (dir === 'right') entry.sprite.setFlipX(false);
+
+    const animKey = `npc_${entry.spriteId}_${dir}`;
+    if (this.anims.exists(animKey)) {
+      entry.sprite.setFlipX(false);
+      entry.sprite.anims.play(animKey, true);
+      entry.sprite.setDisplaySize(38, 56);
+    } else {
+      entry.sprite.setFlipX(dir === 'left');
+    }
 
     const destX = nextX * TILE_SIZE + TILE_SIZE / 2;
     const destY = nextY * TILE_SIZE + TILE_SIZE;
@@ -1892,6 +2050,9 @@ export class OverworldScene extends Phaser.Scene {
       ease: 'Linear',
       onComplete: () => {
         entry.isMoving = false;
+        if (entry.sprite.active) {
+          this.setNpcFacing(entry, dir);
+        }
         onDone?.();
       },
     });
@@ -1905,8 +2066,7 @@ export class OverworldScene extends Phaser.Scene {
       { dir: 'right', dx: 1, dy: 0 },
     ];
     for (const entry of this.npcSprites) {
-      const radius = entry.npc.wanderRadius ?? 0;
-      if (radius <= 0 || entry.isMoving || time < entry.nextMoveAt) continue;
+      if (entry.isMoving || time < entry.nextMoveAt) continue;
       if (
         this.pendingInteractTarget &&
         this.pendingInteractTarget.x === entry.tileX &&
@@ -1914,15 +2074,57 @@ export class OverworldScene extends Phaser.Scene {
       ) {
         continue;
       }
+
+      // 1. Dedicated Patrol Path behavior (walk smoothly along assigned waypoints!)
+      const path = entry.npc.patrolPath;
+      if (path && path.length >= 2) {
+        let wp = path[entry.patrolIdx % path.length];
+        if (entry.tileX === wp.x && entry.tileY === wp.y) {
+          entry.patrolIdx = (entry.patrolIdx + 1) % path.length;
+          wp = path[entry.patrolIdx];
+          // Brief natural pause at each waypoint turn
+          entry.nextMoveAt = time + 1100 + Math.floor(Math.random() * 1400);
+          continue;
+        }
+        const ddx = wp.x - entry.tileX;
+        const ddy = wp.y - entry.tileY;
+        let stepX = entry.tileX;
+        let stepY = entry.tileY;
+        let dir: 'up' | 'down' | 'left' | 'right' = entry.facing;
+        if (Math.abs(ddx) >= Math.abs(ddy)) {
+          stepX += ddx > 0 ? 1 : -1;
+          dir = ddx > 0 ? 'right' : 'left';
+        } else {
+          stepY += ddy > 0 ? 1 : -1;
+          dir = ddy > 0 ? 'down' : 'up';
+        }
+        if (this.canNpcStepTo(stepX, stepY, entry.npc.id)) {
+          entry.nextMoveAt = time + 420;
+          this.moveNpcOneTile(entry, stepX, stepY, dir, 270);
+        } else {
+          // Blocked momentarily by player/NPC — turn toward direction & retry shortly
+          this.setNpcFacing(entry, dir);
+          entry.nextMoveAt = time + 900;
+        }
+        continue;
+      }
+
+      // 2. Stationary Look-Around behavior (turn smoothly to glance up/down/left/right!)
+      if (entry.npc.lookAround && !(entry.npc.wanderRadius && entry.npc.wanderRadius > 0)) {
+        entry.nextMoveAt = time + 2400 + Math.floor(Math.random() * 2800);
+        const choice = dirs[Math.floor(Math.random() * dirs.length)];
+        this.setNpcFacing(entry, choice.dir);
+        continue;
+      }
+
+      // 3. Free Wander within wanderRadius
+      const radius = entry.npc.wanderRadius ?? 0;
+      if (radius <= 0) continue;
       entry.nextMoveAt = time + 2200 + Math.floor(Math.random() * 3200);
 
-      // Don't wander onto a tile the player is currently pathing directly onto
       const choice = dirs[Math.floor(Math.random() * dirs.length)];
-      if (Math.random() < 0.3) {
-        // Casual look-around in place
-        entry.facing = choice.dir;
-        if (choice.dir === 'left') entry.sprite.setFlipX(true);
-        else if (choice.dir === 'right') entry.sprite.setFlipX(false);
+      if (Math.random() < 0.32) {
+        this.setNpcFacing(entry, choice.dir);
         continue;
       }
       const nx = entry.tileX + choice.dx;
@@ -2024,8 +2226,7 @@ export class OverworldScene extends Phaser.Scene {
 
     const dir: 'up' | 'down' | 'left' | 'right' =
       dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
-    if (dir === 'left') entry.sprite.setFlipX(true);
-    else if (dir === 'right') entry.sprite.setFlipX(false);
+    this.setNpcFacing(entry, dir);
 
     // Classic RPG alert "!" bubble above the trainer who spotted you!
     const alertBg = isRematch ? '#d97706' : '#dc2626';
@@ -2085,17 +2286,15 @@ export class OverworldScene extends Phaser.Scene {
 
     const npcEntry = this.npcSprites.find((n) => n.tileX === tx && n.tileY === ty);
     if (npcEntry) {
-      if (this.facing === 'left') {
-        npcEntry.facing = 'right';
-        npcEntry.sprite.setFlipX(false);
-      } else if (this.facing === 'right') {
-        npcEntry.facing = 'left';
-        npcEntry.sprite.setFlipX(true);
-      } else if (this.facing === 'up') {
-        npcEntry.facing = 'down';
-      } else {
-        npcEntry.facing = 'up';
-      }
+      const faceBack: 'up' | 'down' | 'left' | 'right' =
+        this.facing === 'left'
+          ? 'right'
+          : this.facing === 'right'
+            ? 'left'
+            : this.facing === 'up'
+              ? 'down'
+              : 'up';
+      this.setNpcFacing(npcEntry, faceBack);
       gameBus.emit('interact:npc', { npc: npcEntry.npc });
       return;
     }

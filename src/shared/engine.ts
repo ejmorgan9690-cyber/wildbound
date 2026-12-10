@@ -435,6 +435,13 @@ export function createInitialProgress(): PlayerProgress {
     lastCoreId: 'bind_core',
     playTimeSeconds: 0,
     soundEnabled: true,
+    overworldMusicVolume: 0.45,
+    overworldMusicMuted: false,
+    battleMusicVolume: 0.5,
+    battleMusicMuted: false,
+    activeQuests: [],
+    completedQuests: [],
+    keyItems: [],
   };
 }
 
@@ -468,6 +475,13 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
       visitedMaps: Array.isArray(parsed.visitedMaps) ? parsed.visitedMaps : [parsed.mapId],
       expShareEnabled: parsed.expShareEnabled ?? true,
       lastCoreId: parsed.lastCoreId ?? 'bind_core',
+      overworldMusicVolume: typeof parsed.overworldMusicVolume === 'number' ? parsed.overworldMusicVolume : 0.45,
+      overworldMusicMuted: parsed.overworldMusicMuted ?? false,
+      battleMusicVolume: typeof parsed.battleMusicVolume === 'number' ? parsed.battleMusicVolume : 0.5,
+      battleMusicMuted: parsed.battleMusicMuted ?? false,
+      activeQuests: Array.isArray(parsed.activeQuests) ? parsed.activeQuests : [],
+      completedQuests: Array.isArray(parsed.completedQuests) ? parsed.completedQuests : [],
+      keyItems: Array.isArray(parsed.keyItems) ? parsed.keyItems : [],
     };
   } catch {
     return null;

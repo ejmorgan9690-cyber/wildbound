@@ -216,9 +216,14 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
 ];
 
 export function resolveOverworldMapId(mapId: MapId): MapId {
-  if (mapId === 'wayfarer_lab' || mapId === 'sanctuary_lodge') return 'sunmeadow_village';
+  if (mapId === 'wayfarer_lab' || mapId === 'sanctuary_lodge' || mapId === 'sunmeadow_home' || mapId === 'outfitter_shop') {
+    return 'sunmeadow_village';
+  }
+  if (mapId === 'orchard_cottage') return 'sunmeadow_orchard';
+  if (mapId === 'brook_cabin') return 'dewdrop_brook';
+  if (mapId === 'clearing_outpost') return 'sunlit_clearing';
+  if (mapId === 'woods_hermit_cabin') return 'whispering_woods';
   if (mapId === 'millbrook_sanctum' || mapId === 'healing_clinic') return 'millbrook_town';
-  if (mapId === 'outfitter_shop') return 'sunmeadow_village';
   return mapId;
 }
 

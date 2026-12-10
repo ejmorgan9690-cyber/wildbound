@@ -161,16 +161,21 @@ export interface InventorySlot {
 
 export type MapId =
   | 'sunmeadow_village'
+  | 'sunmeadow_home'
   | 'wayfarer_lab'
   | 'sanctuary_lodge'
   | 'healing_clinic'
   | 'outfitter_shop'
   | 'route_1'
   | 'sunmeadow_orchard'
+  | 'orchard_cottage'
   | 'dewdrop_brook'
+  | 'brook_cabin'
   | 'sunlit_clearing'
+  | 'clearing_outpost'
   | 'elder_grove'
   | 'whispering_woods'
+  | 'woods_hermit_cabin'
   | 'millbrook_town'
   | 'millbrook_sanctum'
   | 'rustcanyon_trail'
@@ -234,4 +239,11 @@ export interface PlayerProgress {
   lastCoreId: string;
   playTimeSeconds: number;
   soundEnabled: boolean;
+  overworldMusicVolume: number;
+  overworldMusicMuted: boolean;
+  battleMusicVolume: number;
+  battleMusicMuted: boolean;
+  activeQuests: string[];
+  completedQuests: string[];
+  keyItems: string[];
 }
