@@ -1,5 +1,10 @@
 export type PortraitKey = 'aldric' | 'kael' | 'vex' | 'vance' | 'lyra' | 'hero' | 'none';
-export type CutsceneBgKey = 'sunmeadow_dawn' | 'wayfarer_lab' | 'rift_clearing' | 'sanctum_hall';
+export type CutsceneBgKey =
+  | 'sunmeadow_peaceful'
+  | 'sunmeadow_dawn'
+  | 'wayfarer_lab'
+  | 'rift_clearing'
+  | 'sanctum_hall';
 
 export interface CutsceneBeat {
   speaker: string;
@@ -12,6 +17,7 @@ export interface CutsceneBeat {
   showcaseSprites?: string[];
   shake?: boolean;
   flash?: boolean;
+  blackout?: boolean;
   sfxCue?: 'blip' | 'confirm' | 'encounter' | 'heal' | 'evolve';
   text: string;
 }
@@ -34,12 +40,15 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
       {
         speaker: 'Narrator',
         activeSide: 'center',
+        backdrop: 'sunmeadow_peaceful',
         sfxCue: 'heal',
         text: 'For centuries, the continent of Solara lived in quiet harmony—humans and elemental creatures called Wildkins bound together by resonant crystals known as Aether Prisms.',
       },
       {
         speaker: 'Narrator',
         activeSide: 'center',
+        backdrop: 'sunmeadow_dawn',
+        blackout: true,
         flash: true,
         shake: true,
         sfxCue: 'encounter',

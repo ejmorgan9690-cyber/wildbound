@@ -302,7 +302,7 @@ function buildWayfarerLab(): GameMapDef {
     subtitle: 'Professor Aldric’s Research Hall',
     width: w,
     height: h,
-    battleBg: 'meadow',
+    battleBg: 'lab',
     isInterior: true,
     grid: g,
     warps: [
@@ -377,7 +377,7 @@ function buildSanctuaryLodge(): GameMapDef {
     subtitle: 'Healing Fountain & Aether Vault',
     width: w,
     height: h,
-    battleBg: 'meadow',
+    battleBg: 'indoor',
     isInterior: true,
     grid: g,
     warps: [
@@ -430,7 +430,7 @@ function buildHealingClinic(): GameMapDef {
     subtitle: 'Wildkin Urgent Care & Recovery',
     width: w,
     height: h,
-    battleBg: 'meadow',
+    battleBg: 'indoor',
     isInterior: true,
     grid: g,
     warps: [
@@ -482,7 +482,7 @@ function buildOutfitterShop(): GameMapDef {
     subtitle: 'Capture Prisms, Tonics & Shards',
     width: w,
     height: h,
-    battleBg: 'meadow',
+    battleBg: 'indoor',
     isInterior: true,
     grid: g,
     warps: [
@@ -972,7 +972,7 @@ function buildMillbrookSanctum(): GameMapDef {
     subtitle: 'Warden Lyra’s Arena',
     width: w,
     height: h,
-    battleBg: 'woods',
+    battleBg: 'sanctum',
     isInterior: true,
     grid: g,
     warps: [

@@ -126,10 +126,10 @@ export class OverworldScene extends Phaser.Scene {
       this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}.png?v=${v}`);
     }
     for (const sp of SPECIES_LIST) {
-      this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png`);
+      this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png?v=${v}`);
     }
     for (const backId of BACK_SPRITES) {
-      this.load.image(`kin_${backId}_back`, `/sprites/${backId}-back.png`);
+      this.load.image(`kin_${backId}_back`, `/sprites/${backId}-back.png?v=${v}`);
     }
   }
 

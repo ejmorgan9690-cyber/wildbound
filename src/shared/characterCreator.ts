@@ -141,23 +141,126 @@ export async function buildCustomPlayerSpritesheetAsync(
     dirs.map((dir) => loadHeroSprite(preset.gender, preset.sheetIndex, dir)),
   );
 
-  dirs.forEach((_, dIdx) => {
+  dirs.forEach((dir, dIdx) => {
     const img = imgs[dIdx];
+    const sw = img.naturalWidth || 128;
+    const sh = img.naturalHeight || 192;
+    // Hip seam sits right beneath the tunic/jacket hem (~66% down the 128x192 hero turnaround)
+    const splitRatio = 0.66;
+    const sSplitY = Math.round(sh * splitRatio);
+    const sLegH = sh - sSplitY;
+    const dSplitY = Math.round((fh - 5) * splitRatio);
+    const dLegH = (fh - 5) - dSplitY;
+    const isSide = dir === 'left' || dir === 'right';
+
     ([0, 1, 2] as const).forEach((step) => {
       const ox = (dIdx * 3 + step) * fw;
+
+      // Ground shadow dynamically narrows/expands subtly with stride
       ctx.save();
-      // Soft sunlight ground shadow
       ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
       ctx.beginPath();
-      ctx.ellipse(ox + fw / 2, fh - 5, 16, 5.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(ox + fw / 2, fh - 4, step === 0 ? 16 : 18, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
-
-      const bobY = step === 0 ? 0 : -3;
-      const tilt = step === 1 ? -0.04 : step === 2 ? 0.04 : 0;
-      ctx.translate(ox + fw / 2, fh - 5 + bobY);
-      ctx.rotate(tilt);
-      ctx.drawImage(img, -fw / 2, -fh + 5, fw, fh);
       ctx.restore();
+
+      // Idle frame (step 0): crisp untouched full character
+      if (step === 0) {
+        ctx.drawImage(img, ox, 0, fw, fh - 5);
+        return;
+      }
+
+      // Stride frames (step 1 = left stride, step 2 = right stride)
+      const strideSign = step === 1 ? 1 : -1;
+      const bodyBobY = -2.2;
+
+      if (!isSide) {
+        // FRONT / BACK WALK: distinctly lift one leg & stride the planted leg opposite it!
+        const halfSrcW = Math.floor(sw / 2);
+        const halfDstW = fw / 2;
+        const leftIsLifted = step === 1;
+
+        const drawLegHalf = (isLeftHalf: boolean, lifted: boolean) => {
+          const sx = isLeftHalf ? 0 : halfSrcW;
+          const dx = ox + (isLeftHalf ? 0 : halfDstW);
+          ctx.save();
+          if (lifted) {
+            ctx.filter = 'brightness(0.86)';
+            ctx.translate(dx + halfDstW / 2, dSplitY - 2);
+            ctx.rotate((isLeftHalf ? -1 : 1) * 0.09);
+            ctx.drawImage(
+              img,
+              sx,
+              sSplitY,
+              halfSrcW,
+              sLegH,
+              -halfDstW / 2,
+              -3.5,
+              halfDstW,
+              dLegH * 0.82,
+            );
+          } else {
+            ctx.translate(dx + halfDstW / 2, dSplitY);
+            ctx.rotate((isLeftHalf ? 1 : -1) * 0.05);
+            ctx.drawImage(
+              img,
+              sx,
+              sSplitY,
+              halfSrcW,
+              sLegH,
+              -halfDstW / 2,
+              1.5,
+              halfDstW,
+              dLegH * 1.03,
+            );
+          }
+          ctx.restore();
+        };
+
+        // Draw lifted (back) leg first, then planted (front) leg, then upper body cleanly overlapping seam
+        if (leftIsLifted) {
+          drawLegHalf(true, true);
+          drawLegHalf(false, false);
+        } else {
+          drawLegHalf(false, true);
+          drawLegHalf(true, false);
+        }
+
+        ctx.save();
+        ctx.translate(ox + fw / 2, dSplitY + bodyBobY);
+        ctx.rotate(strideSign * 0.032);
+        // Overlap 2px below splitRatio so jacket/tunic hem cleanly covers the hip joint
+        ctx.drawImage(img, 0, 0, sw, sSplitY + 4, -fw / 2, -dSplitY, fw, dSplitY + 2);
+        ctx.restore();
+      } else {
+        // SIDE PROFILE WALK (left / right): scissor two articulated legs cleanly from the hip pivot!
+        const hipX = ox + fw / 2;
+        const hipY = dSplitY - 1;
+        const swingAngle = 0.28 * strideSign;
+
+        // Back swinging leg (slightly darker for clear 3D depth)
+        ctx.save();
+        ctx.filter = 'brightness(0.8)';
+        ctx.translate(hipX - swingAngle * 8, hipY - 1);
+        ctx.rotate(-swingAngle);
+        ctx.drawImage(img, 0, sSplitY - 2, sw, sLegH + 2, -fw / 2, -1, fw, dLegH + 1);
+        ctx.restore();
+
+        // Front swinging leg
+        ctx.save();
+        ctx.translate(hipX + swingAngle * 8, hipY);
+        ctx.rotate(swingAngle);
+        ctx.drawImage(img, 0, sSplitY - 2, sw, sLegH + 2, -fw / 2, -1, fw, dLegH + 1);
+        ctx.restore();
+
+        // Upper body with natural walking bounce & slight forward lean
+        const lean = dir === 'left' ? -0.03 : 0.03;
+        ctx.save();
+        ctx.translate(hipX, hipY + bodyBobY);
+        ctx.rotate(lean + strideSign * 0.02);
+        ctx.drawImage(img, 0, 0, sw, sSplitY + 4, -fw / 2, -dSplitY + 1, fw, dSplitY + 2);
+        ctx.restore();
+      }
     });
   });
 

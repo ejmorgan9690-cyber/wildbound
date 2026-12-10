@@ -10,7 +10,7 @@ import {
 } from '../shared/engine';
 import { MoveLearnModal } from './MoveLearnModal';
 import { MoveVfxLayer, type ActiveMoveVfx } from './MoveVfxLayer';
-import { getPlayerBattleSprite, shouldFlipSprite } from '../shared/spriteFacing';
+import { getPlayerBattleSprite, getWildkinSpriteUrl, shouldFlipSprite } from '../shared/spriteFacing';
 import { ITEMS } from '../shared/items';
 import { MOVES } from '../shared/moves';
 import { SPECIES } from '../shared/species';
@@ -797,13 +797,14 @@ export const BattleView: React.FC<BattleViewProps> = ({
       {/* Battle Arena Canvas */}
       <div className={`relative flex-1 overflow-hidden ${arenaShake ? 'anim-arena-shake' : ''}`}>
         <img
-          src={`/sprites/battle-bg-${config.battleBg}.png`}
+          src={`/sprites/battle-bg-${config.battleBg}.jpg?v=hd2`}
           alt="Battle Arena"
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/30 pointer-events-none" />
         <MoveVfxLayer active={activeMoveVfx} />
 
-        {/* PokeNexus-Style Sleek Top VS Banner */}
+        {/* Sleek Top VS Banner */}
         <div className="absolute top-0 inset-x-0 h-10 bg-gradient-to-r from-sky-900/90 via-slate-950/90 to-rose-900/90 border-b border-slate-600/70 backdrop-blur-sm flex items-center justify-center gap-4 px-4 z-10">
           <span className="font-bold text-xs sm:text-sm text-sky-200 tracking-wide">Wayfarer</span>
           <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-pixel text-[10px] shadow">VS</span>
@@ -925,22 +926,29 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
         </div>
 
-        {/* Enemy Wildkin Sprite (Top-Right Arena Ring — front view facing LEFT toward player, scaled by species size) */}
-        <div className="absolute right-[12%] top-[20%] sm:right-[18%] sm:top-[18%] w-24 h-24 sm:w-32 sm:h-32 flex items-end justify-center">
+        {/* Enemy Wildkin Sprite (Upper-Right Ground Platform — locked cleanly inside its own Aether arena ring!) */}
+        <div className="absolute right-[10%] top-[28%] sm:right-[15%] sm:top-[27%] lg:right-[18%] lg:top-[29%] w-32 h-32 sm:w-44 sm:h-44 lg:w-52 lg:h-52 flex items-end justify-center">
+          {/* Dynamic Ground Battle Pad & Contact Shadow (always centered under the Wildkin at every aspect ratio!) */}
+          <div className="pointer-events-none absolute -bottom-3 left-1/2 -translate-x-1/2 w-[118%] h-10 sm:h-12 flex items-center justify-center">
+            <div className="w-full h-full rounded-[100%] bg-slate-950/25 border-2 border-white/40 shadow-[0_0_24px_rgba(255,255,255,0.18)] flex items-center justify-center">
+              <div className="w-[74%] h-[68%] rounded-[100%] border border-sky-200/45" />
+            </div>
+            <div className="absolute w-[58%] h-3.5 sm:h-4 rounded-full bg-slate-950/50 blur-[3px]" />
+          </div>
           {coreState === 'none' ? (
-            <div className={`w-full h-full flex items-end justify-center ${enemyAnim}`}>
+            <div className={`relative z-10 w-full h-full flex items-end justify-center ${enemyAnim}`}>
               {(() => {
                 const eScale = getSpeciesBattleScale(enemySp);
                 const eFlip = shouldFlipSprite(enemySp.id, 'left') ? -1 : 1;
                 return (
                   <img
-                    src={`/sprites/${enemySp.spriteKey}.png`}
+                    src={getWildkinSpriteUrl(enemySp.spriteKey)}
                     alt={enemySp.name}
                     style={{
                       transform: `scale(${eFlip * eScale}, ${eScale})`,
                       transformOrigin: 'center bottom',
                     }}
-                    className={`w-full h-full object-contain drop-shadow-[0_14px_10px_rgba(0,0,0,0.45)] ${
+                    className={`w-full h-full object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)] ${
                       enemyKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
                     }`}
                   />
@@ -948,7 +956,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
               })()}
             </div>
           ) : (
-            <div className="relative flex items-center justify-center">
+            <div className="relative z-10 flex items-center justify-center">
               <div
                 className={`absolute w-24 h-24 rounded-full border-2 border-dashed ${
                   coreState === 'caught'
@@ -966,7 +974,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             </div>
           )}
           {vfxFlash?.target === 'enemy' && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
               <div
                 className="px-2.5 py-1 rounded-lg font-pixel text-xs text-white shadow-lg border-2 border-white/80 animate-bounce"
                 style={{ backgroundColor: vfxFlash.color }}
@@ -977,14 +985,21 @@ export const BattleView: React.FC<BattleViewProps> = ({
           )}
         </div>
 
-        {/* Player Wildkin Sprite (Bottom-Left Arena Ring — 3/4 over-the-shoulder back view facing UP-RIGHT toward enemy!) */}
-        <div className="absolute left-[10%] bottom-[4%] sm:left-[15%] sm:bottom-[4%] w-28 h-28 sm:w-36 sm:h-36 flex items-end justify-center">
+        {/* Player Wildkin Sprite (Lower-Left Ground Platform — 3/4 back view locked cleanly inside its own Aether arena ring!) */}
+        <div className="absolute left-[8%] bottom-[7%] sm:left-[14%] sm:bottom-[8%] lg:left-[17%] lg:bottom-[9%] w-36 h-36 sm:w-52 sm:h-52 lg:w-60 lg:h-60 flex items-end justify-center">
+          {/* Dynamic Ground Battle Pad & Contact Shadow */}
+          <div className="pointer-events-none absolute -bottom-3.5 left-1/2 -translate-x-1/2 w-[122%] h-12 sm:h-14 flex items-center justify-center">
+            <div className="w-full h-full rounded-[100%] bg-slate-950/28 border-2 border-white/45 shadow-[0_0_26px_rgba(56,189,248,0.2)] flex items-center justify-center">
+              <div className="w-[74%] h-[68%] rounded-[100%] border border-sky-200/50" />
+            </div>
+            <div className="absolute w-[60%] h-4 sm:h-5 rounded-full bg-slate-950/55 blur-[4px]" />
+          </div>
           {(() => {
             const pSprite = getPlayerBattleSprite(playerSp.id, playerSp.spriteKey);
             const pScale = getSpeciesBattleScale(playerSp);
             const pFlip = pSprite.flip ? -1 : 1;
             return (
-              <div className={`w-full h-full flex items-end justify-center ${playerAnim}`}>
+              <div className={`relative z-10 w-full h-full flex items-end justify-center ${playerAnim}`}>
                 <img
                   src={pSprite.src}
                   alt={playerSp.name}
@@ -992,7 +1007,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                     transform: `scale(${pFlip * pScale}, ${pScale})`,
                     transformOrigin: 'center bottom',
                   }}
-                  className={`w-full h-full object-contain drop-shadow-[0_14px_10px_rgba(0,0,0,0.5)] ${
+                  className={`w-full h-full object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.5)] ${
                     playerKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
                   }`}
                 />
@@ -1000,7 +1015,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             );
           })()}
           {vfxFlash?.target === 'player' && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
               <div
                 className="px-2.5 py-1 rounded-lg font-pixel text-xs text-white shadow-lg border-2 border-white/80 animate-bounce"
                 style={{ backgroundColor: vfxFlash.color }}

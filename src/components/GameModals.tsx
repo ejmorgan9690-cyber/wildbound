@@ -45,7 +45,7 @@ export const StarterModal: React.FC<{
               }`}
             >
               <img
-                src={`/sprites/${s.spriteKey}.png`}
+                src={`/sprites/${s.spriteKey}.png?v=hd2`}
                 alt={s.name}
                 className={`w-28 h-28 object-contain ${active ? 'anim-bob' : ''}`}
               />
@@ -70,9 +70,6 @@ export const StarterModal: React.FC<{
             <span className="text-xs text-slate-400">· Trait: {sp.trait.name}</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">{sp.description}</p>
-          <p className="text-[11px] text-emerald-300">
-            Evolves at Lv.{sp.evolution?.level} into <strong>{sp.evolution ? SPECIES[sp.evolution.targetSpeciesId].name : '—'}</strong>
-          </p>
         </div>
         <button
           type="button"

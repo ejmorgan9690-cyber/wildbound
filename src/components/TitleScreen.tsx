@@ -71,7 +71,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     <div className="relative min-h-[100dvh] w-full overflow-hidden flex flex-col justify-between select-none bg-[#070d17]">
       {/* Ambient Softly Blurred Dusk Backdrop (fills any extra vertical space seamlessly) */}
       <img
-        src="/sprites/title-keyart.jpg?v=hd2"
+        src="/sprites/title-keyart.jpg?v=hd3"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 w-full h-full object-cover object-center blur-2xl scale-110 opacity-50 pointer-events-none"
@@ -80,7 +80,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Full Uncropped 16:9 Key Art Poster (shows 100% of Blazeling, Finspark, Bramblet, Wayfarer & Solara!) */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none pb-20 sm:pb-16 pt-12 sm:pt-8">
         <img
-          src="/sprites/title-keyart.jpg?v=hd2"
+          src="/sprites/title-keyart.jpg?v=hd3"
           alt="Wildbound — Chronicles of Solara"
           className="w-full h-full object-contain drop-shadow-[0_12px_40px_rgba(0,0,0,0.75)]"
         />

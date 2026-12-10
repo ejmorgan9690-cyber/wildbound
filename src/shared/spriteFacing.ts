@@ -58,11 +58,17 @@ export const BACK_SPRITES = new Set<string>([
   'pebblit',
 ]);
 
+export const SPRITE_VERSION = 'hd2';
+
+export function getWildkinSpriteUrl(spriteKey: string): string {
+  return `/sprites/${spriteKey}.png?v=${SPRITE_VERSION}`;
+}
+
 export function getPlayerBattleSprite(speciesId: string, spriteKey: string): { src: string; flip: boolean } {
   if (BACK_SPRITES.has(speciesId)) {
-    return { src: `/sprites/${speciesId}-back.png`, flip: false };
+    return { src: `/sprites/${speciesId}-back.png?v=${SPRITE_VERSION}`, flip: false };
   }
-  return { src: `/sprites/${spriteKey}.png`, flip: shouldFlipSprite(speciesId, 'right') };
+  return { src: getWildkinSpriteUrl(spriteKey), flip: shouldFlipSprite(speciesId, 'right') };
 }
 
 export function shouldFlipSprite(speciesId: string, wantFacing: 'left' | 'right'): boolean {

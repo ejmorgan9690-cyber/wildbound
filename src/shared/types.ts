@@ -162,6 +162,9 @@ export type MapId =
   | 'astral_summit';
 
 export type BattleBgType =
+  | 'lab'
+  | 'indoor'
+  | 'sanctum'
   | 'meadow'
   | 'clearing'
   | 'woods'

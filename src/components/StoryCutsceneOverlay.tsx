@@ -21,6 +21,7 @@ const PORTRAIT_SRC: Partial<Record<PortraitKey, string>> = {
 };
 
 const BACKDROP_SRC: Record<CutsceneBgKey, string> = {
+  sunmeadow_peaceful: '/sprites/cutscene-sunmeadow_peaceful.jpg?v=hd2',
   sunmeadow_dawn: '/sprites/cutscene-sunmeadow_dawn.jpg?v=hd2',
   wayfarer_lab: '/sprites/cutscene-wayfarer_lab.jpg?v=hd2',
   rift_clearing: '/sprites/cutscene-rift_clearing.jpg?v=hd2',
@@ -36,6 +37,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
   const [shownChars, setShownChars] = useState(0);
   const [shaking, setShaking] = useState(false);
   const [flashing, setFlashing] = useState(false);
+  const [blackout, setBlackout] = useState(false);
 
   const beat = cutscene.beats[beatIdx];
   const fullText = beat.text;
@@ -54,11 +56,27 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
   }, [beatIdx, beat]);
 
   useEffect(() => {
-    if (!beat.flash) return;
-    setFlashing(true);
-    const t = setTimeout(() => setFlashing(false), 320);
-    return () => clearTimeout(t);
-  }, [beatIdx, beat.flash]);
+    if (!beat.blackout && !beat.flash) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    if (beat.blackout) {
+      setBlackout(true);
+      timers.push(
+        setTimeout(() => {
+          setBlackout(false);
+          if (beat.flash) {
+            setFlashing(true);
+            timers.push(setTimeout(() => setFlashing(false), 320));
+          }
+        }, 210),
+      );
+    } else if (beat.flash) {
+      setFlashing(true);
+      timers.push(setTimeout(() => setFlashing(false), 320));
+    }
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, [beatIdx, beat.blackout, beat.flash]);
 
   // Smooth typewriter text reveal
   useEffect(() => {
@@ -118,8 +136,11 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
       />
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-transparent to-slate-950/88 pointer-events-none" />
 
-      {/* Dramatic Flash Overlay */}
-      {flashing && <div className="absolute inset-0 bg-white/80 z-40 pointer-events-none transition-opacity" />}
+      {/* Dramatic Blackout & Flash Overlays */}
+      {blackout && <div className="absolute inset-0 bg-slate-950 z-40 pointer-events-none" />}
+      {flashing && (
+        <div className="absolute inset-0 bg-gradient-to-b from-fuchsia-200/85 via-white/85 to-purple-300/75 z-40 pointer-events-none transition-opacity" />
+      )}
 
       {/* Top Cinematic Letterbox Header */}
       <div className="relative z-20 flex items-center justify-between px-4 sm:px-8 pt-3 sm:pt-5">
