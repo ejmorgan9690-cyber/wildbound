@@ -187,6 +187,9 @@ export class OverworldScene extends Phaser.Scene {
     for (const backId of BACK_SPRITES) {
       this.load.image(`kin_${backId}_back`, `/sprites/${backId}-back.png?v=${v}`);
     }
+    for (const starterId of ['blazeling', 'finspark', 'bramblet']) {
+      this.load.image(`kin_${starterId}_ow_up`, `/sprites/${starterId}-ow-up.png?v=hd1`);
+    }
   }
 
   create() {
@@ -1032,7 +1035,8 @@ export class OverworldScene extends Phaser.Scene {
       }
     }
 
-    const backKey = `kin_${id}_back`;
+    const owUpKey = `kin_${id}_ow_up`;
+    const backKey = this.textures.exists(owUpKey) ? owUpKey : `kin_${id}_back`;
     if (faceDir === 'up' && this.textures.exists(backKey)) {
       if (this.followerSprite.texture.key !== backKey) {
         this.followerSprite.setTexture(backKey);
