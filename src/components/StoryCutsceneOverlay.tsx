@@ -195,7 +195,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
           <div className="relative w-[46%] sm:w-[330px] md:w-[390px] lg:w-[440px] flex justify-center sm:justify-start items-end">
             {leftSrc && (
               <div
-                className={`relative inline-flex items-end justify-center w-full transition-all duration-300 ${
+                className={`relative inline-block w-fit max-w-full transition-all duration-300 ${
                   beat.activeSide === 'left'
                     ? 'scale-105 brightness-105 translate-y-0'
                     : 'scale-95 brightness-[0.68] translate-y-3 opacity-85'
@@ -204,20 +204,21 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                 <img
                   src={leftSrc}
                   alt={beat.speaker}
-                  className="w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)]"
+                  className="block w-auto max-w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)]"
                 />
-                {/* Live pulsing azure glow aura around the Solara Heartshard when Aldric is holding it! */}
+                {/* Live pulsing azure glow aura locked dead-center on the Solara Heartshard (89.2%, 39.2%)! */}
                 {beat.leftPortrait === 'aldric' &&
                   (beat.leftMood === 'thinking' || beat.leftMood === 'serious') && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute right-[6%] top-[33%] w-20 h-20 sm:w-28 sm:h-28 flex items-center justify-center"
+                      style={{ left: '89.2%', top: '39.2%' }}
+                      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center"
                     >
-                      <span className="absolute inset-0 rounded-full bg-cyan-400/35 blur-2xl animate-pulse" />
-                      <span className="absolute w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-sky-200/40 blur-lg animate-ping" />
-                      <span className="absolute -top-2 left-3 w-2 h-2 rounded-full bg-cyan-200 shadow-[0_0_10px_#67e8f9] animate-bounce" />
+                      <span className="absolute inset-0 rounded-full bg-cyan-400/40 blur-xl animate-pulse" />
+                      <span className="absolute w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-sky-200/45 blur-md animate-ping" />
+                      <span className="absolute -top-1 left-2 w-1.5 h-1.5 rounded-full bg-cyan-100 shadow-[0_0_8px_#67e8f9] animate-bounce" />
                       <span
-                        className="absolute bottom-2 right-2 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_#38bdf8] animate-bounce"
+                        className="absolute bottom-1 right-2 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_#38bdf8] animate-bounce"
                         style={{ animationDelay: '0.35s' }}
                       />
                     </div>
