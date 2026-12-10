@@ -14,7 +14,7 @@ interface StoryCutsceneOverlayProps {
 }
 
 const PORTRAIT_SRC: Partial<Record<PortraitKey, string>> = {
-  aldric: '/sprites/portrait-aldric.png',
+  aldric: '/sprites/portrait-aldric.png?v=hd3',
   kael: '/sprites/portrait-kael.png?v=hd2',
   vex: '/sprites/portrait-vex.png',
   vance: '/sprites/portrait-vance.png?v=hd2',
@@ -192,17 +192,37 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
       <div className="relative z-10 flex-1 flex items-end justify-center overflow-hidden pointer-events-none">
         <div className="relative w-full max-w-4xl mx-auto h-full flex items-end justify-between px-2 sm:px-8 md:px-12 -mb-5 sm:-mb-9">
           {/* Left Character */}
-          <div className="w-[46%] sm:w-[330px] md:w-[390px] lg:w-[440px] flex justify-center sm:justify-start items-end">
+          <div className="relative w-[46%] sm:w-[330px] md:w-[390px] lg:w-[440px] flex justify-center sm:justify-start items-end">
             {leftSrc && (
-              <img
-                src={leftSrc}
-                alt={beat.speaker}
-                className={`w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] ${
+              <div
+                className={`relative inline-flex items-end justify-center w-full transition-all duration-300 ${
                   beat.activeSide === 'left'
                     ? 'scale-105 brightness-105 translate-y-0'
                     : 'scale-95 brightness-[0.68] translate-y-3 opacity-85'
                 }`}
-              />
+              >
+                <img
+                  src={leftSrc}
+                  alt={beat.speaker}
+                  className="w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)]"
+                />
+                {/* Live pulsing azure glow aura around the Solara Heartshard when Aldric is holding it! */}
+                {beat.leftPortrait === 'aldric' &&
+                  (beat.leftMood === 'thinking' || beat.leftMood === 'serious') && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-[6%] top-[33%] w-20 h-20 sm:w-28 sm:h-28 flex items-center justify-center"
+                    >
+                      <span className="absolute inset-0 rounded-full bg-cyan-400/35 blur-2xl animate-pulse" />
+                      <span className="absolute w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-sky-200/40 blur-lg animate-ping" />
+                      <span className="absolute -top-2 left-3 w-2 h-2 rounded-full bg-cyan-200 shadow-[0_0_10px_#67e8f9] animate-bounce" />
+                      <span
+                        className="absolute bottom-2 right-2 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_#38bdf8] animate-bounce"
+                        style={{ animationDelay: '0.35s' }}
+                      />
+                    </div>
+                  )}
+              </div>
             )}
           </div>
 
