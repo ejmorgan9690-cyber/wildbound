@@ -2103,6 +2103,8 @@ export function App() {
         {!battle && !activeCutscene && (
           <MiniMapWidget
             currentMap={progress.mapId}
+            tileX={progress.tileX}
+            tileY={progress.tileY}
             visitedMaps={progress.visitedMaps}
             unlockedWaystones={progress.unlockedWaystones ?? []}
             onExpand={() => setActiveModal('worldmap')}
@@ -2317,6 +2319,8 @@ export function App() {
         open={activeModal === 'worldmap'}
         onClose={() => setActiveModal('none')}
         currentMap={progress.mapId}
+        tileX={progress.tileX}
+        tileY={progress.tileY}
         visitedMaps={progress.visitedMaps}
         unlockedWaystones={progress.unlockedWaystones ?? []}
         starterChosen={progress.starterChosen}
