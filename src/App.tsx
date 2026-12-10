@@ -8,7 +8,9 @@ import {
   Compass,
   Gamepad2,
   Map as MapIcon,
+  Maximize2,
   Menu,
+  Minimize2,
   Save,
   Sparkles,
   Users,
@@ -99,7 +101,48 @@ export function App() {
     if (typeof window === 'undefined') return false;
     return window.innerWidth < 1024 || window.matchMedia('(pointer: coarse)').matches;
   });
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const userExitedFullscreenRef = useRef<boolean>(false);
   const [touchSprint, setTouchSprint] = useState<boolean>(false);
+
+  const isPcDesktop = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    const isNative = Boolean(
+      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+    );
+    return !isNative && window.innerWidth >= 1024 && !window.matchMedia('(pointer: coarse)').matches;
+  }, []);
+
+  const enterPcFullscreen = useCallback(() => {
+    if (!isPcDesktop() || userExitedFullscreenRef.current) return;
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {
+        /* Browser may decline fullscreen if outside a direct user gesture */
+      });
+    }
+  }, [isPcDesktop]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      userExitedFullscreenRef.current = false;
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      userExitedFullscreenRef.current = true;
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      if (!active) {
+        userExitedFullscreenRef.current = true;
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [autoSaveBadge, setAutoSaveBadge] = useState<boolean>(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
@@ -869,6 +912,7 @@ export function App() {
   };
 
   const handleContinueSlot = (slot: SaveSlotId) => {
+    enterPcFullscreen();
     const loaded = loadSaveSlot(slot);
     if (!loaded) return;
     progressRef.current = loaded;
@@ -882,10 +926,12 @@ export function App() {
   };
 
   const handleNewGameSlot = (slot: SaveSlotId) => {
+    enterPcFullscreen();
     setPendingNewGameSlot(slot);
   };
 
   const handleConfirmCharacterCreator = (playerName: string, appearance: PlayerAppearance) => {
+    enterPcFullscreen();
     const slot = pendingNewGameSlot ?? 1;
     const fresh = createInitialProgress();
     fresh.soundEnabled = progress.soundEnabled;
@@ -937,6 +983,7 @@ export function App() {
         slots={saveSlots}
         soundEnabled={progress.soundEnabled}
         onToggleSound={() => setProgress((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))}
+        onRequestPcFullscreen={enterPcFullscreen}
         onContinueSlot={handleContinueSlot}
         onNewGameSlot={handleNewGameSlot}
         onDeleteSlot={handleDeleteSlot}
@@ -1029,6 +1076,18 @@ export function App() {
             <BookOpen className="w-3.5 h-3.5 text-sky-400" />
             <span className="hidden md:inline">Codex</span>
             <span className="font-mono-num text-[11px] text-sky-300">{progress.caughtSpecies.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sfx.blip();
+              toggleFullscreen();
+            }}
+            title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            className="hidden sm:inline-flex p-1.5 rounded-lg border bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-300 cursor-pointer"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4 text-amber-300" /> : <Maximize2 className="w-4 h-4" />}
           </button>
           <button
             type="button"
@@ -1163,6 +1222,7 @@ export function App() {
         {activeCutscene && (
           <StoryCutsceneOverlay
             cutscene={activeCutscene.scene}
+            appearance={progress.appearance}
             onComplete={() => {
               const done = activeCutscene.onDone;
               setActiveCutscene(null);

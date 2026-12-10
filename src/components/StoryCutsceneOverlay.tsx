@@ -1,25 +1,35 @@
 import React, { useEffect, useState } from 'react';
 import { FastForward, Sparkles } from 'lucide-react';
-import type { PortraitKey, StoryCutscene } from '../shared/story';
+import type { CutsceneBgKey, PortraitKey, StoryCutscene } from '../shared/story';
+import type { PlayerAppearance } from '../shared/types';
+import { getHeroPortraitUrl } from '../shared/characterCreator';
 import { SPECIES } from '../shared/species';
 import { sfx } from '../game/sound';
 
 interface StoryCutsceneOverlayProps {
   cutscene: StoryCutscene;
+  appearance?: PlayerAppearance;
   onComplete: () => void;
 }
 
 const PORTRAIT_SRC: Partial<Record<PortraitKey, string>> = {
   aldric: '/sprites/portrait-aldric.png',
-  kael: '/sprites/portrait-kael.png',
+  kael: '/sprites/portrait-kael.png?v=hd2',
   vex: '/sprites/portrait-vex.png',
-  hero: '/sprites/portrait-hero.png',
   vance: '/sprites/portrait-vance.png',
   lyra: '/sprites/portrait-lyra.png',
 };
 
+const BACKDROP_SRC: Record<CutsceneBgKey, string> = {
+  sunmeadow_dawn: '/sprites/cutscene-sunmeadow_dawn.jpg?v=hd2',
+  wayfarer_lab: '/sprites/cutscene-wayfarer_lab.jpg?v=hd2',
+  rift_clearing: '/sprites/cutscene-rift_clearing.jpg?v=hd2',
+  sanctum_hall: '/sprites/cutscene-sanctum_hall.jpg?v=hd2',
+};
+
 export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
   cutscene,
+  appearance,
   onComplete,
 }) => {
   const [beatIdx, setBeatIdx] = useState(0);
@@ -84,8 +94,14 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const leftSrc = beat.leftPortrait ? PORTRAIT_SRC[beat.leftPortrait] : undefined;
-  const rightSrc = beat.rightPortrait ? PORTRAIT_SRC[beat.rightPortrait] : undefined;
+  const resolvePortrait = (key?: PortraitKey): string | undefined => {
+    if (!key || key === 'none') return undefined;
+    if (key === 'hero') return getHeroPortraitUrl(appearance);
+    return PORTRAIT_SRC[key];
+  };
+
+  const leftSrc = resolvePortrait(beat.leftPortrait);
+  const rightSrc = resolvePortrait(beat.rightPortrait);
 
   return (
     <div
@@ -96,11 +112,11 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
     >
       {/* Cinematic Widescreen Backdrop with gentle atmospheric vignette */}
       <img
-        src={`/sprites/cutscene-${backdropKey}.png`}
+        src={BACKDROP_SRC[backdropKey]}
         alt={cutscene.title}
-        className="absolute inset-0 w-full h-full object-cover opacity-90 transition-all duration-700 scale-[1.03]"
+        className="absolute inset-0 w-full h-full object-cover opacity-100 transition-all duration-700 scale-[1.02]"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/20 to-slate-950/95 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-transparent to-slate-950/88 pointer-events-none" />
 
       {/* Dramatic Flash Overlay */}
       {flashing && <div className="absolute inset-0 bg-white/80 z-40 pointer-events-none transition-opacity" />}
@@ -128,58 +144,62 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
         </button>
       </div>
 
-      {/* Stage Area: Expressive Left & Right Character Portraits + Center Showcase */}
-      <div className="relative z-10 flex-1 flex items-end justify-between px-2 sm:px-10 md:px-20 overflow-hidden pointer-events-none">
-        {/* Left Character */}
-        <div className="w-[38%] sm:w-[270px] flex justify-start items-end">
-          {leftSrc && (
-            <img
-              src={leftSrc}
-              alt={beat.speaker}
-              className={`w-full max-h-[44vh] sm:max-h-[54vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)] ${
-                beat.activeSide === 'left'
-                  ? 'scale-105 brightness-105 translate-y-0'
-                  : 'scale-95 brightness-60 translate-y-3 opacity-80'
-              }`}
-            />
-          )}
-        </div>
-
-        {/* Center Showcase (e.g. Floating Aether Prisms + 3 Starter Wildkins!) */}
-        {beat.showcaseSprites && beat.showcaseSprites.length > 0 && (
-          <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 sm:gap-7 z-20">
-            {beat.showcaseSprites.map((spId, idx) => (
-              <div
-                key={spId}
-                className="flex flex-col items-center bg-slate-950/75 backdrop-blur-md border border-sky-400/50 rounded-2xl p-2 sm:p-3 shadow-2xl anim-bob"
-                style={{ animationDelay: `${idx * 0.25}s` }}
-              >
-                <img
-                  src={`/sprites/${spId}.png`}
-                  alt={SPECIES[spId]?.name ?? spId}
-                  className="w-16 h-16 sm:w-24 sm:h-24 object-contain drop-shadow"
-                />
-                <span className="font-bold text-[10px] sm:text-xs text-amber-200 mt-1">
-                  {SPECIES[spId]?.name}
-                </span>
-              </div>
-            ))}
+      {/* Stage Area: Centered & Enlarged Left/Right Character Portraits + Center Showcase */}
+      <div className="relative z-10 flex-1 flex items-end justify-center overflow-hidden pointer-events-none">
+        <div className="relative w-full max-w-4xl mx-auto h-full flex items-end justify-between px-2 sm:px-8 md:px-12 -mb-5 sm:-mb-9">
+          {/* Left Character */}
+          <div className="w-[46%] sm:w-[330px] md:w-[390px] lg:w-[440px] flex justify-center sm:justify-start items-end">
+            {leftSrc && (
+              <img
+                src={leftSrc}
+                alt={beat.speaker}
+                className={`w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] ${
+                  beat.activeSide === 'left'
+                    ? 'scale-105 brightness-105 translate-y-0'
+                    : 'scale-95 brightness-[0.68] translate-y-3 opacity-85'
+                }`}
+              />
+            )}
           </div>
-        )}
 
-        {/* Right Character */}
-        <div className="w-[38%] sm:w-[270px] flex justify-end items-end">
-          {rightSrc && (
-            <img
-              src={rightSrc}
-              alt={beat.speaker}
-              className={`w-full max-h-[44vh] sm:max-h-[54vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)] ${
-                beat.activeSide === 'right'
-                  ? 'scale-105 brightness-105 translate-y-0'
-                  : 'scale-95 brightness-60 translate-y-3 opacity-80'
-              }`}
-            />
+          {/* Center Showcase (e.g. Floating Aether Prisms + 3 Starter Wildkins!) */}
+          {beat.showcaseSprites && beat.showcaseSprites.length > 0 && (
+            <div className="absolute inset-x-0 bottom-10 sm:bottom-14 flex items-center justify-center gap-3 sm:gap-7 z-20">
+              {beat.showcaseSprites.map((spId, idx) => (
+                <div
+                  key={spId}
+                  className="flex flex-col items-center bg-slate-950/75 backdrop-blur-md border border-sky-400/50 rounded-2xl p-2 sm:p-3 shadow-2xl anim-bob"
+                  style={{ animationDelay: `${idx * 0.25}s` }}
+                >
+                  <img
+                    src={`/sprites/${spId}.png`}
+                    alt={SPECIES[spId]?.name ?? spId}
+                    className="w-16 h-16 sm:w-24 sm:h-24 object-contain drop-shadow"
+                  />
+                  <span className="font-bold text-[10px] sm:text-xs text-amber-200 mt-1">
+                    {SPECIES[spId]?.name}
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
+
+          {/* Right Character */}
+          <div className="w-[46%] sm:w-[330px] md:w-[390px] lg:w-[440px] flex justify-center sm:justify-end items-end">
+            {rightSrc && (
+              <div className={beat.rightPortrait === 'hero' ? 'w-full flex justify-end -scale-x-100' : 'w-full flex justify-end'}>
+                <img
+                  src={rightSrc}
+                  alt={beat.speaker}
+                  className={`w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] ${
+                    beat.activeSide === 'right'
+                      ? 'scale-105 brightness-105 translate-y-0'
+                      : 'scale-95 brightness-[0.68] translate-y-3 opacity-85'
+                  }`}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

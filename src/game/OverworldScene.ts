@@ -145,6 +145,11 @@ export class OverworldScene extends Phaser.Scene {
     );
     void this.buildCustomPlayerTextureAsync();
 
+    this.scale.on('resize', this.updateCameraLayout);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off('resize', this.updateCameraLayout);
+    });
+
     this.time.addEvent({
       delay: 520,
       loop: true,
@@ -792,14 +797,8 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // 8. Wide PokeNexus-style HD Camera Scale (1.28x shows the whole bustling town/route cleanly!)
-      const worldW = this.mapDef.width * TILE_SIZE;
-      const worldH = this.mapDef.height * TILE_SIZE;
-      this.cameras.main.setBounds(0, 0, worldW, worldH);
-      this.cameras.main.setZoom(this.mapDef.isInterior ? 1.55 : 1.28);
-      this.cameras.main.setRoundPixels(true);
-      this.cameras.main.startFollow(this.playerSprite, true, 0.14, 0.14);
-      this.cameras.main.setBackgroundColor(this.mapDef.isInterior ? '#0f172a' : '#18422b');
+      // 8. Responsive HD-2D Camera Layout (fills full widescreen on PC with zero void, stays crisp on mobile)
+      this.updateCameraLayout();
 
       gameBus.emit('map:changed', {
         mapId: this.mapDef.id,
@@ -831,6 +830,38 @@ export class OverworldScene extends Phaser.Scene {
       this.warpCooldownUntil = this.time.now + 200;
     }
   }
+
+  private updateCameraLayout = () => {
+    if (!this.mapDef || !this.cameras?.main) return;
+    const cam = this.cameras.main;
+    const worldW = this.mapDef.width * TILE_SIZE;
+    const worldH = this.mapDef.height * TILE_SIZE;
+    const viewW = Math.max(320, this.scale.width);
+    const viewH = Math.max(240, this.scale.height);
+
+    let zoom: number;
+    if (this.mapDef.isInterior) {
+      const fitZoom = Math.min((viewW * 0.88) / worldW, (viewH * 0.88) / worldH);
+      zoom = Math.max(1.5, Math.min(2.35, fitZoom));
+    } else {
+      const coverZoom = Math.max(viewW / worldW, viewH / worldH);
+      zoom = Math.max(1.35, Math.min(2.8, coverZoom));
+    }
+
+    cam.setZoom(zoom);
+    cam.setRoundPixels(true);
+
+    const visibleWorldW = viewW / zoom;
+    const visibleWorldH = viewH / zoom;
+    const padX = Math.max(0, (visibleWorldW - worldW) / 2);
+    const padY = Math.max(0, (visibleWorldH - worldH) / 2);
+
+    cam.setBounds(-padX, -padY, worldW + padX * 2, worldH + padY * 2);
+    if (this.playerSprite && this.playerSprite.active) {
+      cam.startFollow(this.playerSprite, true, 0.16, 0.16);
+    }
+    cam.setBackgroundColor(this.mapDef.isInterior ? '#0b1118' : '#18422b');
+  };
 
   private renderExitLabels() {
     if (!this.mapDef || this.mapDef.isInterior) return;

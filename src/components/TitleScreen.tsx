@@ -21,6 +21,7 @@ interface TitleScreenProps {
   slots: Record<SaveSlotId, PlayerProgress | null>;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  onRequestPcFullscreen?: () => void;
   onContinueSlot: (slot: SaveSlotId) => void;
   onNewGameSlot: (slot: SaveSlotId) => void;
   onDeleteSlot: (slot: SaveSlotId) => void;
@@ -37,6 +38,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   slots,
   soundEnabled,
   onToggleSound,
+  onRequestPcFullscreen,
   onContinueSlot,
   onNewGameSlot,
   onDeleteSlot,
@@ -50,6 +52,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const allSlotsFull = occupiedSlots.length === SAVE_SLOT_IDS.length;
 
   const handleNewGameClick = () => {
+    onRequestPcFullscreen?.();
     sfx.confirm();
     setConfirmOverwrite(null);
     setConfirmDelete(null);
@@ -57,6 +60,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   };
 
   const handleContinueClick = () => {
+    onRequestPcFullscreen?.();
     sfx.confirm();
     setConfirmOverwrite(null);
     setConfirmDelete(null);

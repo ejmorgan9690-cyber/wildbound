@@ -95,6 +95,11 @@ export function getHeroSpriteUrl(
   return `/sprites/hero-${gender}-${sheetIndex}-${dir}.png?v=hd6`;
 }
 
+export function getHeroPortraitUrl(appearance?: PlayerAppearance): string {
+  const preset = resolveHeroPreset(appearance);
+  return `/sprites/portrait-hero-${preset.gender}-${preset.sheetIndex}.png?v=hd2`;
+}
+
 const heroCache = new Map<string, Promise<HTMLImageElement>>();
 
 export function loadHeroSprite(
