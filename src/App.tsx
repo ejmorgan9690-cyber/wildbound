@@ -1684,6 +1684,9 @@ export function App() {
     setDialogue(null);
     setActiveCutscene(null);
     setActiveModal('none');
+    setActiveClueId(null);
+    setActiveTreasureMap(null);
+    setChestReward(null);
     setEvolutionQueue([]);
     setPostEvoMoveQueue([]);
     setStarted(false);
