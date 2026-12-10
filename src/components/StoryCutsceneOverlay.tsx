@@ -128,31 +128,21 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
         shaking ? 'anim-hit' : ''
       }`}
     >
-      {/* Ambient blurred fill so portrait phones have rich atmospheric framing instead of hard black bars */}
-      <img
-        src={BACKDROP_SRC[backdropKey]}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50 transition-all duration-700 pointer-events-none"
-      />
-      {/* Desktop / Landscape full-bleed widescreen backdrop */}
+      {/* Full-bleed edge-to-edge cutscene backdrop with smart focal framing on portrait phones */}
       <img
         src={BACKDROP_SRC[backdropKey]}
         alt={cutscene.title}
-        className="hidden sm:block absolute inset-0 w-full h-full object-cover opacity-100 transition-all duration-700 scale-[1.01]"
+        className={`absolute inset-0 w-full h-full object-cover opacity-100 transition-all duration-1000 ease-out sm:object-center ${
+          backdropKey === 'sunmeadow_peaceful'
+            ? 'object-[36%_45%]'
+            : backdropKey === 'sunmeadow_dawn'
+              ? beatIdx <= 1
+                ? 'object-[62%_25%]'
+                : 'object-[42%_38%]'
+              : 'object-center'
+        }`}
       />
-      {/* Portrait Phone: Uncropped 16:9 cinematic scene window so 100% of the Waystone, mountains & Sky Rift are visible! */}
-      <div className="sm:hidden absolute inset-x-0 top-14 flex items-center justify-center px-2 pointer-events-none">
-        <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/15 shadow-[0_14px_38px_rgba(0,0,0,0.75)]">
-          <img
-            src={BACKDROP_SRC[backdropKey]}
-            alt={cutscene.title}
-            className="w-full h-full object-cover transition-all duration-700"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/25" />
-        </div>
-      </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-transparent to-slate-950/92 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-transparent to-slate-950/90 pointer-events-none" />
 
       {/* Dramatic Blackout & Flash Overlays */}
       {blackout && <div className="absolute inset-0 bg-slate-950 z-40 pointer-events-none" />}
