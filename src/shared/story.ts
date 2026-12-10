@@ -214,7 +214,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         sfxCue: 'heal',
         musicCue: 'mystic',
         showcaseSprites: ['blazeling', 'finspark', 'bramblet'],
-        text: 'Kael, your standard Aether Prism is ready on the side pedestal for your Bonding Rite. And look—the Solara Heartshard in your hand is still pulsing, and the three young Wildkins on the pedestals are all answering its call!',
+        text: 'Kael, your Aether Prism is ready on the side pedestal for your Bonding Rite. And look—the Solara Heartshard in your hand is still pulsing, and the three young Wildkins on the pedestals are all answering its call!',
       },
       {
         speaker: 'Guildmaster Aldric',
