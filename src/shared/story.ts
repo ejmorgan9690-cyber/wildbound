@@ -161,6 +161,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'kael',
         activeSide: 'right',
         sfxCue: 'blip',
+        musicCue: 'mystic',
         text: 'Who the heck was that?! Hacking straight into the Guildhall’s Waystone relay?! Guildmaster, we can’t just sit around in Sunmeadow while the Syndicate hunts the Guardians!',
       },
       {
