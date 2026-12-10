@@ -141,8 +141,9 @@ export interface WildkinInstance {
 export interface ItemDef {
   id: string;
   name: string;
-  category: 'core' | 'medicine' | 'shard' | 'tool';
+  category: 'core' | 'medicine' | 'shard' | 'tool' | 'ore';
   price: number;
+  sellPrice?: number;
   description: string;
   catchMultiplier?: number;
   guaranteedCatch?: boolean;
@@ -173,6 +174,7 @@ export type MapId =
   | 'brook_cabin'
   | 'sunlit_clearing'
   | 'clearing_outpost'
+  | 'glimmer_cavern'
   | 'elder_grove'
   | 'whispering_woods'
   | 'woods_hermit_cabin'
@@ -192,6 +194,7 @@ export type BattleBgType =
   | 'meadow'
   | 'clearing'
   | 'woods'
+  | 'cave'
   | 'canyon'
   | 'marsh'
   | 'coast'
@@ -246,4 +249,9 @@ export interface PlayerProgress {
   activeQuests: string[];
   completedQuests: string[];
   keyItems: string[];
+  bagTier: 1 | 2 | 3 | 4;
+  miningLevel: number;
+  miningXp: number;
+  fishingLevel: number;
+  fishingXp: number;
 }

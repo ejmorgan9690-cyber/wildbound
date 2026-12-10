@@ -442,6 +442,11 @@ export function createInitialProgress(): PlayerProgress {
     activeQuests: [],
     completedQuests: [],
     keyItems: [],
+    bagTier: 1,
+    miningLevel: 1,
+    miningXp: 0,
+    fishingLevel: 1,
+    fishingXp: 0,
   };
 }
 
@@ -482,6 +487,14 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
       activeQuests: Array.isArray(parsed.activeQuests) ? parsed.activeQuests : [],
       completedQuests: Array.isArray(parsed.completedQuests) ? parsed.completedQuests : [],
       keyItems: Array.isArray(parsed.keyItems) ? parsed.keyItems : [],
+      bagTier:
+        parsed.bagTier === 1 || parsed.bagTier === 2 || parsed.bagTier === 3 || parsed.bagTier === 4
+          ? parsed.bagTier
+          : 1,
+      miningLevel: typeof parsed.miningLevel === 'number' && parsed.miningLevel >= 1 ? parsed.miningLevel : 1,
+      miningXp: typeof parsed.miningXp === 'number' && parsed.miningXp >= 0 ? parsed.miningXp : 0,
+      fishingLevel: typeof parsed.fishingLevel === 'number' && parsed.fishingLevel >= 1 ? parsed.fishingLevel : 1,
+      fishingXp: typeof parsed.fishingXp === 'number' && parsed.fishingXp >= 0 ? parsed.fishingXp : 0,
     };
   } catch {
     return null;

@@ -20,7 +20,7 @@ import {
 import { initNativeMobileUi, registerAndroidBackHandler } from './mobile/nativeBridge';
 import { OverworldScene } from './game/OverworldScene';
 import { gameBus } from './game/events';
-import { MAPS, type MapNpc } from './game/maps';
+import { MAPS, type MapNpc, type MapOreNode } from './game/maps';
 import { music, type MusicTrackId } from './game/music';
 import { sfx } from './game/sound';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
@@ -54,7 +54,14 @@ import {
   saveProgressToSlot,
   type SaveSlotId,
 } from './shared/engine';
-import { ITEMS } from './shared/items';
+import {
+  BAG_TIERS,
+  ITEMS,
+  canAddToBag,
+  getBagCapacity,
+  getItemSellPrice,
+  grantSkillXp,
+} from './shared/items';
 import { MOVES } from './shared/moves';
 import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from './shared/species';
 import { KEY_ITEMS, QUEST_LIST, getQuestForNpc, isQuestObjectiveMet } from './shared/quests';
@@ -222,6 +229,7 @@ export function App() {
     const mysticMaps = new Set<MapId>([
       'sunlit_clearing',
       'clearing_outpost',
+      'glimmer_cavern',
       'elder_grove',
       'whispering_woods',
       'woods_hermit_cabin',
@@ -330,6 +338,8 @@ export function App() {
       activeQuests: progress.activeQuests,
       completedQuests: progress.completedQuests,
       questReadyNpcIds,
+      hasFishingRod: progress.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
+      hasPickaxe: progress.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       paused:
         activeModal !== 'none' ||
         dialogue !== null ||
@@ -375,6 +385,8 @@ export function App() {
           !p.completedQuests.includes(q.id) &&
           isQuestObjectiveMet(q, p),
       ).map((q) => q.giverNpcId),
+      hasFishingRod: p.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
+      hasPickaxe: p.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       paused: false,
     });
     sceneRef.current = scene;
@@ -492,6 +504,18 @@ export function App() {
         setActiveModal('waystone');
       }),
       gameBus.on('interact:pickup', ({ pickup }) => {
+        const p = progressRef.current;
+        if (!canAddToBag(p.inventory, pickup.itemId, p.bagTier)) {
+          sfx.blip();
+          setDialogue({
+            speaker: 'Pack Full!',
+            lines: [
+              `Your ${BAG_TIERS[p.bagTier].name} is full (${getBagCapacity(p.bagTier)}/${getBagCapacity(p.bagTier)} slots)! Sell ores or buy an upgraded Pack at any Outfitter Supply Shop.`,
+            ],
+            index: 0,
+          });
+          return;
+        }
         sfx.pickup();
         const item = ITEMS[pickup.itemId];
         setProgress((prev) => {
@@ -512,6 +536,12 @@ export function App() {
           lines: [`You opened the Prism Capsule and found ${pickup.quantity}× ${item?.name ?? pickup.itemId}!`],
           index: 0,
         });
+      }),
+      gameBus.on('interact:ore_vein', ({ vein }) => {
+        handleMineOreVein(vein);
+      }),
+      gameBus.on('interact:water', ({ mapId }) => {
+        handleFishingBite(mapId);
       }),
       gameBus.on('interact:npc', ({ npc, isRematch }) => {
         handleNpcInteract(npc, isRematch);
@@ -557,6 +587,135 @@ export function App() {
 
     return () => unsubs.forEach((u) => u());
   }, [started]);
+
+  const handleMineOreVein = (vein: MapOreNode) => {
+    const p = progressRef.current;
+    const hasPick = p.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0);
+    if (!hasPick) {
+      sfx.blip();
+      setDialogue({
+        speaker: 'Mineral Ore Vein',
+        lines: [
+          'This rocky outcrop gleams with veins of raw mineral ore! Visit Foreman Borin inside Glimmerstone Cavern (west of Sunlit Clearing) to earn a Wayfarer Pickaxe.',
+        ],
+        index: 0,
+      });
+      return;
+    }
+
+    // Roll ore type based on BOTH zone vein tier AND the player's Mining Level!
+    const mLv = p.miningLevel;
+    const r = Math.random();
+    let oreId = 'copper_ore';
+    if (vein.tier === 'surface') {
+      if (mLv >= 4 && r < 0.14) oreId = 'silver_ore';
+      else if (mLv >= 2 && r < 0.36) oreId = 'iron_ore';
+      else oreId = 'copper_ore';
+    } else if (vein.tier === 'cavern') {
+      if (mLv >= 6 && r < 0.08) oreId = 'aetherite_ore';
+      else if (mLv >= 5 && r < 0.24) oreId = 'quartz_crystal';
+      else if (mLv >= 3 && r < 0.48) oreId = 'silver_ore';
+      else if (mLv >= 2 && r < 0.72) oreId = 'iron_ore';
+      else if (r < 0.25) oreId = 'iron_ore';
+      else oreId = 'copper_ore';
+    } else {
+      // deep / apex veins (Rustcanyon & endgame)
+      if (mLv >= 7 && r < 0.22) oreId = 'aetherite_ore';
+      else if (mLv >= 5 && r < 0.5) oreId = 'quartz_crystal';
+      else if (mLv >= 3 && r < 0.78) oreId = 'silver_ore';
+      else oreId = 'iron_ore';
+    }
+
+    if (!canAddToBag(p.inventory, oreId, p.bagTier)) {
+      sfx.blip();
+      showToast(`Bag full (${getBagCapacity(p.bagTier)}/${getBagCapacity(p.bagTier)} slots)! Sell ores or upgrade your Bag.`);
+      return;
+    }
+
+    const qty = mLv >= 6 && Math.random() < 0.45 ? 2 : mLv >= 3 && Math.random() < 0.25 ? 2 : 1;
+    const xpGain = vein.tier === 'surface' ? 24 : vein.tier === 'cavern' ? 36 : vein.tier === 'deep' ? 52 : 70;
+    const nextSkill = grantSkillXp(p.miningLevel, p.miningXp, xpGain);
+
+    sfx.mineStrike();
+    sceneRef.current?.depleteOreVein(vein.id);
+
+    setProgress((prev) => {
+      const existing = prev.inventory.find((s) => s.itemId === oreId);
+      const nextInv = existing
+        ? prev.inventory.map((s) => (s.itemId === oreId ? { ...s, quantity: s.quantity + qty } : s))
+        : [...prev.inventory, { itemId: oreId, quantity: qty }];
+      return {
+        ...prev,
+        inventory: nextInv,
+        miningLevel: nextSkill.level,
+        miningXp: nextSkill.xp,
+      };
+    });
+
+    const oreName = ITEMS[oreId]?.name ?? oreId;
+    if (nextSkill.leveledUp) {
+      sfx.levelUp();
+      showToast(`Mined ${qty}× ${oreName}! ★ Mining Lv.${nextSkill.level} — rarer ores unlocked!`);
+    } else {
+      showToast(`Mined ${qty}× ${oreName}! (+${xpGain} Mining XP)`);
+    }
+  };
+
+  const handleFishingBite = (mapId: MapId) => {
+    const p = progressRef.current;
+    const map = MAPS[mapId];
+    const pool = (map?.waterEncounters ?? []).filter((e) => (e.minFishingLevel ?? 1) <= p.fishingLevel);
+    if (!map || pool.length === 0) {
+      showToast('Nothing nibbled on the line...');
+      return;
+    }
+    if (!p.starterChosen) {
+      showToast('Pick your starter Wildkin at Wayfarer Lab before battling wild fish!');
+      return;
+    }
+
+    // Grant Fishing Skill XP on every reel-in (unlocks rarer aquatic Wildkins & treasure!)
+    const fXpGain = 28 + Math.min(24, p.fishingLevel * 3);
+    const nextFish = grantSkillXp(p.fishingLevel, p.fishingXp, fXpGain);
+
+    // Bonus chance to hook sunken Gold scaled with Fishing Level
+    const treasureChance = Math.min(0.26, 0.08 + p.fishingLevel * 0.025);
+    const bonusGold = Math.random() < treasureChance ? 35 + p.fishingLevel * 18 : 0;
+
+    setProgress((prev) => ({
+      ...prev,
+      gold: prev.gold + bonusGold,
+      fishingLevel: nextFish.level,
+      fishingXp: nextFish.xp,
+    }));
+
+    if (nextFish.leveledUp) {
+      sfx.levelUp();
+      showToast(`★ Fishing Lv.${nextFish.level}! Rarer Water Wildkins can now bite!${bonusGold ? ` (+${bonusGold}G found!)` : ''}`);
+    } else if (bonusGold > 0) {
+      showToast(`Reeled up a sunken coin pouch (+${bonusGold}G) & a wild bite!`);
+    }
+
+    const totalWeight = pool.reduce((acc, e) => acc + e.weight, 0);
+    let r = Math.random() * totalWeight;
+    let picked = pool[0];
+    for (const e of pool) {
+      r -= e.weight;
+      if (r <= 0) {
+        picked = e;
+        break;
+      }
+    }
+    const level =
+      picked.minLevel + Math.floor(Math.random() * (picked.maxLevel - picked.minLevel + 1));
+    const wildKin = createWildkin(picked.speciesId, level, `${map.name} (Fishing)`);
+    setBattle({
+      mode: 'wild',
+      battleBg: map.battleBg === 'cave' ? 'cave' : 'coast',
+      zoneName: `${map.name} Waters`,
+      enemyTeam: [wildKin],
+    });
+  };
 
   const handleNpcInteract = (npc: MapNpc, isRematch = false) => {
     sfx.blip();
@@ -609,6 +768,14 @@ export function App() {
               setProgress((prev) => {
                 if (prev.completedQuests.includes(quest.id)) return prev;
                 let nextInv = [...prev.inventory];
+                // Consume delivered items (e.g. Copper/Iron Ore orders) on turn-in!
+                if (quest.objective.type === 'deliver_item') {
+                  const delId = quest.objective.itemId;
+                  const delQty = quest.objective.quantity;
+                  nextInv = nextInv
+                    .map((s) => (s.itemId === delId ? { ...s, quantity: s.quantity - delQty } : s))
+                    .filter((s) => s.quantity > 0);
+                }
                 for (const rewardIt of quest.rewardItems ?? []) {
                   const ex = nextInv.find((s) => s.itemId === rewardIt.itemId);
                   nextInv = ex
@@ -656,12 +823,29 @@ export function App() {
             setActiveModal('starter');
           }
         } else {
+          const dynamicLines = [
+            `Your ${SPECIES[curr.starterSpeciesId ?? 'blazeling'].name} looks full of spirit, ${curr.playerName}!`,
+          ];
+          if (curr.sigils.includes('Millbrook Verdant Sigil')) {
+            dynamicLines.push(
+              'You earned Millbrook’s Verdant Sigil too?! Warden Lyra sent word—Kael and the Syndicate are already pushing east into Rustcanyon. Be careful out there!',
+            );
+          } else if (curr.sigils.includes('Sunmeadow Gale Sigil')) {
+            dynamicLines.push(
+              'Congratulations on earning Vance’s Sunmeadow Gale Sigil! Archivist Soren’s readings from Sunlit Clearing are troubling—keep an eye out for Kael up in Whispering Woods.',
+            );
+          } else if (curr.keyItems.includes('sunpetal_lens')) {
+            dynamicLines.push(
+              'So Syndicate scouts really were raiding Blossom Orchard for Waystone lenses... Bring that Sunpetal Lens north to Sunlit Clearing—Vance needs to see it!',
+            );
+          } else {
+            dynamicLines.push(
+              `You’ve bound ${curr.caughtSpecies.length}/${SPECIES_LIST.length} species in your Field Codex so far. Explore Route 1’s side glades and report back if you spot any Syndicate activity!`,
+            );
+          }
           setDialogue({
             speaker: npc.name,
-            lines: [
-              `Your ${SPECIES[curr.starterSpeciesId ?? 'blazeling'].name} looks full of spirit!`,
-              `You’ve bound ${curr.caughtSpecies.length}/${SPECIES_LIST.length} species in your Field Codex so far. Follow the Syndicate’s trail across Solara’s eight biomes!`,
-            ],
+            lines: dynamicLines,
             index: 0,
           });
         }
@@ -714,7 +898,7 @@ export function App() {
         }
         const startTrainerBattle = () => {
           let teamSpec = npc.trainerTeam!;
-          if (npc.id === 'rival_kael') {
+          if (npc.id === 'rival_kael' || npc.id === 'rival_kael_clearing') {
             const playerStarter = curr.starterSpeciesId ?? curr.party[0]?.speciesId;
             const others = STARTER_IDS.filter((id) => id !== playerStarter);
             const kaelPick =
@@ -724,7 +908,13 @@ export function App() {
             if (kaelPick !== curr.kaelStarterId) {
               setProgress((prev) => ({ ...prev, kaelStarterId: kaelPick }));
             }
-            teamSpec = [{ speciesId: kaelPick, level: 1 }];
+            teamSpec =
+              npc.id === 'rival_kael_clearing'
+                ? [
+                    { speciesId: 'zephyret', level: 4 },
+                    { speciesId: kaelPick, level: 5 },
+                  ]
+                : [{ speciesId: kaelPick, level: 1 }];
           }
           const team = teamSpec.map((t) =>
             createWildkin(t.speciesId, t.level, npc.name, false),
@@ -1049,6 +1239,11 @@ export function App() {
   const handleBuyItem = (itemId: string) => {
     const item = ITEMS[itemId];
     if (!item || progress.gold < item.price) return;
+    if (!canAddToBag(progress.inventory, itemId, progress.bagTier)) {
+      sfx.blip();
+      showToast('Your pack is full! Sell ores or upgrade your Bag first.');
+      return;
+    }
     sfx.confirm();
     setProgress((prev) => {
       const existing = prev.inventory.find((s) => s.itemId === itemId);
@@ -1057,6 +1252,47 @@ export function App() {
         : [...prev.inventory, { itemId, quantity: 1 }];
       return { ...prev, gold: prev.gold - item.price, inventory: nextInv };
     });
+  };
+
+  const handleSellItem = (itemId: string, qty: number) => {
+    const unit = getItemSellPrice(itemId);
+    if (unit <= 0 || qty <= 0) return;
+    const owned = progress.inventory.find((s) => s.itemId === itemId)?.quantity ?? 0;
+    const sellQty = Math.min(owned, qty);
+    if (sellQty <= 0) return;
+    const earned = unit * sellQty;
+    sfx.confirm();
+    setProgress((prev) => ({
+      ...prev,
+      gold: prev.gold + earned,
+      inventory: prev.inventory
+        .map((s) => (s.itemId === itemId ? { ...s, quantity: s.quantity - sellQty } : s))
+        .filter((s) => s.quantity > 0),
+    }));
+    showToast(`Sold ${sellQty}× ${ITEMS[itemId]?.name ?? itemId} for +${earned}G!`);
+  };
+
+  const handleUpgradeBag = (nextTier: 2 | 3 | 4) => {
+    const tier = BAG_TIERS[nextTier];
+    if (!tier || progress.bagTier !== nextTier - 1 || progress.gold < tier.price) return;
+    sfx.captureSuccess();
+    setProgress((prev) => ({
+      ...prev,
+      gold: prev.gold - tier.price,
+      bagTier: nextTier,
+    }));
+    showToast(`Upgraded to ${tier.name} (${tier.slots} inventory slots)!`);
+  };
+
+  const handleUseTool = (toolId: 'reed_rod' | 'iron_pickaxe') => {
+    setActiveModal('none');
+    setTimeout(() => {
+      const res = sceneRef.current?.useToolFromBag(toolId);
+      if (res && !res.ok && res.message) {
+        sfx.blip();
+        showToast(res.message);
+      }
+    }, 60);
   };
 
   const handleMoveToVault = (partyIdx: number) => {
@@ -1092,6 +1328,7 @@ export function App() {
       sunmeadow_orchard: [22, 12],
       dewdrop_brook: [5, 12],
       sunlit_clearing: [18, 24],
+      glimmer_cavern: [28, 14],
       elder_grove: [5, 12],
       whispering_woods: [20, 28],
       millbrook_town: [12, 12],
@@ -1599,8 +1836,16 @@ export function App() {
         mode={activeModal === 'shop' ? 'shop' : 'bag'}
         gold={progress.gold}
         inventory={progress.inventory}
+        bagTier={progress.bagTier}
+        miningLevel={progress.miningLevel}
+        miningXp={progress.miningXp}
+        fishingLevel={progress.fishingLevel}
+        fishingXp={progress.fishingXp}
         party={progress.party}
         onBuy={handleBuyItem}
+        onSell={handleSellItem}
+        onUpgradeBag={handleUpgradeBag}
+        onUseTool={handleUseTool}
         onUseMedicine={handleUseMedicine}
         onUseShard={handleUseShard}
       />

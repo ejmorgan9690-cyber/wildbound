@@ -126,6 +126,19 @@ export interface EncounterEntry {
   weight: number;
 }
 
+export interface WaterEncounterEntry extends EncounterEntry {
+  /** Minimum Fishing skill level required to hook this Wildkin (default 1) */
+  minFishingLevel?: number;
+}
+
+export interface MapOreNode {
+  id: string;
+  x: number;
+  y: number;
+  /** Controls ore rarity pool & Mining XP */
+  tier: 'surface' | 'cavern' | 'deep' | 'apex';
+}
+
 export interface MapMythicBoss {
   id: string;
   speciesId: string;
@@ -151,7 +164,9 @@ export interface GameMapDef {
   mythics?: MapMythicBoss[];
   signs: MapSign[];
   pickups: MapPickup[];
+  oreNodes?: MapOreNode[];
   encounters: EncounterEntry[];
+  waterEncounters?: WaterEncounterEntry[];
 }
 
 function makeGrid(w: number, h: number, fill: number): number[][] {
@@ -323,6 +338,11 @@ function buildSunmeadowVillage(): GameMapDef {
       { speciesId: 'cottontuft', minLevel: 1, maxLevel: 1, weight: 20 },
       { speciesId: 'twigsprout', minLevel: 1, maxLevel: 1, weight: 16 },
       { speciesId: 'fluffseed', minLevel: 1, maxLevel: 1, weight: 14 },
+    ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 1, maxLevel: 2, weight: 45, minFishingLevel: 1 },
+      { speciesId: 'dewsnail', minLevel: 1, maxLevel: 2, weight: 35, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 2, maxLevel: 3, weight: 20, minFishingLevel: 2 },
     ],
   };
 }
@@ -817,6 +837,10 @@ function buildRoute1(): GameMapDef {
       { id: 'r1_bind_cores', x: 4, y: 31, itemId: 'bind_core', quantity: 3 },
       { id: 'r1_salve', x: 37, y: 5, itemId: 'purity_salve', quantity: 2 },
     ],
+    oreNodes: [
+      { id: 'r1_ore_1', x: 15, y: 19, tier: 'surface' },
+      { id: 'r1_ore_2', x: 26, y: 19, tier: 'surface' },
+    ],
     encounters: [
       { speciesId: 'pipmouse', minLevel: 1, maxLevel: 2, weight: 15 },
       { speciesId: 'cottontuft', minLevel: 1, maxLevel: 2, weight: 14 },
@@ -828,6 +852,13 @@ function buildRoute1(): GameMapDef {
       { speciesId: 'dewgrub', minLevel: 1, maxLevel: 3, weight: 10 },
       { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 8 },
       { speciesId: 'pebblit', minLevel: 2, maxLevel: 3, weight: 7 },
+    ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 2, maxLevel: 3, weight: 36, minFishingLevel: 1 },
+      { speciesId: 'dewsnail', minLevel: 2, maxLevel: 3, weight: 30, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 2, maxLevel: 4, weight: 24, minFishingLevel: 1 },
+      { speciesId: 'mudhop', minLevel: 3, maxLevel: 4, weight: 12, minFishingLevel: 2 },
+      { speciesId: 'rippup', minLevel: 3, maxLevel: 5, weight: 6, minFishingLevel: 3 },
     ],
   };
 }
@@ -1159,6 +1190,10 @@ function buildDewdropBrook(): GameMapDef {
       { id: 'brook_herb_tonics', x: 7, y: 20, itemId: 'herb_tonic', quantity: 3 },
       { id: 'brook_lucky_lure', x: 19, y: 20, itemId: 'prime_core', quantity: 1 },
     ],
+    oreNodes: [
+      { id: 'brook_ore_1', x: 9, y: 9, tier: 'surface' },
+      { id: 'brook_ore_2', x: 15, y: 15, tier: 'surface' },
+    ],
     encounters: [
       { speciesId: 'puddletad', minLevel: 2, maxLevel: 4, weight: 15 },
       { speciesId: 'dewsnail', minLevel: 2, maxLevel: 4, weight: 14 },
@@ -1169,6 +1204,14 @@ function buildDewdropBrook(): GameMapDef {
       { speciesId: 'pebblit', minLevel: 2, maxLevel: 4, weight: 10 },
       { speciesId: 'nibblefin', minLevel: 2, maxLevel: 4, weight: 9 },
       { speciesId: 'mudhop', minLevel: 3, maxLevel: 4, weight: 5 },
+    ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 2, maxLevel: 4, weight: 30, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 2, maxLevel: 4, weight: 32, minFishingLevel: 1 },
+      { speciesId: 'dewsnail', minLevel: 2, maxLevel: 4, weight: 22, minFishingLevel: 1 },
+      { speciesId: 'mudhop', minLevel: 3, maxLevel: 5, weight: 16, minFishingLevel: 2 },
+      { speciesId: 'rippup', minLevel: 4, maxLevel: 5, weight: 10, minFishingLevel: 3 },
+      { speciesId: 'creeknewt', minLevel: 4, maxLevel: 6, weight: 8, minFishingLevel: 4 },
     ],
   };
 }
@@ -1183,13 +1226,15 @@ function buildSunlitClearing(): GameMapDef {
   fillRect(g, 0, 0, 2, h, TILES.PINE);
   fillRect(g, w - 2, 0, 2, h, TILES.PINE);
 
-  // South exit (Route 1), North exit (Whispering Woods), East side entrance (Elder Moss Hollow)
+  // South exit (Route 1), North exit (Whispering Woods), West entrance (Glimmerstone Cavern), East entrance (Elder Moss Hollow)
   fillRect(g, 17, h - 2, 4, 2, TILES.DIRT);
   fillRect(g, 17, 0, 4, 2, TILES.DIRT);
+  fillRect(g, 0, 15, 2, 3, TILES.DIRT);
   fillRect(g, w - 2, 15, 2, 3, TILES.DIRT);
 
   // Grand clearing trails & outer woodland circuit
   fillRect(g, 17, 2, 4, 30, TILES.DIRT);
+  fillRect(g, 2, 15, 16, 3, TILES.DIRT);
   fillRect(g, 20, 15, 16, 3, TILES.DIRT);
   fillRect(g, 8, 7, 3, 20, TILES.DIRT);
   fillRect(g, 27, 7, 3, 20, TILES.DIRT);
@@ -1215,10 +1260,10 @@ function buildSunlitClearing(): GameMapDef {
   g[4][13] = TILES.DOOR;
   fillRect(g, 12, 5, 2, 1, TILES.DIRT);
 
-  // Expansive wild clearing tall grass fields
+  // Expansive wild clearing tall grass fields (kept cleanly off the West cave trail at y=15..17!)
   fillRect(g, 3, 28, 12, 4, TILES.TALL_GRASS_A);
   fillRect(g, 23, 28, 12, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 13, 4, 11, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 19, 4, 7, TILES.TALL_GRASS_A);
   fillRect(g, 31, 19, 4, 8, TILES.TALL_GRASS_A);
   fillRect(g, 11, 20, 5, 4, TILES.TALL_GRASS_A);
   fillRect(g, 22, 20, 5, 4, TILES.TALL_GRASS_A);
@@ -1231,6 +1276,7 @@ function buildSunlitClearing(): GameMapDef {
   g[11][18] = TILES.FLOWERS; g[11][19] = TILES.FLOWERS;
   g[30][16] = TILES.SIGN;
   g[14][33] = TILES.SIGN;
+  g[14][4] = TILES.SIGN;
 
   return {
     id: 'sunlit_clearing',
@@ -1252,6 +1298,9 @@ function buildSunlitClearing(): GameMapDef {
       { x: 18, y: 0, targetMap: 'whispering_woods', targetX: 20, targetY: 34, targetFacing: 'up' },
       { x: 19, y: 0, targetMap: 'whispering_woods', targetX: 21, targetY: 34, targetFacing: 'up' },
       { x: 20, y: 0, targetMap: 'whispering_woods', targetX: 22, targetY: 34, targetFacing: 'up' },
+      { x: 0, y: 15, targetMap: 'glimmer_cavern', targetX: 31, targetY: 13, targetFacing: 'left' },
+      { x: 0, y: 16, targetMap: 'glimmer_cavern', targetX: 31, targetY: 14, targetFacing: 'left' },
+      { x: 0, y: 17, targetMap: 'glimmer_cavern', targetX: 31, targetY: 15, targetFacing: 'left' },
       { x: 37, y: 15, targetMap: 'elder_grove', targetX: 1, targetY: 11, targetFacing: 'right' },
       { x: 37, y: 16, targetMap: 'elder_grove', targetX: 1, targetY: 12, targetFacing: 'right' },
       { x: 37, y: 17, targetMap: 'elder_grove', targetX: 1, targetY: 13, targetFacing: 'right' },
@@ -1259,6 +1308,30 @@ function buildSunlitClearing(): GameMapDef {
       { x: 13, y: 4, targetMap: 'clearing_outpost', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
+      {
+        id: 'rival_kael_clearing',
+        name: 'Kael',
+        role: 'rival',
+        spriteRow: 3,
+        spriteId: 3,
+        x: 18,
+        y: 7,
+        facing: 'down',
+        lookAround: true,
+        challengeChance: 0,
+        cutsceneId: 'chapter2_kael_clearing',
+        dialogue: [
+          'Ready for our clearing rematch?! Don’t hold back—let’s see who’s stronger!',
+        ],
+        afterDefeatDialogue: [
+          'Whoa, alright—you’re keeping pace with me! I’m heading north into Whispering Woods to see where those Syndicate scouts went. Catch up if you can!',
+        ],
+        trainerTeam: [
+          { speciesId: 'zephyret', level: 4 },
+          { speciesId: 'finspark', level: 5 },
+        ],
+        rewardGold: 420,
+      },
       {
         id: 'warden_vance',
         name: 'Warden Apprentice Vance',
@@ -1390,12 +1463,17 @@ function buildSunlitClearing(): GameMapDef {
     signs: [
       { x: 16, y: 30, text: 'SUNLIT CLEARING — Ancient Waystone Circle & Trial 1 (Warden Apprentice Vance).' },
       { x: 33, y: 14, text: '▶ EAST: ELDER MOSS HOLLOW — Firefly-lit side grove with rare Silkpod, Sparkit & Duskimp!' },
+      { x: 4, y: 14, text: '◀ WEST: GLIMMERSTONE CAVERN — Underground crystal mine! Home to Flarebat, Cragmite, Glimwisp & rich Ore Veins!' },
     ],
     pickups: [
-      { id: 'clearing_dusk_cores', x: 4, y: 15, itemId: 'dusk_core', quantity: 3 },
+      { id: 'clearing_dusk_cores', x: 4, y: 21, itemId: 'dusk_core', quantity: 3 },
       { id: 'clearing_super_tonic', x: 33, y: 22, itemId: 'super_tonic', quantity: 2 },
       { id: 'clearing_bind_cores', x: 5, y: 30, itemId: 'bind_core', quantity: 3 },
       { id: 'clearing_salve', x: 26, y: 3, itemId: 'purity_salve', quantity: 2 },
+    ],
+    oreNodes: [
+      { id: 'clearing_ore_1', x: 6, y: 13, tier: 'surface' },
+      { id: 'clearing_ore_2', x: 32, y: 12, tier: 'surface' },
     ],
     encounters: [
       { speciesId: 'pipmouse', minLevel: 2, maxLevel: 3, weight: 9 },
@@ -1412,6 +1490,227 @@ function buildSunlitClearing(): GameMapDef {
       { speciesId: 'fungaloo', minLevel: 3, maxLevel: 5, weight: 7 },
       { speciesId: 'sparkit', minLevel: 3, maxLevel: 5, weight: 4 },
       { speciesId: 'duskimp', minLevel: 3, maxLevel: 5, weight: 3 },
+    ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 3, maxLevel: 5, weight: 28, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 3, maxLevel: 5, weight: 28, minFishingLevel: 1 },
+      { speciesId: 'mudhop', minLevel: 4, maxLevel: 6, weight: 20, minFishingLevel: 2 },
+      { speciesId: 'creeknewt', minLevel: 4, maxLevel: 6, weight: 14, minFishingLevel: 3 },
+      { speciesId: 'coralyn', minLevel: 5, maxLevel: 7, weight: 10, minFishingLevel: 4 },
+    ],
+  };
+}
+
+function buildGlimmerCavern(): GameMapDef {
+  const w = 34, h = 28;
+  const g = makeGrid(w, h, TILES.DIRT);
+
+  // Solid rocky cavern walls perimeter
+  fillRect(g, 0, 0, w, 2, TILES.ROCK);
+  fillRect(g, 0, h - 2, w, 2, TILES.ROCK);
+  fillRect(g, 0, 0, 2, h, TILES.ROCK);
+  fillRect(g, w - 2, 0, 2, h, TILES.ROCK);
+
+  // East cavern mouth exit back to Sunlit Clearing
+  fillRect(g, w - 2, 13, 2, 3, TILES.COBBLE);
+
+  // Inner rocky pillars carving winding mining tunnels & chambers
+  fillRect(g, 10, 7, 4, 5, TILES.ROCK);
+  fillRect(g, 20, 7, 4, 5, TILES.ROCK);
+  fillRect(g, 10, 17, 4, 5, TILES.ROCK);
+  fillRect(g, 20, 17, 4, 4, TILES.ROCK);
+
+  // Main cobblestone mine paths & central lantern chamber
+  fillRect(g, 14, 11, 6, 6, TILES.COBBLE);
+  fillRect(g, 4, 13, 28, 3, TILES.COBBLE);
+  fillRect(g, 15, 4, 4, 20, TILES.COBBLE);
+  fillRect(g, 5, 4, 24, 3, TILES.COBBLE);
+  fillRect(g, 5, 22, 24, 3, TILES.COBBLE);
+  fillRect(g, 5, 4, 3, 21, TILES.COBBLE);
+  fillRect(g, 26, 4, 3, 21, TILES.COBBLE);
+
+  // Underground crystal lake (fishable!) in northwest chamber
+  fillRect(g, 2, 7, 3, 5, TILES.WATER_A);
+  fillRect(g, 29, 17, 3, 5, TILES.WATER_A);
+
+  // Dusty cavern encounter pockets (Cave Wildkins: Flarebat, Cragmite, Pebblite, Glimwisp, Duskimp!)
+  fillRect(g, 2, 2, 3, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 9, 2, 5, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 20, 2, 9, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 2, 18, 3, 7, TILES.TALL_GRASS_A);
+  fillRect(g, 8, 25, 6, 1, TILES.TALL_GRASS_A);
+  fillRect(g, 20, 25, 9, 1, TILES.TALL_GRASS_A);
+  fillRect(g, 29, 4, 3, 8, TILES.TALL_GRASS_A);
+
+  g[12][29] = TILES.SIGN;
+
+  return {
+    id: 'glimmer_cavern',
+    name: 'Glimmerstone Cavern',
+    subtitle: 'Underground Crystal Mine · Ore & Cave Wildkins',
+    width: w,
+    height: h,
+    battleBg: 'cave',
+    weather: 'fireflies',
+    isInterior: false,
+    ambientTint: 0x0b1628,
+    grid: g,
+    warps: [
+      { x: 33, y: 13, targetMap: 'sunlit_clearing', targetX: 2, targetY: 15, targetFacing: 'right' },
+      { x: 33, y: 14, targetMap: 'sunlit_clearing', targetX: 2, targetY: 16, targetFacing: 'right' },
+      { x: 33, y: 15, targetMap: 'sunlit_clearing', targetX: 2, targetY: 17, targetFacing: 'right' },
+    ],
+    npcs: [
+      {
+        id: 'miner_borin',
+        name: 'Foreman Borin',
+        role: 'villager',
+        spriteRow: 5,
+        spriteId: 5,
+        x: 27,
+        y: 12,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Keep your Pickaxe sharp, Wayfarer! Every Ore Vein you strike raises your Mining Level—letting you pull Iron, Silver, Sun Quartz, and rare Aetherite out of Solara’s rock!',
+        ],
+      },
+      {
+        id: 'prospector_tagg',
+        name: 'Prospector Tagg',
+        role: 'villager',
+        spriteRow: 5,
+        spriteId: 9,
+        x: 17,
+        y: 12,
+        facing: 'down',
+        wanderRadius: 1,
+        dialogue: [
+          'Nothing beats the clink of a good pickaxe! Sell extra ores at any Outfitter Shop for steady Gold—and upgrade your Bag there when your pack fills up!',
+        ],
+      },
+      {
+        id: 'trainer_kieran',
+        name: 'Spelunker Kieran',
+        role: 'trainer',
+        spriteRow: 4,
+        spriteId: 4,
+        x: 15,
+        y: 23,
+        facing: 'right',
+        patrolPath: [
+          { x: 12, y: 23 },
+          { x: 18, y: 23 },
+        ],
+        sightRange: 4,
+        challengeChance: 0.75,
+        dialogue: [
+          'Echooo! Didn’t expect another Wayfarer down in the southern gallery! Let’s see how your team handles cave Wildkins!',
+        ],
+        afterDefeatDialogue: [
+          'Whoa, bright sparks! There’s a crimson-cloaked Syndicate guy snooping around the northern crystal vein—watch out for him!',
+        ],
+        rematchDialogue: [
+          'Back for another cavern run? Let’s warm up down in the tunnel!',
+        ],
+        trainerTeam: [
+          { speciesId: 'pebblite', level: 4 },
+          { speciesId: 'flarebat', level: 4 },
+        ],
+        rewardGold: 310,
+      },
+      {
+        id: 'trainer_sable',
+        name: 'Gem Hunter Sable',
+        role: 'trainer',
+        spriteRow: 2,
+        spriteId: 11,
+        x: 7,
+        y: 14,
+        facing: 'right',
+        lookAround: true,
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'The quartz veins down here are glowing twice as bright since last night’s sky rift! Care to battle beside the crystal pool?',
+        ],
+        afterDefeatDialogue: [
+          'Crisp battle! Did you know you can even fish in that underground crystal pool if you have a Fishing Rod?',
+        ],
+        rematchDialogue: [
+          'Hunting for rarer ores again? Let’s clash while the veins recharge!',
+        ],
+        trainerTeam: [
+          { speciesId: 'cragmite', level: 4 },
+          { speciesId: 'glimwisp', level: 5 },
+        ],
+        rewardGold: 340,
+      },
+      {
+        id: 'syndicate_kade',
+        name: 'Syndicate Excavator Kade',
+        role: 'trainer',
+        spriteRow: 3,
+        spriteId: 12,
+        x: 16,
+        y: 5,
+        facing: 'down',
+        patrolPath: [
+          { x: 14, y: 5 },
+          { x: 19, y: 5 },
+        ],
+        sightRange: 4,
+        challengeChance: 0.85,
+        dialogue: [
+          'Hands off these crystal seams, kid! Commander Vex needs Solara’s resonant quartz to power the Siphon Array!',
+          'You Wayfarers keep getting in our way—time to bury your team in rock!',
+        ],
+        afterDefeatDialogue: [
+          'Tch... Fine, mine your little pebbles! We already hauled out our core shipment north toward Whispering Woods and Rustcanyon!',
+        ],
+        rematchDialogue: [
+          'Still poking around our excavation shaft? Let’s go another round!',
+        ],
+        trainerTeam: [
+          { speciesId: 'duskimp', level: 5 },
+          { speciesId: 'cragmite', level: 5 },
+        ],
+        rewardGold: 410,
+      },
+    ],
+    signs: [
+      { x: 29, y: 12, text: 'GLIMMERSTONE CAVERN — Home to Flarebat, Cragmite, Pebblite & Glimwisp. Talk to Foreman Borin for a Pickaxe!' },
+    ],
+    pickups: [
+      { id: 'cavern_terra_cores', x: 3, y: 3, itemId: 'terra_core', quantity: 3 },
+      { id: 'cavern_super_tonic', x: 30, y: 5, itemId: 'super_tonic', quantity: 2 },
+      { id: 'cavern_revival_dew', x: 3, y: 24, itemId: 'revival_dew', quantity: 1 },
+    ],
+    oreNodes: [
+      { id: 'cavern_ore_1', x: 25, y: 8, tier: 'cavern' },
+      { id: 'cavern_ore_2', x: 9, y: 5, tier: 'cavern' },
+      { id: 'cavern_ore_3', x: 23, y: 5, tier: 'cavern' },
+      { id: 'cavern_ore_4', x: 8, y: 19, tier: 'cavern' },
+      { id: 'cavern_ore_5', x: 24, y: 19, tier: 'cavern' },
+      { id: 'cavern_ore_6', x: 15, y: 14, tier: 'cavern' },
+    ],
+    encounters: [
+      { speciesId: 'pebblite', minLevel: 3, maxLevel: 5, weight: 18 },
+      { speciesId: 'flarebat', minLevel: 3, maxLevel: 5, weight: 18 },
+      { speciesId: 'cragmite', minLevel: 3, maxLevel: 6, weight: 16 },
+      { speciesId: 'loamworm', minLevel: 3, maxLevel: 5, weight: 12 },
+      { speciesId: 'glimwisp', minLevel: 4, maxLevel: 6, weight: 12 },
+      { speciesId: 'pebblit', minLevel: 3, maxLevel: 5, weight: 10 },
+      { speciesId: 'duskimp', minLevel: 4, maxLevel: 6, weight: 8 },
+      { speciesId: 'tinklet', minLevel: 4, maxLevel: 6, weight: 4 },
+      { speciesId: 'rustling', minLevel: 4, maxLevel: 6, weight: 4 },
+    ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 3, maxLevel: 5, weight: 30, minFishingLevel: 1 },
+      { speciesId: 'dewsnail', minLevel: 3, maxLevel: 5, weight: 25, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 4, maxLevel: 6, weight: 25, minFishingLevel: 2 },
+      { speciesId: 'mudhop', minLevel: 4, maxLevel: 6, weight: 15, minFishingLevel: 3 },
+      { speciesId: 'creeknewt', minLevel: 5, maxLevel: 7, weight: 10, minFishingLevel: 4 },
     ],
   };
 }
@@ -1549,6 +1848,9 @@ function buildElderGrove(): GameMapDef {
       { id: 'grove_revival_dew', x: 22, y: 20, itemId: 'revival_dew', quantity: 1 },
       { id: 'grove_harmonic_stone', x: 14, y: 13, itemId: 'dusk_core', quantity: 2 },
     ],
+    oreNodes: [
+      { id: 'grove_ore_1', x: 10, y: 15, tier: 'cavern' },
+    ],
     encounters: [
       { speciesId: 'acornip', minLevel: 4, maxLevel: 6, weight: 13 },
       { speciesId: 'fungaloo', minLevel: 4, maxLevel: 6, weight: 13 },
@@ -1561,6 +1863,13 @@ function buildElderGrove(): GameMapDef {
       { speciesId: 'duskimp', minLevel: 4, maxLevel: 6, weight: 8 },
       { speciesId: 'chirpuff', minLevel: 4, maxLevel: 6, weight: 6 },
       { speciesId: 'thornfawn', minLevel: 5, maxLevel: 7, weight: 4 },
+    ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 4, maxLevel: 6, weight: 25, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 4, maxLevel: 6, weight: 25, minFishingLevel: 1 },
+      { speciesId: 'mudhop', minLevel: 5, maxLevel: 7, weight: 24, minFishingLevel: 2 },
+      { speciesId: 'creeknewt', minLevel: 5, maxLevel: 7, weight: 16, minFishingLevel: 3 },
+      { speciesId: 'coralyn', minLevel: 6, maxLevel: 8, weight: 10, minFishingLevel: 4 },
     ],
   };
 }
@@ -1783,6 +2092,11 @@ function buildWhisperingWoods(): GameMapDef {
       { id: 'woods_super_tonic', x: 37, y: 5, itemId: 'super_tonic', quantity: 2 },
       { id: 'woods_dusk_cores', x: 4, y: 31, itemId: 'dusk_core', quantity: 2 },
     ],
+    oreNodes: [
+      { id: 'woods_ore_1', x: 15, y: 16, tier: 'cavern' },
+      { id: 'woods_ore_2', x: 26, y: 16, tier: 'cavern' },
+      { id: 'woods_ore_3', x: 30, y: 6, tier: 'cavern' },
+    ],
     encounters: [
       { speciesId: 'acornip', minLevel: 5, maxLevel: 8, weight: 13 },
       { speciesId: 'fungaloo', minLevel: 5, maxLevel: 8, weight: 12 },
@@ -1802,6 +2116,14 @@ function buildWhisperingWoods(): GameMapDef {
       { speciesId: 'gustwing', minLevel: 9, maxLevel: 11, weight: 3 },
       { speciesId: 'lumimoth', minLevel: 9, maxLevel: 11, weight: 3 },
       { speciesId: 'barkbrute', minLevel: 10, maxLevel: 12, weight: 2 },
+    ],
+    waterEncounters: [
+      { speciesId: 'nibblefin', minLevel: 6, maxLevel: 9, weight: 30, minFishingLevel: 1 },
+      { speciesId: 'mudhop', minLevel: 6, maxLevel: 9, weight: 24, minFishingLevel: 1 },
+      { speciesId: 'creeknewt', minLevel: 7, maxLevel: 10, weight: 20, minFishingLevel: 2 },
+      { speciesId: 'mosshell', minLevel: 7, maxLevel: 10, weight: 16, minFishingLevel: 3 },
+      { speciesId: 'reedstalk', minLevel: 8, maxLevel: 11, weight: 12, minFishingLevel: 4 },
+      { speciesId: 'ripjaw', minLevel: 9, maxLevel: 12, weight: 8, minFishingLevel: 5 },
     ],
   };
 }
@@ -1898,6 +2220,12 @@ function buildMillbrookTown(): GameMapDef {
       { id: 'millbrook_tide_shard', x: 22, y: 14, itemId: 'tide_shard', quantity: 1 },
     ],
     encounters: [],
+    waterEncounters: [
+      { speciesId: 'nibblefin', minLevel: 7, maxLevel: 10, weight: 32, minFishingLevel: 1 },
+      { speciesId: 'creeknewt', minLevel: 8, maxLevel: 11, weight: 26, minFishingLevel: 2 },
+      { speciesId: 'mosshell', minLevel: 8, maxLevel: 11, weight: 22, minFishingLevel: 3 },
+      { speciesId: 'ripjaw', minLevel: 10, maxLevel: 13, weight: 14, minFishingLevel: 5 },
+    ],
   };
 }
 
@@ -2057,6 +2385,12 @@ function buildRustcanyonTrail(): GameMapDef {
     pickups: [
       { id: 'canyon_volt_shard', x: 6, y: 4, itemId: 'volt_shard', quantity: 1 },
       { id: 'canyon_terra_cores', x: 18, y: 17, itemId: 'terra_core', quantity: 3 },
+    ],
+    oreNodes: [
+      { id: 'canyon_ore_1', x: 7, y: 10, tier: 'deep' },
+      { id: 'canyon_ore_2', x: 13, y: 8, tier: 'deep' },
+      { id: 'canyon_ore_3', x: 14, y: 13, tier: 'deep' },
+      { id: 'canyon_ore_4', x: 22, y: 5, tier: 'deep' },
     ],
     encounters: [
       { speciesId: 'kindlekit', minLevel: 11, maxLevel: 14, weight: 12 },
@@ -2823,6 +3157,7 @@ export const MAPS: Record<MapId, GameMapDef> = {
   brook_cabin: buildBrookCabin(),
   sunlit_clearing: buildSunlitClearing(),
   clearing_outpost: buildClearingOutpost(),
+  glimmer_cavern: buildGlimmerCavern(),
   elder_grove: buildElderGrove(),
   whispering_woods: buildWhisperingWoods(),
   woods_hermit_cabin: buildWoodsHermitCabin(),

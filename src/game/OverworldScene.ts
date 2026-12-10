@@ -1,5 +1,13 @@
 import Phaser from 'phaser';
-import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type MapNpc } from './maps';
+import {
+  MAPS,
+  SOLID_TILES,
+  TILES,
+  type GameMapDef,
+  type MapMythicBoss,
+  type MapNpc,
+  type MapOreNode,
+} from './maps';
 import { gameBus } from './events';
 import { sfx } from './sound';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
@@ -32,6 +40,8 @@ export interface OverworldBridgeState {
   activeQuests?: string[];
   completedQuests?: string[];
   questReadyNpcIds?: string[];
+  hasFishingRod?: boolean;
+  hasPickaxe?: boolean;
   paused: boolean;
   dialogueOpen?: boolean;
 }
@@ -64,6 +74,10 @@ export class OverworldScene extends Phaser.Scene {
   }> = [];
   private mythicSprites = new Map<string, { boss: MapMythicBoss; objs: Phaser.GameObjects.GameObject[] }>();
   private pickupSprites = new Map<string, Phaser.GameObjects.Image>();
+  private oreSprites = new Map<string, { vein: MapOreNode; img: Phaser.GameObjects.Image }>();
+  /** Respawn epoch ms for depleted ore veins */
+  private oreDepletedUntil = new Map<string, number>();
+  private isBusyFieldAction = false;
   private particles: Array<{ dot: Phaser.GameObjects.Arc; vx: number; vy: number; phase: number }> = [];
 
   private playerTileX = 12;
@@ -144,6 +158,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_palm', `/sprites/prop-palm.png?v=${v}`);
     this.load.image('prop_shrine', `/sprites/prop-mythic-shrine.png?v=${v}`);
     this.load.image('prop_pickup', `/sprites/prop-pickup.png?v=${v}`);
+    this.load.image('prop_ore_vein', '/sprites/prop-ore-vein.png?v=hd3');
 
     for (let i = 1; i <= 12; i++) {
       this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}-down.png?v=hd3`);
@@ -256,8 +271,135 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   public triggerInteract() {
-    if (this.bridgeState.paused || this.isMoving || this.isWarping || this.isApproachingTrainer) return;
+    if (
+      this.bridgeState.paused ||
+      this.isMoving ||
+      this.isWarping ||
+      this.isApproachingTrainer ||
+      this.isBusyFieldAction
+    ) {
+      return;
+    }
     this.handleInteract();
+  }
+
+  public depleteOreVein(veinId: string) {
+    // Respawn vein after 70–110 seconds so players can always return to mine more!
+    this.oreDepletedUntil.set(veinId, Date.now() + 70_000 + Math.floor(Math.random() * 40_000));
+    const rec = this.oreSprites.get(veinId);
+    if (rec && rec.img.active) {
+      const cx = rec.img.x;
+      const cy = rec.img.y;
+      for (let i = 0; i < 6; i++) {
+        const spark = this.add
+          .circle(cx + (Math.random() - 0.5) * 14, cy + (Math.random() - 0.5) * 10, 2.5, 0xfbbf24, 1)
+          .setDepth(640);
+        this.tweens.add({
+          targets: spark,
+          x: spark.x + (Math.random() - 0.5) * 28,
+          y: spark.y - 12 - Math.random() * 14,
+          alpha: 0,
+          duration: 360,
+          onComplete: () => spark.destroy(),
+        });
+      }
+      rec.img.setAlpha(0.28).setTint(0x475569);
+    }
+  }
+
+  public useToolFromBag(toolId: 'reed_rod' | 'iron_pickaxe'): { ok: boolean; message?: string } {
+    if (!this.mapDef || this.isMoving || this.isWarping || this.isBusyFieldAction) {
+      return { ok: false, message: 'Finish moving first before using a tool!' };
+    }
+    const adjDirs: Array<{ dx: number; dy: number; dir: 'up' | 'down' | 'left' | 'right' }> = [
+      { dx: this.facing === 'left' ? -1 : this.facing === 'right' ? 1 : 0, dy: this.facing === 'up' ? -1 : this.facing === 'down' ? 1 : 0, dir: this.facing },
+      { dx: 0, dy: -1, dir: 'up' },
+      { dx: 0, dy: 1, dir: 'down' },
+      { dx: -1, dy: 0, dir: 'left' },
+      { dx: 1, dy: 0, dir: 'right' },
+    ];
+    if (toolId === 'reed_rod') {
+      for (const d of adjDirs) {
+        const tx = this.playerTileX + d.dx;
+        const ty = this.playerTileY + d.dy;
+        const tile = this.mapDef.grid[ty]?.[tx];
+        if (tile === TILES.WATER_A || tile === TILES.WATER_B) {
+          this.faceToward(tx, ty);
+          this.startFishingCast(tx, ty);
+          return { ok: true };
+        }
+      }
+      return { ok: false, message: 'Walk right up to a pond, brook, or shoreline first to cast your Fishing Rod!' };
+    }
+    if (toolId === 'iron_pickaxe') {
+      const now = Date.now();
+      for (const d of adjDirs) {
+        const tx = this.playerTileX + d.dx;
+        const ty = this.playerTileY + d.dy;
+        const vein = this.mapDef.oreNodes?.find((v) => v.x === tx && v.y === ty);
+        if (vein) {
+          if (now < (this.oreDepletedUntil.get(vein.id) ?? 0)) {
+            return { ok: false, message: 'That Ore Vein was just mined — give it a moment to replenish!' };
+          }
+          this.faceToward(tx, ty);
+          gameBus.emit('interact:ore_vein', { vein });
+          return { ok: true };
+        }
+      }
+      return { ok: false, message: 'Stand right next to a sparkling Ore Vein to swing your Pickaxe!' };
+    }
+    return { ok: false };
+  }
+
+  public startFishingCast(waterX: number, waterY: number) {
+    if (this.isBusyFieldAction || this.isWarping) return;
+    this.isBusyFieldAction = true;
+    this.clearWalkPath();
+    this.stopPlayerAnim();
+    sfx.splash();
+
+    const wx = waterX * TILE_SIZE + TILE_SIZE / 2;
+    const wy = waterY * TILE_SIZE + TILE_SIZE / 2;
+    const ripple = this.add.circle(wx, wy, 5, 0x38bdf8, 0.28).setStrokeStyle(2, 0xe0f2fe, 0.95).setDepth(540);
+    const bobber = this.add.circle(wx, wy, 3.5, 0xf43f5e, 1).setStrokeStyle(1.2, 0xffffff, 1).setDepth(545);
+    const statusTxt = this.add
+      .text(this.playerSprite.x, this.playerSprite.y - 60, 'Casting...', {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#e0f2fe',
+        backgroundColor: 'rgba(15, 23, 42, 0.85)',
+        padding: { x: 6, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(660);
+
+    this.tweens.add({
+      targets: ripple,
+      scale: { from: 0.7, to: 2.3 },
+      alpha: { from: 0.95, to: 0.1 },
+      duration: 620,
+      repeat: 1,
+    });
+    this.tweens.add({
+      targets: bobber,
+      y: wy + 2.5,
+      duration: 280,
+      yoyo: true,
+      repeat: 3,
+    });
+
+    this.time.delayedCall(650, () => {
+      if (statusTxt.active) statusTxt.setText('... ! A BITE !');
+      sfx.encounter();
+    });
+    this.time.delayedCall(1080, () => {
+      ripple.destroy();
+      bobber.destroy();
+      statusTxt.destroy();
+      this.isBusyFieldAction = false;
+      gameBus.emit('interact:water', { mapId: this.mapDef.id, tileX: waterX, tileY: waterY });
+    });
   }
 
   private resolveNpcSpriteId(npc: MapNpc): number {
@@ -407,7 +549,7 @@ export class OverworldScene extends Phaser.Scene {
 
     // OSRS-style Click / Tap-to-Move & Click-to-Interact (works on both PC mouse & Phone touch!)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.isWarping || this.isApproachingTrainer || !this.mapDef) return;
+      if (this.isWarping || this.isApproachingTrainer || this.isBusyFieldAction || !this.mapDef) return;
       if (pointer.rightButtonDown()) return;
       if (this.bridgeState.paused) {
         // If only a dialogue box is open, clicking anywhere on the map dismisses it and walks there!
@@ -492,6 +634,9 @@ export class OverworldScene extends Phaser.Scene {
     ) {
       return { x: tx, y: ty };
     }
+    if (this.mapDef.oreNodes?.some((v) => v.x === tx && v.y === ty)) {
+      return { x: tx, y: ty };
+    }
     if (this.mapDef.signs.some((s) => s.x === tx && s.y === ty)) {
       return { x: tx, y: ty };
     }
@@ -501,6 +646,14 @@ export class OverworldScene extends Phaser.Scene {
       tile === TILES.FOUNTAIN ||
       tile === TILES.VAULT_PC ||
       tile === TILES.WAYSTONE
+    ) {
+      return { x: tx, y: ty };
+    }
+    if (
+      (tile === TILES.WATER_A || tile === TILES.WATER_B) &&
+      this.bridgeState.hasFishingRod &&
+      this.mapDef.waterEncounters &&
+      this.mapDef.waterEncounters.length > 0
     ) {
       return { x: tx, y: ty };
     }
@@ -696,6 +849,8 @@ export class OverworldScene extends Phaser.Scene {
     this.mythicSprites.clear();
     this.pickupSprites.forEach((s) => s.destroy());
     this.pickupSprites.clear();
+    this.oreSprites.forEach((o) => o.img.destroy());
+    this.oreSprites.clear();
     this.particles.forEach((p) => p.dot.destroy());
     this.particles = [];
     this.playerSprite?.destroy();
@@ -809,8 +964,9 @@ export class OverworldScene extends Phaser.Scene {
       this.decorateMapProps(mapId);
       this.renderExitLabels();
 
-      // 3. Ground Item Pickups & Mythic Guardian Boss Shrines
+      // 3. Ground Item Pickups, Mineable Ore Veins & Mythic Guardian Boss Shrines
       this.refreshPickups();
+      this.refreshOreNodes();
       this.refreshMythics();
 
       // 4. Painted HD Anime Chibi NPCs + soft cast sunlight shadows + floating nameplates!
@@ -1376,6 +1532,32 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.85)
           .setDepth(100 + 2 * 10 + 6),
       );
+    } else if (mapId === 'glimmer_cavern') {
+      // Glowing lantern posts framing the central crystal cavern chamber
+      this.track(
+        this.add
+          .image(17 * TILE_SIZE, 14 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
+          .setAlpha(0.55)
+          .setTint(0x67e8f9)
+          .setDepth(4),
+      );
+      for (const [lx, ly] of [
+        [27.2, 13.2],
+        [14.5, 11.5],
+        [19.5, 11.5],
+        [14.5, 16.5],
+        [19.5, 16.5],
+        [7.5, 13.2],
+      ]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
     } else if (mapId === 'elder_grove') {
       this.track(
         this.add
@@ -1605,6 +1787,30 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  private refreshOreNodes() {
+    this.oreSprites.forEach((o) => o.img.destroy());
+    this.oreSprites.clear();
+    if (!this.mapDef?.oreNodes) return;
+    const now = Date.now();
+    for (const vein of this.mapDef.oreNodes) {
+      const depleted = now < (this.oreDepletedUntil.get(vein.id) ?? 0);
+      const img = this.add
+        .image(
+          vein.x * TILE_SIZE + TILE_SIZE / 2,
+          vein.y * TILE_SIZE + TILE_SIZE / 2 + 2,
+          'prop_ore_vein',
+        )
+        .setDisplaySize(36, 36)
+        .setDepth(100 + vein.y * 10 + 3);
+      if (depleted) {
+        img.setAlpha(0.28).setTint(0x475569);
+      } else if (vein.tier === 'deep' || vein.tier === 'apex') {
+        img.setTint(0xe0f2fe);
+      }
+      this.oreSprites.set(vein.id, { vein, img });
+    }
+  }
+
   private refreshNpcMarkers() {
     const activeQuests = this.bridgeState.activeQuests ?? [];
     const completedQuests = this.bridgeState.completedQuests ?? [];
@@ -1681,11 +1887,36 @@ export class OverworldScene extends Phaser.Scene {
       else if (p.dot.x > worldW) p.dot.x = 0;
     }
 
-    if (!this.bridgeState.paused && !this.isWarping && !this.isApproachingTrainer) {
+    // Restore any depleted Ore Veins whose respawn timer has elapsed
+    if (this.oreSprites.size > 0) {
+      const nowEpoch = Date.now();
+      this.oreSprites.forEach((rec, id) => {
+        const until = this.oreDepletedUntil.get(id);
+        if (until && nowEpoch >= until) {
+          this.oreDepletedUntil.delete(id);
+          if (rec.img.active) {
+            rec.img.setAlpha(1);
+            if (rec.vein.tier === 'deep' || rec.vein.tier === 'apex') rec.img.setTint(0xe0f2fe);
+            else rec.img.clearTint();
+          }
+        }
+      });
+    }
+
+    if (!this.bridgeState.paused && !this.isWarping && !this.isApproachingTrainer && !this.isBusyFieldAction) {
       this.updateWanderingNpcs(time);
     }
 
-    if (this.bridgeState.paused || this.isMoving || this.isWarping || this.isApproachingTrainer || !this.cursors) return;
+    if (
+      this.bridgeState.paused ||
+      this.isMoving ||
+      this.isWarping ||
+      this.isApproachingTrainer ||
+      this.isBusyFieldAction ||
+      !this.cursors
+    ) {
+      return;
+    }
 
     let manualDir: 'up' | 'down' | 'left' | 'right' | null = this.virtualDir;
     if (!manualDir) {
@@ -1783,6 +2014,9 @@ export class OverworldScene extends Phaser.Scene {
         (p) => p.x === x && p.y === y && !this.bridgeState.collectedPickups.includes(p.id),
       )
     ) {
+      return false;
+    }
+    if (this.mapDef.oreNodes?.some((v) => v.x === x && v.y === y)) {
       return false;
     }
     return true;
@@ -2316,6 +2550,17 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
 
+    const oreVein = this.mapDef.oreNodes?.find((v) => v.x === tx && v.y === ty);
+    if (oreVein) {
+      const now = Date.now();
+      if (now < (this.oreDepletedUntil.get(oreVein.id) ?? 0)) {
+        gameBus.emit('interact:sign', { text: 'This Ore Vein has been mined clean—come back in a little while once fresh minerals surface!' });
+      } else {
+        gameBus.emit('interact:ore_vein', { vein: oreVein });
+      }
+      return;
+    }
+
     const sign = this.mapDef.signs.find((s) => s.x === tx && s.y === ty);
     if (sign) {
       gameBus.emit('interact:sign', { text: sign.text });
@@ -2327,5 +2572,18 @@ export class OverworldScene extends Phaser.Scene {
     else if (tile === TILES.FOUNTAIN) gameBus.emit('interact:fountain', {});
     else if (tile === TILES.VAULT_PC) gameBus.emit('interact:vault', {});
     else if (tile === TILES.WAYSTONE) gameBus.emit('interact:waystone', { mapId: this.mapDef.id });
+    else if (
+      (tile === TILES.WATER_A || tile === TILES.WATER_B) &&
+      this.mapDef.waterEncounters &&
+      this.mapDef.waterEncounters.length > 0
+    ) {
+      if (this.bridgeState.hasFishingRod) {
+        this.startFishingCast(tx, ty);
+      } else {
+        gameBus.emit('interact:sign', {
+          text: 'Ripples shimmer across the water! Visit Old Angler Finn in Dewdrop Brook Hollow (east of Route 1) to earn a Fishing Rod.',
+        });
+      }
+    }
   }
 }

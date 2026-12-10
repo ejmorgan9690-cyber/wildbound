@@ -1,5 +1,5 @@
 import type { BattleBgType, MapId } from '../shared/types';
-import type { MapMythicBoss, MapNpc, MapPickup } from './maps';
+import type { MapMythicBoss, MapNpc, MapOreNode, MapPickup } from './maps';
 
 export type GameEventMap = {
   'map:changed': { mapId: MapId; name: string; subtitle: string };
@@ -12,7 +12,9 @@ export type GameEventMap = {
   'interact:vault': {};
   'interact:waystone': { mapId: MapId };
   'interact:pickup': { pickup: MapPickup };
-  'encounter:wild': { speciesId: string; level: number; battleBg: BattleBgType; zoneName: string };
+  'interact:ore_vein': { vein: MapOreNode };
+  'interact:water': { mapId: MapId; tileX: number; tileY: number };
+  'encounter:wild': { speciesId: string; level: number; battleBg: BattleBgType; zoneName: string; fromFishing?: boolean };
   'dialogue:dismiss': {};
   'blocked:no_starter': {};
 };

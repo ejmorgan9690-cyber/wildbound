@@ -714,13 +714,37 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const pickEnemyMove = (enemy: WildkinInstance): string => {
     const usable = enemy.moves.filter((m) => m.uses > 0);
     if (usable.length === 0) return 'tackle';
-    // Prefer damaging elemental attacks ~75% of the time so Water/Fire/Grass Wildkins showcase their element!
+    if (usable.length === 1) return usable[0].moveId;
+
+    // Weighted random selection: signature elemental attack (~55%), secondary attack (~25%), tactical buff/debuff (~20% tapering off when already stacked)
     const elementalAttacks = usable.filter((m) => {
       const def = MOVES[m.moveId];
       return def && def.category !== 'Support' && def.element !== 'Normal';
     });
-    if (elementalAttacks.length > 0 && Math.random() < 0.72) {
+    const otherAttacks = usable.filter((m) => {
+      const def = MOVES[m.moveId];
+      return def && def.category !== 'Support' && def.element === 'Normal';
+    });
+    const supportMoves = usable.filter((m) => MOVES[m.moveId]?.category === 'Support');
+
+    const totalStageShift =
+      Math.abs(enemyStages.atk) +
+      Math.abs(enemyStages.def) +
+      Math.abs(enemyStages.spd) +
+      Math.abs(playerStages.atk) +
+      Math.abs(playerStages.def);
+
+    const roll = Math.random();
+    const supportChance = supportMoves.length > 0 ? (totalStageShift >= 2 ? 0.07 : 0.22) : 0;
+
+    if (roll < supportChance && supportMoves.length > 0) {
+      return supportMoves[Math.floor(Math.random() * supportMoves.length)].moveId;
+    }
+    if (elementalAttacks.length > 0 && (otherAttacks.length === 0 || Math.random() < 0.7)) {
       return elementalAttacks[Math.floor(Math.random() * elementalAttacks.length)].moveId;
+    }
+    if (otherAttacks.length > 0) {
+      return otherAttacks[Math.floor(Math.random() * otherAttacks.length)].moveId;
     }
     return usable[Math.floor(Math.random() * usable.length)].moveId;
   };

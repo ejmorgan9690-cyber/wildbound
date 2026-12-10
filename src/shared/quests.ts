@@ -43,6 +43,7 @@ export type QuestObjective =
   | { type: 'catch_species'; speciesId: string; label: string }
   | { type: 'defeat_trainer'; trainerId: string; label: string }
   | { type: 'collect_pickup'; pickupId: string; label: string }
+  | { type: 'deliver_item'; itemId: string; quantity: number; label: string }
   | { type: 'earn_sigil'; sigilName: string; label: string }
   | { type: 'visit_map'; mapId: MapId; label: string };
 
@@ -199,61 +200,164 @@ export const QUESTS: Record<string, QuestDef> = {
   side_lost_lure: {
     id: 'side_lost_lure',
     category: 'side',
-    chapterLabel: 'SIDE QUEST',
-    title: 'Toby’s Lucky Brass Lure',
+    chapterLabel: 'SIDE QUEST · FISHING',
+    title: 'Catch a Creek Minnow',
     giverNpcId: 'r1_villager_toby',
     giverName: 'Fisher Toby',
     locationLabel: 'Route 1: Dewdrop Trail',
     summary:
-      'Fisher Toby lost his favorite brass fishing lure somewhere in the tall grass of Dewdrop Brook Hollow to the east. Find the capsule and bring it back!',
+      'Fisher Toby wants to see a real Nibblefin caught out of the creeks! Once you get a Fishing Rod from Old Angler Finn in Dewdrop Brook Hollow, reel in and bind a Nibblefin to show Toby.',
     objective: {
-      type: 'collect_pickup',
-      pickupId: 'brook_lucky_lure',
-      label: 'Find Toby’s Lucky Lure capsule in Dewdrop Brook Hollow',
+      type: 'catch_species',
+      speciesId: 'nibblefin',
+      label: 'Bind a Nibblefin (fish in brooks/ponds or Dewdrop Brook) and show Fisher Toby',
     },
     offerDialogue: [
-      'Drat it all... a cheeky Puddletad startled me earlier and I dropped my lucky brass lure over in Dewdrop Brook Hollow to the east!',
-      'Think you could keep an eye out for a glowing capsule tucked along the creek grass there? I’ll pay handsomely if you bring it back!',
+      'Hey kid! Have you visited Old Angler Finn’s cabin east in Dewdrop Brook Hollow yet? He’ll set you up with a real Fishing Rod!',
+      'Once you’ve got a rod—or if you spot one in the damp reeds—bind a scrappy silver Nibblefin and show it to me! I’ll pay handsomely!',
     ],
     inProgressDialogue: [
-      'Dewdrop Brook Hollow is straight east from the Route 1 crossroads. Check the tall grass near the south creek bank for my lost lure!',
+      'Stand next to any brook or pond and use your Reed Fishing Rod (or click the water!) to reel in Water Wildkins like Nibblefin!',
     ],
     completeDialogue: [
-      'By the brook—you actually found my lucky brass lure! You’ve got sharp eyes, kid! Take this Gold and these Super Tonics for your travels!',
+      'By the brook—look at the shine on that Nibblefin!! You’re already a better angler than half the village! Take this Gold and these Super Tonics!',
     ],
-    rewardGold: 360,
-    rewardItems: [{ itemId: 'super_tonic', quantity: 3 }],
+    rewardGold: 380,
+    rewardItems: [
+      { itemId: 'super_tonic', quantity: 3 },
+      { itemId: 'tide_core', quantity: 2 },
+    ],
   },
 
   side_brook_minnow: {
     id: 'side_brook_minnow',
     category: 'side',
-    chapterLabel: 'SIDE QUEST',
-    title: 'The Elusive Creek Minnow',
+    chapterLabel: 'TOOL QUEST · FISHING ROD',
+    title: 'The Lost Brass Reel',
     giverNpcId: 'cabin_angler_finn',
     giverName: 'Old Angler Finn',
     locationLabel: 'Dewdrop Brook Hollow · Angler’s Cabin',
     summary:
-      'Old Angler Finn wants to study a real Nibblefin up close. Catch a Nibblefin in the damp grass of Dewdrop Brook Hollow and bring it to his cabin!',
+      'Old Angler Finn dropped his heirloom Brass Fishing Reel in the tall grass of Dewdrop Brook Hollow. Find the glowing capsule and bring it back to earn your very own Reed Fishing Rod!',
     objective: {
-      type: 'catch_species',
-      speciesId: 'nibblefin',
-      label: 'Bind a Nibblefin and show it to Old Angler Finn',
+      type: 'collect_pickup',
+      pickupId: 'brook_lucky_lure',
+      label: 'Find Old Angler Finn’s Brass Reel capsule in southeast Dewdrop Brook Hollow',
     },
     offerDialogue: [
-      'Hah! Welcome to my brookside cabin, kid! Listen—there’s a silver river Wildkin called Nibblefin darting around the creek banks outside, and it’s too quick for my old boots.',
-      'Bind a Nibblefin and bring it in here so I can sketch its fins for my river log—I’ll set you up with Gold and Aether Prisms!',
+      'Well now, a young Wayfarer! Say—a cheeky Puddletad startled me down on the southeast creek bank and I dropped my spare Brass Fishing Reel in the tall grass!',
+      'If you fetch that glowing capsule from the southeast grass of Dewdrop Brook Hollow and bring it back to me, I’ll gift you my finest Reed Fishing Rod so you can fish in any water across Solara!',
     ],
     inProgressDialogue: [
-      'Nibblefin hide in the tall grass along the banks of Dewdrop Brook Hollow. Keep searching—you’ll spot one!',
+      'Check the tall grass on the southeast side of Dewdrop Brook Hollow—my Brass Reel is tucked right inside a glowing capsule there!',
     ],
     completeDialogue: [
-      'Whoa, look at the silver sheen on that Nibblefin!! What a beauty! You’re a natural Wayfarer—here’s your reward, straight from my tackle stash!',
+      'Aha!! You found my Brass Reel! A promise is a promise—take this Reed Fishing Rod! Open your Bag or simply tap/interact with any pond, brook, or shoreline to cast your line!',
+      'The more you fish, the higher your Fishing Level climbs—unlocking rarer aquatic Wildkins and sunken treasure!',
     ],
-    rewardGold: 420,
+    rewardGold: 280,
     rewardItems: [
-      { itemId: 'bind_core', quantity: 4 },
-      { itemId: 'prime_core', quantity: 2 },
+      { itemId: 'reed_rod', quantity: 1 },
+      { itemId: 'tide_core', quantity: 2 },
+    ],
+  },
+
+  side_borin_pickaxe: {
+    id: 'side_borin_pickaxe',
+    category: 'side',
+    chapterLabel: 'TOOL QUEST · PICKAXE',
+    title: 'Lanterns in Glimmerstone',
+    giverNpcId: 'miner_borin',
+    giverName: 'Foreman Borin',
+    locationLabel: 'Glimmerstone Cavern',
+    summary:
+      'Foreman Borin needs help studying the restless Flarebat roosting inside Glimmerstone Cavern. Bind a Flarebat in the cavern and show it to Borin to earn a Wayfarer Pickaxe!',
+    objective: {
+      type: 'catch_species',
+      speciesId: 'flarebat',
+      label: 'Bind a Flarebat inside Glimmerstone Cavern and show Foreman Borin',
+    },
+    offerDialogue: [
+      'Watch your step in Glimmerstone Cavern, kid! Ever since that tremor at dawn, wild Flarebat and Cragmite have been swooping right past our lantern beams!',
+      'Tell you what—bind a Flarebat down here and bring it by so I can check why they’re agitated, and I’ll hand you my spare Wayfarer Pickaxe so you can mine Ore Veins all across Solara!',
+    ],
+    inProgressDialogue: [
+      'Flarebat swoop out of the dusty cave grass right here in Glimmerstone Cavern! Bring one back to earn your Wayfarer Pickaxe!',
+    ],
+    completeDialogue: [
+      'Well I’ll be—you tamed a Flarebat already! Look at the sulfur sparks on its wings... the cavern’s Aether veins really are humming!',
+      'Here’s your Wayfarer Pickaxe! Walk up to any sparkling Ore Vein and swing away—every strike raises your Mining Level so you can unearth Iron, Silver, Sun Quartz, and even Aetherite Ore!',
+    ],
+    rewardGold: 320,
+    rewardItems: [
+      { itemId: 'iron_pickaxe', quantity: 1 },
+      { itemId: 'terra_core', quantity: 2 },
+    ],
+  },
+
+  side_ore_copper: {
+    id: 'side_ore_copper',
+    category: 'side',
+    chapterLabel: 'MINING QUEST',
+    title: 'Copper for the Forge',
+    giverNpcId: 'prospector_tagg',
+    giverName: 'Prospector Tagg',
+    locationLabel: 'Glimmerstone Cavern',
+    summary:
+      'Prospector Tagg is short on raw ore for Sunmeadow’s lantern brackets. Mine and deliver 5× Copper Ore from ore veins across Glimmerstone Cavern or the trails!',
+    objective: {
+      type: 'deliver_item',
+      itemId: 'copper_ore',
+      quantity: 5,
+      label: 'Mine and bring 5× Copper Ore to Prospector Tagg',
+    },
+    offerDialogue: [
+      'Got yourself a Wayfarer Pickaxe from Borin? Perfect! I’m behind on a shipment of lantern brackets for Sunmeadow Village.',
+      'Mine 5 chunks of Copper Ore from the sparkling rock veins in this cavern or out along the rocky trails and bring ’em to me—I’ll pay top Gold plus Gilded Prisms!',
+    ],
+    inProgressDialogue: [
+      'Still gathering Copper Ore? Look for sparkling Ore Veins in Glimmerstone Cavern, Dewdrop Trail, and Sunlit Clearing—veins refresh over time too!',
+    ],
+    completeDialogue: [
+      'Five prime chunks of Copper Ore—clean cuts too! You’ve got a natural miner’s swing! Here’s your Gold and Gilded Prisms!',
+    ],
+    rewardGold: 480,
+    rewardItems: [
+      { itemId: 'prime_core', quantity: 3 },
+      { itemId: 'super_tonic', quantity: 2 },
+    ],
+  },
+
+  side_ore_iron: {
+    id: 'side_ore_iron',
+    category: 'side',
+    chapterLabel: 'MINING QUEST',
+    title: 'Millbrook Iron Shipment',
+    giverNpcId: 'millbrook_guide',
+    giverName: 'Scout Tessa',
+    locationLabel: 'Millbrook Town',
+    summary:
+      'Millbrook’s waterwheel artisans need fresh Iron Ore! Level up your Mining skill and deliver 4× Iron Ore to Scout Tessa in Millbrook Town.',
+    objective: {
+      type: 'deliver_item',
+      itemId: 'iron_ore',
+      quantity: 4,
+      label: 'Mine and bring 4× Iron Ore to Scout Tessa in Millbrook Town',
+    },
+    offerDialogue: [
+      'Hey Wayfarer! Our Millbrook waterwheel gears took a beating during that dawn tremor, and our smiths are desperate for Iron Ore.',
+      'Once your Mining skill reaches Lv. 2+, Iron Ore turns up in Glimmerstone Cavern, Whispering Woods, and Rustcanyon. Bring me 4× Iron Ore for a handsome reward!',
+    ],
+    inProgressDialogue: [
+      'Need 4× Iron Ore for Millbrook’s smiths! Check Ore Veins in Glimmerstone Cavern, Whispering Woods, or Rustcanyon Trail!',
+    ],
+    completeDialogue: [
+      'Four gleaming chunks of Iron Ore!! Millbrook’s waterwheels will be turning smoothly again by nightfall! Take this Gold and Volt Shard!',
+    ],
+    rewardGold: 760,
+    rewardItems: [
+      { itemId: 'volt_shard', quantity: 1 },
+      { itemId: 'super_tonic', quantity: 2 },
     ],
   },
 
@@ -337,6 +441,10 @@ export function isQuestObjectiveMet(quest: QuestDef, progress: PlayerProgress): 
       return progress.defeatedTrainers.includes(obj.trainerId);
     case 'collect_pickup':
       return progress.collectedPickups.includes(obj.pickupId);
+    case 'deliver_item': {
+      const owned = progress.inventory.find((s) => s.itemId === obj.itemId)?.quantity ?? 0;
+      return owned >= obj.quantity;
+    }
     case 'earn_sigil':
       return progress.sigils.includes(obj.sigilName);
     case 'visit_map':

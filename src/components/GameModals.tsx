@@ -4,7 +4,15 @@ import { RpgDialog } from './RpgDialog';
 import { CODEX_100 } from '../shared/codex100';
 import { ELEMENT_META } from '../shared/elements';
 import { getDisplayName, getRelearnableMoves } from '../shared/engine';
-import { ITEMS, SHOP_ITEM_IDS } from '../shared/items';
+import {
+  BAG_TIERS,
+  ITEMS,
+  SHOP_ITEM_IDS,
+  getBagCapacity,
+  getItemSellPrice,
+  getUsedBagSlots,
+  skillXpForNextLevel,
+} from '../shared/items';
 import { MOVES } from '../shared/moves';
 import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from '../shared/species';
 import type { ElementType, InventorySlot, MapId, WildkinInstance } from '../shared/types';
@@ -661,7 +669,7 @@ export const CodexModal: React.FC<{
 };
 
 // -----------------------------------------------------------------------------
-// 4. Bag & Merchant Shop Modal
+// 4. Bag & Merchant Shop Modal (RPG Slots, Tools, Skills, Ore Selling & Bag Upgrades!)
 // -----------------------------------------------------------------------------
 export const ShopBagModal: React.FC<{
   open: boolean;
@@ -669,12 +677,45 @@ export const ShopBagModal: React.FC<{
   mode: 'bag' | 'shop';
   gold: number;
   inventory: InventorySlot[];
+  bagTier?: 1 | 2 | 3 | 4;
+  miningLevel?: number;
+  miningXp?: number;
+  fishingLevel?: number;
+  fishingXp?: number;
   party?: WildkinInstance[];
   onBuy: (itemId: string) => void;
+  onSell?: (itemId: string, qty: number) => void;
+  onUpgradeBag?: (nextTier: 2 | 3 | 4) => void;
+  onUseTool?: (toolId: 'reed_rod' | 'iron_pickaxe') => void;
   onUseMedicine?: (partyIdx: number, itemId: string) => void;
   onUseShard?: (partyIdx: number, shardItemId: string) => void;
-}> = ({ open, onClose, mode, gold, inventory, party = [], onBuy, onUseMedicine, onUseShard }) => {
+}> = ({
+  open,
+  onClose,
+  mode,
+  gold,
+  inventory,
+  bagTier = 1,
+  miningLevel = 1,
+  miningXp = 0,
+  fishingLevel = 1,
+  fishingXp = 0,
+  party = [],
+  onBuy,
+  onSell,
+  onUpgradeBag,
+  onUseTool,
+  onUseMedicine,
+  onUseShard,
+}) => {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [shopTab, setShopTab] = useState<'buy' | 'sell' | 'bags'>('buy');
+  const [bagFilter, setBagFilter] = useState<'all' | 'tool' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
+
+  const bagCapacity = getBagCapacity(bagTier);
+  const usedSlots = getUsedBagSlots(inventory);
+  const bagDef = BAG_TIERS[bagTier];
+  const slotPct = Math.min(100, Math.round((usedSlots / bagCapacity) * 100));
 
   const selectedSlot = selectedItemId ? inventory.find((s) => s.itemId === selectedItemId && s.quantity > 0) : null;
   const selectedItem = selectedSlot ? ITEMS[selectedSlot.itemId] : null;
@@ -704,6 +745,21 @@ export const ShopBagModal: React.FC<{
     return { ok: false, reason: 'Use in battle' };
   };
 
+  const filteredBag = inventory.filter((slot) => {
+    const def = ITEMS[slot.itemId];
+    if (!def || slot.quantity <= 0) return false;
+    if (bagFilter === 'all') return true;
+    return def.category === bagFilter;
+  });
+
+  const sellableSlots = inventory
+    .filter((s) => s.quantity > 0 && getItemSellPrice(s.itemId) > 0)
+    .sort((a, b) => {
+      const aOre = ITEMS[a.itemId]?.category === 'ore' ? 0 : 1;
+      const bOre = ITEMS[b.itemId]?.category === 'ore' ? 0 : 1;
+      return aOre - bOre;
+    });
+
   return (
     <RpgDialog
       open={open}
@@ -711,50 +767,247 @@ export const ShopBagModal: React.FC<{
         setSelectedItemId(null);
         onClose();
       }}
-      title={mode === 'shop' ? 'MERCHANT BRAM’S MART' : 'WAYFARER PACK'}
+      title={mode === 'shop' ? 'OUTFITTER MART & BAG SMITH' : `WAYFARER PACK · ${bagDef.name.toUpperCase()}`}
       subtitle={
         mode === 'shop'
-          ? 'Stock up on Aether Prisms and Sunmeadow Tonics before exploring Dewdrop Trail.'
-          : 'Click any Tonic, Salve, or Shard below to use it on your Wildkins.'
+          ? 'Buy supplies, sell mined ores for Gold, or upgrade your Pack for more inventory slots.'
+          : 'Use Tools, Medicine, or Shards directly from your pack. Tools don’t consume bag slots!'
       }
     >
-      <div className="flex items-center justify-between px-3.5 py-2 rounded-lg bg-slate-900 border border-amber-500/40 mb-4">
-        <span className="text-xs text-slate-300 font-medium">Available Funds</span>
-        <span className="font-mono-num font-bold text-amber-300 flex items-center gap-1.5">
-          <Coins className="w-4 h-4" /> {gold} Gold
-        </span>
+      {/* Top Funds & Bag Slot Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+        <div className="flex items-center justify-between px-3.5 py-2 rounded-lg bg-slate-900 border border-amber-500/40">
+          <span className="text-xs text-slate-300 font-medium">Available Funds</span>
+          <span className="font-mono-num font-bold text-amber-300 flex items-center gap-1.5">
+            <Coins className="w-4 h-4" /> {gold} Gold
+          </span>
+        </div>
+        <div className="px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700">
+          <div className="flex items-center justify-between text-xs mb-1">
+            <span className="text-slate-300 font-medium">{bagDef.name}</span>
+            <span className={`font-mono-num font-bold ${usedSlots >= bagCapacity ? 'text-rose-400' : 'text-sky-300'}`}>
+              {usedSlots} / {bagCapacity} Slots
+            </span>
+          </div>
+          <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div
+              className={`h-full transition-all ${usedSlots >= bagCapacity ? 'bg-rose-500' : 'bg-sky-400'}`}
+              style={{ width: `${slotPct}%` }}
+            />
+          </div>
+        </div>
       </div>
 
-      {mode === 'shop' ? (
-        <div className="space-y-2">
-          {SHOP_ITEM_IDS.map((id) => {
-            const item = ITEMS[id];
-            const owned = inventory.find((s) => s.itemId === id)?.quantity ?? 0;
-            const canAfford = gold >= item.price;
-            return (
+      {/* Field Skills Summary (Bag mode) */}
+      {mode === 'bag' && !selectedItem && (
+        <div className="grid grid-cols-2 gap-2 mb-3">
+          <div className="px-3 py-2 rounded-lg bg-slate-900/85 border border-amber-500/30">
+            <div className="flex items-center justify-between text-[11px] font-bold">
+              <span className="text-amber-300">⛏ Mining Skill</span>
+              <span className="font-mono-num text-white">Lv.{miningLevel}</span>
+            </div>
+            <div className="mt-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
               <div
-                key={id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.iconColor }} />
-                    <span className="font-bold text-sm text-white">{item.name}</span>
-                    <span className="text-[11px] text-slate-400">(Owned: {owned})</span>
+                className="h-full bg-amber-400 transition-all"
+                style={{ width: `${Math.min(100, Math.round((miningXp / skillXpForNextLevel(miningLevel)) * 100))}%` }}
+              />
+            </div>
+            <div className="text-[10px] text-slate-400 mt-0.5 font-mono-num">
+              {miningXp}/{skillXpForNextLevel(miningLevel)} XP
+            </div>
+          </div>
+          <div className="px-3 py-2 rounded-lg bg-slate-900/85 border border-sky-500/30">
+            <div className="flex items-center justify-between text-[11px] font-bold">
+              <span className="text-sky-300">🎣 Fishing Skill</span>
+              <span className="font-mono-num text-white">Lv.{fishingLevel}</span>
+            </div>
+            <div className="mt-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-sky-400 transition-all"
+                style={{ width: `${Math.min(100, Math.round((fishingXp / skillXpForNextLevel(fishingLevel)) * 100))}%` }}
+              />
+            </div>
+            <div className="text-[10px] text-slate-400 mt-0.5 font-mono-num">
+              {fishingXp}/{skillXpForNextLevel(fishingLevel)} XP
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mode === 'shop' ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setShopTab('buy')}
+              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                shopTab === 'buy'
+                  ? 'bg-amber-400/20 border-amber-400 text-amber-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              Buy Supplies
+            </button>
+            <button
+              type="button"
+              onClick={() => setShopTab('sell')}
+              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                shopTab === 'sell'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              Sell Ores &amp; Loot ({sellableSlots.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setShopTab('bags')}
+              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                shopTab === 'bags'
+                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              Upgrade Bag
+            </button>
+          </div>
+
+          {shopTab === 'buy' && (
+            <div className="space-y-2">
+              {SHOP_ITEM_IDS.map((id) => {
+                const item = ITEMS[id];
+                const owned = inventory.find((s) => s.itemId === id)?.quantity ?? 0;
+                const bagFullForNew = owned === 0 && usedSlots >= bagCapacity;
+                const canAfford = gold >= item.price && !bagFullForNew;
+                return (
+                  <div
+                    key={id}
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.iconColor }} />
+                        <span className="font-bold text-sm text-white">{item.name}</span>
+                        <span className="text-[11px] text-slate-400">(Owned: {owned})</span>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!canAfford}
+                      onClick={() => onBuy(id)}
+                      className="shrink-0 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-bold text-xs cursor-pointer"
+                    >
+                      {bagFullForNew ? 'Bag Full' : `Buy · ${item.price}G`}
+                    </button>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
-                </div>
-                <button
-                  type="button"
-                  disabled={!canAfford}
-                  onClick={() => onBuy(id)}
-                  className="shrink-0 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-bold text-xs cursor-pointer"
-                >
-                  Buy · {item.price}G
-                </button>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
+
+          {shopTab === 'sell' && (
+            <div className="space-y-2">
+              {sellableSlots.length === 0 ? (
+                <p className="text-center text-xs text-slate-400 py-6">
+                  Nothing to sell right now. Mine Copper, Iron, Silver, or Aetherite Ore from veins across Solara to sell here for Gold!
+                </p>
+              ) : (
+                sellableSlots.map((slot) => {
+                  const item = ITEMS[slot.itemId];
+                  if (!item) return null;
+                  const unitPrice = getItemSellPrice(slot.itemId);
+                  return (
+                    <div
+                      key={slot.itemId}
+                      className={`flex items-center justify-between gap-3 p-3 rounded-xl border ${
+                        item.category === 'ore'
+                          ? 'bg-amber-950/25 border-amber-500/45'
+                          : 'bg-slate-900/80 border-slate-700'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                          <span className="font-bold text-sm text-white">{item.name}</span>
+                          <span className="font-mono-num text-xs text-amber-300">×{slot.quantity}</span>
+                          {item.category === 'ore' && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
+                              ORE
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onSell?.(slot.itemId, 1)}
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer"
+                        >
+                          Sell 1 · +{unitPrice}G
+                        </button>
+                        {slot.quantity > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => onSell?.(slot.itemId, slot.quantity)}
+                            className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+                          >
+                            All · +{unitPrice * slot.quantity}G
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {shopTab === 'bags' && (
+            <div className="space-y-2.5">
+              {([2, 3, 4] as const).map((tierNum) => {
+                const tier = BAG_TIERS[tierNum];
+                const owned = bagTier >= tierNum;
+                const prevOwned = bagTier === tierNum - 1;
+                const canBuy = !owned && prevOwned && gold >= tier.price;
+                return (
+                  <div
+                    key={tierNum}
+                    className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border ${
+                      owned
+                        ? 'bg-emerald-950/30 border-emerald-500/45'
+                        : 'bg-slate-900/85 border-slate-700'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-display font-bold text-sm text-white">{tier.name}</span>
+                        <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono-num text-[11px] font-bold">
+                          {tier.slots} Slots
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">{tier.description}</p>
+                    </div>
+                    {owned ? (
+                      <span className="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold text-xs shrink-0">
+                        Owned ✓
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!canBuy}
+                        onClick={() => onUpgradeBag?.(tierNum)}
+                        className="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-bold text-xs cursor-pointer shrink-0"
+                      >
+                        {!prevOwned ? 'Requires Prev Tier' : `Upgrade · ${tier.price}G`}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : selectedItem && selectedSlot ? (
         <div className="space-y-3">
@@ -839,56 +1092,119 @@ export const ShopBagModal: React.FC<{
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {inventory.length === 0 ? (
-            <p className="text-sm text-slate-400 col-span-2 text-center py-6">Your pack is empty.</p>
-          ) : (
-            inventory.map((slot) => {
-              const item = ITEMS[slot.itemId];
-              if (!item) return null;
-              const isUsable =
-                (item.category === 'medicine' && Boolean(onUseMedicine)) ||
-                (item.category === 'shard' && Boolean(onUseShard));
-              if (isUsable) {
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['all', 'All'],
+                ['tool', 'Tools'],
+                ['ore', 'Ores'],
+                ['medicine', 'Medicine'],
+                ['core', 'Prisms'],
+                ['shard', 'Shards'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setBagFilter(k)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                  bagFilter === k
+                    ? 'bg-amber-400/20 border-amber-400 text-amber-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {filteredBag.length === 0 ? (
+              <p className="text-sm text-slate-400 col-span-2 text-center py-6">
+                No items in this category yet.
+              </p>
+            ) : (
+              filteredBag.map((slot) => {
+                const item = ITEMS[slot.itemId];
+                if (!item) return null;
+                const isTool = item.category === 'tool' && Boolean(onUseTool);
+                const isUsableOnKin =
+                  (item.category === 'medicine' && Boolean(onUseMedicine)) ||
+                  (item.category === 'shard' && Boolean(onUseShard));
+                if (isTool) {
+                  return (
+                    <button
+                      key={slot.itemId}
+                      type="button"
+                      onClick={() => {
+                        if (slot.itemId === 'reed_rod' || slot.itemId === 'iron_pickaxe') {
+                          onUseTool?.(slot.itemId);
+                        }
+                      }}
+                      className="p-3 rounded-xl bg-sky-950/45 hover:bg-sky-900/55 border border-sky-400/60 hover:border-sky-300 text-left flex items-start justify-between gap-2 transition cursor-pointer group"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                          <span className="font-bold text-sm text-white">{item.name}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-sky-500/25 border border-sky-400/60 text-[10px] font-bold text-sky-200">
+                            Use Tool ▸
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300 mt-1">{item.description}</p>
+                      </div>
+                      <span className="text-[10px] font-bold text-sky-300 shrink-0">TOOL</span>
+                    </button>
+                  );
+                }
+                if (isUsableOnKin) {
+                  return (
+                    <button
+                      key={slot.itemId}
+                      type="button"
+                      onClick={() => setSelectedItemId(slot.itemId)}
+                      className="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800/95 border border-emerald-500/45 hover:border-emerald-300 text-left flex items-start justify-between gap-2 transition cursor-pointer group"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                          <span className="font-bold text-sm text-white">{item.name}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 group-hover:bg-emerald-500/35">
+                            Use ▸
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">{item.description}</p>
+                      </div>
+                      <span className="font-mono-num font-bold text-sm text-amber-300 shrink-0">×{slot.quantity}</span>
+                    </button>
+                  );
+                }
+                const sellVal = item.category === 'ore' ? getItemSellPrice(slot.itemId) : 0;
                 return (
-                  <button
+                  <div
                     key={slot.itemId}
-                    type="button"
-                    onClick={() => setSelectedItemId(slot.itemId)}
-                    className="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800/95 border border-emerald-500/45 hover:border-emerald-300 text-left flex items-start justify-between gap-2 transition cursor-pointer group"
+                    className={`p-3 rounded-xl border flex items-start justify-between gap-2 ${
+                      item.category === 'ore'
+                        ? 'bg-amber-950/25 border-amber-500/40'
+                        : 'bg-slate-900/75 border-slate-700/80'
+                    }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
                         <span className="font-bold text-sm text-white">{item.name}</span>
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 group-hover:bg-emerald-500/35">
-                          Use ▸
+                        <span className="text-[10px] text-amber-300/85 font-medium">
+                          {item.category === 'ore' ? `Sells: ${sellVal}G` : 'Battle item'}
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1">{item.description}</p>
                     </div>
                     <span className="font-mono-num font-bold text-sm text-amber-300 shrink-0">×{slot.quantity}</span>
-                  </button>
-                );
-              }
-              return (
-                <div
-                  key={slot.itemId}
-                  className="p-3 rounded-xl bg-slate-900/75 border border-slate-700/80 flex items-start justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
-                      <span className="font-bold text-sm text-white">{item.name}</span>
-                      <span className="text-[10px] text-sky-300/80 font-medium">Battle item</span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1">{item.description}</p>
                   </div>
-                  <span className="font-mono-num font-bold text-sm text-amber-300 shrink-0">×{slot.quantity}</span>
-                </div>
-              );
-            })
-          )}
+                );
+              })
+            )}
+          </div>
         </div>
       )}
     </RpgDialog>

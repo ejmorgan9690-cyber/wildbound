@@ -280,6 +280,20 @@ class RetroSoundEngine {
     this.tone(587.33, 0.08, 'triangle', 0.08, 0);
     this.tone(880, 0.16, 'triangle', 0.09, 0.08);
   }
+
+  splash() {
+    this.noiseBurst(0.2, 'bandpass', 920, 0.18, 0, 1.4);
+    this.tone(320, 0.12, 'sine', 0.09, 0.02, 540);
+    this.tone(480, 0.14, 'sine', 0.07, 0.09, 260);
+  }
+
+  mineStrike() {
+    // Crisp metallic pickaxe clink-clink + stone crack
+    this.tone(1480, 0.06, 'triangle', 0.12, 0, 1120);
+    this.noiseBurst(0.06, 'highpass', 2400, 0.14, 0, 1.4);
+    this.tone(1620, 0.07, 'triangle', 0.13, 0.12, 1180);
+    this.noiseBurst(0.1, 'bandpass', 1400, 0.18, 0.14, 1.1);
+  }
 }
 
 export const sfx = new RetroSoundEngine();
