@@ -83,9 +83,16 @@ export interface MapNpc {
   facing: 'up' | 'down' | 'left' | 'right';
   dialogue: string[];
   afterDefeatDialogue?: string[];
+  rematchDialogue?: string[];
   trainerTeam?: Array<{ speciesId: string; level: number }>;
   rewardGold?: number;
   sigilReward?: string;
+  /** If > 0, this NPC smoothly strolls within this tile radius of home (x, y). */
+  wanderRadius?: number;
+  /** Line-of-sight challenge distance in tiles for field trainers (default 4). */
+  sightRange?: number;
+  /** Probability (0..1) of approaching when player walks in front of them. */
+  challengeChance?: number;
 }
 
 export interface MapSign {
@@ -227,10 +234,10 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 18, y: 7, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 19, y: 7, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 11, y: 0, targetMap: 'route_1', targetX: 13, targetY: 24, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'route_1', targetX: 14, targetY: 24, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'route_1', targetX: 14, targetY: 24, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'route_1', targetX: 15, targetY: 24, targetFacing: 'up' },
+      { x: 11, y: 0, targetMap: 'route_1', targetX: 19, targetY: 34, targetFacing: 'up' },
+      { x: 12, y: 0, targetMap: 'route_1', targetX: 20, targetY: 34, targetFacing: 'up' },
+      { x: 13, y: 0, targetMap: 'route_1', targetX: 21, targetY: 34, targetFacing: 'up' },
+      { x: 14, y: 0, targetMap: 'route_1', targetX: 22, targetY: 34, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -241,10 +248,11 @@ function buildSunmeadowVillage(): GameMapDef {
         x: 10,
         y: 12,
         facing: 'right',
+        wanderRadius: 1,
         dialogue: [
           'Welcome to Sunmeadow Village, future Tamer!',
           'Head into the blue-roofed Wayfarer Lab to the northwest to choose your first Wildkin from Professor Aldric.',
-          'Once you have a partner, step north onto Dewdrop Trail to battle and bind wild creatures!',
+          'Once you have a partner, step north onto Dewdrop Trail to explore the meadows, side glades, and bind wild creatures!',
         ],
       },
       {
@@ -260,6 +268,20 @@ function buildSunmeadowVillage(): GameMapDef {
           'Hold SHIFT while walking to sprint, or just click anywhere to walk and talk!',
         ],
       },
+      {
+        id: 'village_kid',
+        name: 'Youngster Leo',
+        role: 'villager',
+        spriteRow: 4,
+        x: 17,
+        y: 11,
+        facing: 'down',
+        wanderRadius: 2,
+        dialogue: [
+          'I heard there’s a secret Blossom Orchard west of Dewdrop Trail and a sparkling Brook Hollow to the east!',
+          'Careful around wandering Tamers out on the trails — sometimes they’ll spot you and walk right up for a battle!',
+        ],
+      },
     ],
     signs: [
       { x: 9, y: 8, text: 'WAYFARER LAB — Professor Aldric’s Wildkin Research & Starter Registry.' },
@@ -270,10 +292,11 @@ function buildSunmeadowVillage(): GameMapDef {
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
     ],
     encounters: [
-      { speciesId: 'pipmouse', minLevel: 1, maxLevel: 1, weight: 30 },
-      { speciesId: 'peepchick', minLevel: 1, maxLevel: 1, weight: 28 },
-      { speciesId: 'twigsprout', minLevel: 1, maxLevel: 1, weight: 22 },
-      { speciesId: 'fluffseed', minLevel: 1, maxLevel: 1, weight: 20 },
+      { speciesId: 'pipmouse', minLevel: 1, maxLevel: 1, weight: 26 },
+      { speciesId: 'peepchick', minLevel: 1, maxLevel: 1, weight: 24 },
+      { speciesId: 'cottontuft', minLevel: 1, maxLevel: 1, weight: 20 },
+      { speciesId: 'twigsprout', minLevel: 1, maxLevel: 1, weight: 16 },
+      { speciesId: 'fluffseed', minLevel: 1, maxLevel: 1, weight: 14 },
     ],
   };
 }
@@ -514,7 +537,7 @@ function buildOutfitterShop(): GameMapDef {
 }
 
 function buildRoute1(): GameMapDef {
-  const w = 28, h = 26;
+  const w = 42, h = 36;
   const g = makeGrid(w, h, TILES.GRASS);
 
   // Lush forest borders
@@ -523,77 +546,139 @@ function buildRoute1(): GameMapDef {
   fillRect(g, 0, 0, 2, h, TILES.TREE);
   fillRect(g, w - 2, 0, 2, h, TILES.TREE);
 
-  // South entrance from Sunmeadow Village
-  fillRect(g, 13, h - 2, 3, 2, TILES.DIRT);
-  // North exit to Sunlit Clearing
-  fillRect(g, 12, 0, 4, 2, TILES.DIRT);
+  // Four trail openings: South (Sunmeadow), North (Clearing), West (Orchard), East (Brook Hollow)
+  fillRect(g, 19, h - 2, 4, 2, TILES.DIRT);
+  fillRect(g, 19, 0, 4, 2, TILES.DIRT);
+  fillRect(g, 0, 15, 2, 3, TILES.DIRT);
+  fillRect(g, w - 2, 15, 2, 3, TILES.DIRT);
 
-  // Winding golden dirt trail
-  fillRect(g, 13, 18, 3, 7, TILES.DIRT);
-  fillRect(g, 6, 17, 10, 3, TILES.DIRT);
-  fillRect(g, 6, 9, 3, 9, TILES.DIRT);
-  fillRect(g, 6, 8, 14, 3, TILES.DIRT);
-  fillRect(g, 17, 3, 3, 7, TILES.DIRT);
-  fillRect(g, 12, 2, 8, 3, TILES.DIRT);
+  // Main North-South highway & East-West crossroads
+  fillRect(g, 19, 2, 4, 32, TILES.DIRT);
+  fillRect(g, 2, 15, 38, 3, TILES.DIRT);
 
-  // Dewdrop Brook running horizontally across the route with bridge!
-  fillRect(g, 2, 13, 24, 2, TILES.WATER_A);
-  fillRect(g, 6, 13, 3, 2, TILES.BRIDGE);
-  fillRect(g, 19, 13, 2, 2, TILES.BRIDGE);
+  // Scenic West & East Meadow Loops
+  fillRect(g, 8, 7, 3, 21, TILES.DIRT);
+  fillRect(g, 8, 25, 12, 3, TILES.DIRT);
+  fillRect(g, 8, 7, 12, 3, TILES.DIRT);
+
+  fillRect(g, 31, 7, 3, 21, TILES.DIRT);
+  fillRect(g, 22, 25, 12, 3, TILES.DIRT);
+  fillRect(g, 22, 7, 12, 3, TILES.DIRT);
+
+  // Central Wayfarer Crossroads Camp Plaza
+  fillRect(g, 17, 13, 8, 6, TILES.COBBLE);
+
+  // Dewdrop Brook running across the southern half with 3 wooden bridges!
+  fillRect(g, 2, 21, 38, 2, TILES.WATER_A);
+  fillRect(g, 8, 21, 3, 2, TILES.BRIDGE);
+  fillRect(g, 19, 21, 4, 2, TILES.BRIDGE);
+  fillRect(g, 31, 21, 3, 2, TILES.BRIDGE);
 
   // Rich patches of Tall Grass (Wild Encounter Zones!)
-  fillRect(g, 17, 17, 8, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 19, 8, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 10, 15, 8, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 10, 5, 6, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 4, 5, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 21, 5, 4, 6, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 28, 13, 5, TILES.TALL_GRASS_A);
+  fillRect(g, 26, 28, 13, 5, TILES.TALL_GRASS_A);
+  fillRect(g, 12, 23, 6, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 24, 23, 6, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 18, 4, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 35, 18, 4, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 3, 4, 11, TILES.TALL_GRASS_A);
+  fillRect(g, 12, 10, 5, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 25, 10, 5, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 35, 3, 4, 11, TILES.TALL_GRASS_A);
+  fillRect(g, 9, 3, 8, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 25, 3, 8, 3, TILES.TALL_GRASS_A);
 
-  // Scenic trees, rocks, wildflowers & wooden fences
-  g[21][11] = TILES.TREE; g[20][11] = TILES.TREE;
-  g[16][18] = TILES.ROCK; g[16][22] = TILES.TREE;
-  g[6][9] = TILES.TREE; g[11][14] = TILES.FLOWERS; g[11][15] = TILES.FLOWERS;
-  g[4][10] = TILES.FLOWERS; g[22][17] = TILES.FLOWERS;
-  fillRect(g, 17, 22, 4, 1, TILES.FENCE);
-  g[23][12] = TILES.SIGN;
-  g[3][11] = TILES.SIGN;
+  // Scenic trees, boulders, wildflowers & wooden fences
+  g[30][17] = TILES.TREE; g[31][17] = TILES.TREE;
+  g[30][24] = TILES.TREE; g[31][24] = TILES.TREE;
+  g[19][14] = TILES.ROCK; g[19][27] = TILES.ROCK;
+  g[11][17] = TILES.FLOWERS; g[12][17] = TILES.FLOWERS;
+  g[11][24] = TILES.FLOWERS; g[12][24] = TILES.FLOWERS;
+  g[29][18] = TILES.FLOWERS; g[29][23] = TILES.FLOWERS;
+  g[5][18] = TILES.FLOWERS; g[5][23] = TILES.FLOWERS;
+  fillRect(g, 12, 19, 2, 1, TILES.FENCE);
+  fillRect(g, 28, 19, 2, 1, TILES.FENCE);
+
+  // Helpful trail signposts
+  g[33][18] = TILES.SIGN;
+  g[13][17] = TILES.SIGN;
+  g[3][18] = TILES.SIGN;
 
   return {
     id: 'route_1',
     name: 'Route 1: Dewdrop Trail',
-    subtitle: 'Sunlit Meadow & Brook',
+    subtitle: 'Sunlit Meadow & Crossroads',
     width: w,
     height: h,
     battleBg: 'meadow',
     isInterior: false,
     grid: g,
     warps: [
-      { x: 13, y: 25, targetMap: 'sunmeadow_village', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 14, y: 25, targetMap: 'sunmeadow_village', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 15, y: 25, targetMap: 'sunmeadow_village', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 12, y: 0, targetMap: 'sunlit_clearing', targetX: 11, targetY: 20, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'sunlit_clearing', targetX: 11, targetY: 20, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'sunlit_clearing', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 15, y: 0, targetMap: 'sunlit_clearing', targetX: 12, targetY: 20, targetFacing: 'up' },
+      { x: 19, y: 35, targetMap: 'sunmeadow_village', targetX: 11, targetY: 1, targetFacing: 'down' },
+      { x: 20, y: 35, targetMap: 'sunmeadow_village', targetX: 12, targetY: 1, targetFacing: 'down' },
+      { x: 21, y: 35, targetMap: 'sunmeadow_village', targetX: 13, targetY: 1, targetFacing: 'down' },
+      { x: 22, y: 35, targetMap: 'sunmeadow_village', targetX: 14, targetY: 1, targetFacing: 'down' },
+      { x: 19, y: 0, targetMap: 'sunlit_clearing', targetX: 17, targetY: 32, targetFacing: 'up' },
+      { x: 20, y: 0, targetMap: 'sunlit_clearing', targetX: 18, targetY: 32, targetFacing: 'up' },
+      { x: 21, y: 0, targetMap: 'sunlit_clearing', targetX: 19, targetY: 32, targetFacing: 'up' },
+      { x: 22, y: 0, targetMap: 'sunlit_clearing', targetX: 20, targetY: 32, targetFacing: 'up' },
+      { x: 0, y: 15, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 11, targetFacing: 'left' },
+      { x: 0, y: 16, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 12, targetFacing: 'left' },
+      { x: 0, y: 17, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 13, targetFacing: 'left' },
+      { x: 41, y: 15, targetMap: 'dewdrop_brook', targetX: 1, targetY: 11, targetFacing: 'right' },
+      { x: 41, y: 16, targetMap: 'dewdrop_brook', targetX: 1, targetY: 12, targetFacing: 'right' },
+      { x: 41, y: 17, targetMap: 'dewdrop_brook', targetX: 1, targetY: 13, targetFacing: 'right' },
     ],
     npcs: [
+      {
+        id: 'trainer_pip',
+        name: 'Youngster Pip',
+        role: 'trainer',
+        spriteRow: 4,
+        x: 23,
+        y: 29,
+        facing: 'left',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'Whoa, another rookie Wayfarer! Our eyes met—let’s test our brand-new Wildkins right here!',
+        ],
+        afterDefeatDialogue: [
+          'Aw man, your partner hits hard! Try exploring the side paths at the crossroads up ahead!',
+        ],
+        rematchDialogue: [
+          'Hey, you’re back on Dewdrop Trail! My Wildkins have been training—want a quick rematch?',
+        ],
+        trainerTeam: [
+          { speciesId: 'pipmouse', level: 2 },
+          { speciesId: 'peepchick', level: 2 },
+        ],
+        rewardGold: 180,
+      },
       {
         id: 'trainer_milo',
         name: 'Scout Milo',
         role: 'trainer',
         spriteRow: 4,
-        x: 9,
-        y: 11,
+        x: 11,
+        y: 19,
         facing: 'left',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.78,
         dialogue: [
-          'Hey, another rookie Wayfarer! My Pebblit and Zephyret are itching for a real battle!',
+          'Hey, fellow Wayfarer! My Pebblit and Zephyret are itching for a real meadow battle!',
         ],
         afterDefeatDialogue: [
-          'Nice battle! Pro tip: weaken wild Wildkins and inflict Drowsy or Jolted before throwing a Bind Core!',
+          'Nice battle! Pro tip: weaken wild Wildkins and inflict Drowsy or Jolted before throwing an Aether Prism!',
+        ],
+        rematchDialogue: [
+          'Perfect timing! Pebblit and Zephyret were just begging for another round—let’s spar!',
         ],
         trainerTeam: [
           { speciesId: 'pebblit', level: 2 },
-          { speciesId: 'zephyret', level: 2 },
+          { speciesId: 'zephyret', level: 3 },
         ],
         rewardGold: 220,
       },
@@ -602,43 +687,391 @@ function buildRoute1(): GameMapDef {
         name: 'Botanist Fern',
         role: 'trainer',
         spriteRow: 2,
-        x: 16,
-        y: 7,
+        x: 30,
+        y: 12,
         facing: 'right',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.72,
         dialogue: [
-          'Dewgrub evolves super fast at Level 7 into the dazzling Lumimoth! Let me show you our woodland synergy!',
+          'Dewgrub evolves quickly into Silkpod and dazzling Lumimoth! Let me show you our woodland synergy!',
         ],
         afterDefeatDialogue: [
-          'Splendidly fought! Just north lies the Sunlit Clearing where Duskimp, Fungaloo, and Sparkit dwell.',
+          'Splendidly fought! Just north lies the Sunlit Clearing, and east of the crossroads lies Dewdrop Brook Hollow.',
+        ],
+        rematchDialogue: [
+          'Our paths cross again! Let’s see how much your meadow team has blossomed since last time!',
         ],
         trainerTeam: [
           { speciesId: 'dewgrub', level: 3 },
-          { speciesId: 'fungaloo', level: 3 },
+          { speciesId: 'twigsprout', level: 3 },
+        ],
+        rewardGold: 250,
+      },
+      {
+        id: 'trainer_bren',
+        name: 'Hiker Bren',
+        role: 'trainer',
+        spriteRow: 5,
+        x: 14,
+        y: 8,
+        facing: 'down',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.68,
+        dialogue: [
+          'Nothing beats a brisk hike along the northern ridge! Ready to test your footing against my sturdy team?',
+        ],
+        afterDefeatDialogue: [
+          'Hah! Solid footwork! You’re definitely ready for the Sunlit Clearing just north of here.',
+        ],
+        rematchDialogue: [
+          'Still trekking these trails? Let’s warm up with another sturdy ridge spar!',
+        ],
+        trainerTeam: [
+          { speciesId: 'loamworm', level: 3 },
+          { speciesId: 'pebblite', level: 3 },
         ],
         rewardGold: 260,
       },
+      {
+        id: 'r1_villager_mara',
+        name: 'Traveler Mara',
+        role: 'villager',
+        spriteRow: 2,
+        x: 18,
+        y: 14,
+        facing: 'down',
+        wanderRadius: 2,
+        dialogue: [
+          'This crossroads camp is my favorite resting spot! Take the western trail to visit Sunmeadow Blossom Orchard, or head east into Dewdrop Brook Hollow.',
+          'Each off-trail glade hides its own mix of wild Wildkins, extra capsules, and wandering Tamers!',
+        ],
+      },
+      {
+        id: 'r1_villager_toby',
+        name: 'Fisher Toby',
+        role: 'villager',
+        spriteRow: 5,
+        x: 26,
+        y: 20,
+        facing: 'down',
+        wanderRadius: 1,
+        dialogue: [
+          'The water in Dewdrop Brook runs straight from the eastern hollow. If you want Water-type Wildkins like Puddletad or Dewsnail, check out Dewdrop Brook Hollow to the east!',
+        ],
+      },
     ],
     signs: [
-      { x: 12, y: 23, text: 'ROUTE 1: DEWDROP TRAIL — Wild Dewgrub, Zephyret & Pebblit inhabit the tall grass.' },
-      { x: 11, y: 3, text: 'NORTH: SUNLIT CLEARING — Home to twilight Wildkins and Trial Apprentice Vance!' },
+      { x: 18, y: 33, text: 'ROUTE 1: DEWDROP TRAIL — Wild Pipmouse, Cottontuft, Peepchick, Cloverbug & Dewgrub inhabit the tall grass.' },
+      { x: 17, y: 13, text: 'CROSSROADS — ◀ WEST: Sunmeadow Blossom Orchard | ▶ EAST: Dewdrop Brook Hollow | ▲ NORTH: Sunlit Clearing.' },
+      { x: 18, y: 3, text: 'NORTH: SUNLIT CLEARING — Ancient Waystones, wandering Tamers, and Trial Apprentice Vance!' },
     ],
     pickups: [
-      { id: 'r1_tonic', x: 23, y: 20, itemId: 'herb_tonic', quantity: 2 },
-      { id: 'r1_prime_core', x: 4, y: 5, itemId: 'prime_core', quantity: 2 },
+      { id: 'r1_tonic', x: 37, y: 31, itemId: 'herb_tonic', quantity: 2 },
+      { id: 'r1_prime_core', x: 4, y: 4, itemId: 'prime_core', quantity: 2 },
+      { id: 'r1_bind_cores', x: 4, y: 31, itemId: 'bind_core', quantity: 3 },
+      { id: 'r1_salve', x: 37, y: 5, itemId: 'purity_salve', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'pipmouse', minLevel: 1, maxLevel: 2, weight: 22 },
-      { speciesId: 'cottontuft', minLevel: 1, maxLevel: 2, weight: 20 },
-      { speciesId: 'peepchick', minLevel: 1, maxLevel: 2, weight: 18 },
-      { speciesId: 'cloverbug', minLevel: 1, maxLevel: 2, weight: 16 },
-      { speciesId: 'loamworm', minLevel: 1, maxLevel: 2, weight: 12 },
-      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 2, weight: 12 },
+      { speciesId: 'pipmouse', minLevel: 1, maxLevel: 2, weight: 15 },
+      { speciesId: 'cottontuft', minLevel: 1, maxLevel: 2, weight: 14 },
+      { speciesId: 'peepchick', minLevel: 1, maxLevel: 2, weight: 13 },
+      { speciesId: 'cloverbug', minLevel: 1, maxLevel: 3, weight: 12 },
+      { speciesId: 'twigsprout', minLevel: 1, maxLevel: 2, weight: 11 },
+      { speciesId: 'fluffseed', minLevel: 1, maxLevel: 2, weight: 10 },
+      { speciesId: 'loamworm', minLevel: 1, maxLevel: 3, weight: 10 },
+      { speciesId: 'dewgrub', minLevel: 1, maxLevel: 3, weight: 10 },
+      { speciesId: 'zephyret', minLevel: 2, maxLevel: 3, weight: 8 },
+      { speciesId: 'pebblit', minLevel: 2, maxLevel: 3, weight: 7 },
+    ],
+  };
+}
+
+function buildSunmeadowOrchard(): GameMapDef {
+  const w = 28, h = 24;
+  const g = makeGrid(w, h, TILES.GRASS);
+
+  fillRect(g, 0, 0, w, 2, TILES.TREE);
+  fillRect(g, 0, h - 2, w, 2, TILES.TREE);
+  fillRect(g, 0, 0, 2, h, TILES.TREE);
+  fillRect(g, w - 2, 0, 2, h, TILES.TREE);
+
+  // East exit back to Route 1
+  fillRect(g, w - 2, 11, 2, 3, TILES.DIRT);
+
+  // Orchard paths & cobblestone petal court
+  fillRect(g, 11, 11, 15, 3, TILES.DIRT);
+  fillRect(g, 10, 9, 6, 6, TILES.COBBLE);
+  fillRect(g, 6, 5, 16, 2, TILES.DIRT);
+  fillRect(g, 6, 17, 16, 2, TILES.DIRT);
+  fillRect(g, 6, 5, 2, 14, TILES.DIRT);
+  fillRect(g, 20, 5, 2, 14, TILES.DIRT);
+
+  // Orchard garden pond & wildflower beds
+  fillRect(g, 3, 10, 2, 4, TILES.WATER_A);
+  g[8][10] = TILES.FLOWERS; g[8][15] = TILES.FLOWERS;
+  g[15][10] = TILES.FLOWERS; g[15][15] = TILES.FLOWERS;
+  g[10][18] = TILES.FLOWERS; g[14][18] = TILES.FLOWERS;
+  fillRect(g, 8, 11, 2, 1, TILES.FENCE);
+  g[10][23] = TILES.SIGN;
+
+  // Blossom orchard tall grass glades
+  fillRect(g, 9, 7, 10, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 9, 15, 10, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 3, 6, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 17, 3, 8, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 19, 8, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 16, 19, 9, 3, TILES.TALL_GRASS_A);
+
+  return {
+    id: 'sunmeadow_orchard',
+    name: 'Blossom Orchard',
+    subtitle: 'Route 1 West · Petal Glade',
+    width: w,
+    height: h,
+    battleBg: 'meadow',
+    weather: 'pollen',
+    isInterior: false,
+    grid: g,
+    warps: [
+      { x: 27, y: 11, targetMap: 'route_1', targetX: 2, targetY: 15, targetFacing: 'right' },
+      { x: 27, y: 12, targetMap: 'route_1', targetX: 2, targetY: 16, targetFacing: 'right' },
+      { x: 27, y: 13, targetMap: 'route_1', targetX: 2, targetY: 17, targetFacing: 'right' },
+    ],
+    npcs: [
+      {
+        id: 'orchard_keeper',
+        name: 'Orchardist Hazel',
+        role: 'villager',
+        spriteRow: 2,
+        x: 12,
+        y: 11,
+        facing: 'right',
+        wanderRadius: 2,
+        dialogue: [
+          'Welcome to Sunmeadow Blossom Orchard! Cottontuft, Fluffseed, and Acornip love napping beneath these cherry trees.',
+          'Every now and then a speedy Sparkit darts out of the deep orchard grass—keep extra Aether Prisms handy!',
+        ],
+      },
+      {
+        id: 'trainer_claire',
+        name: 'Picnicker Claire',
+        role: 'trainer',
+        spriteRow: 2,
+        x: 17,
+        y: 6,
+        facing: 'down',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.75,
+        dialogue: [
+          'Nothing like a sunny orchard picnic—and a spirited Wildkin match to go with it!',
+        ],
+        afterDefeatDialogue: [
+          'That was so fun! I love how peaceful this hidden glade is off the main trail.',
+        ],
+        rematchDialogue: [
+          'Back for another orchard picnic battle? My fluffy team is rested and ready!',
+        ],
+        trainerTeam: [
+          { speciesId: 'cottontuft', level: 3 },
+          { speciesId: 'fluffseed', level: 3 },
+        ],
+        rewardGold: 240,
+      },
+      {
+        id: 'trainer_theo',
+        name: 'Forager Theo',
+        role: 'trainer',
+        spriteRow: 4,
+        x: 8,
+        y: 17,
+        facing: 'right',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.7,
+        dialogue: [
+          'I’ve been collecting Cloverbug and Dustmoth specimens all morning! Wanna see how strong they are?',
+        ],
+        afterDefeatDialogue: [
+          'Whoa, nicely battled! Check the corners of the orchard for dropped Wayfarer capsules.',
+        ],
+        rematchDialogue: [
+          'Hey, want to see how my orchard bugs have grown since our last match?',
+        ],
+        trainerTeam: [
+          { speciesId: 'cloverbug', level: 3 },
+          { speciesId: 'dewgrub', level: 3 },
+          { speciesId: 'dustmoth', level: 4 },
+        ],
+        rewardGold: 280,
+      },
+    ],
+    signs: [
+      { x: 23, y: 10, text: 'SUNMEADOW BLOSSOM ORCHARD — Quiet side glade rich in meadow & pollen Wildkins. ▶ EAST: Dewdrop Trail.' },
+    ],
+    pickups: [
+      { id: 'orchard_super_tonic', x: 4, y: 20, itemId: 'super_tonic', quantity: 2 },
+      { id: 'orchard_prime_cores', x: 23, y: 4, itemId: 'prime_core', quantity: 2 },
+    ],
+    encounters: [
+      { speciesId: 'cottontuft', minLevel: 2, maxLevel: 3, weight: 15 },
+      { speciesId: 'fluffseed', minLevel: 2, maxLevel: 3, weight: 14 },
+      { speciesId: 'peepchick', minLevel: 2, maxLevel: 3, weight: 12 },
+      { speciesId: 'cloverbug', minLevel: 2, maxLevel: 4, weight: 12 },
+      { speciesId: 'twigsprout', minLevel: 2, maxLevel: 3, weight: 11 },
+      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 4, weight: 10 },
+      { speciesId: 'dustmoth', minLevel: 2, maxLevel: 4, weight: 10 },
+      { speciesId: 'acornip', minLevel: 2, maxLevel: 4, weight: 9 },
+      { speciesId: 'zephyret', minLevel: 2, maxLevel: 4, weight: 7 },
+      { speciesId: 'sparkit', minLevel: 3, maxLevel: 4, weight: 4 },
+    ],
+  };
+}
+
+function buildDewdropBrook(): GameMapDef {
+  const w = 28, h = 24;
+  const g = makeGrid(w, h, TILES.GRASS);
+
+  fillRect(g, 0, 0, w, 2, TILES.TREE);
+  fillRect(g, 0, h - 2, w, 2, TILES.TREE);
+  fillRect(g, 0, 0, 2, h, TILES.TREE);
+  fillRect(g, w - 2, 0, 2, h, TILES.TREE);
+
+  // West entrance from Route 1
+  fillRect(g, 0, 11, 2, 3, TILES.DIRT);
+
+  // Brookside trails
+  fillRect(g, 2, 11, 20, 3, TILES.DIRT);
+  fillRect(g, 6, 5, 3, 14, TILES.DIRT);
+  fillRect(g, 17, 5, 3, 14, TILES.DIRT);
+  fillRect(g, 6, 6, 14, 2, TILES.DIRT);
+  fillRect(g, 6, 17, 14, 2, TILES.DIRT);
+
+  // Sparkling Dewdrop Creek & Eastern Pool with 3 wooden bridges
+  fillRect(g, 12, 2, 3, 20, TILES.WATER_A);
+  fillRect(g, 22, 15, 4, 6, TILES.WATER_A);
+  fillRect(g, 12, 6, 3, 2, TILES.BRIDGE);
+  fillRect(g, 12, 11, 3, 3, TILES.BRIDGE);
+  fillRect(g, 12, 17, 3, 2, TILES.BRIDGE);
+
+  // Tall grass along damp creek banks
+  fillRect(g, 3, 3, 8, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 15, 2, 6, TILES.TALL_GRASS_A);
+  fillRect(g, 6, 19, 5, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 20, 4, 5, 6, TILES.TALL_GRASS_A);
+  fillRect(g, 16, 19, 5, 3, TILES.TALL_GRASS_A);
+
+  g[10][4] = TILES.SIGN;
+  g[9][10] = TILES.ROCK; g[15][16] = TILES.ROCK;
+  g[10][18] = TILES.FLOWERS; g[14][18] = TILES.FLOWERS;
+
+  return {
+    id: 'dewdrop_brook',
+    name: 'Dewdrop Brook Hollow',
+    subtitle: 'Route 1 East · Sparkling Creek',
+    width: w,
+    height: h,
+    battleBg: 'meadow',
+    weather: 'pollen',
+    isInterior: false,
+    grid: g,
+    warps: [
+      { x: 0, y: 11, targetMap: 'route_1', targetX: 39, targetY: 15, targetFacing: 'left' },
+      { x: 0, y: 12, targetMap: 'route_1', targetX: 39, targetY: 16, targetFacing: 'left' },
+      { x: 0, y: 13, targetMap: 'route_1', targetX: 39, targetY: 17, targetFacing: 'left' },
+    ],
+    npcs: [
+      {
+        id: 'brook_angler',
+        name: 'Old Angler Finn',
+        role: 'villager',
+        spriteRow: 5,
+        x: 10,
+        y: 11,
+        facing: 'right',
+        wanderRadius: 1,
+        dialogue: [
+          'Listen to that creek babble! Puddletad, Dewsnail, and scrappy little Nibblefin love the damp tall grass along these banks.',
+        ],
+      },
+      {
+        id: 'trainer_wade',
+        name: 'Angler Wade',
+        role: 'trainer',
+        spriteRow: 5,
+        x: 18,
+        y: 13,
+        facing: 'left',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.75,
+        dialogue: [
+          'You crossed the bridge onto my fishing bank! Let’s see how your team handles creekside Water Wildkins!',
+        ],
+        afterDefeatDialogue: [
+          'Splash-tastic battle! Water and Earth types make a great balance early on.',
+        ],
+        rematchDialogue: [
+          'The fish aren’t biting right now—how about a rematch by the brook instead?',
+        ],
+        trainerTeam: [
+          { speciesId: 'puddletad', level: 3 },
+          { speciesId: 'dewsnail', level: 3 },
+        ],
+        rewardGold: 250,
+      },
+      {
+        id: 'trainer_cora',
+        name: 'Scout Cora',
+        role: 'trainer',
+        spriteRow: 2,
+        x: 17,
+        y: 6,
+        facing: 'left',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.7,
+        dialogue: [
+          'I just bound a feisty Nibblefin right here in the hollow! Care to test your skills?',
+        ],
+        afterDefeatDialogue: [
+          'Whoa, your strategy is crisp! You’re going to breeze through Sunlit Clearing.',
+        ],
+        rematchDialogue: [
+          'Hey! Ready for another brookside clash? Nibblefin is fired up!',
+        ],
+        trainerTeam: [
+          { speciesId: 'pebblite', level: 3 },
+          { speciesId: 'nibblefin', level: 4 },
+        ],
+        rewardGold: 270,
+      },
+    ],
+    signs: [
+      { x: 4, y: 10, text: 'DEWDROP BROOK HOLLOW — Home to Puddletad, Dewsnail, Pebblite & brookside Nibblefin. ◀ WEST: Dewdrop Trail.' },
+    ],
+    pickups: [
+      { id: 'brook_bind_cores', x: 23, y: 5, itemId: 'bind_core', quantity: 4 },
+      { id: 'brook_herb_tonics', x: 7, y: 20, itemId: 'herb_tonic', quantity: 3 },
+    ],
+    encounters: [
+      { speciesId: 'puddletad', minLevel: 2, maxLevel: 4, weight: 15 },
+      { speciesId: 'dewsnail', minLevel: 2, maxLevel: 4, weight: 14 },
+      { speciesId: 'pipmouse', minLevel: 2, maxLevel: 3, weight: 13 },
+      { speciesId: 'loamworm', minLevel: 2, maxLevel: 3, weight: 12 },
+      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 3, weight: 11 },
+      { speciesId: 'pebblite', minLevel: 2, maxLevel: 4, weight: 11 },
+      { speciesId: 'pebblit', minLevel: 2, maxLevel: 4, weight: 10 },
+      { speciesId: 'nibblefin', minLevel: 2, maxLevel: 4, weight: 9 },
+      { speciesId: 'mudhop', minLevel: 3, maxLevel: 4, weight: 5 },
     ],
   };
 }
 
 function buildSunlitClearing(): GameMapDef {
-  const w = 24, h = 22;
+  const w = 38, h = 34;
   const g = makeGrid(w, h, TILES.MOSS_FLOOR);
 
   // Ancient Pine forest perimeter
@@ -647,34 +1080,48 @@ function buildSunlitClearing(): GameMapDef {
   fillRect(g, 0, 0, 2, h, TILES.PINE);
   fillRect(g, w - 2, 0, 2, h, TILES.PINE);
 
-  // North exit to Whispering Woods!
-  fillRect(g, 10, 0, 4, 6, TILES.DIRT);
-  // South exit back to Route 1
-  fillRect(g, 10, h - 2, 4, 2, TILES.DIRT);
+  // South exit (Route 1), North exit (Whispering Woods), East side entrance (Elder Moss Hollow)
+  fillRect(g, 17, h - 2, 4, 2, TILES.DIRT);
+  fillRect(g, 17, 0, 4, 2, TILES.DIRT);
+  fillRect(g, w - 2, 15, 2, 3, TILES.DIRT);
 
-  // Sacred stone circle & mossy paths
-  fillRect(g, 10, 6, 4, 14, TILES.DIRT);
-  fillRect(g, 6, 7, 12, 6, TILES.COBBLE);
-  fillRect(g, 8, 8, 8, 4, TILES.MOSS_FLOOR);
+  // Grand clearing trails & outer woodland circuit
+  fillRect(g, 17, 2, 4, 30, TILES.DIRT);
+  fillRect(g, 20, 15, 16, 3, TILES.DIRT);
+  fillRect(g, 8, 7, 3, 20, TILES.DIRT);
+  fillRect(g, 27, 7, 3, 20, TILES.DIRT);
+  fillRect(g, 8, 25, 22, 3, TILES.DIRT);
+  fillRect(g, 8, 6, 22, 3, TILES.DIRT);
 
-  // Glowing Ancient Waystone Pillars flanking the northern gate
-  g[5][9] = TILES.WAYSTONE;
-  g[5][14] = TILES.WAYSTONE;
+  // Sacred stone circle & mossy trial sanctuary
+  fillRect(g, 13, 12, 12, 8, TILES.COBBLE);
+  fillRect(g, 15, 13, 8, 6, TILES.MOSS_FLOOR);
+
+  // Glowing Ancient Waystone Pillars flanking the northern shrine approach
+  g[10][15] = TILES.WAYSTONE;
+  g[10][22] = TILES.WAYSTONE;
 
   // Mystical reflection pools
-  fillRect(g, 3, 4, 4, 3, TILES.WATER_A);
-  fillRect(g, 17, 4, 4, 3, TILES.WATER_A);
+  fillRect(g, 3, 6, 4, 4, TILES.WATER_A);
+  fillRect(g, 31, 6, 4, 4, TILES.WATER_A);
 
-  // Deep wild clearing grass
-  fillRect(g, 3, 13, 6, 6, TILES.TALL_GRASS_A);
-  fillRect(g, 15, 13, 6, 6, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 8, 3, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 18, 8, 3, 4, TILES.TALL_GRASS_A);
+  // Expansive wild clearing tall grass fields
+  fillRect(g, 3, 28, 12, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 23, 28, 12, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 13, 4, 11, TILES.TALL_GRASS_A);
+  fillRect(g, 31, 19, 4, 8, TILES.TALL_GRASS_A);
+  fillRect(g, 11, 20, 5, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 22, 20, 5, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 9, 2, 7, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 22, 2, 7, 3, TILES.TALL_GRASS_A);
 
-  // Ancient rocks & flowers
-  g[12][5] = TILES.ROCK; g[12][18] = TILES.ROCK;
-  g[16][11] = TILES.FLOWERS; g[16][12] = TILES.FLOWERS;
-  g[18][9] = TILES.SIGN;
+  // Ancient rocks, wildflowers & signposts
+  g[24][6] = TILES.ROCK; g[24][31] = TILES.ROCK;
+  g[12][11] = TILES.ROCK; g[12][26] = TILES.ROCK;
+  g[23][18] = TILES.FLOWERS; g[23][19] = TILES.FLOWERS;
+  g[11][18] = TILES.FLOWERS; g[11][19] = TILES.FLOWERS;
+  g[30][16] = TILES.SIGN;
+  g[14][33] = TILES.SIGN;
 
   return {
     id: 'sunlit_clearing',
@@ -683,18 +1130,22 @@ function buildSunlitClearing(): GameMapDef {
     width: w,
     height: h,
     battleBg: 'clearing',
+    weather: 'fireflies',
     isInterior: false,
     ambientTint: 0x0b2a2f,
     grid: g,
     warps: [
-      { x: 10, y: 21, targetMap: 'route_1', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 11, y: 21, targetMap: 'route_1', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 12, y: 21, targetMap: 'route_1', targetX: 14, targetY: 1, targetFacing: 'down' },
-      { x: 13, y: 21, targetMap: 'route_1', targetX: 14, targetY: 1, targetFacing: 'down' },
-      { x: 10, y: 0, targetMap: 'whispering_woods', targetX: 12, targetY: 22, targetFacing: 'up' },
-      { x: 11, y: 0, targetMap: 'whispering_woods', targetX: 12, targetY: 22, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'whispering_woods', targetX: 13, targetY: 22, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'whispering_woods', targetX: 13, targetY: 22, targetFacing: 'up' },
+      { x: 17, y: 33, targetMap: 'route_1', targetX: 19, targetY: 2, targetFacing: 'down' },
+      { x: 18, y: 33, targetMap: 'route_1', targetX: 20, targetY: 2, targetFacing: 'down' },
+      { x: 19, y: 33, targetMap: 'route_1', targetX: 21, targetY: 2, targetFacing: 'down' },
+      { x: 20, y: 33, targetMap: 'route_1', targetX: 22, targetY: 2, targetFacing: 'down' },
+      { x: 17, y: 0, targetMap: 'whispering_woods', targetX: 19, targetY: 34, targetFacing: 'up' },
+      { x: 18, y: 0, targetMap: 'whispering_woods', targetX: 20, targetY: 34, targetFacing: 'up' },
+      { x: 19, y: 0, targetMap: 'whispering_woods', targetX: 21, targetY: 34, targetFacing: 'up' },
+      { x: 20, y: 0, targetMap: 'whispering_woods', targetX: 22, targetY: 34, targetFacing: 'up' },
+      { x: 37, y: 15, targetMap: 'elder_grove', targetX: 1, targetY: 11, targetFacing: 'right' },
+      { x: 37, y: 16, targetMap: 'elder_grove', targetX: 1, targetY: 12, targetFacing: 'right' },
+      { x: 37, y: 17, targetMap: 'elder_grove', targetX: 1, targetY: 13, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -702,9 +1153,10 @@ function buildSunlitClearing(): GameMapDef {
         name: 'Warden Apprentice Vance',
         role: 'warden',
         spriteRow: 3,
-        x: 11,
-        y: 8,
+        x: 18,
+        y: 14,
         facing: 'down',
+        challengeChance: 0,
         dialogue: [
           'So you made it to the Sunlit Clearing! I am Vance, guardian of the Sunmeadow Trial.',
           'Show me the strength of the Wildkins you raised and bound—defeat my team to earn the Sunmeadow Gale Sigil!',
@@ -720,28 +1172,271 @@ function buildSunlitClearing(): GameMapDef {
         rewardGold: 650,
         sigilReward: 'Sunmeadow Gale Sigil',
       },
+      {
+        id: 'trainer_elena',
+        name: 'Scout Elena',
+        role: 'trainer',
+        spriteRow: 2,
+        x: 11,
+        y: 26,
+        facing: 'right',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.75,
+        dialogue: [
+          'Before you face Warden Vance in the center ring, let’s warm up right here on the clearing path!',
+        ],
+        afterDefeatDialogue: [
+          'Whoa, your Wildkins are sharp! Don’t forget to check out Elder Moss Hollow through the eastern pines.',
+        ],
+        rematchDialogue: [
+          'Passing through Sunlit Clearing again? Let’s see if I can top your team this time!',
+        ],
+        trainerTeam: [
+          { speciesId: 'zephyret', level: 4 },
+          { speciesId: 'cloverbug', level: 4 },
+        ],
+        rewardGold: 290,
+      },
+      {
+        id: 'trainer_darius',
+        name: 'Acolyte Darius',
+        role: 'trainer',
+        spriteRow: 4,
+        x: 28,
+        y: 17,
+        facing: 'left',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'Heading east toward Elder Moss Hollow? Only prepared Wayfarers pass my patrol without a duel!',
+        ],
+        afterDefeatDialogue: [
+          'Well earned! Elder Moss Hollow is glowing with fireflies and rare twilight Wildkins today.',
+        ],
+        rematchDialogue: [
+          'Hey! Ready for another patrol clash before heading into the hollow?',
+        ],
+        trainerTeam: [
+          { speciesId: 'fungaloo', level: 4 },
+          { speciesId: 'acornip', level: 4 },
+        ],
+        rewardGold: 310,
+      },
+      {
+        id: 'trainer_ivy',
+        name: 'Ranger Ivy',
+        role: 'trainer',
+        spriteRow: 2,
+        x: 10,
+        y: 8,
+        facing: 'down',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.7,
+        dialogue: [
+          'The pines north of the Waystones shelter some nimble critters—care to spar?',
+        ],
+        afterDefeatDialogue: [
+          'Impressive teamwork! Whispering Woods lies just beyond the northern arch.',
+        ],
+        rematchDialogue: [
+          'Back beneath the pines? My team’s been itching for a rematch!',
+        ],
+        trainerTeam: [
+          { speciesId: 'pebblite', level: 4 },
+          { speciesId: 'dustmoth', level: 5 },
+        ],
+        rewardGold: 320,
+      },
+      {
+        id: 'clearing_scholar',
+        name: 'Lorekeeper Soren',
+        role: 'villager',
+        spriteRow: 1,
+        x: 24,
+        y: 15,
+        facing: 'left',
+        wanderRadius: 2,
+        dialogue: [
+          'Notice how the local Wildkins blend naturally from Dewdrop Trail into this ancient clearing? You’ll still spot familiar meadow friends alongside glowing Fungaloo and rare Duskimp!',
+          'If you follow the eastern trail, you’ll discover Elder Moss Hollow—a quiet sanctuary hidden off the main road.',
+        ],
+      },
     ],
     signs: [
-      { x: 9, y: 18, text: 'SUNLIT CLEARING — Duskimp, Fungaloo & Sparkit gather beneath the Waystones.' },
+      { x: 16, y: 30, text: 'SUNLIT CLEARING — Ancient Waystone Circle & Trial 1 (Warden Apprentice Vance).' },
+      { x: 33, y: 14, text: '▶ EAST: ELDER MOSS HOLLOW — Firefly-lit side grove with rare Silkpod, Sparkit & Duskimp!' },
     ],
     pickups: [
-      { id: 'clearing_dusk_cores', x: 4, y: 9, itemId: 'dusk_core', quantity: 3 },
-      { id: 'clearing_super_tonic', x: 19, y: 9, itemId: 'super_tonic', quantity: 2 },
+      { id: 'clearing_dusk_cores', x: 4, y: 15, itemId: 'dusk_core', quantity: 3 },
+      { id: 'clearing_super_tonic', x: 33, y: 22, itemId: 'super_tonic', quantity: 2 },
+      { id: 'clearing_bind_cores', x: 5, y: 30, itemId: 'bind_core', quantity: 3 },
+      { id: 'clearing_salve', x: 26, y: 3, itemId: 'purity_salve', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'dewsnail', minLevel: 1, maxLevel: 2, weight: 18 },
-      { speciesId: 'puddletad', minLevel: 1, maxLevel: 2, weight: 18 },
-      { speciesId: 'pebblite', minLevel: 1, maxLevel: 2, weight: 16 },
-      { speciesId: 'dustmoth', minLevel: 1, maxLevel: 2, weight: 16 },
-      { speciesId: 'zephyret', minLevel: 1, maxLevel: 2, weight: 14 },
-      { speciesId: 'acornip', minLevel: 1, maxLevel: 2, weight: 10 },
-      { speciesId: 'fungaloo', minLevel: 1, maxLevel: 2, weight: 8 },
+      { speciesId: 'pipmouse', minLevel: 2, maxLevel: 3, weight: 9 },
+      { speciesId: 'cottontuft', minLevel: 2, maxLevel: 3, weight: 9 },
+      { speciesId: 'peepchick', minLevel: 2, maxLevel: 4, weight: 8 },
+      { speciesId: 'cloverbug', minLevel: 2, maxLevel: 4, weight: 9 },
+      { speciesId: 'dewgrub', minLevel: 2, maxLevel: 4, weight: 9 },
+      { speciesId: 'zephyret', minLevel: 2, maxLevel: 4, weight: 10 },
+      { speciesId: 'dewsnail', minLevel: 2, maxLevel: 4, weight: 9 },
+      { speciesId: 'puddletad', minLevel: 2, maxLevel: 4, weight: 8 },
+      { speciesId: 'pebblite', minLevel: 2, maxLevel: 4, weight: 8 },
+      { speciesId: 'dustmoth', minLevel: 3, maxLevel: 5, weight: 8 },
+      { speciesId: 'acornip', minLevel: 3, maxLevel: 5, weight: 8 },
+      { speciesId: 'fungaloo', minLevel: 3, maxLevel: 5, weight: 7 },
+      { speciesId: 'sparkit', minLevel: 3, maxLevel: 5, weight: 4 },
+      { speciesId: 'duskimp', minLevel: 3, maxLevel: 5, weight: 3 },
+    ],
+  };
+}
+
+function buildElderGrove(): GameMapDef {
+  const w = 28, h = 24;
+  const g = makeGrid(w, h, TILES.MOSS_FLOOR);
+
+  fillRect(g, 0, 0, w, 2, TILES.PINE);
+  fillRect(g, 0, h - 2, w, 2, TILES.PINE);
+  fillRect(g, 0, 0, 2, h, TILES.PINE);
+  fillRect(g, w - 2, 0, 2, h, TILES.PINE);
+
+  // West entrance from Sunlit Clearing
+  fillRect(g, 0, 11, 2, 3, TILES.DIRT);
+
+  // Winding forest hollow trail & central moss shrine
+  fillRect(g, 2, 11, 10, 3, TILES.DIRT);
+  fillRect(g, 6, 5, 3, 14, TILES.DIRT);
+  fillRect(g, 6, 5, 13, 2, TILES.DIRT);
+  fillRect(g, 6, 17, 13, 2, TILES.DIRT);
+  fillRect(g, 17, 5, 2, 14, TILES.DIRT);
+
+  fillRect(g, 11, 9, 6, 6, TILES.COBBLE);
+  fillRect(g, 12, 10, 4, 4, TILES.MOSS_FLOOR);
+  g[9][14] = TILES.WAYSTONE;
+
+  // Forest spring pond in eastern alcove
+  fillRect(g, 21, 9, 4, 6, TILES.WATER_A);
+  g[10][4] = TILES.SIGN;
+  g[8][10] = TILES.ROCK; g[16][10] = TILES.ROCK;
+
+  // Deep mossy tall grass pockets
+  fillRect(g, 3, 3, 7, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 12, 2, 13, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 15, 2, 6, TILES.TALL_GRASS_A);
+  fillRect(g, 9, 19, 15, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 20, 5, 5, 3, TILES.TALL_GRASS_A);
+
+  return {
+    id: 'elder_grove',
+    name: 'Elder Moss Hollow',
+    subtitle: 'Clearing East · Firefly Sanctuary',
+    width: w,
+    height: h,
+    battleBg: 'woods',
+    weather: 'fireflies',
+    isInterior: false,
+    ambientTint: 0x09242a,
+    grid: g,
+    warps: [
+      { x: 0, y: 11, targetMap: 'sunlit_clearing', targetX: 35, targetY: 15, targetFacing: 'left' },
+      { x: 0, y: 12, targetMap: 'sunlit_clearing', targetX: 35, targetY: 16, targetFacing: 'left' },
+      { x: 0, y: 13, targetMap: 'sunlit_clearing', targetX: 35, targetY: 17, targetFacing: 'left' },
+    ],
+    npcs: [
+      {
+        id: 'grove_hermit',
+        name: 'Elder Mosskeeper',
+        role: 'villager',
+        spriteRow: 1,
+        x: 13,
+        y: 12,
+        facing: 'left',
+        wanderRadius: 1,
+        dialogue: [
+          'Few Wayfarers venture off Sunlit Clearing into Elder Moss Hollow. The fireflies here draw Silkpod, Duskimp, and occasionally even a rare Rune-Antler Thornfawn!',
+        ],
+      },
+      {
+        id: 'trainer_sylas',
+        name: 'Twilight Tamer Sylas',
+        role: 'trainer',
+        spriteRow: 3,
+        x: 16,
+        y: 17,
+        facing: 'up',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.75,
+        dialogue: [
+          'The shadows grow deep in Elder Moss Hollow... Ready to test your bond against my twilight pair?',
+        ],
+        afterDefeatDialogue: [
+          'Brilliant! Your Wildkins shine right through the dusk.',
+        ],
+        rematchDialogue: [
+          'Drawn back to the firefly hollow? Let’s clash beneath the pines once more!',
+        ],
+        trainerTeam: [
+          { speciesId: 'duskimp', level: 5 },
+          { speciesId: 'fungaloo', level: 5 },
+        ],
+        rewardGold: 360,
+      },
+      {
+        id: 'trainer_nora',
+        name: 'Forager Nora',
+        role: 'trainer',
+        spriteRow: 2,
+        x: 10,
+        y: 6,
+        facing: 'right',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.7,
+        dialogue: [
+          'My Dewgrub just evolved into Silkpod right here in this hollow! Wanna see it in action?',
+        ],
+        afterDefeatDialogue: [
+          'Awesome battle! Keep checking the eastern corners for hidden supplies.',
+        ],
+        rematchDialogue: [
+          'Oh, hey again! Silkpod and Sparkit are pumped for a rematch!',
+        ],
+        trainerTeam: [
+          { speciesId: 'silkpod', level: 5 },
+          { speciesId: 'sparkit', level: 6 },
+        ],
+        rewardGold: 380,
+      },
+    ],
+    signs: [
+      { x: 4, y: 10, text: 'ELDER MOSS HOLLOW — Ancient side grove where clearing and deep-woods Wildkins mingle. ◀ WEST: Sunlit Clearing.' },
+    ],
+    pickups: [
+      { id: 'grove_dusk_cores', x: 22, y: 4, itemId: 'dusk_core', quantity: 3 },
+      { id: 'grove_revival_dew', x: 22, y: 20, itemId: 'revival_dew', quantity: 1 },
+    ],
+    encounters: [
+      { speciesId: 'acornip', minLevel: 4, maxLevel: 6, weight: 13 },
+      { speciesId: 'fungaloo', minLevel: 4, maxLevel: 6, weight: 13 },
+      { speciesId: 'cloverbug', minLevel: 4, maxLevel: 5, weight: 11 },
+      { speciesId: 'dewsnail', minLevel: 4, maxLevel: 5, weight: 11 },
+      { speciesId: 'dustmoth', minLevel: 4, maxLevel: 6, weight: 10 },
+      { speciesId: 'dewgrub', minLevel: 4, maxLevel: 5, weight: 9 },
+      { speciesId: 'silkpod', minLevel: 4, maxLevel: 6, weight: 9 },
+      { speciesId: 'sparkit', minLevel: 4, maxLevel: 6, weight: 8 },
+      { speciesId: 'duskimp', minLevel: 4, maxLevel: 6, weight: 8 },
+      { speciesId: 'chirpuff', minLevel: 4, maxLevel: 6, weight: 6 },
+      { speciesId: 'thornfawn', minLevel: 5, maxLevel: 7, weight: 4 },
     ],
   };
 }
 
 function buildWhisperingWoods(): GameMapDef {
-  const w = 26, h = 24;
+  const w = 42, h = 36;
   const g = makeGrid(w, h, TILES.MOSS_FLOOR);
 
   fillRect(g, 0, 0, w, 2, TILES.PINE);
@@ -750,31 +1445,43 @@ function buildWhisperingWoods(): GameMapDef {
   fillRect(g, w - 2, 0, 2, h, TILES.PINE);
 
   // South entrance from Sunlit Clearing & North exit to Millbrook Town
-  fillRect(g, 11, h - 2, 4, 2, TILES.DIRT);
-  fillRect(g, 11, 0, 4, 2, TILES.DIRT);
+  fillRect(g, 19, h - 2, 4, 2, TILES.DIRT);
+  fillRect(g, 19, 0, 4, 2, TILES.DIRT);
 
-  // Winding forest paths
-  fillRect(g, 11, 16, 4, 7, TILES.DIRT);
-  fillRect(g, 5, 15, 10, 3, TILES.DIRT);
-  fillRect(g, 5, 7, 3, 10, TILES.DIRT);
-  fillRect(g, 5, 6, 15, 3, TILES.DIRT);
-  fillRect(g, 17, 6, 3, 8, TILES.DIRT);
-  fillRect(g, 11, 2, 4, 6, TILES.DIRT);
+  // Expansive winding woodland highway + twin canopy loops
+  fillRect(g, 19, 2, 4, 32, TILES.DIRT);
+  fillRect(g, 8, 7, 3, 22, TILES.DIRT);
+  fillRect(g, 31, 7, 3, 22, TILES.DIRT);
+  fillRect(g, 8, 26, 26, 3, TILES.DIRT);
+  fillRect(g, 8, 7, 26, 3, TILES.DIRT);
 
-  // Woodland creek & bridge
-  fillRect(g, 2, 11, 22, 2, TILES.WATER_A);
-  fillRect(g, 5, 11, 3, 2, TILES.BRIDGE);
-  fillRect(g, 17, 11, 3, 2, TILES.BRIDGE);
+  // Central woodland camp clearing
+  fillRect(g, 17, 13, 8, 4, TILES.COBBLE);
 
-  // Rich tall grass patches
-  fillRect(g, 16, 16, 7, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 18, 6, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 9, 8, 7, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 3, 6, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 18, 3, 5, 3, TILES.TALL_GRASS_A);
+  // Woodland creek running east-west with 3 sturdy bridges!
+  fillRect(g, 2, 18, 38, 2, TILES.WATER_A);
+  fillRect(g, 8, 18, 3, 2, TILES.BRIDGE);
+  fillRect(g, 19, 18, 4, 2, TILES.BRIDGE);
+  fillRect(g, 31, 18, 3, 2, TILES.BRIDGE);
 
-  g[20][10] = TILES.SIGN;
-  g[3][10] = TILES.SIGN;
+  // Expansive tall grass canopy glades
+  fillRect(g, 3, 29, 14, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 25, 29, 14, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 21, 4, 7, TILES.TALL_GRASS_A);
+  fillRect(g, 35, 21, 4, 7, TILES.TALL_GRASS_A);
+  fillRect(g, 12, 21, 6, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 24, 21, 6, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 3, 4, 13, TILES.TALL_GRASS_A);
+  fillRect(g, 35, 3, 4, 13, TILES.TALL_GRASS_A);
+  fillRect(g, 12, 10, 5, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 25, 10, 5, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 10, 3, 8, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 24, 3, 8, 3, TILES.TALL_GRASS_A);
+
+  g[32][18] = TILES.SIGN;
+  g[3][18] = TILES.SIGN;
+  g[16][14] = TILES.ROCK; g[16][27] = TILES.ROCK;
+  g[12][18] = TILES.FLOWERS; g[12][23] = TILES.FLOWERS;
 
   return {
     id: 'whispering_woods',
@@ -783,17 +1490,18 @@ function buildWhisperingWoods(): GameMapDef {
     width: w,
     height: h,
     battleBg: 'woods',
+    weather: 'fireflies',
     isInterior: false,
     grid: g,
     warps: [
-      { x: 11, y: 23, targetMap: 'sunlit_clearing', targetX: 11, targetY: 1, targetFacing: 'down' },
-      { x: 12, y: 23, targetMap: 'sunlit_clearing', targetX: 11, targetY: 1, targetFacing: 'down' },
-      { x: 13, y: 23, targetMap: 'sunlit_clearing', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 14, y: 23, targetMap: 'sunlit_clearing', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 11, y: 0, targetMap: 'millbrook_town', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'millbrook_town', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'millbrook_town', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'millbrook_town', targetX: 13, targetY: 20, targetFacing: 'up' },
+      { x: 19, y: 35, targetMap: 'sunlit_clearing', targetX: 17, targetY: 2, targetFacing: 'down' },
+      { x: 20, y: 35, targetMap: 'sunlit_clearing', targetX: 18, targetY: 2, targetFacing: 'down' },
+      { x: 21, y: 35, targetMap: 'sunlit_clearing', targetX: 19, targetY: 2, targetFacing: 'down' },
+      { x: 22, y: 35, targetMap: 'sunlit_clearing', targetX: 20, targetY: 2, targetFacing: 'down' },
+      { x: 19, y: 0, targetMap: 'millbrook_town', targetX: 11, targetY: 20, targetFacing: 'up' },
+      { x: 20, y: 0, targetMap: 'millbrook_town', targetX: 12, targetY: 20, targetFacing: 'up' },
+      { x: 21, y: 0, targetMap: 'millbrook_town', targetX: 13, targetY: 20, targetFacing: 'up' },
+      { x: 22, y: 0, targetMap: 'millbrook_town', targetX: 14, targetY: 20, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -801,35 +1509,100 @@ function buildWhisperingWoods(): GameMapDef {
         name: 'Ranger Rowan',
         role: 'trainer',
         spriteRow: 4,
-        x: 8,
-        y: 14,
-        facing: 'down',
+        x: 11,
+        y: 26,
+        facing: 'right',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.78,
         dialogue: [
           'Deep inside Whispering Woods you can catch Acornip, clockwork Tinklet, and even the rare prism fox Morphkin!',
           'Show me if your team can handle the deep woods!',
         ],
         afterDefeatDialogue: [
-          'Well fought! If you find a Morphkin, try using an Ember, Tide, or Volt Shard from your Party screen to evolve it!',
+          'Well fought! If you find a Morphkin, try using an Ember, Tide, or Volt Shard from your Bag or Party screen to evolve it!',
+        ],
+        rematchDialogue: [
+          'Hey, back under the canopy! Want to go another round with my woodland squad?',
         ],
         trainerTeam: [
-          { speciesId: 'acornip', level: 8 },
-          { speciesId: 'tinklet', level: 9 },
+          { speciesId: 'acornip', level: 7 },
+          { speciesId: 'tinklet', level: 8 },
         ],
         rewardGold: 360,
+      },
+      {
+        id: 'trainer_garrett',
+        name: 'Woodsman Garrett',
+        role: 'trainer',
+        spriteRow: 5,
+        x: 31,
+        y: 23,
+        facing: 'left',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'Timber! Didn’t expect another Tamer way out on the eastern logging loop—let’s trade blows!',
+        ],
+        afterDefeatDialogue: [
+          'Stout team you’ve raised there! There’s an Ember Shard stashed in the southeast glade if you haven’t grabbed it.',
+        ],
+        rematchDialogue: [
+          'My Wildkins just finished chopping through brush—care for a rematch?',
+        ],
+        trainerTeam: [
+          { speciesId: 'pebblit', level: 7 },
+          { speciesId: 'acornip', level: 8 },
+        ],
+        rewardGold: 390,
+      },
+      {
+        id: 'trainer_celeste',
+        name: 'Seeker Celeste',
+        role: 'trainer',
+        spriteRow: 2,
+        x: 11,
+        y: 10,
+        facing: 'down',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'I’m tracking harmonic Chirpuff chimes through the canopy! Let’s test our Aether resonance!',
+        ],
+        afterDefeatDialogue: [
+          'Your Wildkins move in total harmony! Millbrook Town is just north of here.',
+        ],
+        rematchDialogue: [
+          'Our resonance crossed paths again! Ready for another canopy duel?',
+        ],
+        trainerTeam: [
+          { speciesId: 'chirpuff', level: 8 },
+          { speciesId: 'sparkit', level: 8 },
+          { speciesId: 'tinklet', level: 9 },
+        ],
+        rewardGold: 430,
       },
       {
         id: 'trainer_nyx',
         name: 'Mystic Nyx',
         role: 'trainer',
         spriteRow: 3,
-        x: 16,
-        y: 6,
+        x: 28,
+        y: 9,
         facing: 'left',
+        wanderRadius: 2,
+        sightRange: 4,
+        challengeChance: 0.78,
         dialogue: [
           'Shadows stretch long beneath these pines... Let’s test your resolve against twilight Wildkins!',
         ],
         afterDefeatDialogue: [
           'Impressive! Millbrook Town and its Verdant Trial Sanctum lie just ahead to the north.',
+        ],
+        rematchDialogue: [
+          'The shadows whisper you’ve grown stronger... Prove it in a rematch!',
         ],
         trainerTeam: [
           { speciesId: 'duskimp', level: 9 },
@@ -838,28 +1611,50 @@ function buildWhisperingWoods(): GameMapDef {
         ],
         rewardGold: 480,
       },
+      {
+        id: 'woods_camper',
+        name: 'Camper Jonas',
+        role: 'villager',
+        spriteRow: 4,
+        x: 20,
+        y: 15,
+        facing: 'down',
+        wanderRadius: 2,
+        dialogue: [
+          'Whew, Whispering Woods stretches way further than folks realize! I set up camp right here above the creek bridges.',
+          'You’ll still run into Cloverbug, Dewsnail, and Zephyret from the southern zones, plus plenty of Tinklet, Chirpuff, and rare Morphkin!',
+        ],
+      },
     ],
     signs: [
-      { x: 10, y: 20, text: 'WHISPERING WOODS — Home to Acornip, Tinklet, Fungaloo, Shadefox & rare Morphkin!' },
-      { x: 10, y: 3, text: 'NORTH: MILLBROOK TOWN — Watermill Hub, Elemental Shard Mart & Verdant Trial Sanctum!' },
+      { x: 18, y: 32, text: 'WHISPERING WOODS — Deep canopy home to Acornip, Fungaloo, Tinklet, Chirpuff, Shadefox & rare Morphkin!' },
+      { x: 18, y: 3, text: 'NORTH: MILLBROOK TOWN — Watermill Hub, Elemental Shard Mart & Verdant Trial Sanctum!' },
     ],
     pickups: [
-      { id: 'woods_ember_shard', x: 21, y: 19, itemId: 'ember_shard', quantity: 1 },
+      { id: 'woods_ember_shard', x: 37, y: 31, itemId: 'ember_shard', quantity: 1 },
       { id: 'woods_prime_cores', x: 4, y: 4, itemId: 'prime_core', quantity: 3 },
+      { id: 'woods_super_tonic', x: 37, y: 5, itemId: 'super_tonic', quantity: 2 },
+      { id: 'woods_dusk_cores', x: 4, y: 31, itemId: 'dusk_core', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'acornip', minLevel: 5, maxLevel: 8, weight: 22 },
-      { speciesId: 'fungaloo', minLevel: 6, maxLevel: 8, weight: 20 },
-      { speciesId: 'pebblit', minLevel: 6, maxLevel: 8, weight: 16 },
-      { speciesId: 'tinklet', minLevel: 7, maxLevel: 9, weight: 12 },
-      { speciesId: 'sparkit', minLevel: 7, maxLevel: 9, weight: 10 },
-      { speciesId: 'duskimp', minLevel: 7, maxLevel: 9, weight: 8 },
-      { speciesId: 'thornfawn', minLevel: 8, maxLevel: 10, weight: 5 },
-      { speciesId: 'sproutlyn', minLevel: 8, maxLevel: 10, weight: 4 },
-      { speciesId: 'morphkin', minLevel: 8, maxLevel: 10, weight: 3 },
-      { speciesId: 'gustwing', minLevel: 10, maxLevel: 12, weight: 4 },
-      { speciesId: 'lumimoth', minLevel: 10, maxLevel: 12, weight: 4 },
-      { speciesId: 'barkbrute', minLevel: 11, maxLevel: 12, weight: 3 },
+      { speciesId: 'acornip', minLevel: 5, maxLevel: 8, weight: 13 },
+      { speciesId: 'fungaloo', minLevel: 5, maxLevel: 8, weight: 12 },
+      { speciesId: 'pebblit', minLevel: 5, maxLevel: 8, weight: 9 },
+      { speciesId: 'tinklet', minLevel: 6, maxLevel: 9, weight: 9 },
+      { speciesId: 'cloverbug', minLevel: 5, maxLevel: 7, weight: 8 },
+      { speciesId: 'dustmoth', minLevel: 5, maxLevel: 7, weight: 8 },
+      { speciesId: 'zephyret', minLevel: 5, maxLevel: 7, weight: 8 },
+      { speciesId: 'silkpod', minLevel: 6, maxLevel: 8, weight: 8 },
+      { speciesId: 'dewsnail', minLevel: 5, maxLevel: 7, weight: 7 },
+      { speciesId: 'sparkit', minLevel: 6, maxLevel: 9, weight: 7 },
+      { speciesId: 'duskimp', minLevel: 6, maxLevel: 9, weight: 7 },
+      { speciesId: 'chirpuff', minLevel: 6, maxLevel: 9, weight: 6 },
+      { speciesId: 'thornfawn', minLevel: 7, maxLevel: 9, weight: 4 },
+      { speciesId: 'sproutlyn', minLevel: 7, maxLevel: 9, weight: 3 },
+      { speciesId: 'morphkin', minLevel: 7, maxLevel: 10, weight: 3 },
+      { speciesId: 'gustwing', minLevel: 9, maxLevel: 11, weight: 3 },
+      { speciesId: 'lumimoth', minLevel: 9, maxLevel: 11, weight: 3 },
+      { speciesId: 'barkbrute', minLevel: 10, maxLevel: 12, weight: 2 },
     ],
   };
 }
@@ -921,10 +1716,10 @@ function buildMillbrookTown(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 11, y: 21, targetMap: 'whispering_woods', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 12, y: 21, targetMap: 'whispering_woods', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 13, y: 21, targetMap: 'whispering_woods', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 14, y: 21, targetMap: 'whispering_woods', targetX: 13, targetY: 1, targetFacing: 'down' },
+      { x: 11, y: 21, targetMap: 'whispering_woods', targetX: 19, targetY: 2, targetFacing: 'down' },
+      { x: 12, y: 21, targetMap: 'whispering_woods', targetX: 20, targetY: 2, targetFacing: 'down' },
+      { x: 13, y: 21, targetMap: 'whispering_woods', targetX: 21, targetY: 2, targetFacing: 'down' },
+      { x: 14, y: 21, targetMap: 'whispering_woods', targetX: 22, targetY: 2, targetFacing: 'down' },
       { x: 6, y: 7, targetMap: 'millbrook_sanctum', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 7, y: 7, targetMap: 'millbrook_sanctum', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 18, y: 7, targetMap: 'healing_clinic', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -1682,7 +2477,10 @@ export const MAPS: Record<MapId, GameMapDef> = {
   healing_clinic: buildHealingClinic(),
   outfitter_shop: buildOutfitterShop(),
   route_1: buildRoute1(),
+  sunmeadow_orchard: buildSunmeadowOrchard(),
+  dewdrop_brook: buildDewdropBrook(),
   sunlit_clearing: buildSunlitClearing(),
+  elder_grove: buildElderGrove(),
   whispering_woods: buildWhisperingWoods(),
   millbrook_town: buildMillbrookTown(),
   millbrook_sanctum: buildMillbrookSanctum(),

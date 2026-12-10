@@ -16,8 +16,8 @@ const PORTRAIT_SRC: Partial<Record<PortraitKey, string>> = {
   aldric: '/sprites/portrait-aldric.png',
   kael: '/sprites/portrait-kael.png?v=hd2',
   vex: '/sprites/portrait-vex.png',
-  vance: '/sprites/portrait-vance.png',
-  lyra: '/sprites/portrait-lyra.png',
+  vance: '/sprites/portrait-vance.png?v=hd2',
+  lyra: '/sprites/portrait-lyra.png?v=hd2',
 };
 
 const BACKDROP_SRC: Record<CutsceneBgKey, string> = {

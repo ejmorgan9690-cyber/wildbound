@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MAPS, SOLID_TILES, TILES, type GameMapDef, type MapMythicBoss, type MapNpc } from './maps';
 import { gameBus } from './events';
+import { sfx } from './sound';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
 import { buildCustomPlayerSpritesheetAsync, createDefaultAppearance } from '../shared/characterCreator';
@@ -43,6 +44,13 @@ export class OverworldScene extends Phaser.Scene {
     shadow?: Phaser.GameObjects.Ellipse;
     label?: Phaser.GameObjects.Text;
     marker?: Phaser.GameObjects.Text;
+    tileX: number;
+    tileY: number;
+    homeX: number;
+    homeY: number;
+    facing: 'up' | 'down' | 'left' | 'right';
+    isMoving: boolean;
+    nextMoveAt: number;
   }> = [];
   private mythicSprites = new Map<string, { boss: MapMythicBoss; objs: Phaser.GameObjects.GameObject[] }>();
   private pickupSprites = new Map<string, Phaser.GameObjects.Image>();
@@ -56,7 +64,12 @@ export class OverworldScene extends Phaser.Scene {
   private followerFacingRight = true;
   private isMoving = false;
   private isWarping = false;
+  private isApproachingTrainer = false;
   private warpCooldownUntil = 0;
+  /** Random-timer rematch schedule (epoch ms) keyed by trainer NPC id */
+  private trainerRematchReadyAt = new Map<string, number>();
+  /** Short per-trainer sight cooldown (epoch ms) so passing a trainer doesn't spam-roll every tile */
+  private trainerSightCooldownUntil = new Map<string, number>();
   private sanctuaryReturnTarget: { mapId: MapId; tileX: number; tileY: number } = {
     mapId: 'sunmeadow_village',
     tileX: 18,
@@ -198,9 +211,19 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  public markTrainerBattled(trainerId: string) {
+    const now = Date.now();
+    // Random rematch cooldown between 90s and 210s (1.5 to 3.5 minutes)
+    const cooldownMs = 90_000 + Math.floor(Math.random() * 120_000);
+    this.trainerRematchReadyAt.set(trainerId, now + cooldownMs);
+    this.trainerSightCooldownUntil.set(trainerId, now + 20_000);
+    this.refreshNpcMarkers();
+  }
+
   public teleportTo(mapId: MapId, tileX: number, tileY: number, facing: 'up' | 'down' | 'left' | 'right' = 'down') {
     this.isMoving = false;
     this.isWarping = false;
+    this.isApproachingTrainer = false;
     this.clearWalkPath();
     if (this.cameras?.main) {
       this.cameras.main.resetFX();
@@ -217,7 +240,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   public triggerInteract() {
-    if (this.bridgeState.paused || this.isMoving || this.isWarping) return;
+    if (this.bridgeState.paused || this.isMoving || this.isWarping || this.isApproachingTrainer) return;
     this.handleInteract();
   }
 
@@ -301,7 +324,7 @@ export class OverworldScene extends Phaser.Scene {
 
     // OSRS-style Click / Tap-to-Move & Click-to-Interact (works on both PC mouse & Phone touch!)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.isWarping || !this.mapDef) return;
+      if (this.isWarping || this.isApproachingTrainer || !this.mapDef) return;
       if (pointer.rightButtonDown()) return;
       if (this.bridgeState.paused) {
         // If only a dialogue box is open, clicking anywhere on the map dismisses it and walks there!
@@ -367,7 +390,8 @@ export class OverworldScene extends Phaser.Scene {
   private findInteractableAt(tx: number, ty: number): { x: number; y: number } | null {
     if (!this.mapDef) return null;
     // Check exact tile first, then tile below (because 32x48 NPC sprites extend 1 tile upward!)
-    const checkNpc = (x: number, y: number) => this.mapDef.npcs.some((n) => n.x === x && n.y === y);
+    const checkNpc = (x: number, y: number) =>
+      this.npcSprites.some((e) => e.tileX === x && e.tileY === y);
     if (checkNpc(tx, ty)) return { x: tx, y: ty };
     if (checkNpc(tx, ty + 1)) return { x: tx, y: ty + 1 };
 
@@ -707,6 +731,9 @@ export class OverworldScene extends Phaser.Scene {
       this.refreshMythics();
 
       // 4. Painted HD Anime Chibi NPCs + soft cast sunlight shadows + floating nameplates!
+      this.trainerSightCooldownUntil.clear();
+      this.isApproachingTrainer = false;
+      const nowEpoch = Date.now();
       for (const npc of this.mapDef.npcs) {
         const px = npc.x * TILE_SIZE + TILE_SIZE / 2;
         const py = npc.y * TILE_SIZE + TILE_SIZE;
@@ -720,6 +747,7 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.92)
           .setDisplaySize(38, 56)
           .setDepth(100 + npc.y * 10 + 4);
+        if (npc.facing === 'left') sprite.setFlipX(true);
 
         const label = this.add
           .text(px, py - 52, npc.name, {
@@ -744,7 +772,32 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5)
           .setDepth(610);
 
-        this.npcSprites.push({ npc, sprite, shadow, label, marker });
+        // If this field trainer was already defeated in an earlier session / save, seed a random rematch timer!
+        if (
+          npc.trainerTeam &&
+          npc.role === 'trainer' &&
+          this.bridgeState.defeatedTrainers.includes(npc.id) &&
+          !this.trainerRematchReadyAt.has(npc.id)
+        ) {
+          const immediateChance = Math.random() < 0.35;
+          const delayMs = immediateChance ? 0 : 25_000 + Math.floor(Math.random() * 90_000);
+          this.trainerRematchReadyAt.set(npc.id, nowEpoch + delayMs);
+        }
+
+        this.npcSprites.push({
+          npc,
+          sprite,
+          shadow,
+          label,
+          marker,
+          tileX: npc.x,
+          tileY: npc.y,
+          homeX: npc.x,
+          homeY: npc.y,
+          facing: npc.facing,
+          isMoving: false,
+          nextMoveAt: this.time.now + 1800 + Math.floor(Math.random() * 2800),
+        });
       }
       this.refreshNpcMarkers();
 
@@ -1023,36 +1076,155 @@ export class OverworldScene extends Phaser.Scene {
       // North Clearing Archway Gate
       this.track(
         this.add
-          .image(14 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .image(21 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
           .setOrigin(0.5, 0.85)
           .setDepth(100 + 2 * 10 + 6),
       );
-      // Trailside Lantern Posts
+      // Crossroads Camp Plaza Medallion, Benches & Trailside Lanterns
       this.track(
         this.add
-          .image(12.2 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_lamp')
-          .setOrigin(0.5, 0.92)
+          .image(21 * TILE_SIZE, 16 * TILE_SIZE, 'prop_plaza')
           .setScale(0.72)
-          .setDepth(100 + 18 * 10 + 2),
-      );
-      this.track(
-        this.add
-          .image(16.6 * TILE_SIZE, 8.2 * TILE_SIZE, 'prop_lamp')
-          .setOrigin(0.5, 0.92)
-          .setScale(0.72)
-          .setDepth(100 + 8 * 10 + 2),
-      );
-    } else if (mapId === 'sunlit_clearing') {
-      // Ancient Plaza Sanctuary Medallion in the heart of Sunlit Clearing
-      this.track(
-        this.add
-          .image(12 * TILE_SIZE, 10 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.85)
-          .setAlpha(0.75)
+          .setAlpha(0.72)
           .setDepth(4),
       );
-      // Two mystical blossom trees flanking the Waystones
-      for (const [bx, by] of [[7.5, 6.5], [16.5, 6.5]]) {
+      for (const [lx, ly] of [
+        [18.2, 26.2],
+        [23.8, 26.2],
+        [17.4, 14.2],
+        [24.6, 14.2],
+        [11.2, 10.2],
+        [30.8, 10.2],
+      ]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
+      for (const [bx, by] of [
+        [19.5, 13.7],
+        [22.5, 13.7],
+      ]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_bench')
+            .setOrigin(0.5, 0.85)
+            .setScale(0.78)
+            .setDepth(100 + Math.floor(by) * 10 + 1),
+        );
+      }
+      for (const [bx, by] of [
+        [7.4, 14.2],
+        [34.6, 14.2],
+        [16.2, 6.2],
+        [25.8, 6.2],
+      ]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.76)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+    } else if (mapId === 'sunmeadow_orchard') {
+      this.track(
+        this.add
+          .image(13 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.72)
+          .setAlpha(0.76)
+          .setDepth(4),
+      );
+      // Lush cherry blossom orchard canopy
+      for (const [bx, by] of [
+        [5.2, 7.8],
+        [9.2, 4.4],
+        [16.4, 4.4],
+        [23.2, 8.2],
+        [5.2, 16.4],
+        [13.0, 18.2],
+        [23.2, 16.4],
+      ]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.84)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+      this.track(
+        this.add
+          .image(13 * TILE_SIZE, 10.2 * TILE_SIZE, 'prop_bench')
+          .setOrigin(0.5, 0.85)
+          .setScale(0.8)
+          .setDepth(100 + 10 * 10 + 1),
+      );
+      for (const [lx, ly] of [
+        [10.2, 10.2],
+        [15.8, 10.2],
+      ]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
+    } else if (mapId === 'dewdrop_brook') {
+      for (const [bx, by] of [
+        [5.2, 8.5],
+        [10.8, 4.6],
+        [16.2, 4.6],
+        [23.5, 11.4],
+      ]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.76)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+      for (const [lx, ly] of [
+        [11.2, 10.6],
+        [15.8, 10.6],
+      ]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
+      this.track(
+        this.add
+          .image(9.5 * TILE_SIZE, 15.2 * TILE_SIZE, 'prop_bench')
+          .setOrigin(0.5, 0.85)
+          .setScale(0.78)
+          .setDepth(100 + 15 * 10 + 1),
+      );
+    } else if (mapId === 'sunlit_clearing') {
+      // Grand Ancient Plaza Sanctuary Medallion in the heart of Sunlit Clearing
+      this.track(
+        this.add
+          .image(19 * TILE_SIZE, 16 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.95)
+          .setAlpha(0.78)
+          .setDepth(4),
+      );
+      // Mystical blossom trees framing the Waystones and clearing rim
+      for (const [bx, by] of [
+        [13.4, 11.2],
+        [24.6, 11.2],
+        [7.4, 11.5],
+        [30.6, 11.5],
+      ]) {
         this.track(
           this.add
             .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
@@ -1061,20 +1233,68 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(100 + Math.floor(by) * 10),
         );
       }
+      for (const [lx, ly] of [
+        [16.2, 24.4],
+        [21.8, 24.4],
+        [31.2, 14.6],
+      ]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
       this.track(
         this.add
-          .image(12 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .image(19 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
           .setOrigin(0.5, 0.85)
           .setDepth(100 + 2 * 10 + 6),
       );
+    } else if (mapId === 'elder_grove') {
+      this.track(
+        this.add
+          .image(14 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.78)
+          .setAlpha(0.7)
+          .setTint(0x99f6e4)
+          .setDepth(4),
+      );
+      for (const [bx, by] of [
+        [9.8, 9.2],
+        [18.8, 9.2],
+        [19.2, 16.2],
+      ]) {
+        this.track(
+          this.add
+            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+            .setOrigin(0.5, 0.9)
+            .setScale(0.8)
+            .setTint(0xd8b4fe)
+            .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
     } else if (mapId === 'whispering_woods') {
       this.track(
         this.add
-          .image(13 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .image(21 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
           .setOrigin(0.5, 0.85)
           .setDepth(100 + 2 * 10 + 6),
       );
-      for (const [bx, by] of [[10.2, 16.5], [16.4, 9.2]]) {
+      this.track(
+        this.add
+          .image(21 * TILE_SIZE, 15 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.74)
+          .setAlpha(0.68)
+          .setDepth(4),
+      );
+      for (const [bx, by] of [
+        [16.2, 13.6],
+        [25.8, 13.6],
+        [10.2, 24.4],
+        [31.8, 13.2],
+      ]) {
         this.track(
           this.add
             .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
@@ -1083,6 +1303,26 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(100 + Math.floor(by) * 10),
         );
       }
+      for (const [lx, ly] of [
+        [17.5, 16.5],
+        [24.5, 16.5],
+        [18.2, 26.2],
+      ]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+      }
+      this.track(
+        this.add
+          .image(21 * TILE_SIZE, 13.8 * TILE_SIZE, 'prop_bench')
+          .setOrigin(0.5, 0.85)
+          .setScale(0.8)
+          .setDepth(100 + 13 * 10 + 1),
+      );
     } else if (mapId === 'millbrook_town') {
       // Millbrook Circular Plaza Medallion
       this.track(
@@ -1290,7 +1530,11 @@ export class OverworldScene extends Phaser.Scene {
       else if (p.dot.x > worldW) p.dot.x = 0;
     }
 
-    if (this.bridgeState.paused || this.isMoving || this.isWarping || !this.cursors) return;
+    if (!this.bridgeState.paused && !this.isWarping && !this.isApproachingTrainer) {
+      this.updateWanderingNpcs(time);
+    }
+
+    if (this.bridgeState.paused || this.isMoving || this.isWarping || this.isApproachingTrainer || !this.cursors) return;
 
     let manualDir: 'up' | 'down' | 'left' | 'right' | null = this.virtualDir;
     if (!manualDir) {
@@ -1371,7 +1615,11 @@ export class OverworldScene extends Phaser.Scene {
     }
     const tile = this.mapDef.grid[y][x];
     if (SOLID_TILES.has(tile)) return false;
-    if (this.mapDef.npcs.some((n) => n.x === x && n.y === y)) return false;
+    if (this.npcSprites.length > 0) {
+      if (this.npcSprites.some((e) => e.tileX === x && e.tileY === y)) return false;
+    } else if (this.mapDef.npcs.some((n) => n.x === x && n.y === y)) {
+      return false;
+    }
     if (
       this.mapDef.mythics?.some(
         (m) => m.x === x && m.y === y && !this.bridgeState.defeatedMythics.includes(m.id),
@@ -1521,6 +1769,11 @@ export class OverworldScene extends Phaser.Scene {
       facing: this.facing,
     });
 
+    // Check whether a field trainer spots the player for a first-time or random-timer rematch challenge!
+    if (this.checkTrainerSight(x, y)) {
+      return;
+    }
+
     const tile = this.mapDef.grid[y][x];
     if (
       (tile === TILES.TALL_GRASS_A || tile === TILES.TALL_GRASS_B) &&
@@ -1576,16 +1829,273 @@ export class OverworldScene extends Phaser.Scene {
     return null;
   }
 
+  private canNpcStepTo(x: number, y: number, selfId: string): boolean {
+    if (x < 2 || y < 2 || x >= this.mapDef.width - 2 || y >= this.mapDef.height - 2) return false;
+    const tile = this.mapDef.grid[y]?.[x];
+    if (tile === undefined || SOLID_TILES.has(tile)) return false;
+    if (tile === TILES.DOOR || tile === TILES.EXIT_RUG) return false;
+    if (this.mapDef.warps.some((w) => w.x === x && w.y === y)) return false;
+    if (x === this.playerTileX && y === this.playerTileY) return false;
+    if (this.followerSprite && x === this.prevTileX && y === this.prevTileY) return false;
+    if (this.npcSprites.some((e) => e.npc.id !== selfId && e.tileX === x && e.tileY === y)) return false;
+    if (
+      this.mapDef.pickups.some(
+        (p) => p.x === x && p.y === y && !this.bridgeState.collectedPickups.includes(p.id),
+      )
+    ) {
+      return false;
+    }
+    if (
+      this.mapDef.mythics?.some(
+        (m) => m.x === x && m.y === y && !this.bridgeState.defeatedMythics.includes(m.id),
+      )
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  private moveNpcOneTile(
+    entry: OverworldScene['npcSprites'][number],
+    nextX: number,
+    nextY: number,
+    dir: 'up' | 'down' | 'left' | 'right',
+    duration: number,
+    onDone?: () => void,
+  ) {
+    entry.isMoving = true;
+    entry.facing = dir;
+    entry.tileX = nextX;
+    entry.tileY = nextY;
+    if (dir === 'left') entry.sprite.setFlipX(true);
+    else if (dir === 'right') entry.sprite.setFlipX(false);
+
+    const destX = nextX * TILE_SIZE + TILE_SIZE / 2;
+    const destY = nextY * TILE_SIZE + TILE_SIZE;
+    entry.sprite.setDepth(100 + nextY * 10 + 4);
+    entry.shadow?.setDepth(100 + nextY * 10 + 1);
+
+    if (entry.shadow) {
+      this.tweens.add({ targets: entry.shadow, x: destX + 2, y: destY - 2, duration, ease: 'Linear' });
+    }
+    if (entry.label) {
+      this.tweens.add({ targets: entry.label, x: destX, y: destY - 52, duration, ease: 'Linear' });
+    }
+    if (entry.marker) {
+      this.tweens.add({ targets: entry.marker, x: destX, y: destY - 66, duration, ease: 'Linear' });
+    }
+    this.tweens.add({
+      targets: entry.sprite,
+      x: destX,
+      y: destY + 2,
+      duration,
+      ease: 'Linear',
+      onComplete: () => {
+        entry.isMoving = false;
+        onDone?.();
+      },
+    });
+  }
+
+  private updateWanderingNpcs(time: number) {
+    const dirs: Array<{ dir: 'up' | 'down' | 'left' | 'right'; dx: number; dy: number }> = [
+      { dir: 'up', dx: 0, dy: -1 },
+      { dir: 'down', dx: 0, dy: 1 },
+      { dir: 'left', dx: -1, dy: 0 },
+      { dir: 'right', dx: 1, dy: 0 },
+    ];
+    for (const entry of this.npcSprites) {
+      const radius = entry.npc.wanderRadius ?? 0;
+      if (radius <= 0 || entry.isMoving || time < entry.nextMoveAt) continue;
+      if (
+        this.pendingInteractTarget &&
+        this.pendingInteractTarget.x === entry.tileX &&
+        this.pendingInteractTarget.y === entry.tileY
+      ) {
+        continue;
+      }
+      entry.nextMoveAt = time + 2200 + Math.floor(Math.random() * 3200);
+
+      // Don't wander onto a tile the player is currently pathing directly onto
+      const choice = dirs[Math.floor(Math.random() * dirs.length)];
+      if (Math.random() < 0.3) {
+        // Casual look-around in place
+        entry.facing = choice.dir;
+        if (choice.dir === 'left') entry.sprite.setFlipX(true);
+        else if (choice.dir === 'right') entry.sprite.setFlipX(false);
+        continue;
+      }
+      const nx = entry.tileX + choice.dx;
+      const ny = entry.tileY + choice.dy;
+      const distFromHome = Math.max(Math.abs(nx - entry.homeX), Math.abs(ny - entry.homeY));
+      if (distFromHome > radius) continue;
+      if (!this.canNpcStepTo(nx, ny, entry.npc.id)) continue;
+      this.moveNpcOneTile(entry, nx, ny, choice.dir, 260);
+    }
+  }
+
+  private checkTrainerSight(playerX: number, playerY: number): boolean {
+    if (!this.bridgeState.starterChosen || this.isApproachingTrainer || this.bridgeState.paused) {
+      return false;
+    }
+    const now = Date.now();
+    for (const entry of this.npcSprites) {
+      const npc = entry.npc;
+      if (!npc.trainerTeam || npc.role !== 'trainer') continue;
+      if (entry.isMoving) continue;
+      if (now < (this.trainerSightCooldownUntil.get(npc.id) ?? 0)) continue;
+
+      const range = npc.sightRange ?? 4;
+      let dx = 0;
+      let dy = 0;
+      let dist = 0;
+      if (entry.facing === 'up' && playerX === entry.tileX && playerY < entry.tileY) {
+        dy = -1;
+        dist = entry.tileY - playerY;
+      } else if (entry.facing === 'down' && playerX === entry.tileX && playerY > entry.tileY) {
+        dy = 1;
+        dist = playerY - entry.tileY;
+      } else if (entry.facing === 'left' && playerY === entry.tileY && playerX < entry.tileX) {
+        dx = -1;
+        dist = entry.tileX - playerX;
+      } else if (entry.facing === 'right' && playerY === entry.tileY && playerX > entry.tileX) {
+        dx = 1;
+        dist = playerX - entry.tileX;
+      } else {
+        continue;
+      }
+
+      if (dist < 1 || dist > range) continue;
+
+      // Verify line-of-sight tiles strictly between trainer and player are unobstructed
+      let clear = true;
+      for (let step = 1; step < dist; step++) {
+        const cx = entry.tileX + dx * step;
+        const cy = entry.tileY + dy * step;
+        const tile = this.mapDef.grid[cy]?.[cx];
+        if (tile === undefined || SOLID_TILES.has(tile)) {
+          clear = false;
+          break;
+        }
+        if (this.npcSprites.some((o) => o.npc.id !== npc.id && o.tileX === cx && o.tileY === cy)) {
+          clear = false;
+          break;
+        }
+      }
+      if (!clear) continue;
+
+      const alreadyDefeated = this.bridgeState.defeatedTrainers.includes(npc.id);
+      let triggerProb = 0;
+      let isRematch = false;
+
+      if (!alreadyDefeated) {
+        triggerProb = npc.challengeChance ?? 0.72;
+      } else {
+        const readyAt = this.trainerRematchReadyAt.get(npc.id) ?? Number.MAX_SAFE_INTEGER;
+        if (now >= readyAt) {
+          triggerProb = 0.45;
+          isRematch = true;
+        }
+      }
+
+      if (triggerProb <= 0) continue;
+
+      // Brief glance cooldown regardless of roll so walking past doesn't spam-roll every step
+      this.trainerSightCooldownUntil.set(npc.id, now + 15_000);
+      if (Math.random() >= triggerProb) continue;
+
+      this.beginTrainerApproach(entry, dx, dy, dist, isRematch);
+      return true;
+    }
+    return false;
+  }
+
+  private beginTrainerApproach(
+    entry: OverworldScene['npcSprites'][number],
+    dx: number,
+    dy: number,
+    dist: number,
+    isRematch: boolean,
+  ) {
+    this.isApproachingTrainer = true;
+    this.clearWalkPath();
+    this.stopPlayerAnim();
+    sfx.encounter();
+
+    const dir: 'up' | 'down' | 'left' | 'right' =
+      dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+    if (dir === 'left') entry.sprite.setFlipX(true);
+    else if (dir === 'right') entry.sprite.setFlipX(false);
+
+    // Classic RPG alert "!" bubble above the trainer who spotted you!
+    const alertBg = isRematch ? '#d97706' : '#dc2626';
+    const alertTxt = this.add
+      .text(entry.sprite.x, entry.sprite.y - 68, isRematch ? '!!' : '!', {
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: '14px',
+        color: '#fef08a',
+        backgroundColor: alertBg,
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(0.5)
+      .setDepth(660);
+
+    this.tweens.add({
+      targets: alertTxt,
+      y: alertTxt.y - 8,
+      duration: 220,
+      yoyo: true,
+      ease: 'Sine.easeOut',
+    });
+
+    const walkSteps = Math.max(0, dist - 1);
+    const walkNext = (remaining: number) => {
+      if (remaining <= 0) {
+        this.faceToward(entry.tileX, entry.tileY);
+        this.time.delayedCall(120, () => {
+          alertTxt.destroy();
+          this.isApproachingTrainer = false;
+          if (isRematch) {
+            this.markTrainerBattled(entry.npc.id);
+          }
+          gameBus.emit('interact:npc', { npc: entry.npc, isRematch });
+        });
+        return;
+      }
+      const nx = entry.tileX + dx;
+      const ny = entry.tileY + dy;
+      this.moveNpcOneTile(entry, nx, ny, dir, 165, () => {
+        if (alertTxt.active) {
+          alertTxt.setPosition(entry.sprite.x, entry.sprite.y - 68);
+        }
+        walkNext(remaining - 1);
+      });
+    };
+
+    this.time.delayedCall(340, () => {
+      walkNext(walkSteps);
+    });
+  }
+
   private handleInteract() {
     const dx = this.facing === 'left' ? -1 : this.facing === 'right' ? 1 : 0;
     const dy = this.facing === 'up' ? -1 : this.facing === 'down' ? 1 : 0;
     const tx = this.playerTileX + dx;
     const ty = this.playerTileY + dy;
 
-    const npcEntry = this.npcSprites.find((n) => n.npc.x === tx && n.npc.y === ty);
+    const npcEntry = this.npcSprites.find((n) => n.tileX === tx && n.tileY === ty);
     if (npcEntry) {
-      if (this.facing === 'left') npcEntry.sprite.setFlipX(false);
-      else if (this.facing === 'right') npcEntry.sprite.setFlipX(true);
+      if (this.facing === 'left') {
+        npcEntry.facing = 'right';
+        npcEntry.sprite.setFlipX(false);
+      } else if (this.facing === 'right') {
+        npcEntry.facing = 'left';
+        npcEntry.sprite.setFlipX(true);
+      } else if (this.facing === 'up') {
+        npcEntry.facing = 'down';
+      } else {
+        npcEntry.facing = 'up';
+      }
       gameBus.emit('interact:npc', { npc: npcEntry.npc });
       return;
     }

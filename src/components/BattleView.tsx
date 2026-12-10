@@ -53,6 +53,7 @@ export interface PendingEvolutionItem {
 
 interface BattleViewProps {
   config: BattleConfig;
+  playerName?: string;
   party: WildkinInstance[];
   inventory: InventorySlot[];
   caughtSpecies: string[];
@@ -203,6 +204,7 @@ function hpBarColor(ratio: number) {
 
 export const BattleView: React.FC<BattleViewProps> = ({
   config,
+  playerName,
   party: initialParty,
   inventory: initialInventory,
   caughtSpecies,
@@ -1048,7 +1050,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
           {/* Center Heraldic VS Ribbon Banner */}
           <div className="hidden md:flex items-center gap-3 px-5 py-1.5 rounded-lg bg-gradient-to-b from-[#172538]/95 to-[#0b1320]/95 border-2 border-[#c8a258]/80 shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md">
             <span className="font-display font-bold text-xs tracking-[0.14em] text-[#f3d186] uppercase">
-              Wayfarer
+              {playerName?.trim() || 'Wayfarer'}
             </span>
             <span className="font-display font-black text-xs text-amber-300/90 tracking-widest">VS</span>
             <span className="font-display font-bold text-xs tracking-[0.14em] text-rose-200 uppercase">

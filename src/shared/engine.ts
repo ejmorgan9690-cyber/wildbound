@@ -344,9 +344,10 @@ export function grantExp(kin: WildkinInstance, amount: number): LevelUpSummary {
     };
 
     const newStats = calcStats(species, current.level, current.ivs, current.mastery);
-    const hpGain = Math.max(1, newStats.hp - current.maxHp);
     current.maxHp = newStats.hp;
-    current.currentHp = Math.min(newStats.hp, current.currentHp + hpGain);
+    // Full heal + restore all move uses whenever a Wildkin levels up!
+    current.currentHp = newStats.hp;
+    current.moves = current.moves.map((m) => ({ ...m, uses: m.maxUses }));
     current.stats = newStats;
     current.nextLevelExp = xpForLevel(current.level + 1) - xpForLevel(current.level);
 

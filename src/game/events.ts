@@ -4,7 +4,7 @@ import type { MapMythicBoss, MapNpc, MapPickup } from './maps';
 export type GameEventMap = {
   'map:changed': { mapId: MapId; name: string; subtitle: string };
   'player:moved': { mapId: MapId; tileX: number; tileY: number; facing: 'up' | 'down' | 'left' | 'right' };
-  'interact:npc': { npc: MapNpc };
+  'interact:npc': { npc: MapNpc; isRematch?: boolean };
   'interact:mythic': { boss: MapMythicBoss };
   'interact:sign': { text: string };
   'interact:starter_table': {};

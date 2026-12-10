@@ -443,8 +443,8 @@ export function App() {
           index: 0,
         });
       }),
-      gameBus.on('interact:npc', ({ npc }) => {
-        handleNpcInteract(npc);
+      gameBus.on('interact:npc', ({ npc, isRematch }) => {
+        handleNpcInteract(npc, isRematch);
       }),
       gameBus.on('interact:mythic', ({ boss }) => {
         sfx.encounter();
@@ -488,7 +488,7 @@ export function App() {
     return () => unsubs.forEach((u) => u());
   }, [started]);
 
-  const handleNpcInteract = (npc: MapNpc) => {
+  const handleNpcInteract = (npc: MapNpc, isRematch = false) => {
     sfx.blip();
     const p = progressRef.current;
 
@@ -547,7 +547,8 @@ export function App() {
         });
         return;
       }
-      if (p.defeatedTrainers.includes(npc.id)) {
+      const alreadyDefeated = p.defeatedTrainers.includes(npc.id);
+      if (alreadyDefeated && !isRematch) {
         setDialogue({
           speaker: npc.name,
           lines: npc.afterDefeatDialogue ?? ['Great battle earlier! Keep training hard!'],
@@ -579,23 +580,30 @@ export function App() {
           trainerId: npc.id,
           trainerName: npc.name,
           rewardGold: npc.rewardGold ?? 250,
-          sigilReward: npc.sigilReward,
+          sigilReward: alreadyDefeated ? undefined : npc.sigilReward,
           enemyTeam: team,
         });
       };
 
-      if (npc.id === 'warden_vance' && !p.completedCutscenes.includes('chapter2_vance_clearing')) {
+      if (!isRematch && npc.id === 'warden_vance' && !p.completedCutscenes.includes('chapter2_vance_clearing')) {
         playStoryCutscene('chapter2_vance_clearing', startTrainerBattle);
         return;
       }
-      if (npc.id === 'warden_lyra' && !p.completedCutscenes.includes('chapter3_lyra_sanctum')) {
+      if (!isRematch && npc.id === 'warden_lyra' && !p.completedCutscenes.includes('chapter3_lyra_sanctum')) {
         playStoryCutscene('chapter3_lyra_sanctum', startTrainerBattle);
         return;
       }
 
+      const introLines =
+        isRematch
+          ? npc.rematchDialogue ?? [
+              'Hey, our paths crossed again! My Wildkins are itching for a rematch—let’s battle!',
+            ]
+          : npc.dialogue;
+
       setDialogue({
-        speaker: npc.name,
-        lines: npc.dialogue,
+        speaker: isRematch ? `${npc.name} (Rematch!)` : npc.name,
+        lines: introLines,
         index: 0,
         onComplete: startTrainerBattle,
       });
@@ -715,6 +723,10 @@ export function App() {
         ...prev,
         ...res.pendingEvolutions!.map((e) => ({ ...e, allowCancel: true })),
       ]);
+    }
+
+    if (res.defeatedTrainerId) {
+      sceneRef.current?.markTrainerBattled(res.defeatedTrainerId);
     }
 
     if (res.caughtWildkin) {
@@ -905,9 +917,12 @@ export function App() {
   const handleWorldMapTravel = (mapId: MapId) => {
     const spawns: Partial<Record<MapId, [number, number]>> = {
       sunmeadow_village: [12, 12],
-      route_1: [14, 22],
-      sunlit_clearing: [11, 14],
-      whispering_woods: [12, 14],
+      route_1: [20, 16],
+      sunmeadow_orchard: [22, 12],
+      dewdrop_brook: [5, 12],
+      sunlit_clearing: [18, 24],
+      elder_grove: [5, 12],
+      whispering_woods: [20, 28],
       millbrook_town: [12, 12],
       rustcanyon_trail: [12, 11],
       bogveil_marsh: [12, 11],
@@ -1291,6 +1306,7 @@ export function App() {
         {battle && (
           <BattleView
             config={battle}
+            playerName={progress.playerName}
             party={progress.party}
             inventory={progress.inventory}
             caughtSpecies={progress.caughtSpecies}

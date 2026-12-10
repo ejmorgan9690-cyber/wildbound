@@ -921,9 +921,9 @@ export const WaystoneModal: React.FC<{
 }> = ({ open, onClose, currentMap, starterChosen, sigils, caughtCount, onTravel }) => {
   const destinations: Array<{ mapId: MapId; zone: string; name: string; desc: string; x: number; y: number; color: string }> = [
     { mapId: 'sunmeadow_village', zone: 'Zone 1', name: 'Sunmeadow Village', desc: 'Wayfarer Lab & Sanctuary Lodge', x: 12, y: 12, color: '#4ade80' },
-    { mapId: 'route_1', zone: 'Zone 1', name: 'Route 1: Dewdrop Trail', desc: 'Lv. 3–6 Meadow Wildkins', x: 14, y: 20, color: '#86efac' },
-    { mapId: 'sunlit_clearing', zone: 'Zone 1', name: 'Sunlit Clearing', desc: 'Lv. 5–9 · Trial 1 (Warden Vance)', x: 11, y: 14, color: '#34d399' },
-    { mapId: 'whispering_woods', zone: 'Zone 2', name: 'Whispering Woods', desc: 'Lv. 7–12 · Canopy & Rare Morphkin', x: 12, y: 18, color: '#22c55e' },
+    { mapId: 'route_1', zone: 'Zone 1', name: 'Route 1: Dewdrop Trail', desc: 'Lv. 1–3 · Crossroads, Orchard & Brook Hollow', x: 20, y: 16, color: '#86efac' },
+    { mapId: 'sunlit_clearing', zone: 'Zone 1', name: 'Sunlit Clearing', desc: 'Lv. 2–5 · Trial 1 (Warden Vance) & Elder Hollow', x: 18, y: 24, color: '#34d399' },
+    { mapId: 'whispering_woods', zone: 'Zone 2', name: 'Whispering Woods', desc: 'Lv. 5–11 · Deep Canopy & Rare Morphkin', x: 20, y: 28, color: '#22c55e' },
     { mapId: 'millbrook_town', zone: 'Zone 2', name: 'Millbrook Town', desc: 'Shard Mart & Trial 2 (Verdant Sanctum)', x: 12, y: 12, color: '#10b981' },
     { mapId: 'rustcanyon_trail', zone: 'Zone 3', name: 'Rustcanyon Trail', desc: 'Lv. 11–16 · Quartz Mesa & Trial 3 (Warden Brockton)', x: 18, y: 11, color: '#f59e0b' },
     { mapId: 'bogveil_marsh', zone: 'Zone 4', name: 'Bogveil Marsh', desc: 'Lv. 16–22 · Alchespire Mire & Trial 4 (Warden Vespera)', x: 12, y: 11, color: '#a855f7' },
