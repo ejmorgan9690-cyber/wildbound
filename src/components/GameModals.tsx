@@ -669,17 +669,53 @@ export const ShopBagModal: React.FC<{
   mode: 'bag' | 'shop';
   gold: number;
   inventory: InventorySlot[];
+  party?: WildkinInstance[];
   onBuy: (itemId: string) => void;
-}> = ({ open, onClose, mode, gold, inventory, onBuy }) => {
+  onUseMedicine?: (partyIdx: number, itemId: string) => void;
+  onUseShard?: (partyIdx: number, shardItemId: string) => void;
+}> = ({ open, onClose, mode, gold, inventory, party = [], onBuy, onUseMedicine, onUseShard }) => {
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+
+  const selectedSlot = selectedItemId ? inventory.find((s) => s.itemId === selectedItemId && s.quantity > 0) : null;
+  const selectedItem = selectedSlot ? ITEMS[selectedSlot.itemId] : null;
+
+  const canApplyItemToKin = (itemId: string, kin: WildkinInstance): { ok: boolean; reason?: string } => {
+    const item = ITEMS[itemId];
+    if (!item) return { ok: false };
+    if (item.category === 'shard') {
+      const targetId = SHARD_EVOLUTIONS[kin.speciesId]?.[itemId];
+      if (!targetId) return { ok: false, reason: 'Incompatible' };
+      return { ok: true };
+    }
+    if (item.category === 'medicine') {
+      if (item.revive) {
+        return kin.currentHp <= 0 ? { ok: true } : { ok: false, reason: 'Healthy' };
+      }
+      if (kin.currentHp <= 0) {
+        return { ok: false, reason: 'Fainted (needs Revival Dew)' };
+      }
+      const needsHeal = Boolean(item.healAmount && kin.currentHp < kin.maxHp);
+      const needsCure = Boolean(item.curesStatus && kin.status !== 'None');
+      if (!needsHeal && !needsCure) {
+        return { ok: false, reason: item.curesStatus && !item.healAmount ? 'No status ailment' : 'Full HP' };
+      }
+      return { ok: true };
+    }
+    return { ok: false, reason: 'Use in battle' };
+  };
+
   return (
     <RpgDialog
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        setSelectedItemId(null);
+        onClose();
+      }}
       title={mode === 'shop' ? 'MERCHANT BRAM’S MART' : 'WAYFARER PACK'}
       subtitle={
         mode === 'shop'
-          ? 'Stock up on Bind Cores and Sunmeadow Tonics before exploring Dewdrop Trail.'
-          : 'Your Bind Cores, healing brews, and field supplies.'
+          ? 'Stock up on Aether Prisms and Sunmeadow Tonics before exploring Dewdrop Trail.'
+          : 'Click any Tonic, Salve, or Shard below to use it on your Wildkins.'
       }
     >
       <div className="flex items-center justify-between px-3.5 py-2 rounded-lg bg-slate-900 border border-amber-500/40 mb-4">
@@ -720,6 +756,88 @@ export const ShopBagModal: React.FC<{
             );
           })}
         </div>
+      ) : selectedItem && selectedSlot ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-950/40 border border-emerald-400/50">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: selectedItem.iconColor }} />
+                <span className="font-bold text-sm text-white">
+                  Use {selectedItem.name} <span className="text-amber-300 font-mono-num">(×{selectedSlot.quantity})</span>
+                </span>
+              </div>
+              <p className="text-xs text-emerald-200/80 mt-0.5">Select a Wildkin from your team below:</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedItemId(null)}
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer shrink-0"
+            >
+              ← Back to Pack
+            </button>
+          </div>
+
+          {party.length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-6">You don’t have any Wildkins yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {party.map((kin, idx) => {
+                const sp = SPECIES[kin.speciesId];
+                const check = canApplyItemToKin(selectedItem.id, kin);
+                const hpPct = Math.max(0, Math.min(100, Math.round((kin.currentHp / Math.max(1, kin.maxHp)) * 100)));
+                return (
+                  <button
+                    key={kin.uid}
+                    type="button"
+                    disabled={!check.ok}
+                    onClick={() => {
+                      if (selectedItem.category === 'shard') {
+                        onUseShard?.(idx, selectedItem.id);
+                        setSelectedItemId(null);
+                      } else {
+                        onUseMedicine?.(idx, selectedItem.id);
+                      }
+                    }}
+                    className={`p-3 rounded-xl border text-left flex items-center gap-3 transition ${
+                      check.ok
+                        ? 'bg-slate-900/90 hover:bg-emerald-950/50 border-emerald-500/60 hover:border-emerald-300 cursor-pointer'
+                        : 'bg-slate-900/50 border-slate-800 opacity-55 cursor-not-allowed'
+                    }`}
+                  >
+                    <img
+                      src={`/sprites/${sp.spriteKey}.png?v=hd2`}
+                      alt={sp.name}
+                      className={`w-12 h-12 object-contain shrink-0 ${kin.currentHp <= 0 ? 'grayscale opacity-60' : ''}`}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-white truncate">{getDisplayName(kin)}</span>
+                        <span className="font-mono-num text-xs text-amber-300 shrink-0">Lv.{kin.level}</span>
+                      </div>
+                      <div className="mt-1 h-2 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+                        <div
+                          className={`h-full transition-all ${
+                            hpPct > 50 ? 'bg-emerald-400' : hpPct > 22 ? 'bg-amber-400' : 'bg-rose-500'
+                          }`}
+                          style={{ width: `${hpPct}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between mt-1 text-[11px]">
+                        <span className="font-mono-num text-slate-300">
+                          {kin.currentHp}/{kin.maxHp} HP
+                          {kin.status !== 'None' ? ` · ${kin.status}` : ''}
+                        </span>
+                        <span className={check.ok ? 'text-emerald-300 font-bold' : 'text-slate-400'}>
+                          {check.ok ? 'Click to Use' : check.reason}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {inventory.length === 0 ? (
@@ -728,15 +846,41 @@ export const ShopBagModal: React.FC<{
             inventory.map((slot) => {
               const item = ITEMS[slot.itemId];
               if (!item) return null;
+              const isUsable =
+                (item.category === 'medicine' && Boolean(onUseMedicine)) ||
+                (item.category === 'shard' && Boolean(onUseShard));
+              if (isUsable) {
+                return (
+                  <button
+                    key={slot.itemId}
+                    type="button"
+                    onClick={() => setSelectedItemId(slot.itemId)}
+                    className="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800/95 border border-emerald-500/45 hover:border-emerald-300 text-left flex items-start justify-between gap-2 transition cursor-pointer group"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                        <span className="font-bold text-sm text-white">{item.name}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 group-hover:bg-emerald-500/35">
+                          Use ▸
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">{item.description}</p>
+                    </div>
+                    <span className="font-mono-num font-bold text-sm text-amber-300 shrink-0">×{slot.quantity}</span>
+                  </button>
+                );
+              }
               return (
                 <div
                   key={slot.itemId}
-                  className="p-3 rounded-xl bg-slate-900/80 border border-slate-700 flex items-start justify-between gap-2"
+                  className="p-3 rounded-xl bg-slate-900/75 border border-slate-700/80 flex items-start justify-between gap-2"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.iconColor }} />
+                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
                       <span className="font-bold text-sm text-white">{item.name}</span>
+                      <span className="text-[10px] text-sky-300/80 font-medium">Battle item</span>
                     </div>
                     <p className="text-xs text-slate-400 mt-1">{item.description}</p>
                   </div>

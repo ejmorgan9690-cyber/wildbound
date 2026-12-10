@@ -260,10 +260,11 @@ export function App() {
     const scene = sceneRef.current;
     if (!scene) return;
     const lead = progress.party[0];
+    const activeLead = lead && lead.currentHp > 0 ? lead : undefined;
     scene.syncExternalState({
       starterChosen: progress.starterChosen,
-      leadSpeciesId: lead?.speciesId,
-      leadIsRadiant: lead?.isRadiant,
+      leadSpeciesId: activeLead?.speciesId,
+      leadIsRadiant: activeLead?.isRadiant,
       collectedPickups: progress.collectedPickups,
       defeatedTrainers: progress.defeatedTrainers,
       defeatedMythics: progress.defeatedMythics,
@@ -290,6 +291,7 @@ export function App() {
 
     const p = progressRef.current;
     const lead = p.party[0];
+    const activeLead = lead && lead.currentHp > 0 ? lead : undefined;
     const scene = new OverworldScene({
       mapId: p.mapId,
       tileX: p.tileX,
@@ -298,8 +300,8 @@ export function App() {
       playerName: p.playerName,
       appearance: p.appearance,
       starterChosen: p.starterChosen,
-      leadSpeciesId: lead?.speciesId,
-      leadIsRadiant: lead?.isRadiant,
+      leadSpeciesId: activeLead?.speciesId,
+      leadIsRadiant: activeLead?.isRadiant,
       collectedPickups: p.collectedPickups,
       defeatedTrainers: p.defeatedTrainers,
       defeatedMythics: p.defeatedMythics,
@@ -779,17 +781,35 @@ export function App() {
   const handleUseMedicine = (partyIdx: number, itemId: string) => {
     const item = ITEMS[itemId];
     if (!item) return;
+    const targetKin = progressRef.current.party[partyIdx];
+    if (!targetKin) return;
+    const needsHeal = Boolean(item.healAmount && targetKin.currentHp > 0 && targetKin.currentHp < targetKin.maxHp);
+    const needsCure = Boolean(item.curesStatus && targetKin.currentHp > 0 && targetKin.status !== 'None');
+    const needsRevive = Boolean(item.revive && targetKin.currentHp <= 0);
+    if (!needsHeal && !needsCure && !needsRevive) return;
+
+    let toastMsg = '';
     setProgress((prev) => {
       const kin = prev.party[partyIdx];
       if (!kin) return prev;
-      if (item.revive && kin.currentHp > 0) return prev;
-      if (!item.revive && kin.currentHp <= 0) return prev;
-      if (item.healAmount && kin.currentHp >= kin.maxHp) return prev;
-
       const updated = { ...kin };
-      if (item.revive) updated.currentHp = Math.max(1, Math.floor(kin.maxHp / 2));
-      else if (item.healAmount) updated.currentHp = Math.min(kin.maxHp, kin.currentHp + item.healAmount);
-      else if (item.curesStatus) updated.status = 'None';
+      if (item.revive && kin.currentHp <= 0) {
+        updated.currentHp = Math.max(1, Math.floor(kin.maxHp / 2));
+        updated.status = 'None';
+        toastMsg = `${getDisplayName(kin)} was revived with ${updated.currentHp} HP!`;
+      } else {
+        if (item.healAmount) {
+          const healed = Math.min(kin.maxHp, kin.currentHp + item.healAmount) - kin.currentHp;
+          updated.currentHp = Math.min(kin.maxHp, kin.currentHp + item.healAmount);
+          if (healed > 0) toastMsg = `${getDisplayName(kin)} restored ${healed} HP!`;
+        }
+        if (item.curesStatus && kin.status !== 'None') {
+          updated.status = 'None';
+          toastMsg = toastMsg
+            ? `${toastMsg} Status cured!`
+            : `${getDisplayName(kin)}’s status ailment was cured!`;
+        }
+      }
 
       const nextParty = prev.party.map((p, i) => (i === partyIdx ? updated : p));
       const nextInv = prev.inventory
@@ -798,6 +818,7 @@ export function App() {
       sfx.heal();
       return { ...prev, party: nextParty, inventory: nextInv };
     });
+    if (toastMsg) showToast(toastMsg);
   };
 
   const handleUseShard = (partyIdx: number, shardItemId: string) => {
@@ -1343,7 +1364,10 @@ export function App() {
         mode={activeModal === 'shop' ? 'shop' : 'bag'}
         gold={progress.gold}
         inventory={progress.inventory}
+        party={progress.party}
         onBuy={handleBuyItem}
+        onUseMedicine={handleUseMedicine}
+        onUseShard={handleUseShard}
       />
       <WaystoneModal
         open={activeModal === 'waystone'}

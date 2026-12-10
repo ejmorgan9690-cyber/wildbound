@@ -176,13 +176,15 @@ function buildSunmeadowVillage(): GameMapDef {
   // Wayfarer Lab (Northwest building: blue roof!)
   fillRect(g, 4, 4, 6, 2, TILES.ROOF_BLUE);
   fillRect(g, 4, 6, 6, 2, TILES.WALL_WIN);
-  g[7][6] = TILES.DOOR; // Lab entrance at (6, 7)
+  g[7][6] = TILES.DOOR;
+  g[7][7] = TILES.DOOR; // Centered 2-tile doorway at (6..7, 7)
   fillRect(g, 6, 8, 2, 2, TILES.COBBLE);
 
   // Sanctuary Lodge (Northeast building: terracotta roof!)
   fillRect(g, 16, 4, 6, 2, TILES.ROOF_RED);
   fillRect(g, 16, 6, 6, 2, TILES.WALL_WIN);
-  g[7][18] = TILES.DOOR; // Sanctuary entrance at (18, 7)
+  g[7][18] = TILES.DOOR;
+  g[7][19] = TILES.DOOR; // Centered 2-tile doorway at (18..19, 7)
   fillRect(g, 18, 8, 2, 2, TILES.COBBLE);
 
   // Outfitter Supply Shop (Southwest: door at x=6, y=17!)
@@ -221,7 +223,9 @@ function buildSunmeadowVillage(): GameMapDef {
     grid: g,
     warps: [
       { x: 6, y: 7, targetMap: 'wayfarer_lab', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 7, y: 7, targetMap: 'wayfarer_lab', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 18, y: 7, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 7, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 0, targetMap: 'route_1', targetX: 13, targetY: 24, targetFacing: 'up' },
       { x: 12, y: 0, targetMap: 'route_1', targetX: 14, targetY: 24, targetFacing: 'up' },
@@ -879,15 +883,17 @@ function buildMillbrookTown(): GameMapDef {
   fillRect(g, 6, 8, 2, 2, TILES.COBBLE);
   fillRect(g, 18, 8, 2, 2, TILES.COBBLE);
 
-  // Verdant Trial Sanctum (Northwest: door at x=6, y=7)
+  // Verdant Trial Sanctum (Northwest: centered 2-tile door at x=6..7, y=7)
   fillRect(g, 4, 4, 6, 2, TILES.ROOF_GREEN);
   fillRect(g, 4, 6, 6, 2, TILES.WALL_WIN);
   g[7][6] = TILES.DOOR;
+  g[7][7] = TILES.DOOR;
 
-  // Millbrook Emergency Clinic (Northeast: ER-style healing center, door at x=18, y=7!)
+  // Millbrook Emergency Clinic (Northeast: ER-style healing center, centered 2-tile door at x=18..19, y=7!)
   fillRect(g, 16, 4, 6, 2, TILES.ROOF_RED);
   fillRect(g, 16, 6, 6, 2, TILES.WALL_WIN);
   g[7][18] = TILES.DOOR;
+  g[7][19] = TILES.DOOR;
 
   // Millbrook Outfitter Supply Shop (Southwest: door at x=6, y=17!)
   fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
@@ -920,7 +926,9 @@ function buildMillbrookTown(): GameMapDef {
       { x: 13, y: 21, targetMap: 'whispering_woods', targetX: 13, targetY: 1, targetFacing: 'down' },
       { x: 14, y: 21, targetMap: 'whispering_woods', targetX: 13, targetY: 1, targetFacing: 'down' },
       { x: 6, y: 7, targetMap: 'millbrook_sanctum', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 7, y: 7, targetMap: 'millbrook_sanctum', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 18, y: 7, targetMap: 'healing_clinic', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 7, targetMap: 'healing_clinic', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 25, y: 10, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 10, targetFacing: 'right' },
       { x: 25, y: 11, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 11, targetFacing: 'right' },

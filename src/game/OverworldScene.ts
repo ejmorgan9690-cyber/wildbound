@@ -334,8 +334,20 @@ export class OverworldScene extends Phaser.Scene {
 
   private spawnClickMarker(tx: number, ty: number, color: number) {
     this.clickMarker?.destroy();
-    const cx = tx * TILE_SIZE + TILE_SIZE / 2;
-    const cy = ty * TILE_SIZE + TILE_SIZE / 2;
+    let cx = tx * TILE_SIZE + TILE_SIZE / 2;
+    let cy = ty * TILE_SIZE + TILE_SIZE / 2;
+
+    // Snap click ring cleanly to the exact visual center of any building doorway!
+    const tile = this.mapDef?.grid[ty]?.[tx];
+    if (tile === TILES.DOOR) {
+      let minX = tx;
+      let maxX = tx;
+      while (minX > 0 && this.mapDef.grid[ty]?.[minX - 1] === TILES.DOOR) minX--;
+      while (maxX < this.mapDef.width - 1 && this.mapDef.grid[ty]?.[maxX + 1] === TILES.DOOR) maxX++;
+      cx = ((minX + maxX) / 2) * TILE_SIZE + TILE_SIZE / 2;
+      cy = ty * TILE_SIZE + TILE_SIZE * 0.62;
+    }
+
     const ring = this.add
       .circle(cx, cy, 13, color, 0.16)
       .setStrokeStyle(2.5, color, 0.95)
