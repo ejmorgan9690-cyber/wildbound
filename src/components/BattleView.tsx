@@ -975,7 +975,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
     if (busy) return;
     if (config.mode === 'trainer') {
       sfx.blip();
-      setLogText('You can’t run from a Wayfarer Tamer battle!');
+      setLogText('There’s no running from a duel!');
       return;
     }
     setBusy(true);
