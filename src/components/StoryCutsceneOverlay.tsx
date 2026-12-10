@@ -188,11 +188,11 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
         </button>
       </div>
 
-      {/* Stage Area: Centered & Enlarged Left/Right Character Portraits + Center Showcase */}
-      <div className="relative z-10 flex-1 flex items-end justify-center overflow-hidden pointer-events-none">
-        <div className="relative w-full max-w-4xl mx-auto h-full flex items-end justify-between px-2 sm:px-8 md:px-12 -mb-5 sm:-mb-9">
+      {/* Stage Area: Centered & Cleanly Framed Left/Right Character Portraits + Center Showcase */}
+      <div className="relative z-10 flex-1 flex items-end justify-center overflow-hidden pointer-events-none pt-3 sm:pt-5">
+        <div className="relative w-full max-w-4xl mx-auto h-full flex items-end justify-between px-2 sm:px-8 md:px-12 -mb-2 sm:-mb-4">
           {/* Left Character */}
-          <div className="relative w-[46%] sm:w-[330px] md:w-[390px] lg:w-[440px] flex justify-center sm:justify-start items-end">
+          <div className="relative w-[46%] sm:w-[310px] md:w-[360px] lg:w-[400px] flex justify-center sm:justify-start items-end">
             {leftSrc && (
               <div
                 className={`relative inline-block w-fit max-w-full transition-all duration-300 ${
@@ -204,7 +204,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                 <img
                   src={leftSrc}
                   alt={beat.speaker}
-                  className="block w-auto max-w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)]"
+                  className="block w-auto max-w-full max-h-[42vh] sm:max-h-[48vh] lg:max-h-[54vh] object-contain object-bottom drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)]"
                 />
                 {/* Live pulsing azure glow aura locked dead-center on the Solara Heartshard (89.2%, 39.2%)! */}
                 {beat.leftPortrait === 'aldric' &&
@@ -250,13 +250,13 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
           )}
 
           {/* Right Character */}
-          <div className="w-[46%] sm:w-[330px] md:w-[390px] lg:w-[440px] flex justify-center sm:justify-end items-end">
+          <div className="w-[46%] sm:w-[310px] md:w-[360px] lg:w-[400px] flex justify-center sm:justify-end items-end">
             {rightSrc && (
               <div className={beat.rightPortrait === 'hero' ? 'w-full flex justify-end -scale-x-100' : 'w-full flex justify-end'}>
                 <img
                   src={rightSrc}
                   alt={beat.speaker}
-                  className={`w-full max-h-[50vh] sm:max-h-[64vh] lg:max-h-[68vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] ${
+                  className={`w-auto max-w-full max-h-[42vh] sm:max-h-[48vh] lg:max-h-[54vh] object-contain object-bottom transition-all duration-300 drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)] ${
                     beat.activeSide === 'right'
                       ? 'scale-105 brightness-105 translate-y-0'
                       : 'scale-95 brightness-[0.68] translate-y-3 opacity-85'

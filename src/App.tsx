@@ -1450,6 +1450,33 @@ export function App() {
     setBattle(null);
 
     if (res.outcome === 'defeat') {
+      // First Guildhall spar with Kael: Aldric patches you up right here, Kael reacts to his win & heads out either way!
+      if (finishedBattle?.trainerId === 'rival_kael' && progressRef.current.mapId === 'wayfarer_lab') {
+        sfx.heal();
+        setProgress((prev) => ({
+          ...prev,
+          party: res.updatedParty.map(healWildkin),
+          inventory: res.updatedInventory,
+          seenSpecies: Array.from(new Set([...prev.seenSpecies, ...res.newlySeenIds])),
+          defeatedTrainers: prev.defeatedTrainers.includes('rival_kael')
+            ? prev.defeatedTrainers
+            : [...prev.defeatedTrainers, 'rival_kael'],
+        }));
+        sceneRef.current?.markTrainerBattled('rival_kael');
+        setDialogue({
+          speaker: 'Kael',
+          lines: [
+            'Hah, looks like I took round one! Don’t worry—Guildmaster Aldric already patched your partner right back up to full strength.',
+            'I’m heading north up Dewdrop Trail toward Sunlit Clearing right now. Train up and get your rematch next time we cross paths!',
+          ],
+          index: 0,
+          onComplete: () => {
+            sceneRef.current?.walkNpcOutAndRemove('rival_kael', 6, 11);
+          },
+        });
+        return;
+      }
+
       // Heal & return to Sunmeadow Sanctuary Lodge
       setProgress((prev) => ({
         ...prev,

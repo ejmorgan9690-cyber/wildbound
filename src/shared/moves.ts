@@ -10,7 +10,7 @@ export const MOVES: Record<string, MoveDef> = {
   wing_flutter: { id: 'wing_flutter', name: 'Wing Gust', element: 'Wind', category: 'Spirit', power: 34, accuracy: 100, maxUses: 30, description: 'Beats wings briskly to send a crisp puff of wind.', vfx: 'gust' },
   // Basic Level-1 Elemental Starters (original Solara moves so fish, embers & sprouts never spam Tackle!)
   tide_flick: { id: 'tide_flick', name: 'Tide Flick', element: 'Water', category: 'Spirit', power: 32, accuracy: 100, maxUses: 35, description: 'Flicks a brisk ribbon of creek water into the foe.', vfx: 'wave' },
-  spark_nip: { id: 'spark_nip', name: 'Spark Nip', element: 'Fire', category: 'Physical', power: 34, accuracy: 100, maxUses: 35, description: 'Snaps at the target with warm flickering sparks.', vfx: 'burst' },
+  spark_nip: { id: 'spark_nip', name: 'Ember Bite', element: 'Fire', category: 'Physical', power: 34, accuracy: 100, maxUses: 35, description: 'Bites the target with superheated ember-lit fangs.', vfx: 'bite' },
   leaf_flick: { id: 'leaf_flick', name: 'Leaf Flick', element: 'Grass', category: 'Physical', power: 32, accuracy: 100, maxUses: 35, description: 'Whips a crisp forest leaf edge across the foe.', vfx: 'leaf' },
   volt_zap: { id: 'volt_zap', name: 'Volt Zap', element: 'Electric', category: 'Spirit', power: 32, accuracy: 100, maxUses: 35, description: 'Fires a lively dart of harmless-looking static.', statusEffect: { type: 'Jolted', chance: 0.1 }, vfx: 'spark' },
   pebble_flick: { id: 'pebble_flick', name: 'Pebble Flick', element: 'Earth', category: 'Physical', power: 32, accuracy: 100, maxUses: 35, description: 'Kicks a crisp volley of trail gravel at the target.', vfx: 'rock' },

@@ -1328,12 +1328,12 @@ export const BattleView: React.FC<BattleViewProps> = ({
               />
             </div>
 
-            <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between gap-1">
-                <span className="font-mono-num font-extrabold text-sm sm:text-base text-sky-200 leading-none">
+            <div className="flex-1 min-w-0 flex flex-col gap-1 overflow-hidden">
+              <div className="flex items-baseline justify-between gap-1 min-w-0">
+                <span className="font-mono-num font-extrabold text-xs sm:text-sm text-sky-200 leading-none shrink-0">
                   {aetherCharge}%
                 </span>
-                <span className="font-display text-[10px] tracking-[0.14em] text-[#d9bc7a] font-bold uppercase">
+                <span className="font-display text-[9px] tracking-[0.06em] text-[#d9bc7a] font-bold uppercase truncate">
                   Aether
                 </span>
               </div>
@@ -1349,7 +1349,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                       : `Aether Surge standing by. Choose ${getDisplayName(playerKin)}’s skill.`,
                   );
                 }}
-                className={`w-full py-1.5 px-2.5 rounded-lg font-display font-extrabold text-[10px] sm:text-xs tracking-wider uppercase border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`w-full py-1 px-1.5 rounded-lg font-display font-extrabold text-[9px] sm:text-[10px] tracking-wide uppercase border transition cursor-pointer flex items-center justify-center gap-1 truncate ${
                   surgeArmed
                     ? 'bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border-white shadow-[0_0_18px_rgba(250,204,21,0.75)] animate-pulse'
                     : surgeReady
