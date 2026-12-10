@@ -3,6 +3,7 @@ import {
   MAPS,
   SOLID_TILES,
   TILES,
+  WAYSTONE_HUBS,
   type GameMapDef,
   type MapClueSpot,
   type MapMythicBoss,
@@ -36,6 +37,7 @@ export interface OverworldBridgeState {
   leadSpeciesId?: string;
   leadIsRadiant?: boolean;
   collectedPickups: string[];
+  unlockedWaystones?: MapId[];
   defeatedTrainers: string[];
   defeatedMythics: string[];
   activeQuests?: string[];
@@ -56,6 +58,12 @@ export class OverworldScene extends Phaser.Scene {
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
   private grassTileMap = new Map<string, Phaser.GameObjects.Image>();
+  private waystoneVisuals: Array<{
+    mapId: MapId;
+    sprite: Phaser.GameObjects.Image;
+    aura: Phaser.GameObjects.Arc;
+    label: Phaser.GameObjects.Text;
+  }> = [];
   private animToggle = false;
 
   private playerSprite!: Phaser.GameObjects.Sprite;
@@ -168,6 +176,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_shrine', `/sprites/prop-mythic-shrine.png?v=${v}`);
     this.load.image('prop_pickup', `/sprites/prop-pickup.png?v=${v}`);
     this.load.image('prop_ore_vein', '/sprites/prop-ore-vein.png?v=hd3');
+    this.load.image('prop_waystone', '/sprites/prop-waystone.png?v=hd1');
 
     for (let i = 1; i <= 12; i++) {
       this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}-down.png?v=hd3`);
@@ -215,6 +224,7 @@ export class OverworldScene extends Phaser.Scene {
     const prevCollected = this.bridgeState.collectedPickups.length;
     const prevDefeated = this.bridgeState.defeatedTrainers.length;
     const prevMythics = this.bridgeState.defeatedMythics.length;
+    const prevWaystones = (this.bridgeState.unlockedWaystones ?? []).length;
     const prevStarter = this.bridgeState.starterChosen;
     const prevMarkerKey = [
       (this.bridgeState.activeQuests ?? []).join(','),
@@ -251,6 +261,7 @@ export class OverworldScene extends Phaser.Scene {
       (this.bridgeState.activeClueSpotIds ?? []).join(','),
       (this.bridgeState.inspectedClues ?? []).join(','),
     ].join('|');
+    const nextWaystones = (this.bridgeState.unlockedWaystones ?? []).length;
 
     if (prevLead !== this.bridgeState.leadSpeciesId || prevStarter !== this.bridgeState.starterChosen) {
       this.refreshFollower();
@@ -268,6 +279,9 @@ export class OverworldScene extends Phaser.Scene {
     }
     if (prevMythics !== this.bridgeState.defeatedMythics.length) {
       this.refreshMythics();
+    }
+    if (prevWaystones !== nextWaystones) {
+      this.refreshWaystones();
     }
   }
 
@@ -1045,6 +1059,7 @@ export class OverworldScene extends Phaser.Scene {
     this.worldObjects = [];
     this.animTiles = [];
     this.grassTileMap.clear();
+    this.waystoneVisuals = [];
     this.npcSprites.forEach((n) => {
       n.sprite.destroy();
       n.shadow?.destroy();
@@ -1169,9 +1184,49 @@ export class OverworldScene extends Phaser.Scene {
                 .setDepth(100 + y * 10),
             );
             if (mapId === 'astral_summit') spire.setTint(0xa5b4fc);
+          } else if (tileId === TILES.WAYSTONE) {
+            const wx = x * TILE_SIZE + TILE_SIZE / 2;
+            const wy = y * TILE_SIZE + TILE_SIZE;
+            this.track(
+              this.add.ellipse(wx + 2, wy - 3, 36, 13, 0x0b1724, 0.42).setDepth(100 + y * 10),
+            );
+            const aura = this.track(
+              this.add.circle(wx, wy - 28, 22, 0x38bdf8, 0.24).setDepth(100 + y * 10 + 1),
+            );
+            const obelisk = this.track(
+              this.add
+                .image(wx, wy + 2, 'prop_waystone')
+                .setOrigin(0.5, 0.9)
+                .setDisplaySize(46, 69)
+                .setDepth(100 + y * 10 + 3),
+            );
+            this.tweens.add({
+              targets: aura,
+              scale: { from: 0.92, to: 1.18 },
+              alpha: { from: 0.14, to: 0.34 },
+              duration: 1200,
+              yoyo: true,
+              repeat: -1,
+              ease: 'Sine.easeInOut',
+            });
+            const label = this.track(
+              this.add
+                .text(wx, wy - 66, '✦ Waystone', {
+                  fontFamily: '"Plus Jakarta Sans", sans-serif',
+                  fontSize: '9px',
+                  fontStyle: 'bold',
+                  color: '#7dd3fc',
+                  backgroundColor: 'rgba(10, 18, 30, 0.78)',
+                  padding: { x: 4, y: 1 },
+                })
+                .setOrigin(0.5)
+                .setDepth(602),
+            );
+            this.waystoneVisuals.push({ mapId, sprite: obelisk, aura, label });
           }
         }
       }
+      this.refreshWaystones();
 
       // 2. Decorative Architectural Overlays, Plaza Medallion, Lamps, Benches & Exit Labels!
       this.decorateMapProps(mapId);
@@ -1360,6 +1415,7 @@ export class OverworldScene extends Phaser.Scene {
         tileY: this.playerTileY,
         facing: this.facing,
       });
+      this.checkWaystoneProximity();
     };
 
     this.isWarping = true;
@@ -2135,6 +2191,38 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  private refreshWaystones() {
+    const unlocked = new Set(this.bridgeState.unlockedWaystones ?? []);
+    for (const w of this.waystoneVisuals) {
+      const isHub = !!WAYSTONE_HUBS[w.mapId];
+      const isAttuned = !isHub || unlocked.has(w.mapId);
+      if (isAttuned) {
+        w.sprite.clearTint();
+        w.aura.setVisible(true);
+        w.label.setText('✦ Waystone').setColor('#7dd3fc');
+      } else {
+        w.sprite.setTint(0x64748b);
+        w.aura.setVisible(false);
+        w.label.setText('◇ Dormant Waystone').setColor('#cbd5e1');
+      }
+    }
+  }
+
+  private checkWaystoneProximity() {
+    if (!this.mapDef || this.mapDef.isInterior) return;
+    const hub = WAYSTONE_HUBS[this.mapDef.id];
+    if (!hub) return;
+    const unlocked = this.bridgeState.unlockedWaystones ?? [];
+    if (unlocked.includes(this.mapDef.id)) return;
+    const dist = Math.hypot(this.playerTileX - hub.x, this.playerTileY - hub.y);
+    if (dist <= 2.35) {
+      gameBus.emit('waystone:discover', {
+        mapId: this.mapDef.id,
+        name: this.mapDef.name,
+      });
+    }
+  }
+
   private refreshMythics() {
     this.mythicSprites.forEach((m) => m.objs.forEach((o) => o.destroy()));
     this.mythicSprites.clear();
@@ -2769,6 +2857,7 @@ export class OverworldScene extends Phaser.Scene {
       tileY: y,
       facing: this.facing,
     });
+    this.checkWaystoneProximity();
 
     // Check whether a field trainer spots the player for a first-time or random-timer rematch challenge!
     if (this.checkTrainerSight(x, y)) {

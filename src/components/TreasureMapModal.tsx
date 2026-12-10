@@ -283,34 +283,30 @@ export const TreasureMapModal: React.FC<TreasureMapModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border-2 border-[#7c5a2c]"
-        style={{
-          background: 'linear-gradient(160deg, #f5e6c3 0%, #ead2a0 52%, #d8b77e 100%)',
-          color: '#3b2610',
-        }}
+        className="relative w-full max-w-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] overflow-hidden border-2 border-amber-700/70 bg-[#1a120b] text-amber-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#8c6b3f]/45 flex items-center justify-between gap-3 bg-[#c8a367]/35">
+        <div className="px-5 py-3.5 border-b border-amber-900/60 flex items-center justify-between gap-3 bg-gradient-to-r from-[#261a10] via-[#312113] to-[#261a10]">
           <div className="flex items-center gap-2.5">
             <span
-              className="w-9 h-9 rounded-full flex items-center justify-center text-amber-100 shadow-md border border-amber-200/45 shrink-0"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-amber-100 shadow-lg border-2 border-amber-200/50 shrink-0"
               style={{ backgroundColor: meta.waxColor }}
             >
               <Compass className="w-4 h-4" />
             </span>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#6b4417]">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300/90">
                   {meta.shortLabel}
                 </span>
-                <span className="flex items-center text-amber-700">
+                <span className="flex items-center text-amber-400">
                   {Array.from({ length: meta.stars }).map((_, i) => (
-                    <Star key={i} className="w-3 h-3 fill-amber-600 text-amber-700" />
+                    <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
                   ))}
                 </span>
               </div>
-              <h3 className="font-display font-extrabold text-base text-[#2d1a08] leading-tight">
+              <h3 className="font-display font-extrabold text-base text-amber-100 leading-tight">
                 {meta.name}
               </h3>
             </div>
@@ -318,23 +314,28 @@ export const TreasureMapModal: React.FC<TreasureMapModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-[#6b4c28]/15 hover:bg-[#6b4c28]/25 text-[#3b2610] flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-amber-900/40 hover:bg-amber-800/60 text-amber-100 flex items-center justify-center transition cursor-pointer"
             aria-label="Close treasure map"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Parchment Map Body */}
-        <div className="p-5 space-y-3.5">
-          <div className="relative">
-            <svg
-              viewBox={`0 0 ${svgW} ${svgH}`}
-              className="w-full h-auto rounded-xl border-2 border-[#7c5a2c]/75 shadow-inner select-none"
-              style={{
-                background: 'radial-gradient(circle at 50% 48%, #f7e9c8 0%, #e5cda0 78%, #d2b17a 100%)',
-              }}
-            >
+        {/* Crinkled Antique Parchment Map Body */}
+        <div className="p-4 sm:p-5 space-y-3.5">
+          <div className="relative rounded-xl overflow-hidden border border-amber-900/70 shadow-[0_12px_32px_rgba(0,0,0,0.7)] aspect-[4/3]">
+            {/* Realistic crinkled, torn-edge folded antique parchment background */}
+            <img
+              src="/sprites/treasure-parchment.jpg?v=hd1"
+              alt="Crinkled antique treasure parchment"
+              className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+            />
+            {/* Hand-inked map geometry blended directly into the crinkled parchment creases */}
+            <div className="absolute inset-[12%] sm:inset-[11%] flex items-center justify-center">
+              <svg
+                viewBox={`0 0 ${svgW} ${svgH}`}
+                className="w-full h-full select-none mix-blend-multiply"
+              >
               {/* Procedural Hand-Drawn Tiles from REAL Map Geometry! */}
               {Array.from({ length: VIEW_H }).map((_, row) =>
                 Array.from({ length: VIEW_W }).map((__, col) => {
@@ -393,14 +394,15 @@ export const TreasureMapModal: React.FC<TreasureMapModalProps> = ({
                 />
               </g>
             </svg>
+            </div>
           </div>
 
-          <div className="px-3.5 py-2.5 rounded-lg bg-[#6b4c28]/12 border border-[#8c6b3f]/40 space-y-1">
-            <p className="text-xs font-semibold text-[#3b2610] italic leading-relaxed">
+          <div className="px-3.5 py-2.5 rounded-lg bg-amber-950/55 border border-amber-700/45 space-y-1">
+            <p className="text-xs font-semibold text-amber-100 italic leading-relaxed">
               “{spot.regionClue}”
             </p>
-            <p className="text-[11px] text-[#5e3d1a] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+            <p className="text-[11px] text-amber-200/85 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>Expected Hoard: {meta.lootSummary}</span>
             </p>
           </div>

@@ -9,11 +9,17 @@ interface ClueParchmentModalProps {
 
 const ParchmentMapSvg: React.FC<{ scene: ClueMapSceneId }> = ({ scene }) => {
   return (
-    <svg
-      viewBox="0 0 360 220"
-      className="w-full h-auto rounded-lg border-2 border-[#8c6b3f]/70 shadow-inner select-none"
-      style={{ background: 'radial-gradient(circle at 50% 45%, #f6e7c5 0%, #e5cda0 75%, #d4b47e 100%)' }}
-    >
+    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-amber-900/70 shadow-[0_10px_28px_rgba(0,0,0,0.65)] select-none">
+      <img
+        src="/sprites/treasure-parchment.jpg?v=hd1"
+        alt="Crinkled antique clue parchment"
+        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+      />
+      <div className="absolute inset-[12%] flex items-center justify-center">
+        <svg
+          viewBox="0 0 360 220"
+          className="w-full h-full mix-blend-multiply"
+        >
       <defs>
         <pattern id="parchmentGrid" width="24" height="24" patternUnits="userSpaceOnUse">
           <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#8a6a3f" strokeOpacity="0.11" strokeWidth="0.7" />
@@ -226,7 +232,9 @@ const ParchmentMapSvg: React.FC<{ scene: ClueMapSceneId }> = ({ scene }) => {
           </g>
         </g>
       )}
-    </svg>
+        </svg>
+      </div>
+    </div>
   );
 };
 

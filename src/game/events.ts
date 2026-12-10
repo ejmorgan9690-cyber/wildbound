@@ -11,6 +11,7 @@ export type GameEventMap = {
   'interact:fountain': {};
   'interact:vault': {};
   'interact:waystone': { mapId: MapId };
+  'waystone:discover': { mapId: MapId; name: string };
   'interact:pickup': { pickup: MapPickup };
   'interact:ore_vein': { vein: MapOreNode };
   'interact:clue_spot': { spot: MapClueSpot };

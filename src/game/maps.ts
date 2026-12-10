@@ -3650,6 +3650,21 @@ function buildMillbrookCottage(): GameMapDef {
   });
 }
 
+/** Major towns & story Wayshrine landmarks that hold a discoverable Fast-Travel Waystone Obelisk */
+export const WAYSTONE_HUBS: Partial<
+  Record<MapId, { x: number; y: number; spawnX: number; spawnY: number }>
+> = {
+  sunmeadow_village: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
+  sunlit_clearing: { x: 15, y: 10, spawnX: 15, spawnY: 11 },
+  millbrook_town: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
+  rustcanyon_trail: { x: 19, y: 7, spawnX: 19, spawnY: 8 },
+  bogveil_marsh: { x: 12, y: 6, spawnX: 12, spawnY: 7 },
+  sunken_coast: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
+  frostspire_pass: { x: 12, y: 10, spawnX: 12, spawnY: 11 },
+  cinderpeak_wastes: { x: 12, y: 10, spawnX: 12, spawnY: 11 },
+  astral_summit: { x: 10, y: 14, spawnX: 10, spawnY: 15 },
+};
+
 export const MAPS: Record<MapId, GameMapDef> = {
   sunmeadow_village: buildSunmeadowVillage(),
   sunmeadow_home: buildSunmeadowHome(),

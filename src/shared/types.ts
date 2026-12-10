@@ -243,6 +243,8 @@ export interface PlayerProgress {
   completedCutscenes: string[];
   collectedPickups: string[];
   visitedMaps: MapId[];
+  /** Major towns & story Wayshrine obelisks discovered/attuned by approaching them */
+  unlockedWaystones?: MapId[];
   party: WildkinInstance[];
   vault: WildkinInstance[];
   inventory: InventorySlot[];

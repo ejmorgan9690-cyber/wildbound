@@ -21,7 +21,7 @@ import {
 import { initNativeMobileUi, registerAndroidBackHandler } from './mobile/nativeBridge';
 import { OverworldScene } from './game/OverworldScene';
 import { gameBus } from './game/events';
-import { MAPS, type MapClueSpot, type MapNpc, type MapOreNode } from './game/maps';
+import { MAPS, WAYSTONE_HUBS, type MapClueSpot, type MapNpc, type MapOreNode } from './game/maps';
 import { music, type MusicTrackId } from './game/music';
 import { sfx } from './game/sound';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
@@ -392,6 +392,7 @@ export function App() {
       leadSpeciesId: activeLead?.speciesId,
       leadIsRadiant: activeLead?.isRadiant,
       collectedPickups: progress.collectedPickups,
+      unlockedWaystones: progress.unlockedWaystones ?? [],
       defeatedTrainers: progress.defeatedTrainers,
       defeatedMythics: progress.defeatedMythics,
       activeQuests: progress.activeQuests,
@@ -566,17 +567,41 @@ export function App() {
         sfx.confirm();
         setActiveModal('vault');
       }),
-      gameBus.on('interact:waystone', () => {
-        sfx.confirm();
+      gameBus.on('waystone:discover', ({ mapId, name }) => {
+        const currUnlocked = progressRef.current.unlockedWaystones ?? [];
+        if (currUnlocked.includes(mapId)) return;
+        sfx.levelUp();
+        setProgress((prev) => {
+          const existing = prev.unlockedWaystones ?? [];
+          if (existing.includes(mapId)) return prev;
+          return { ...prev, unlockedWaystones: [...existing, mapId] };
+        });
+        showToast(`✦ Waystone Obelisk Attuned! Fast Travel to ${name} unlocked!`);
+      }),
+      gameBus.on('interact:waystone', ({ mapId }) => {
+        const currUnlocked = progressRef.current.unlockedWaystones ?? [];
+        if (WAYSTONE_HUBS[mapId] && !currUnlocked.includes(mapId)) {
+          sfx.levelUp();
+          setProgress((prev) => {
+            const existing = prev.unlockedWaystones ?? [];
+            if (existing.includes(mapId)) return prev;
+            return { ...prev, unlockedWaystones: [...existing, mapId] };
+          });
+          showToast(`✦ Waystone Obelisk Attuned! Fast Travel to ${MAPS[mapId].name} unlocked!`);
+        } else {
+          sfx.confirm();
+        }
         if (!progressRef.current.starterChosen) {
           setDialogue({
-            speaker: 'Ancient Waystone',
-            lines: ['The Waystone hums faintly. Register your first Wildkin at Wayfarer Lab to attune to it!'],
+            speaker: 'Ancient Waystone Obelisk',
+            lines: [
+              'The carved obelisk hums with azure light! Register your first Wildkin at Wayfarer Lab to travel between attuned Waystones.',
+            ],
             index: 0,
           });
           return;
         }
-        setActiveModal('waystone');
+        setActiveModal('worldmap');
       }),
       gameBus.on('interact:pickup', ({ pickup }) => {
         const p = progressRef.current;
@@ -1738,25 +1763,9 @@ export function App() {
   };
 
   const handleWorldMapTravel = (mapId: MapId) => {
-    const spawns: Partial<Record<MapId, [number, number]>> = {
-      sunmeadow_village: [12, 12],
-      route_1: [20, 16],
-      sunmeadow_orchard: [22, 12],
-      dewdrop_brook: [5, 12],
-      sunlit_clearing: [18, 24],
-      glimmer_cavern: [28, 14],
-      elder_grove: [5, 12],
-      whispering_woods: [20, 28],
-      millbrook_town: [12, 12],
-      rustcanyon_trail: [12, 11],
-      bogveil_marsh: [12, 11],
-      sunken_coast: [12, 12],
-      frostspire_pass: [12, 11],
-      cinderpeak_wastes: [12, 11],
-      astral_summit: [12, 12],
-    };
-    const [sx, sy] = spawns[mapId] ?? [12, 12];
-    handleWaystoneTravel(mapId, sx, sy);
+    const hub = WAYSTONE_HUBS[mapId];
+    if (!hub) return;
+    handleWaystoneTravel(mapId, hub.spawnX, hub.spawnY);
   };
 
   const handleReturnToTitle = () => {
@@ -2095,6 +2104,7 @@ export function App() {
           <MiniMapWidget
             currentMap={progress.mapId}
             visitedMaps={progress.visitedMaps}
+            unlockedWaystones={progress.unlockedWaystones ?? []}
             onExpand={() => setActiveModal('worldmap')}
           />
         )}
@@ -2308,6 +2318,7 @@ export function App() {
         onClose={() => setActiveModal('none')}
         currentMap={progress.mapId}
         visitedMaps={progress.visitedMaps}
+        unlockedWaystones={progress.unlockedWaystones ?? []}
         starterChosen={progress.starterChosen}
         onTravel={handleWorldMapTravel}
       />
