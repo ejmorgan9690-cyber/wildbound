@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { FastForward, Sparkles } from 'lucide-react';
-import type { CutsceneBgKey, PortraitKey, StoryCutscene } from '../shared/story';
+import type { CutsceneBgKey, PortraitKey, PortraitMood, StoryCutscene } from '../shared/story';
 import type { PlayerAppearance } from '../shared/types';
-import { getHeroPortraitUrl } from '../shared/characterCreator';
+import { getHeroPortraitUrl, resolveHeroPreset } from '../shared/characterCreator';
 import { SPECIES } from '../shared/species';
 import { music } from '../game/music';
 import { sfx } from '../game/sound';
@@ -114,14 +114,27 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const resolvePortrait = (key?: PortraitKey): string | undefined => {
+  const resolvePortrait = (key?: PortraitKey, mood?: PortraitMood): string | undefined => {
     if (!key || key === 'none') return undefined;
-    if (key === 'hero') return getHeroPortraitUrl(appearance);
+    if (key === 'hero') {
+      if (mood === 'shocked' || mood === 'serious') {
+        const preset = resolveHeroPreset(appearance);
+        if (preset.id === 'male_1') return '/sprites/portrait-hero-male-1-shocked.png?v=hd1';
+        if (preset.id === 'female_1') return '/sprites/portrait-hero-female-1-shocked.png?v=hd1';
+      }
+      return getHeroPortraitUrl(appearance);
+    }
+    if (key === 'aldric' && (mood === 'thinking' || mood === 'serious')) {
+      return '/sprites/portrait-aldric-thinking.png?v=hd1';
+    }
+    if (key === 'kael' && (mood === 'shocked' || mood === 'serious')) {
+      return '/sprites/portrait-kael-shocked.png?v=hd1';
+    }
     return PORTRAIT_SRC[key];
   };
 
-  const leftSrc = resolvePortrait(beat.leftPortrait);
-  const rightSrc = resolvePortrait(beat.rightPortrait);
+  const leftSrc = resolvePortrait(beat.leftPortrait, beat.leftMood);
+  const rightSrc = resolvePortrait(beat.rightPortrait, beat.rightMood);
 
   return (
     <div

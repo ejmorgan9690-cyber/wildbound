@@ -1,6 +1,7 @@
 import type { MusicTrackId } from '../game/music';
 
 export type PortraitKey = 'aldric' | 'kael' | 'vex' | 'vance' | 'lyra' | 'hero' | 'none';
+export type PortraitMood = 'neutral' | 'shocked' | 'thinking' | 'serious';
 export type CutsceneBgKey =
   | 'sunmeadow_peaceful'
   | 'sunmeadow_dawn'
@@ -14,6 +15,8 @@ export interface CutsceneBeat {
   accentColor?: string;
   leftPortrait?: PortraitKey;
   rightPortrait?: PortraitKey;
+  leftMood?: PortraitMood;
+  rightMood?: PortraitMood;
   activeSide?: 'left' | 'right' | 'center';
   backdrop?: CutsceneBgKey;
   showcaseSprites?: string[];
@@ -66,6 +69,8 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#818cf8',
         rightPortrait: 'kael',
         leftPortrait: 'hero',
+        rightMood: 'shocked',
+        leftMood: 'shocked',
         activeSide: 'right',
         shake: true,
         sfxCue: 'encounter',
@@ -77,6 +82,8 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#818cf8',
         rightPortrait: 'kael',
         leftPortrait: 'hero',
+        rightMood: 'shocked',
+        leftMood: 'shocked',
         activeSide: 'right',
         sfxCue: 'blip',
         text: 'Look at the old Waystone Obelisk in the square—it’s humming so loud you can feel it in your boots! I’ve never seen the runes flare like that in my entire life.',
@@ -87,6 +94,8 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#818cf8',
         rightPortrait: 'kael',
         leftPortrait: 'hero',
+        rightMood: 'shocked',
+        leftMood: 'shocked',
         activeSide: 'right',
         flash: true,
         sfxCue: 'heal',
@@ -129,6 +138,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#818cf8',
         leftPortrait: 'aldric',
         rightPortrait: 'kael',
+        rightMood: 'shocked',
         activeSide: 'right',
         sfxCue: 'blip',
         text: 'Guildmaster, wait—you have to see this first! Right when the sky split open, that old family stone they’ve carried for generations suddenly came alive and started glowing!',
@@ -138,6 +148,8 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         activeSide: 'center',
         leftPortrait: 'aldric',
         rightPortrait: 'hero',
+        leftMood: 'thinking',
+        rightMood: 'shocked',
         flash: true,
         sfxCue: 'heal',
         text: 'You pull the ancient heirloom crystal from your pocket and hold it up. A wave of pure azure light ripples across the Guildhall floor, making every chandelier chime in resonance.',
@@ -148,6 +160,8 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#34d399',
         leftPortrait: 'aldric',
         rightPortrait: 'hero',
+        leftMood: 'thinking',
+        rightMood: 'shocked',
         activeSide: 'left',
         sfxCue: 'confirm',
         text: 'Impossible... That isn’t any ordinary shard—that is the Solara Heartshard, a one-of-a-kind relic chipped from the First Waystone centuries ago! Everyone thought it was lost to legend, yet it awakened in your hand at the exact moment the sky tore open!',
@@ -158,6 +172,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#f43f5e',
         leftPortrait: 'aldric',
         rightPortrait: 'vex',
+        leftMood: 'thinking',
         activeSide: 'right',
         flash: true,
         shake: true,
@@ -171,6 +186,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#f43f5e',
         leftPortrait: 'aldric',
         rightPortrait: 'vex',
+        leftMood: 'thinking',
         activeSide: 'right',
         text: 'Tell your little Wayfarer initiates to stay off the trails. By the time they collect their precious Sigils, Aetherion’s throne will already belong to us.',
       },
@@ -180,6 +196,8 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#818cf8',
         leftPortrait: 'aldric',
         rightPortrait: 'kael',
+        leftMood: 'thinking',
+        rightMood: 'shocked',
         activeSide: 'right',
         sfxCue: 'blip',
         musicCue: 'mystic',
@@ -191,6 +209,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#34d399',
         leftPortrait: 'aldric',
         rightPortrait: 'hero',
+        leftMood: 'thinking',
         activeSide: 'left',
         sfxCue: 'heal',
         musicCue: 'mystic',
