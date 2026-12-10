@@ -3,6 +3,7 @@ export type MusicTrackId =
   | 'village'
   | 'route'
   | 'mystic'
+  | 'crisis'
   | 'battle_wild'
   | 'battle_trainer';
 
@@ -166,6 +167,34 @@ const TRACKS: Record<Exclude<MusicTrackId, 'none'>, TrackDef> = {
       { mel: 81, harm: 72, bass: 45, perc: 'snare' }, { mel: 76, perc: 'hat' },
       { mel: 74, harm: 65, bass: 38, perc: 'kick' }, { bass: 38, perc: 'hat' },
       { mel: 73, harm: 64, bass: 45, perc: 'snare' }, { mel: 76, perc: 'hat' },
+    ],
+  },
+
+  // Intense ominous Rift / Syndicate crisis theme (C Phrygian dark pulsing bass, tritone tension & heartbeat drums)
+  crisis: {
+    channel: 'overworld',
+    tempoBpm: 136,
+    stepsPerBeat: 2,
+    melWave: 'sawtooth',
+    harmWave: 'triangle',
+    bassWave: 'sawtooth',
+    steps: [
+      { mel: 60, harm: 55, bass: 36, perc: 'kick' }, { bass: 36, perc: 'hat' },
+      { mel: 61, harm: 56, bass: 36, perc: 'kick' }, { harm: 55, bass: 36, perc: 'hat' },
+      { mel: 60, harm: 55, bass: 37, perc: 'snare' }, { mel: 59, bass: 37, perc: 'hat' },
+      { mel: 61, harm: 56, bass: 36, perc: 'kick' }, { bass: 36, perc: 'hat' },
+      { mel: 67, harm: 60, bass: 36, perc: 'kick' }, { mel: 66, bass: 36, perc: 'hat' },
+      { mel: 67, harm: 61, bass: 43, perc: 'snare' }, { mel: 68, bass: 43, perc: 'hat' },
+      { mel: 66, harm: 60, bass: 42, perc: 'kick' }, { bass: 42, perc: 'hat' },
+      { mel: 61, harm: 55, bass: 37, perc: 'snare' }, { mel: 60, bass: 36, perc: 'hat' },
+      { mel: 72, harm: 63, bass: 36, perc: 'kick' }, { bass: 36, perc: 'hat' },
+      { mel: 73, harm: 64, bass: 37, perc: 'kick' }, { mel: 72, bass: 37, perc: 'hat' },
+      { mel: 70, harm: 61, bass: 44, perc: 'snare' }, { mel: 68, bass: 44, perc: 'hat' },
+      { mel: 67, harm: 60, bass: 43, perc: 'kick' }, { bass: 43, perc: 'hat' },
+      { mel: 66, harm: 59, bass: 42, perc: 'kick' }, { mel: 67, bass: 42, perc: 'hat' },
+      { mel: 61, harm: 56, bass: 37, perc: 'snare' }, { mel: 60, bass: 37, perc: 'hat' },
+      { mel: 59, harm: 55, bass: 36, perc: 'kick' }, { bass: 36, perc: 'hat' },
+      { mel: 60, harm: 55, bass: 36, perc: 'snare' }, { perc: 'hat' },
     ],
   },
 };

@@ -4,6 +4,7 @@ import type { CutsceneBgKey, PortraitKey, StoryCutscene } from '../shared/story'
 import type { PlayerAppearance } from '../shared/types';
 import { getHeroPortraitUrl } from '../shared/characterCreator';
 import { SPECIES } from '../shared/species';
+import { music } from '../game/music';
 import { sfx } from '../game/sound';
 
 interface StoryCutsceneOverlayProps {
@@ -44,9 +45,10 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
   const isTyping = shownChars < fullText.length;
   const backdropKey = beat.backdrop ?? cutscene.defaultBackdrop;
 
-  // Trigger dramatic cues when a beat starts
+  // Trigger dramatic cues & dynamic music shifts when a beat starts
   useEffect(() => {
     setShownChars(0);
+    if (beat.musicCue) music.play(beat.musicCue);
     if (beat.sfxCue) sfx[beat.sfxCue]();
     if (beat.shake) {
       setShaking(true);

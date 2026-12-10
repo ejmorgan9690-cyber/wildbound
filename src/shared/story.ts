@@ -1,3 +1,5 @@
+import type { MusicTrackId } from '../game/music';
+
 export type PortraitKey = 'aldric' | 'kael' | 'vex' | 'vance' | 'lyra' | 'hero' | 'none';
 export type CutsceneBgKey =
   | 'sunmeadow_peaceful'
@@ -19,6 +21,8 @@ export interface CutsceneBeat {
   flash?: boolean;
   blackout?: boolean;
   sfxCue?: 'blip' | 'confirm' | 'encounter' | 'heal' | 'evolve';
+  /** Optional dynamic music switch when this beat begins (e.g. calm -> intense crisis -> calm) */
+  musicCue?: MusicTrackId;
   text: string;
 }
 
@@ -42,6 +46,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         activeSide: 'center',
         backdrop: 'sunmeadow_peaceful',
         sfxCue: 'heal',
+        musicCue: 'village',
         text: 'For centuries, the continent of Solara lived in quiet harmony—humans and elemental creatures called Wildkins bound together by resonant crystals known as Aether Prisms.',
       },
       {
@@ -52,6 +57,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         flash: true,
         shake: true,
         sfxCue: 'encounter',
+        musicCue: 'crisis',
         text: 'Until last night... when a violet rift tore open above the Celestial Summit, sending shockwaves across every ancient Waystone on the continent.',
       },
       {
@@ -94,6 +100,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         leftPortrait: 'hero',
         activeSide: 'right',
         sfxCue: 'confirm',
+        musicCue: 'mystic',
         text: 'Today’s our Bonding Rite anyway, and if your shard is reacting to whatever just split the sky open, Guildmaster Aldric needs to see it immediately. Come on—let’s get to the Wayfarer Guildhall!',
       },
     ],
@@ -134,6 +141,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         flash: true,
         shake: true,
         sfxCue: 'encounter',
+        musicCue: 'crisis',
         text: 'Heh... Still clinging to dusty folklore, Aldric? The Syndicate of Cinders doesn’t wait for Mythic Guardians to bless us—we will siphon their Leyline power ourselves.',
       },
       {
@@ -163,6 +171,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'hero',
         activeSide: 'left',
         sfxCue: 'heal',
+        musicCue: 'mystic',
         showcaseSprites: ['blazeling', 'finspark', 'bramblet'],
         text: 'Kael, your standard Aether Prism is ready on the side pedestal for your Bonding Rite. And as for you—wait... that cracked Heirloom Waystone Shard in your hand is lighting up the entire Guildhall!',
       },
@@ -193,6 +202,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'hero',
         activeSide: 'left',
         sfxCue: 'evolve',
+        musicCue: 'village',
         text: 'Look at that crystal glow! Your Heirloom Waystone Shard resonated immediately—your new partner is already eager to walk right beside you.',
       },
       {

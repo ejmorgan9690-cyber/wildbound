@@ -243,7 +243,7 @@ export function App() {
       return;
     }
     if (activeCutscene) {
-      music.play('mystic');
+      music.play(activeCutscene.scene.beats[0]?.musicCue ?? 'mystic');
       return;
     }
     const villageMaps = new Set<MapId>([
