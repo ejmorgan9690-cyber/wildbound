@@ -11,8 +11,8 @@ export interface KeyItemDef {
 export const KEY_ITEMS: Record<string, KeyItemDef> = {
   heirloom_shard: {
     id: 'heirloom_shard',
-    name: 'Heirloom Waystone Shard',
-    description: 'A cracked azure Waystone crystal left behind by a missing Wayfarer relative. It glows softly whenever a resonant Wildkin or Waystone Obelisk is near.',
+    name: 'Solara Heartshard',
+    description: 'A one-of-a-kind ancient crystal passed down silently in your family for generations. Legends say it was chipped from the First Waystone itself—and it awakened only for you.',
     chapter: 'Prologue',
     accentColor: '#38bdf8',
   },

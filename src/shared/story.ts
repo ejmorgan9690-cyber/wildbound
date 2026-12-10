@@ -90,7 +90,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         activeSide: 'right',
         flash: true,
         sfxCue: 'heal',
-        text: 'Wait a second... hold on—look down at your pocket! Isn’t that the cracked Waystone Shard your family left behind? It’s glowing bright blue right now!',
+        text: 'Wait a second... hold on—look down at your pocket! Isn’t that the ancient stone your family has passed down for generations? It’s never done anything before—and now it’s glowing bright blue!',
       },
       {
         speaker: 'Kael',
@@ -131,7 +131,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'kael',
         activeSide: 'right',
         sfxCue: 'blip',
-        text: 'Guildmaster, wait—you have to see this first! Right when the sky split open, the cracked Waystone Shard their family left behind started glowing bright blue!',
+        text: 'Guildmaster, wait—you have to see this first! Right when the sky split open, that old family stone they’ve carried for generations suddenly came alive and started glowing!',
       },
       {
         speaker: 'Narrator',
@@ -140,7 +140,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'hero',
         flash: true,
         sfxCue: 'heal',
-        text: 'You pull the cracked Heirloom Waystone Shard from your pocket and hold it up. A pulse of bright azure light ripples across the Guildhall floor.',
+        text: 'You pull the ancient heirloom crystal from your pocket and hold it up. A wave of pure azure light ripples across the Guildhall floor, making every chandelier chime in resonance.',
       },
       {
         speaker: 'Guildmaster Aldric',
@@ -150,7 +150,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'hero',
         activeSide: 'left',
         sfxCue: 'confirm',
-        text: 'By the ancients... I haven’t seen an Heirloom Waystone Shard awaken like this in twenty years. Every Waystone from Sunmeadow to Frostspire Pass just spiked in Aether energy—someone triggered that rift deliberately!',
+        text: 'Impossible... That isn’t any ordinary shard—that is the Solara Heartshard, a one-of-a-kind relic chipped from the First Waystone centuries ago! Everyone thought it was lost to legend, yet it awakened in your hand at the exact moment the sky tore open!',
       },
       {
         speaker: 'Commander Vex',
@@ -195,7 +195,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         sfxCue: 'heal',
         musicCue: 'mystic',
         showcaseSprites: ['blazeling', 'finspark', 'bramblet'],
-        text: 'Kael, your standard Aether Prism is ready on the side pedestal for your Bonding Rite. And as for you—wait... that cracked Heirloom Waystone Shard in your hand is lighting up the entire Guildhall!',
+        text: 'Kael, your standard Aether Prism is ready on the side pedestal for your Bonding Rite. And look—the Solara Heartshard in your hand is still pulsing, and the three young Wildkins on the pedestals are all answering its call!',
       },
       {
         speaker: 'Guildmaster Aldric',
@@ -205,7 +205,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'hero',
         activeSide: 'left',
         showcaseSprites: ['blazeling', 'finspark', 'bramblet'],
-        text: 'Remarkable... Blazeling, Finspark, and Bramblet are all answering your family’s shard! Step forward—whichever Wildkin resonates with your Heirloom Shard chooses you as its partner!',
+        text: 'Remarkable... Blazeling, Finspark, and Bramblet have never reacted like this for anyone before. Hold the Heartshard close—whichever Wildkin answers your call chooses you as its partner!',
       },
     ],
   },
@@ -225,7 +225,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         activeSide: 'left',
         sfxCue: 'evolve',
         musicCue: 'village',
-        text: 'Look at that crystal glow! Your Heirloom Waystone Shard resonated immediately—your new partner is already eager to walk right beside you.',
+        text: 'Look at that crystal glow! The Solara Heartshard forged an instant Resonance Bond—your new partner is already eager to walk right beside you.',
       },
       {
         speaker: 'Guildmaster Aldric',
