@@ -110,6 +110,191 @@ export const MoveVfxLayer: React.FC<MoveVfxLayerProps> = ({ active }) => {
           </g>
         )}
 
+        {/* 0B. BITE (Bug Bite, Quick Nibble, Sear Bite, Glacier Fang, Cog Bite, Dusk Nip, Eclipse Fang — elemental glowing energy jaws clamping shut!) */}
+        {active.vfx === 'bite' && (
+          <g filter="url(#vfxGlow)" transform={`translate(${tx}, ${ty})`}>
+            {/* Upper curved elemental jaw & fangs clamping down */}
+            <g className="vfx-jaw-top">
+              <path
+                d="M -68,-14 Q 0,-56 68,-14 L 54,-4 Q 0,-36 -54,-4 Z"
+                fill={primary}
+                stroke={light}
+                strokeWidth="3"
+              />
+              {/* Sharp luminous upper fangs/mandibles */}
+              <polygon points="-50,-10 -36,24 -22,-16" fill="#ffffff" stroke={primary} strokeWidth="2.5" />
+              <polygon points="-16,-20 -6,12 4,-20" fill="#ffffff" stroke={primary} strokeWidth="2.5" />
+              <polygon points="22,-16 36,24 50,-10" fill="#ffffff" stroke={primary} strokeWidth="2.5" />
+            </g>
+            {/* Lower curved elemental jaw & fangs clamping up */}
+            <g className="vfx-jaw-bottom">
+              <path
+                d="M -68,14 Q 0,56 68,14 L 54,4 Q 0,36 -54,4 Z"
+                fill={primary}
+                stroke={light}
+                strokeWidth="3"
+              />
+              {/* Sharp luminous lower fangs/mandibles */}
+              <polygon points="-46,10 -32,-22 -18,16" fill="#ffffff" stroke={primary} strokeWidth="2.5" />
+              <polygon points="-8,20 0,-10 8,20" fill="#ffffff" stroke={primary} strokeWidth="2.5" />
+              <polygon points="18,16 32,-22 46,10" fill="#ffffff" stroke={primary} strokeWidth="2.5" />
+            </g>
+            {/* Bite crunch flash at the exact moment jaws clamp */}
+            <circle r="24" fill="url(#vfxCore)" className="vfx-impact-burst" style={{ animationDelay: '0.2s' }} />
+            <circle r="44" fill="none" stroke={light} strokeWidth="5" className="vfx-impact-ring" style={{ animationDelay: '0.2s' }} />
+          </g>
+        )}
+
+        {/* 0C. PECK (Quick Peck, Gale Peck, Riptide Lance — rapid darting piercing beak/lance jabs!) */}
+        {active.vfx === 'peck' && (
+          <g filter="url(#vfxGlow)" transform={`translate(${tx}, ${ty})`}>
+            {[
+              { ox: -16, oy: -28, delay: 0 },
+              { ox: 12, oy: 0, delay: 0.11 },
+              { ox: -10, oy: 26, delay: 0.22 },
+            ].map((p, i) => (
+              <g key={i} transform={`translate(${p.ox}, ${p.oy})`}>
+                <g
+                  className="vfx-peck-jab"
+                  style={{
+                    animationDelay: `${p.delay}s`,
+                    ['--px-start' as string]: dx > 0 ? '-68px' : '68px',
+                  }}
+                >
+                  <polygon
+                    points={dx > 0 ? '-56,-9 22,0 -56,9 -42,0' : '56,-9 -22,0 56,9 42,0'}
+                    fill="#ffffff"
+                    stroke={primary}
+                    strokeWidth="3.5"
+                  />
+                </g>
+                <circle
+                  r="24"
+                  fill="none"
+                  stroke={light}
+                  strokeWidth="5"
+                  className="vfx-impact-ring"
+                  style={{ animationDelay: `${p.delay + 0.08}s` }}
+                />
+                <circle
+                  r="12"
+                  fill="#ffffff"
+                  className="vfx-impact-burst"
+                  style={{ animationDelay: `${p.delay + 0.08}s` }}
+                />
+              </g>
+            ))}
+          </g>
+        )}
+
+        {/* 0D. FROST (Frost Shard, Blizzard Spire — flying diamond ice crystals & shattering frost star!) */}
+        {active.vfx === 'frost' && (
+          <g filter="url(#vfxGlow)">
+            {[-28, 0, 28].map((oy, i) => (
+              <g
+                key={i}
+                style={{
+                  animation: `vfxProjectile 0.42s ease-out ${i * 0.06}s forwards`,
+                  ['--sx' as string]: `${sx}px`,
+                  ['--sy' as string]: `${sy + oy}px`,
+                  ['--tx' as string]: `${tx + (i - 1) * 18}px`,
+                  ['--ty' as string]: `${ty + oy * 0.6}px`,
+                }}
+              >
+                <polygon
+                  points="-26,0 0,-11 26,0 0,11"
+                  fill="#e0f2fe"
+                  stroke="#38bdf8"
+                  strokeWidth="3"
+                  transform={`rotate(${angleDeg})`}
+                />
+              </g>
+            ))}
+            <g transform={`translate(${tx}, ${ty})`}>
+              {[0, 60, 120].map((a) => (
+                <line
+                  key={a}
+                  x1="-54"
+                  y1="0"
+                  x2="54"
+                  y2="0"
+                  stroke="#bae6fd"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  transform={`rotate(${a})`}
+                  className="vfx-impact-burst"
+                />
+              ))}
+              <polygon
+                points="0,-52 38,-22 38,22 0,52 -38,22 -38,-22"
+                fill="none"
+                stroke="#e0f2fe"
+                strokeWidth="4.5"
+                className="vfx-impact-ring"
+              />
+            </g>
+          </g>
+        )}
+
+        {/* 0E. SPORE (Spore Puff, Alchemic Acid, Venom Bloom, Mire Miasma, Lullaby Spore — billowing toxic/dreamy bubbles!) */}
+        {active.vfx === 'spore' && (
+          <g filter="url(#vfxGlow)">
+            {[-24, 0, 24].map((oy, i) => (
+              <g
+                key={i}
+                style={{
+                  animation: `vfxProjectile 0.44s ease-out ${i * 0.06}s forwards`,
+                  ['--sx' as string]: `${sx}px`,
+                  ['--sy' as string]: `${sy + oy}px`,
+                  ['--tx' as string]: `${tx + (i - 1) * 18}px`,
+                  ['--ty' as string]: `${ty + oy * 0.5}px`,
+                }}
+              >
+                <circle r={15 + (i % 2) * 5} fill={primary} stroke={light} strokeWidth="3" opacity="0.9" />
+                <circle cx="-4" cy="-4" r="4" fill="#ffffff" opacity="0.7" />
+              </g>
+            ))}
+            <g transform={`translate(${tx}, ${ty})`}>
+              {[
+                { cx: -42, cy: 14, r: 22, d: 0.06 },
+                { cx: 38, cy: 18, r: 20, d: 0.1 },
+                { cx: 0, cy: -12, r: 28, d: 0.12 },
+                { cx: -20, cy: -34, r: 16, d: 0.16 },
+                { cx: 24, cy: -28, r: 18, d: 0.18 },
+              ].map((b, i) => (
+                <g key={i} className="vfx-spore-float" style={{ animationDelay: `${b.d}s` }}>
+                  <circle cx={b.cx} cy={b.cy} r={b.r} fill={primary} fillOpacity="0.65" stroke={light} strokeWidth="3" />
+                  <circle cx={b.cx - b.r * 0.3} cy={b.cy - b.r * 0.3} r={b.r * 0.25} fill="#ffffff" opacity="0.75" />
+                </g>
+              ))}
+            </g>
+          </g>
+        )}
+
+        {/* 0F. DRAIN (Vital Sap — luminous emerald energy orbs siphoned from target back into attacker!) */}
+        {active.vfx === 'drain' && (
+          <g filter="url(#vfxGlow)">
+            {[-26, -8, 10, 26].map((oy, i) => (
+              <g
+                key={i}
+                style={{
+                  animation: `vfxProjectile 0.46s ease-in-out ${i * 0.06}s forwards`,
+                  ['--sx' as string]: `${tx}px`,
+                  ['--sy' as string]: `${ty + oy}px`,
+                  ['--tx' as string]: `${sx}px`,
+                  ['--ty' as string]: `${sy + oy * 0.5}px`,
+                }}
+              >
+                <circle r={13 + (i % 2) * 3} fill="#4ade80" stroke="#dcfce7" strokeWidth="3" />
+                <circle r="5" fill="#ffffff" />
+              </g>
+            ))}
+            <g transform={`translate(${sx}, ${sy})`}>
+              <ellipse rx="58" ry="18" cy="24" fill="none" stroke="#86efac" strokeWidth="5" className="vfx-buff-rise" />
+            </g>
+          </g>
+        )}
+
         {/* 1. BURST (Fireballs, Magma, Explosions) */}
         {active.vfx === 'burst' && (
           <g filter="url(#vfxGlow)">

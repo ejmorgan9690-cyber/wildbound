@@ -94,12 +94,108 @@ class RetroSoundEngine {
     src.stop(now + duration + 0.02);
   }
 
+  /** Tailored launch / cast audio played as a move animation begins */
+  moveCast(vfxType: string) {
+    switch (vfxType) {
+      case 'bite':
+        // Quick jaw open-whoosh right before the crisp snap on impact
+        this.noiseBurst(0.07, 'bandpass', 1100, 0.12, 0, 1.2);
+        this.tone(260, 0.08, 'triangle', 0.08, 0.02, 140);
+        break;
+      case 'peck':
+        // Rapid darting beak/lance double-zip
+        this.tone(720, 0.045, 'triangle', 0.1, 0, 340);
+        this.tone(820, 0.045, 'triangle', 0.1, 0.09, 360);
+        this.tone(920, 0.05, 'triangle', 0.11, 0.18, 380);
+        break;
+      case 'wave':
+        // Surging liquid water splash whoosh
+        this.noiseBurst(0.24, 'bandpass', 780, 0.18, 0, 1.8);
+        this.tone(240, 0.18, 'sine', 0.08, 0.02, 460);
+        break;
+      case 'burst':
+        // Fiery ignition roar
+        this.noiseBurst(0.24, 'lowpass', 950, 0.22, 0, 0.7);
+        this.tone(180, 0.18, 'sawtooth', 0.07, 0.02, 75);
+        break;
+      case 'spark':
+        // Crackling electric zap arpeggio
+        this.noiseBurst(0.14, 'highpass', 2400, 0.16, 0, 1.6);
+        this.tone(1180, 0.05, 'square', 0.06, 0, 620);
+        this.tone(1480, 0.06, 'square', 0.06, 0.06, 780);
+        break;
+      case 'frost':
+        // Crystalline ice chimes + winter chill
+        this.tone(1560, 0.12, 'sine', 0.09, 0, 1180);
+        this.tone(2090, 0.14, 'sine', 0.08, 0.05, 1620);
+        this.noiseBurst(0.18, 'highpass', 3200, 0.12, 0.02, 1.2);
+        break;
+      case 'gust':
+      case 'leaf':
+        // Sweeping wind / rustling blade whoosh
+        this.noiseBurst(0.22, 'bandpass', 1450, 0.17, 0, 1.4);
+        this.tone(420, 0.16, 'sine', 0.06, 0, 680);
+        break;
+      case 'spore':
+        // Bubbling alchemical fizz
+        this.tone(320, 0.06, 'sine', 0.09, 0, 520);
+        this.tone(410, 0.06, 'sine', 0.09, 0.07, 640);
+        this.tone(360, 0.07, 'sine', 0.08, 0.14, 580);
+        this.noiseBurst(0.18, 'bandpass', 1650, 0.11, 0.03, 2.2);
+        break;
+      case 'drain':
+        // Rising harmonic vitality siphon
+        this.tone(330, 0.14, 'sine', 0.08, 0, 520);
+        this.tone(440, 0.16, 'sine', 0.09, 0.08, 720);
+        this.tone(587, 0.18, 'triangle', 0.08, 0.16, 880);
+        break;
+      case 'beam':
+        // Radiant Aether laser harmonic sweep
+        this.tone(520, 0.24, 'triangle', 0.1, 0, 960);
+        this.tone(780, 0.22, 'sine', 0.08, 0.03, 1240);
+        break;
+      case 'shadow':
+        // Deep eerie twilight pulse
+        this.tone(220, 0.22, 'triangle', 0.11, 0, 98);
+        this.tone(233, 0.22, 'sine', 0.08, 0.03, 104);
+        break;
+      case 'buff':
+        // Crisp upward empowerment shimmer
+        this.tone(440, 0.1, 'triangle', 0.08, 0, 587);
+        this.tone(587, 0.14, 'triangle', 0.09, 0.08, 880);
+        break;
+      default:
+        // Physical rush whoosh for impact / slash / rock
+        this.noiseBurst(0.09, 'bandpass', 850, 0.11, 0, 1);
+        break;
+    }
+  }
+
   hit(superEffective = false, vfxType?: string) {
+    if (vfxType === 'bite') {
+      // Crisp snappy CHOMP / CRUNCH bite sound!
+      this.noiseBurst(0.07, 'bandpass', 1850, superEffective ? 0.3 : 0.24, 0, 1.5);
+      this.tone(210, 0.08, 'triangle', superEffective ? 0.24 : 0.19, 0, 62);
+      // Secondary crunch snap 55ms later
+      this.noiseBurst(0.06, 'highpass', 1400, superEffective ? 0.22 : 0.16, 0.055, 1.1);
+      this.tone(150, 0.09, 'sine', 0.2, 0.05, 44);
+      return;
+    }
+
+    if (vfxType === 'peck') {
+      // Crisp sharp piercing poke/pop
+      this.tone(560, 0.065, 'triangle', superEffective ? 0.22 : 0.17, 0, 140);
+      this.noiseBurst(0.06, 'bandpass', 2200, 0.18, 0, 1.6);
+      if (superEffective) this.tone(880, 0.08, 'triangle', 0.12, 0.04, 1240);
+      return;
+    }
+
     if (vfxType === 'impact' || vfxType === 'rock') {
-      // Heavy physical tackle / body-slam THUD: low punchy kick-drop + muffled impact crunch
-      this.tone(145, 0.16, 'sine', superEffective ? 0.32 : 0.26, 0, 36);
-      this.tone(95, 0.12, 'triangle', superEffective ? 0.2 : 0.15, 0, 32);
-      this.noiseBurst(0.11, 'lowpass', superEffective ? 920 : 640, superEffective ? 0.26 : 0.2, 0, 0.9);
+      // Heavy physical tackle / body-slam / boulder THUD
+      const deeper = vfxType === 'rock';
+      this.tone(deeper ? 120 : 145, 0.18, 'sine', superEffective ? 0.34 : 0.28, 0, deeper ? 30 : 38);
+      this.tone(deeper ? 82 : 98, 0.14, 'triangle', superEffective ? 0.22 : 0.16, 0, 30);
+      this.noiseBurst(0.13, 'lowpass', superEffective ? 960 : 620, superEffective ? 0.28 : 0.22, 0, 0.85);
       if (superEffective) {
         this.tone(190, 0.14, 'triangle', 0.16, 0.055, 58);
         this.noiseBurst(0.09, 'bandpass', 1200, 0.14, 0.05, 1.2);
@@ -108,20 +204,51 @@ class RetroSoundEngine {
     }
 
     if (vfxType === 'slash') {
-      // Sharp claw/blade slice: crisp high-pass swish + quick snap
-      this.noiseBurst(0.11, 'bandpass', 2100, superEffective ? 0.22 : 0.17, 0, 1.4);
+      // Sharp claw/blade slice: crisp high-pass swish + tight snap
+      this.noiseBurst(0.12, 'bandpass', 2200, superEffective ? 0.24 : 0.18, 0, 1.4);
       this.tone(175, 0.1, 'triangle', 0.15, 0.02, 55);
       if (superEffective) {
-        this.noiseBurst(0.1, 'highpass', 2600, 0.16, 0.055, 1.1);
+        this.noiseBurst(0.1, 'highpass', 2700, 0.18, 0.055, 1.1);
       }
       return;
     }
 
-    // Elemental & general strikes: solid low impact + bright shimmer on super-effective
-    this.tone(superEffective ? 210 : 165, 0.14, 'triangle', superEffective ? 0.22 : 0.17, 0, 48);
-    this.noiseBurst(0.1, 'lowpass', superEffective ? 1400 : 950, superEffective ? 0.18 : 0.13, 0);
+    if (vfxType === 'frost') {
+      // Shattering glass-ice impact
+      this.noiseBurst(0.14, 'highpass', 3000, superEffective ? 0.22 : 0.17, 0, 1.3);
+      this.tone(1320, 0.12, 'sine', 0.11, 0, 660);
+      this.tone(1760, 0.1, 'triangle', 0.09, 0.03, 980);
+      return;
+    }
+
+    if (vfxType === 'wave') {
+      // Wet water splash impact
+      this.noiseBurst(0.16, 'bandpass', 920, superEffective ? 0.26 : 0.2, 0, 1.2);
+      this.tone(170, 0.14, 'sine', 0.18, 0, 65);
+      if (superEffective) this.tone(620, 0.1, 'sine', 0.1, 0.04, 920);
+      return;
+    }
+
+    if (vfxType === 'spark') {
+      // Electric shock snap
+      this.noiseBurst(0.12, 'highpass', 2200, superEffective ? 0.24 : 0.18, 0, 1.5);
+      this.tone(920, 0.08, 'square', 0.08, 0, 260);
+      this.tone(180, 0.12, 'triangle', 0.18, 0.02, 55);
+      return;
+    }
+
+    if (vfxType === 'spore') {
+      // Fizzy toxic pop
+      this.noiseBurst(0.15, 'bandpass', 1500, 0.18, 0, 1.8);
+      this.tone(260, 0.12, 'sine', 0.14, 0, 140);
+      return;
+    }
+
+    // Burst / Beam / Gust / Leaf / Shadow / Drain impacts
+    this.tone(superEffective ? 210 : 165, 0.15, 'triangle', superEffective ? 0.24 : 0.18, 0, 48);
+    this.noiseBurst(0.12, 'lowpass', superEffective ? 1450 : 980, superEffective ? 0.2 : 0.15, 0);
     if (superEffective) {
-      this.tone(740, 0.1, 'triangle', 0.09, 0.04, 1180);
+      this.tone(740, 0.1, 'triangle', 0.1, 0.04, 1180);
     }
   }
 

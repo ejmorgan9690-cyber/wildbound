@@ -280,6 +280,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
     target: 'player' | 'enemy',
     heavy = false,
   ) => {
+    sfx.moveCast(vfx);
     setActiveMoveVfx({ id: Date.now() + Math.random(), vfx, element, from, target });
     if (heavy) {
       setArenaShake(true);
