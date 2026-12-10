@@ -1529,6 +1529,19 @@ export function App() {
 
     if (res.defeatedTrainerId) {
       sceneRef.current?.markTrainerBattled(res.defeatedTrainerId);
+      if (res.defeatedTrainerId === 'rival_kael' && progressRef.current.mapId === 'wayfarer_lab') {
+        setDialogue({
+          speaker: 'Kael',
+          lines: [
+            'Whoa, nice battle! You and your new partner already move like pros!',
+            'I’m heading north up Dewdrop Trail toward Sunlit Clearing right now—catch up if you can!',
+          ],
+          index: 0,
+          onComplete: () => {
+            sceneRef.current?.walkNpcOutAndRemove('rival_kael', 6, 11);
+          },
+        });
+      }
     }
 
     if (res.caughtWildkin) {

@@ -750,10 +750,9 @@ function buildRoute1(): GameMapDef {
           'Hey, you’re back on Dewdrop Trail! My Wildkins have been training—want a quick rematch?',
         ],
         trainerTeam: [
-          { speciesId: 'pipmouse', level: 2 },
-          { speciesId: 'peepchick', level: 2 },
+          { speciesId: 'pipmouse', level: 1 },
         ],
-        rewardGold: 180,
+        rewardGold: 120,
       },
       {
         id: 'trainer_milo',

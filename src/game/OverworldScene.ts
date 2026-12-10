@@ -294,7 +294,58 @@ export class OverworldScene extends Phaser.Scene {
     const cooldownMs = 90_000 + Math.floor(Math.random() * 120_000);
     this.trainerRematchReadyAt.set(trainerId, now + cooldownMs);
     this.trainerSightCooldownUntil.set(trainerId, now + 20_000);
+    const entry = this.npcSprites.find((n) => n.npc.id === trainerId);
+    if (entry) {
+      entry.nextMoveAt = this.time.now + 6000;
+    }
     this.refreshNpcMarkers();
+  }
+
+  /** Smoothly walk an NPC (e.g. Kael leaving Wayfarer Lab) to an exit tile and remove them */
+  public walkNpcOutAndRemove(npcId: string, exitX: number, exitY: number) {
+    const entry = this.npcSprites.find((n) => n.npc.id === npcId);
+    if (!entry || !entry.sprite.active) return;
+    entry.nextMoveAt = this.time.now + 60_000;
+
+    const stepTowardExit = () => {
+      if (!entry.sprite.active) return;
+      if (entry.tileX === exitX && entry.tileY === exitY) {
+        sfx.blip();
+        const targets = [entry.sprite, entry.shadow, entry.label, entry.marker].filter(Boolean);
+        this.tweens.add({
+          targets,
+          alpha: 0,
+          duration: 240,
+          onComplete: () => {
+            entry.sprite.destroy();
+            entry.shadow?.destroy();
+            entry.label?.destroy();
+            entry.marker?.destroy();
+            this.npcSprites = this.npcSprites.filter((n) => n !== entry);
+          },
+        });
+        return;
+      }
+      const dx = exitX - entry.tileX;
+      const dy = exitY - entry.tileY;
+      // Prefer moving horizontally toward the center aisle first, then straight down to the door
+      let nx = entry.tileX;
+      let ny = entry.tileY;
+      let dir: 'up' | 'down' | 'left' | 'right' = 'down';
+      if (dx !== 0 && (dy === 0 || (nx + (dx > 0 ? 1 : -1) !== this.playerTileX || ny !== this.playerTileY))) {
+        nx += dx > 0 ? 1 : -1;
+        dir = dx > 0 ? 'right' : 'left';
+      } else if (dy !== 0) {
+        ny += dy > 0 ? 1 : -1;
+        dir = dy > 0 ? 'down' : 'up';
+      }
+      // Step smoothly even past player if needed so Kael never gets stuck inside the lab
+      this.moveNpcOneTile(entry, nx, ny, dir, 175, () => {
+        stepTowardExit();
+      });
+    };
+
+    stepTowardExit();
   }
 
   public teleportTo(mapId: MapId, tileX: number, tileY: number, facing: 'up' | 'down' | 'left' | 'right' = 'down') {
@@ -1248,6 +1299,10 @@ export class OverworldScene extends Phaser.Scene {
       this.isApproachingTrainer = false;
       const nowEpoch = Date.now();
       for (const npc of this.mapDef.npcs) {
+        // Kael leaves Wayfarer Lab permanently once you've had your first battle!
+        if (npc.id === 'rival_kael' && this.bridgeState.defeatedTrainers.includes('rival_kael')) {
+          continue;
+        }
         const px = npc.x * TILE_SIZE + TILE_SIZE / 2;
         const py = npc.y * TILE_SIZE + TILE_SIZE;
         const isPet = !!npc.petSpeciesId;
@@ -3005,6 +3060,9 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private updateWanderingNpcs(time: number) {
+    if (this.bridgeState.paused || this.bridgeState.dialogueOpen || this.isApproachingTrainer) {
+      return;
+    }
     const dirs: Array<{ dir: 'up' | 'down' | 'left' | 'right'; dx: number; dy: number }> = [
       { dir: 'up', dx: 0, dy: -1 },
       { dir: 'down', dx: 0, dy: 1 },
@@ -3013,6 +3071,22 @@ export class OverworldScene extends Phaser.Scene {
     ];
     for (const entry of this.npcSprites) {
       if (entry.isMoving || time < entry.nextMoveAt) continue;
+      // If a trainer is standing right next to the player, stay put facing them instead of walking away!
+      const manhattan =
+        Math.abs(entry.tileX - this.playerTileX) + Math.abs(entry.tileY - this.playerTileY);
+      if (entry.npc.trainerTeam && manhattan <= 1) {
+        const facePlayer: 'up' | 'down' | 'left' | 'right' =
+          this.playerTileX > entry.tileX
+            ? 'right'
+            : this.playerTileX < entry.tileX
+              ? 'left'
+              : this.playerTileY > entry.tileY
+                ? 'down'
+                : 'up';
+        this.setNpcFacing(entry, facePlayer);
+        entry.nextMoveAt = time + 1200;
+        continue;
+      }
       if (
         this.pendingInteractTarget &&
         this.pendingInteractTarget.x === entry.tileX &&
@@ -3210,9 +3284,12 @@ export class OverworldScene extends Phaser.Scene {
     const walkNext = (remaining: number) => {
       if (remaining <= 0) {
         this.faceToward(entry.tileX, entry.tileY);
+        this.setNpcFacing(entry, dir);
+        entry.nextMoveAt = this.time.now + 8000;
         this.time.delayedCall(120, () => {
           alertTxt.destroy();
           this.isApproachingTrainer = false;
+          entry.nextMoveAt = this.time.now + 8000;
           if (isRematch) {
             this.markTrainerBattled(entry.npc.id);
           }
