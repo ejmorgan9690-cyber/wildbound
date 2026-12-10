@@ -128,13 +128,31 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
         shaking ? 'anim-hit' : ''
       }`}
     >
-      {/* Cinematic Widescreen Backdrop with gentle atmospheric vignette */}
+      {/* Ambient blurred fill so portrait phones have rich atmospheric framing instead of hard black bars */}
+      <img
+        src={BACKDROP_SRC[backdropKey]}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50 transition-all duration-700 pointer-events-none"
+      />
+      {/* Desktop / Landscape full-bleed widescreen backdrop */}
       <img
         src={BACKDROP_SRC[backdropKey]}
         alt={cutscene.title}
-        className="absolute inset-0 w-full h-full object-cover opacity-100 transition-all duration-700 scale-[1.02]"
+        className="hidden sm:block absolute inset-0 w-full h-full object-cover opacity-100 transition-all duration-700 scale-[1.01]"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-transparent to-slate-950/88 pointer-events-none" />
+      {/* Portrait Phone: Uncropped 16:9 cinematic scene window so 100% of the Waystone, mountains & Sky Rift are visible! */}
+      <div className="sm:hidden absolute inset-x-0 top-14 flex items-center justify-center px-2 pointer-events-none">
+        <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/15 shadow-[0_14px_38px_rgba(0,0,0,0.75)]">
+          <img
+            src={BACKDROP_SRC[backdropKey]}
+            alt={cutscene.title}
+            className="w-full h-full object-cover transition-all duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/25" />
+        </div>
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-transparent to-slate-950/92 pointer-events-none" />
 
       {/* Dramatic Blackout & Flash Overlays */}
       {blackout && <div className="absolute inset-0 bg-slate-950 z-40 pointer-events-none" />}
