@@ -1305,7 +1305,12 @@ export function App() {
         if (!curr.starterChosen) {
           setDialogue({
             speaker: npc.name,
-            lines: ['Hey! Complete your Bonding Rite with Guildmaster Aldric first, then come challenge me!'],
+            lines:
+              npc.id === 'rival_kael'
+                ? [
+                    'Go show Guildmaster Aldric that glowing crystal shard of yours! He’s definitely going to want to see what it’s doing.',
+                  ]
+                : ['Hey! Complete your Bonding Rite with Guildmaster Aldric first, then come challenge me!'],
             index: 0,
           });
           return;

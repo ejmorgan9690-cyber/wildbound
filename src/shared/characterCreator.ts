@@ -128,8 +128,8 @@ export function getNpcSpriteUrl(
   npcId: number,
   dir: 'down' | 'up' | 'left' | 'right',
 ): string {
-  const clamped = Math.max(1, Math.min(12, Math.round(npcId)));
-  return `/sprites/npc-${clamped}-${dir}.png?v=hd3`;
+  const clamped = Math.max(1, Math.min(16, Math.round(npcId)));
+  return `/sprites/npc-${clamped}-${dir}.png?v=hd4`;
 }
 
 /**
@@ -254,7 +254,7 @@ export async function buildCustomPlayerSpritesheetAsync(
 const npcSheetCache = new Map<number, Promise<HTMLCanvasElement>>();
 
 export function buildNpcSpritesheetAsync(npcId: number): Promise<HTMLCanvasElement> {
-  const clamped = Math.max(1, Math.min(12, Math.round(npcId)));
+  const clamped = Math.max(1, Math.min(16, Math.round(npcId)));
   const hit = npcSheetCache.get(clamped);
   if (hit) return hit;
   const dirs: Array<'down' | 'up' | 'left' | 'right'> = ['down', 'up', 'left', 'right'];
