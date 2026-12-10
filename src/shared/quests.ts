@@ -37,6 +37,20 @@ export const KEY_ITEMS: Record<string, KeyItemDef> = {
     chapter: 'Chapter 3',
     accentColor: '#4ade80',
   },
+  wayfarer_compass: {
+    id: 'wayfarer_compass',
+    name: 'Wayfarer’s Brass Compass',
+    description: 'An heirloom Sunmeadow compass recovered from the Sunken Wayfarer’s Stash after following a trail of maps and ciphers across four glades.',
+    chapter: 'Mystery',
+    accentColor: '#f59e0b',
+  },
+  surveyor_seal: {
+    id: 'surveyor_seal',
+    name: 'Surveyor’s Starlight Seal',
+    description: 'An ancient Solaran surveyor’s prism-seal unearthed from the Sealed Vault of Elder Moss Hollow.',
+    chapter: 'Mystery',
+    accentColor: '#a78bfa',
+  },
 };
 
 export type QuestObjective =
@@ -45,18 +59,39 @@ export type QuestObjective =
   | { type: 'collect_pickup'; pickupId: string; label: string }
   | { type: 'deliver_item'; itemId: string; quantity: number; label: string }
   | { type: 'earn_sigil'; sigilName: string; label: string }
-  | { type: 'visit_map'; mapId: MapId; label: string };
+  | { type: 'visit_map'; mapId: MapId; label: string }
+  | { type: 'inspect_spot'; spotId: string; label: string }
+  | { type: 'talk_npc'; npcId: string; label: string };
+
+export interface QuestStageDef {
+  /** Journal entry shown in the Wayfarer Chronicle (crossed out once completed!) */
+  journalEntry: string;
+  /** Optional parchment map or riddle scroll unlocked during this stage */
+  clueId?: string;
+  /** Optional dialogue shown when talking to the quest giver while on this stage */
+  giverReminderDialogue?: string[];
+  /** Objective to advance past this stage */
+  objective: QuestObjective;
+  /** Dialogue played when this stage is cracked (e.g. inspecting a clue spot or questioning a witness NPC) */
+  discoverySpeaker: string;
+  discoveryDialogue: string[];
+  /** Toast banner shown when advancing to the next stage */
+  advanceToast: string;
+}
 
 export interface QuestDef {
   id: string;
-  category: 'story' | 'side';
+  category: 'story' | 'side' | 'mystery';
   chapterLabel: string;
   title: string;
   giverNpcId: string;
   giverName: string;
   locationLabel: string;
   summary: string;
+  /** Standard single-step objective (used when `stages` is omitted) */
   objective: QuestObjective;
+  /** Optional OSRS-style multi-stage clue & investigation trail! */
+  stages?: QuestStageDef[];
   offerDialogue: string[];
   inProgressDialogue: string[];
   completeDialogue: string[];
@@ -100,30 +135,68 @@ export const QUESTS: Record<string, QuestDef> = {
   story_clearing_cipher: {
     id: 'story_clearing_cipher',
     category: 'story',
-    chapterLabel: 'CHAPTER 2 · STORY',
+    chapterLabel: 'CHAPTER 2 · STORY MYSTERY',
     title: 'Echoes of the Waystones',
     giverNpcId: 'outpost_soren',
     giverName: 'Archivist Soren',
     locationLabel: 'Sunlit Clearing · Ranger Outpost',
     summary:
-      'The Waystones in Sunlit Clearing are resonating violently. Venture east into Elder Moss Hollow and retrieve the humming Harmonic Stone capsule for Archivist Soren.',
+      'The Waystones in Sunlit Clearing are humming erratically. Follow Archivist Soren’s Resonance Survey map into Elder Moss Hollow to uncover a Syndicate relay, then trace its cipher to the Harmonic Stone.',
     objective: {
       type: 'collect_pickup',
       pickupId: 'grove_harmonic_stone',
-      label: 'Find the Harmonic Stone capsule in Elder Moss Hollow',
+      label: 'Recover the Harmonic Stone capsule in Elder Moss Hollow',
     },
+    stages: [
+      {
+        journalEntry:
+          'Archivist Soren handed me a Resonance Survey map marking an anomaly beside the western stones of Elder Moss Hollow’s shrine. I should inspect the marked spot.',
+        clueId: 'clue_map_elder_relay',
+        giverReminderDialogue: [
+          'Check the Resonance Survey parchment I gave you in your Quest Log—the crimson ✕ marks where my instruments detected a Syndicate relay inside Elder Moss Hollow.',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'clue_elder_relay',
+          label: 'Use Soren’s Resonance Survey map to locate and inspect the Syndicate Relay',
+        },
+        discoverySpeaker: 'Syndicate Listening Relay',
+        discoveryDialogue: [
+          'Hidden behind the mossy boulders sits a humming crimson copper relay wired toward the Waystone!',
+          'You pry open its hatch and find a coded frequency slip: “Harmonic Stone capsule stashed along the far eastern moss bank — secure before Wardens arrive.”',
+        ],
+        advanceToast: 'Clue Uncovered! Search Elder Moss Hollow for the Harmonic Stone capsule!',
+      },
+      {
+        journalEntry:
+          'The Syndicate relay’s coded log revealed they hid a Harmonic Stone capsule inside Elder Moss Hollow. I need to find the glowing capsule and return to Archivist Soren.',
+        giverReminderDialogue: [
+          'You found a Syndicate relay right beside the shrine?! Grab that Harmonic Stone capsule before their scouts double back, then bring it straight here!',
+        ],
+        objective: {
+          type: 'collect_pickup',
+          pickupId: 'grove_harmonic_stone',
+          label: 'Find the Harmonic Stone capsule in Elder Moss Hollow',
+        },
+        discoverySpeaker: 'Harmonic Stone Found',
+        discoveryDialogue: [
+          'The Harmonic Stone hums in sync with your Wayfarer seal! Bring it back to Archivist Soren inside the Ranger Outpost.',
+        ],
+        advanceToast: 'Harmonic Stone recovered! Return to Archivist Soren!',
+      },
+    ],
     offerDialogue: [
       'If Commander Vex’s scouts are already looting Sunmeadow’s side glades, we have less time than I feared.',
-      'My instruments picked up an ancient Harmonic Stone resonating inside Elder Moss Hollow—just east of Sunlit Clearing. Retrieve it so I can finish decoding their Siphon Array!',
+      'My instruments picked up an unnatural signal inside Elder Moss Hollow—just east of Sunlit Clearing. Take this Resonance Survey map, track down the spot marked with an ✕, and find out what the Syndicate left behind!',
     ],
     inProgressDialogue: [
-      'Head out the eastern trail of Sunlit Clearing into Elder Moss Hollow and look for the glowing capsule near the ancient shrine!',
+      'Open Soren’s Resonance Survey in your Quest Log and search Elder Moss Hollow east of Sunlit Clearing!',
     ],
     completeDialogue: [
-      'Incredible—the Harmonic Stone matches the exact frequency of the violet rift over Celestial Summit!',
+      'A crimson Syndicate relay AND the Harmonic Stone?! Incredible work—the frequency matches the violet rift over Celestial Summit!',
       'Here—take my decoded Waystone Cipher. Carry it north through Whispering Woods and show it to retired Warden Master Wren in the Canopy Hermit’s Cabin!',
     ],
-    rewardGold: 550,
+    rewardGold: 620,
     rewardItems: [
       { itemId: 'dusk_core', quantity: 3 },
       { itemId: 'super_tonic', quantity: 2 },
@@ -393,6 +466,232 @@ export const QUESTS: Record<string, QuestDef> = {
     ],
   },
 
+  mystery_sunken_stash: {
+    id: 'mystery_sunken_stash',
+    category: 'mystery',
+    chapterLabel: 'TREASURE TRAIL · MYSTERY',
+    title: 'The Sunken Wayfarer’s Stash',
+    giverNpcId: 'village_elder',
+    giverName: 'Keeper Orin',
+    locationLabel: 'Sunmeadow Village Square',
+    summary:
+      'Keeper Orin preserved a faded parchment sketch left behind by a legendary Sunmeadow Wayfarer. Follow the trail of hand-drawn maps, witnesses, and cryptic riddles to unearth their hidden treasure stash!',
+    objective: {
+      type: 'inspect_spot',
+      spotId: 'clue_brook_lockbox',
+      label: 'Follow the trail of maps and riddles to uncover the Sunken Wayfarer’s Stash',
+    },
+    stages: [
+      {
+        journalEntry:
+          'Keeper Orin handed me a faded parchment map of a bridge, pond, and cottage with a crimson ✕ on the eastern shore. I should study the map and inspect the marked spot.',
+        clueId: 'clue_map_village_pond',
+        giverReminderDialogue: [
+          'Take another look at that faded sketch in your Quest Log—match the wooden bridge and red-roofed cottage right here in Sunmeadow, and check the old stone on the southeast bank!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'clue_village_mooring',
+          label: 'Use Orin’s Faded Village Sketch to find the marked spot',
+        },
+        discoverySpeaker: 'Weathered Mooring Stone',
+        discoveryDialogue: [
+          'You kneel beside the old mooring stone and notice a loose cap fitted cleanly into its base!',
+          'Inside isn’t gold—just a sealed brass tube containing a salt-stained riddle scroll!',
+        ],
+        advanceToast: 'New Clue Found: Salt-Stained Brass Tube Riddle!',
+      },
+      {
+        journalEntry:
+          'Inside the mooring stone I found a riddle speaking of “three wooden spans” and a wanderer camped where four roads meet. I need to figure out who saw the lantern pass and question them.',
+        clueId: 'clue_riddle_crossroads',
+        giverReminderDialogue: [
+          'A riddle inside the mooring stone? “Where four roads meet” sounds like the big cobblestone crossroads up on Route 1—ask whoever is camped there!',
+        ],
+        objective: {
+          type: 'talk_npc',
+          npcId: 'r1_villager_mara',
+          label: 'Decipher the Salt-Stained Riddle and question the witness it describes',
+        },
+        discoverySpeaker: 'Traveler Mara · Clue Lead',
+        discoveryDialogue: [
+          'Wait—let me see that brass tube riddle! Haha, no way!! That’s about the old Sunmeadow Wayfarer’s lantern trail!',
+          'Years back I spotted a mossy stone cairn tucked behind a little garden pond on the west side of Blossom Orchard. Here—I’ll sketch what I remember onto parchment for you!',
+        ],
+        advanceToast: 'New Map Received: Mara’s Charcoal Orchard Sketch!',
+      },
+      {
+        journalEntry:
+          'Traveler Mara sketched a hand-drawn map of Blossom Orchard marking a hidden cairn near a western pond. I should find and inspect the cairn.',
+        clueId: 'clue_map_orchard_pond',
+        giverReminderDialogue: [
+          'Traveler Mara drew you an orchard map? Open it from your Quest Log and look for the garden pond in Blossom Orchard!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'clue_orchard_cairn',
+          label: 'Follow Mara’s Orchard Sketch to locate the hidden cairn',
+        },
+        discoverySpeaker: 'Mossy Orchard Cairn',
+        discoveryDialogue: [
+          'Lifting the top stone of the mossy cairn reveals a tarnished brass key wrapped in oiled linen!',
+          'Inked across the linen is one final verse — The Brookside Cipher!',
+        ],
+        advanceToast: 'Final Clue Found: The Brookside Cipher!',
+      },
+      {
+        journalEntry:
+          'Beneath the orchard cairn I found a tarnished brass key and The Brookside Cipher, hinting at three pine bridges, an angler’s blue roof, and a quiet eastern back-pool.',
+        clueId: 'clue_riddle_brook_pool',
+        giverReminderDialogue: [
+          'A brass key and a final cipher about an angler’s blue roof and three bridges?! You’re one step away from the real stash—bring word back once you open it!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'clue_brook_lockbox',
+          label: 'Solve The Brookside Cipher and unlock the Sunken Wayfarer’s Stash',
+        },
+        discoverySpeaker: 'Sunken Wayfarer Lockbox',
+        discoveryDialogue: [
+          'The tarnished brass key slides cleanly into the mossy lockbox half-buried beside the quiet eastern pool — CLICK!',
+          'Inside rests the legendary Wayfarer’s Brass Compass, a glittering Tide Shard, and a pouch of ancient gold coins! Return to Keeper Orin in Sunmeadow Village to share the discovery!',
+        ],
+        advanceToast: 'Stash Unlocked! Return to Keeper Orin in Sunmeadow Village!',
+      },
+    ],
+    offerDialogue: [
+      'Say, young Wayfarer—now that you’ve got a partner at your side, have you got a sharp eye for riddles and old maps?',
+      'A famed Sunmeadow Wayfarer hid an heirloom stash before setting off into Solara, leaving behind a chain of maps and ciphers. Here—take this faded sketch and see if you can crack the trail!',
+    ],
+    inProgressDialogue: [
+      'Keep checking your Quest Log to unfold your current Clue Map or Riddle Scroll—every clue leads straight to the next!',
+    ],
+    completeDialogue: [
+      'BY THE WAYSTONES!! You actually solved the entire Wayfarer’s trail and recovered the Brass Compass?!',
+      'Nobody in Sunmeadow has cracked that cipher in forty years! Keep the Brass Compass, the Tide Shard, the Gilded Prisms, and this pouch of Gold—you earned every coin!',
+    ],
+    rewardGold: 1200,
+    rewardItems: [
+      { itemId: 'prime_core', quantity: 3 },
+      { itemId: 'tide_shard', quantity: 1 },
+      { itemId: 'revival_dew', quantity: 2 },
+    ],
+    rewardKeyItemId: 'wayfarer_compass',
+  },
+
+  mystery_prospector_vault: {
+    id: 'mystery_prospector_vault',
+    category: 'mystery',
+    chapterLabel: 'TREASURE TRAIL · MYSTERY',
+    title: 'The Prospector’s Lost Vault',
+    giverNpcId: 'clearing_cartographer',
+    giverName: 'Cartographer Hal',
+    locationLabel: 'Sunlit Clearing',
+    summary:
+      'Retired Cartographer Hal spent decades chasing rumors of a Sealed Surveyor’s Vault hidden beneath the hills around Sunlit Clearing. Piece together field notes, subterranean maps, and cavern witnesses to open it!',
+    objective: {
+      type: 'inspect_spot',
+      spotId: 'clue_elder_vault',
+      label: 'Piece together the Surveyor’s clues and unseal the Lost Vault',
+    },
+    stages: [
+      {
+        journalEntry:
+          'Cartographer Hal gave me a Surveyor Field Note pointing toward a still reflection pool northwest of the cobbled trial circle where twin Waystones hum.',
+        clueId: 'clue_riddle_clearing_pool',
+        giverReminderDialogue: [
+          'Re-read my Surveyor Field Note in your Quest Log—look around the northwest reflection pool right here in Sunlit Clearing!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'clue_clearing_marker',
+          label: 'Decipher Hal’s Surveyor Note and find the carved survey marker',
+        },
+        discoverySpeaker: 'Runed Survey Marker',
+        discoveryDialogue: [
+          'Brushing moss off the carved survey marker reveals a recessed slate plate etched with underground tunnels!',
+          'You press a sheet of parchment over the etching and lift a crisp charcoal map: Subterranean Pool Sketch!',
+        ],
+        advanceToast: 'New Map Rubbing: Subterranean Pool Sketch!',
+      },
+      {
+        journalEntry:
+          'The charcoal rubbing shows rocky cavern pillars and a glowing blue underground lake with a crimson ✕ on its southern edge. I should explore the cavern west of Sunlit Clearing.',
+        clueId: 'clue_map_cavern_lake',
+        giverReminderDialogue: [
+          'A rubbing of an underground crystal lake?! That has to be inside Glimmerstone Cavern just west of this clearing!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'clue_cavern_plinth',
+          label: 'Follow the Subterranean Pool Sketch inside Glimmerstone Cavern',
+        },
+        discoverySpeaker: 'Cracked Crystal Plinth',
+        discoveryDialogue: [
+          'You find the crystal plinth right where the charcoal map marked it—but half the inscription has been freshly chiseled onto a slate copy!',
+          'Snagged on a quartz splinter is a torn lantern ribbon monogrammed “—B. (Foreman)”. Someone from the cavern crew must have copied the final map!',
+        ],
+        advanceToast: 'New Lead: Question Foreman Borin inside Glimmerstone Cavern!',
+      },
+      {
+        journalEntry:
+          'A lantern ribbon signed “—B. (Foreman)” was snagged on the cracked crystal plinth. I should question Foreman Borin near the entrance of Glimmerstone Cavern.',
+        giverReminderDialogue: [
+          'Foreman Borin’s lantern ribbon on the plinth? Go ask Borin near the cavern entrance what he copied off that stone!',
+        ],
+        objective: {
+          type: 'talk_npc',
+          npcId: 'miner_borin',
+          label: 'Question Foreman Borin in Glimmerstone Cavern about the plinth rubbing',
+        },
+        discoverySpeaker: 'Foreman Borin · Clue Lead',
+        discoveryDialogue: [
+          'Hah! Busted!! Yeah, that was my ribbon—I copied those runes onto slate last week before a cave-in cracked the plinth!',
+          'Never could spare time to chase it myself, though it clearly maps out Elder Moss Hollow east of Sunlit Clearing. Here—take my Slate Rubbing and see what’s sealed out there!',
+        ],
+        advanceToast: 'Final Map Received: Borin’s Slate Rubbing!',
+      },
+      {
+        journalEntry:
+          'Foreman Borin handed me his Slate Rubbing showing a moss shrine, an eastern spring pond, and a crimson ✕ tucked just north of the spring. Time to unseal the vault!',
+        clueId: 'clue_map_elder_vault',
+        giverReminderDialogue: [
+          'Open Borin’s Slate Rubbing in your Quest Log—follow the east trail out of Sunlit Clearing into Elder Moss Hollow and inspect the spot north of the eastern spring pond!',
+        ],
+        objective: {
+          type: 'inspect_spot',
+          spotId: 'clue_elder_vault',
+          label: 'Use Borin’s Slate Rubbing to locate and open the Sealed Surveyor’s Vault',
+        },
+        discoverySpeaker: 'Sealed Surveyor’s Vault',
+        discoveryDialogue: [
+          'Pressing the carved capstone north of the spring pond triggers an ancient counterweight — the mossy vault lid slides open!',
+          'Inside gleams raw Aetherite Ore, elemental Evolution Shards, and the Surveyor’s Starlight Seal! Bring word back to Cartographer Hal in Sunlit Clearing!',
+        ],
+        advanceToast: 'Vault Unsealed! Return to Cartographer Hal in Sunlit Clearing!',
+      },
+    ],
+    offerDialogue: [
+      'Ah, a sharp-eyed Wayfarer! Tell me—do you enjoy puzzles that make you actually think?',
+      'Old Solaran surveyors sealed a treasure vault somewhere in these hills and split its location across stone markers, cavern rubbings, and riddles. Take my first Field Note—if you crack it, the vault’s riches are yours!',
+    ],
+    inProgressDialogue: [
+      'Check your Quest Log anytime to re-read your notes or unfold your parchment maps!',
+    ],
+    completeDialogue: [
+      'INCREDIBLE!! You traced the survey stone, the crystal plinth, Borin’s slate rubbing, AND unsealed the Surveyor’s Vault?!',
+      'Take every bit of this hoard—1,650 Gold, two chunks of pure Aetherite Ore, Ember & Volt Shards, Dusk Prisms, and the Surveyor’s Starlight Seal! True Wayfarer legend!',
+    ],
+    rewardGold: 1650,
+    rewardItems: [
+      { itemId: 'aetherite_ore', quantity: 2 },
+      { itemId: 'ember_shard', quantity: 1 },
+      { itemId: 'volt_shard', quantity: 1 },
+      { itemId: 'dusk_core', quantity: 3 },
+    ],
+    rewardKeyItemId: 'surveyor_seal',
+  },
+
   side_prism_fox: {
     id: 'side_prism_fox',
     category: 'side',
@@ -428,8 +727,7 @@ export const QUESTS: Record<string, QuestDef> = {
 
 export const QUEST_LIST: QuestDef[] = Object.values(QUESTS);
 
-export function isQuestObjectiveMet(quest: QuestDef, progress: PlayerProgress): boolean {
-  const obj = quest.objective;
+export function isObjectiveSatisfied(obj: QuestObjective, progress: PlayerProgress): boolean {
   switch (obj.type) {
     case 'catch_species':
       return (
@@ -449,9 +747,136 @@ export function isQuestObjectiveMet(quest: QuestDef, progress: PlayerProgress): 
       return progress.sigils.includes(obj.sigilName);
     case 'visit_map':
       return progress.visitedMaps.includes(obj.mapId);
+    case 'inspect_spot':
+      return progress.inspectedClues.includes(obj.spotId);
+    case 'talk_npc':
+      // Handled via stage progression in questStages
+      return false;
   }
+}
+
+export function getQuestStageIndex(quest: QuestDef, progress: PlayerProgress): number {
+  if (!quest.stages || quest.stages.length === 0) return 0;
+  const raw = progress.questStages[quest.id] ?? 0;
+  // Auto-advance if the current stage objective is passively satisfied (e.g. pickup/trainer/species already met)
+  let idx = Math.max(0, Math.min(raw, quest.stages.length));
+  while (idx < quest.stages.length) {
+    const st = quest.stages[idx];
+    if (st.objective.type !== 'talk_npc' && isObjectiveSatisfied(st.objective, progress)) {
+      idx++;
+    } else {
+      break;
+    }
+  }
+  return idx;
+}
+
+export function getCurrentQuestStage(quest: QuestDef, progress: PlayerProgress): QuestStageDef | undefined {
+  if (!quest.stages || quest.stages.length === 0) return undefined;
+  const idx = getQuestStageIndex(quest, progress);
+  return idx < quest.stages.length ? quest.stages[idx] : undefined;
+}
+
+export function isQuestObjectiveMet(quest: QuestDef, progress: PlayerProgress): boolean {
+  if (quest.stages && quest.stages.length > 0) {
+    return getQuestStageIndex(quest, progress) >= quest.stages.length;
+  }
+  return isObjectiveSatisfied(quest.objective, progress);
 }
 
 export function getQuestForNpc(npcId: string): QuestDef | undefined {
   return QUEST_LIST.find((q) => q.giverNpcId === npcId);
+}
+
+/** Find if talking to `npcId` currently advances a `talk_npc` stage of an active multi-stage quest! */
+export function getActiveNpcLead(
+  npcId: string,
+  progress: PlayerProgress,
+): { quest: QuestDef; stageIndex: number; stage: QuestStageDef; nextClueId?: string } | undefined {
+  for (const q of QUEST_LIST) {
+    if (!q.stages || !progress.activeQuests.includes(q.id) || progress.completedQuests.includes(q.id)) {
+      continue;
+    }
+    const idx = getQuestStageIndex(q, progress);
+    const st = q.stages[idx];
+    if (st && st.objective.type === 'talk_npc' && st.objective.npcId === npcId) {
+      return {
+        quest: q,
+        stageIndex: idx,
+        stage: st,
+        nextClueId: q.stages[idx + 1]?.clueId,
+      };
+    }
+  }
+  return undefined;
+}
+
+/** Find if inspecting `spotId` advances an active multi-stage quest! */
+export function getActiveClueSpotMatch(
+  spotId: string,
+  progress: PlayerProgress,
+): { quest: QuestDef; stageIndex: number; stage: QuestStageDef; nextClueId?: string } | undefined {
+  for (const q of QUEST_LIST) {
+    if (!q.stages || !progress.activeQuests.includes(q.id) || progress.completedQuests.includes(q.id)) {
+      continue;
+    }
+    const idx = getQuestStageIndex(q, progress);
+    const st = q.stages[idx];
+    if (st && st.objective.type === 'inspect_spot' && st.objective.spotId === spotId) {
+      return {
+        quest: q,
+        stageIndex: idx,
+        stage: st,
+        nextClueId: q.stages[idx + 1]?.clueId,
+      };
+    }
+  }
+  return undefined;
+}
+
+/** All hidden clue spot IDs currently active on the player's current quest stages */
+export function getActiveClueSpotIds(progress: PlayerProgress): string[] {
+  const ids: string[] = [];
+  for (const q of QUEST_LIST) {
+    if (!q.stages || !progress.activeQuests.includes(q.id) || progress.completedQuests.includes(q.id)) {
+      continue;
+    }
+    const st = getCurrentQuestStage(q, progress);
+    if (st && st.objective.type === 'inspect_spot') {
+      ids.push(st.objective.spotId);
+    }
+  }
+  return ids;
+}
+
+/** All witness NPC IDs currently waiting to be questioned for a multi-stage quest */
+export function getActiveLeadNpcIds(progress: PlayerProgress): string[] {
+  const ids: string[] = [];
+  for (const q of QUEST_LIST) {
+    if (!q.stages || !progress.activeQuests.includes(q.id) || progress.completedQuests.includes(q.id)) {
+      continue;
+    }
+    const st = getCurrentQuestStage(q, progress);
+    if (st && st.objective.type === 'talk_npc') {
+      ids.push(st.objective.npcId);
+    }
+  }
+  return ids;
+}
+
+/** All Clue Scroll / Parchment Map IDs unlocked so far by the player */
+export function getDiscoveredClueIds(progress: PlayerProgress): string[] {
+  const out: string[] = [];
+  for (const q of QUEST_LIST) {
+    if (!q.stages) continue;
+    const isActive = progress.activeQuests.includes(q.id);
+    const isDone = progress.completedQuests.includes(q.id);
+    if (!isActive && !isDone) continue;
+    const maxStage = isDone ? q.stages.length - 1 : Math.min(getQuestStageIndex(q, progress), q.stages.length - 1);
+    for (let i = 0; i <= maxStage; i++) {
+      const cid = q.stages[i]?.clueId;
+      if (cid && !out.includes(cid)) out.push(cid);
+    }
+  }
+  return out;
 }

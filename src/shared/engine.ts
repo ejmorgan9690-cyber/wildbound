@@ -441,6 +441,8 @@ export function createInitialProgress(): PlayerProgress {
     battleMusicMuted: false,
     activeQuests: [],
     completedQuests: [],
+    questStages: {},
+    inspectedClues: [],
     keyItems: [],
     bagTier: 1,
     miningLevel: 1,
@@ -486,6 +488,9 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
       battleMusicMuted: parsed.battleMusicMuted ?? false,
       activeQuests: Array.isArray(parsed.activeQuests) ? parsed.activeQuests : [],
       completedQuests: Array.isArray(parsed.completedQuests) ? parsed.completedQuests : [],
+      questStages:
+        parsed.questStages && typeof parsed.questStages === 'object' ? parsed.questStages : {},
+      inspectedClues: Array.isArray(parsed.inspectedClues) ? parsed.inspectedClues : [],
       keyItems: Array.isArray(parsed.keyItems) ? parsed.keyItems : [],
       bagTier:
         parsed.bagTier === 1 || parsed.bagTier === 2 || parsed.bagTier === 3 || parsed.bagTier === 4

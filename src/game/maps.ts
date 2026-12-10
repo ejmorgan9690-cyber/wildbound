@@ -139,6 +139,18 @@ export interface MapOreNode {
   tier: 'surface' | 'cavern' | 'deep' | 'apex';
 }
 
+export interface MapClueSpot {
+  id: string;
+  x: number;
+  y: number;
+  name: string;
+  style: 'stone' | 'cairn' | 'plinth' | 'lockbox' | 'relay';
+  /** Flavor text when inspected before holding the matching quest clue */
+  dormantText: string;
+  /** Flavor text if re-inspected after already uncovering its secret */
+  completedText: string;
+}
+
 export interface MapMythicBoss {
   id: string;
   speciesId: string;
@@ -165,6 +177,7 @@ export interface GameMapDef {
   signs: MapSign[];
   pickups: MapPickup[];
   oreNodes?: MapOreNode[];
+  clueSpots?: MapClueSpot[];
   encounters: EncounterEntry[];
   waterEncounters?: WaterEncounterEntry[];
 }
@@ -331,6 +344,19 @@ function buildSunmeadowVillage(): GameMapDef {
     ],
     pickups: [
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
+    ],
+    clueSpots: [
+      {
+        id: 'clue_village_mooring',
+        x: 22,
+        y: 19,
+        name: 'Weathered Mooring Stone',
+        style: 'stone',
+        dormantText:
+          'An old weathered mooring stone sits half-sunk in the grass beside Sunmeadow Pond. Faint initials are carved into its cap, though you aren’t sure what they mean yet.',
+        completedText:
+          'The hollow base of the mooring stone is empty now—you already retrieved the brass riddle tube hidden inside.',
+      },
     ],
     encounters: [
       { speciesId: 'pipmouse', minLevel: 1, maxLevel: 1, weight: 26 },
@@ -1034,6 +1060,19 @@ function buildSunmeadowOrchard(): GameMapDef {
       { id: 'orchard_super_tonic', x: 4, y: 20, itemId: 'super_tonic', quantity: 2 },
       { id: 'orchard_prime_cores', x: 23, y: 4, itemId: 'prime_core', quantity: 2 },
     ],
+    clueSpots: [
+      {
+        id: 'clue_orchard_cairn',
+        x: 4,
+        y: 15,
+        name: 'Mossy Orchard Cairn',
+        style: 'cairn',
+        dormantText:
+          'A neat little stack of mossy orchard stones rests south of the garden pond. Without a clue, you see no reason to disturb it.',
+        completedText:
+          'You already lifted the capstone here and recovered the tarnished brass key and Brookside Cipher.',
+      },
+    ],
     encounters: [
       { speciesId: 'cottontuft', minLevel: 2, maxLevel: 3, weight: 15 },
       { speciesId: 'fluffseed', minLevel: 2, maxLevel: 3, weight: 14 },
@@ -1193,6 +1232,19 @@ function buildDewdropBrook(): GameMapDef {
     oreNodes: [
       { id: 'brook_ore_1', x: 9, y: 9, tier: 'surface' },
       { id: 'brook_ore_2', x: 15, y: 15, tier: 'surface' },
+    ],
+    clueSpots: [
+      {
+        id: 'clue_brook_lockbox',
+        x: 21,
+        y: 16,
+        name: 'Mossy Bank Lockbox',
+        style: 'lockbox',
+        dormantText:
+          'A heavy iron-banded lockbox is half-buried in the quiet moss bank beside the eastern pool. Its brass keyhole is sealed tight—you’d need the matching key and cipher to open it.',
+        completedText:
+          'The weathered Wayfarer lockbox stands unlatched and empty beside the sparkling pool.',
+      },
     ],
     encounters: [
       { speciesId: 'puddletad', minLevel: 2, maxLevel: 4, weight: 15 },
@@ -1459,6 +1511,20 @@ function buildSunlitClearing(): GameMapDef {
           'Stop inside our green-roofed Ranger Outpost up north to look at the Waystone readings!',
         ],
       },
+      {
+        id: 'clearing_cartographer',
+        name: 'Cartographer Hal',
+        role: 'villager',
+        spriteRow: 5,
+        spriteId: 5,
+        x: 21,
+        y: 23,
+        facing: 'left',
+        lookAround: true,
+        dialogue: [
+          'Every hill and cavern in Solara hides old surveyor markers if you know how to read a parchment map!',
+        ],
+      },
     ],
     signs: [
       { x: 16, y: 30, text: 'SUNLIT CLEARING — Ancient Waystone Circle & Trial 1 (Warden Apprentice Vance).' },
@@ -1474,6 +1540,19 @@ function buildSunlitClearing(): GameMapDef {
     oreNodes: [
       { id: 'clearing_ore_1', x: 6, y: 13, tier: 'surface' },
       { id: 'clearing_ore_2', x: 32, y: 12, tier: 'surface' },
+    ],
+    clueSpots: [
+      {
+        id: 'clue_clearing_marker',
+        x: 7,
+        y: 9,
+        name: 'Runed Survey Marker',
+        style: 'stone',
+        dormantText:
+          'An ancient Solaran surveyor’s stone stands beside the still northwest reflection pool, its etched slate face hidden beneath moss.',
+        completedText:
+          'The moss-cleared survey stone still shows the faint underground tunnel etching you copied onto parchment.',
+      },
     ],
     encounters: [
       { speciesId: 'pipmouse', minLevel: 2, maxLevel: 3, weight: 9 },
@@ -1694,6 +1773,19 @@ function buildGlimmerCavern(): GameMapDef {
       { id: 'cavern_ore_5', x: 24, y: 19, tier: 'cavern' },
       { id: 'cavern_ore_6', x: 15, y: 14, tier: 'cavern' },
     ],
+    clueSpots: [
+      {
+        id: 'clue_cavern_plinth',
+        x: 3,
+        y: 12,
+        name: 'Cracked Crystal Plinth',
+        style: 'plinth',
+        dormantText:
+          'A cracked quartz plinth overlooks the glowing northwest crystal pool. Someone recently chiseled around its weathered runes.',
+        completedText:
+          'The cracked crystal plinth where you found Foreman Borin’s snagged lantern ribbon.',
+      },
+    ],
     encounters: [
       { speciesId: 'pebblite', minLevel: 3, maxLevel: 5, weight: 18 },
       { speciesId: 'flarebat', minLevel: 3, maxLevel: 5, weight: 18 },
@@ -1850,6 +1942,30 @@ function buildElderGrove(): GameMapDef {
     ],
     oreNodes: [
       { id: 'grove_ore_1', x: 10, y: 15, tier: 'cavern' },
+    ],
+    clueSpots: [
+      {
+        id: 'clue_elder_relay',
+        x: 10,
+        y: 10,
+        name: 'Syndicate Listening Relay',
+        style: 'relay',
+        dormantText:
+          'A strange copper cylinder hums quietly in the moss beside the boulders. Without Archivist Soren’s frequency survey, you aren’t sure how to crack its hatch.',
+        completedText:
+          'The disabled Syndicate copper relay sits silent in the moss—you already decoded its hidden log.',
+      },
+      {
+        id: 'clue_elder_vault',
+        x: 22,
+        y: 8,
+        name: 'Sealed Surveyor’s Vault',
+        style: 'lockbox',
+        dormantText:
+          'A carved stone capstone sits flush with the moss just north of the eastern spring pond. Without the surveyor’s rubbing, its concealed latch won’t budge.',
+        completedText:
+          'The ancient Surveyor’s Vault rests open beneath the whispering pines.',
+      },
     ],
     encounters: [
       { speciesId: 'acornip', minLevel: 4, maxLevel: 6, weight: 13 },

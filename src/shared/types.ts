@@ -248,6 +248,10 @@ export interface PlayerProgress {
   battleMusicMuted: boolean;
   activeQuests: string[];
   completedQuests: string[];
+  /** Current 0-based stage index for multi-stage mystery & clue quests */
+  questStages: Record<string, number>;
+  /** Hidden world clue spots & caches already uncovered */
+  inspectedClues: string[];
   keyItems: string[];
   bagTier: 1 | 2 | 3 | 4;
   miningLevel: number;

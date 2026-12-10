@@ -4,6 +4,7 @@ import {
   SOLID_TILES,
   TILES,
   type GameMapDef,
+  type MapClueSpot,
   type MapMythicBoss,
   type MapNpc,
   type MapOreNode,
@@ -40,6 +41,9 @@ export interface OverworldBridgeState {
   activeQuests?: string[];
   completedQuests?: string[];
   questReadyNpcIds?: string[];
+  questLeadNpcIds?: string[];
+  activeClueSpotIds?: string[];
+  inspectedClues?: string[];
   hasFishingRod?: boolean;
   hasPickaxe?: boolean;
   paused: boolean;
@@ -75,6 +79,7 @@ export class OverworldScene extends Phaser.Scene {
   private mythicSprites = new Map<string, { boss: MapMythicBoss; objs: Phaser.GameObjects.GameObject[] }>();
   private pickupSprites = new Map<string, Phaser.GameObjects.Image>();
   private oreSprites = new Map<string, { vein: MapOreNode; img: Phaser.GameObjects.Image }>();
+  private clueSpotObjs = new Map<string, { spot: MapClueSpot; objs: Phaser.GameObjects.GameObject[] }>();
   /** Respawn epoch ms for depleted ore veins */
   private oreDepletedUntil = new Map<string, number>();
   private isBusyFieldAction = false;
@@ -233,9 +238,13 @@ export class OverworldScene extends Phaser.Scene {
       prevDefeated !== this.bridgeState.defeatedTrainers.length ||
       next.activeQuests !== undefined ||
       next.completedQuests !== undefined ||
-      next.questReadyNpcIds !== undefined
+      next.questReadyNpcIds !== undefined ||
+      next.questLeadNpcIds !== undefined
     ) {
       this.refreshNpcMarkers();
+    }
+    if (next.activeClueSpotIds !== undefined || next.inspectedClues !== undefined) {
+      this.refreshClueSpots();
     }
     if (prevMythics !== this.bridgeState.defeatedMythics.length) {
       this.refreshMythics();
@@ -637,6 +646,9 @@ export class OverworldScene extends Phaser.Scene {
     if (this.mapDef.oreNodes?.some((v) => v.x === tx && v.y === ty)) {
       return { x: tx, y: ty };
     }
+    if (this.mapDef.clueSpots?.some((c) => c.x === tx && c.y === ty)) {
+      return { x: tx, y: ty };
+    }
     if (this.mapDef.signs.some((s) => s.x === tx && s.y === ty)) {
       return { x: tx, y: ty };
     }
@@ -851,6 +863,8 @@ export class OverworldScene extends Phaser.Scene {
     this.pickupSprites.clear();
     this.oreSprites.forEach((o) => o.img.destroy());
     this.oreSprites.clear();
+    this.clueSpotObjs.forEach((c) => c.objs.forEach((o) => o.destroy()));
+    this.clueSpotObjs.clear();
     this.particles.forEach((p) => p.dot.destroy());
     this.particles = [];
     this.playerSprite?.destroy();
@@ -964,9 +978,10 @@ export class OverworldScene extends Phaser.Scene {
       this.decorateMapProps(mapId);
       this.renderExitLabels();
 
-      // 3. Ground Item Pickups, Mineable Ore Veins & Mythic Guardian Boss Shrines
+      // 3. Ground Item Pickups, Mineable Ore Veins, Clue Landmarks & Mythic Guardian Boss Shrines
       this.refreshPickups();
       this.refreshOreNodes();
+      this.refreshClueSpots();
       this.refreshMythics();
 
       // 4. Painted HD Anime Chibi NPCs + soft cast sunlight shadows + floating nameplates!
@@ -1811,15 +1826,113 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  private refreshClueSpots() {
+    this.clueSpotObjs.forEach((c) => c.objs.forEach((o) => o.destroy()));
+    this.clueSpotObjs.clear();
+    if (!this.mapDef?.clueSpots) return;
+    const activeIds = this.bridgeState.activeClueSpotIds ?? [];
+    const inspectedIds = this.bridgeState.inspectedClues ?? [];
+
+    for (const spot of this.mapDef.clueSpots) {
+      const cx = spot.x * TILE_SIZE + TILE_SIZE / 2;
+      const cy = spot.y * TILE_SIZE + TILE_SIZE / 2 + 2;
+      const depth = 100 + spot.y * 10 + 3;
+      const isActive = activeIds.includes(spot.id);
+      const isDone = inspectedIds.includes(spot.id);
+      const objs: Phaser.GameObjects.GameObject[] = [];
+
+      // Ground contact shadow
+      objs.push(this.add.ellipse(cx, cy + 7, 22, 9, 0x0b1724, 0.38).setDepth(depth - 1));
+
+      if (spot.style === 'stone') {
+        objs.push(
+          this.add
+            .rectangle(cx, cy, 16, 20, 0x94a3b8, 1)
+            .setStrokeStyle(1.6, 0x334155, 1)
+            .setDepth(depth),
+        );
+        objs.push(
+          this.add
+            .rectangle(cx, cy - 3, 9, 6, 0x475569, 0.7)
+            .setDepth(depth + 0.1),
+        );
+      } else if (spot.style === 'cairn') {
+        objs.push(this.add.ellipse(cx, cy + 4, 18, 10, 0x64748b, 1).setStrokeStyle(1.4, 0x334155).setDepth(depth));
+        objs.push(this.add.ellipse(cx, cy - 2, 13, 8, 0x94a3b8, 1).setStrokeStyle(1.3, 0x334155).setDepth(depth + 0.1));
+        objs.push(this.add.ellipse(cx, cy - 7, 8, 5, 0xcbd5e1, 1).setStrokeStyle(1.1, 0x475569).setDepth(depth + 0.2));
+      } else if (spot.style === 'plinth') {
+        objs.push(
+          this.add
+            .rectangle(cx, cy + 1, 16, 18, 0x475569, 1)
+            .setStrokeStyle(1.5, 0x1e293b)
+            .setDepth(depth),
+        );
+        objs.push(
+          this.add
+            .triangle(cx, cy - 8, 0, 10, 7, 0, 14, 10, 0x38bdf8, 0.9)
+            .setStrokeStyle(1.2, 0xe0f2fe)
+            .setDepth(depth + 0.2),
+        );
+      } else if (spot.style === 'lockbox') {
+        objs.push(
+          this.add
+            .rectangle(cx, cy + 1, 20, 14, isDone ? 0x57534e : 0x78350f, 1)
+            .setStrokeStyle(1.6, 0xd97706)
+            .setDepth(depth),
+        );
+        objs.push(
+          this.add
+            .rectangle(cx, cy + 1, 5, 5, isDone ? 0x9ca3af : 0xfbbf24, 1)
+            .setDepth(depth + 0.2),
+        );
+      } else {
+        // Syndicate Listening Relay
+        objs.push(
+          this.add
+            .rectangle(cx, cy + 1, 14, 16, 0x9f1239, 1)
+            .setStrokeStyle(1.5, 0xfda4af)
+            .setDepth(depth),
+        );
+        objs.push(
+          this.add
+            .circle(cx, cy - 9, 3.2, isDone ? 0x64748b : 0xa855f7, 1)
+            .setDepth(depth + 0.2),
+        );
+      }
+
+      // Subtle golden exploration glint ONLY when the player currently holds the matching clue!
+      if (isActive && !isDone) {
+        const glow = this.add
+          .circle(cx, cy - 3, 13, 0xfbbf24, 0.16)
+          .setStrokeStyle(1.6, 0xfef08a, 0.85)
+          .setDepth(depth + 0.4);
+        this.tweens.add({
+          targets: glow,
+          scale: { from: 0.82, to: 1.24 },
+          alpha: { from: 0.9, to: 0.22 },
+          duration: 900,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        objs.push(glow);
+      }
+
+      this.clueSpotObjs.set(spot.id, { spot, objs });
+    }
+  }
+
   private refreshNpcMarkers() {
     const activeQuests = this.bridgeState.activeQuests ?? [];
     const completedQuests = this.bridgeState.completedQuests ?? [];
     const readyNpcIds = this.bridgeState.questReadyNpcIds ?? [];
+    const leadNpcIds = this.bridgeState.questLeadNpcIds ?? [];
 
     for (const entry of this.npcSprites) {
       if (!entry.marker) continue;
       const quest = getQuestForNpc(entry.npc.id);
       const isQuestTurnIn = readyNpcIds.includes(entry.npc.id);
+      const isQuestLead = leadNpcIds.includes(entry.npc.id);
       const isQuestAvailable =
         !!quest &&
         this.bridgeState.starterChosen &&
@@ -1832,6 +1945,8 @@ export class OverworldScene extends Phaser.Scene {
 
       if (isQuestTurnIn) {
         entry.marker.setText('✓').setColor('#4ade80').setVisible(true);
+      } else if (isQuestLead) {
+        entry.marker.setText('?').setColor('#fbbf24').setVisible(true);
       } else if (isQuestAvailable) {
         entry.marker.setText('?').setColor('#38bdf8').setVisible(true);
       } else if (isUndefeatedTrainer || isProfNeedStarter) {
@@ -2017,6 +2132,9 @@ export class OverworldScene extends Phaser.Scene {
       return false;
     }
     if (this.mapDef.oreNodes?.some((v) => v.x === x && v.y === y)) {
+      return false;
+    }
+    if (this.mapDef.clueSpots?.some((c) => c.x === x && c.y === y)) {
       return false;
     }
     return true;
@@ -2558,6 +2676,12 @@ export class OverworldScene extends Phaser.Scene {
       } else {
         gameBus.emit('interact:ore_vein', { vein: oreVein });
       }
+      return;
+    }
+
+    const clueSpot = this.mapDef.clueSpots?.find((c) => c.x === tx && c.y === ty);
+    if (clueSpot) {
+      gameBus.emit('interact:clue_spot', { spot: clueSpot });
       return;
     }
 

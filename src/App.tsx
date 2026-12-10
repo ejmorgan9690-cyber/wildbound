@@ -20,10 +20,11 @@ import {
 import { initNativeMobileUi, registerAndroidBackHandler } from './mobile/nativeBridge';
 import { OverworldScene } from './game/OverworldScene';
 import { gameBus } from './game/events';
-import { MAPS, type MapNpc, type MapOreNode } from './game/maps';
+import { MAPS, type MapClueSpot, type MapNpc, type MapOreNode } from './game/maps';
 import { music, type MusicTrackId } from './game/music';
 import { sfx } from './game/sound';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
+import { ClueParchmentModal } from './components/ClueParchmentModal';
 import { EvolutionOverlay } from './components/EvolutionOverlay';
 import { GameMenuModal } from './components/GameMenuModal';
 import { MobileControls } from './components/MobileControls';
@@ -64,7 +65,17 @@ import {
 } from './shared/items';
 import { MOVES } from './shared/moves';
 import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from './shared/species';
-import { KEY_ITEMS, QUEST_LIST, getQuestForNpc, isQuestObjectiveMet } from './shared/quests';
+import {
+  KEY_ITEMS,
+  QUEST_LIST,
+  getActiveClueSpotIds,
+  getActiveClueSpotMatch,
+  getActiveLeadNpcIds,
+  getActiveNpcLead,
+  getCurrentQuestStage,
+  getQuestForNpc,
+  isQuestObjectiveMet,
+} from './shared/quests';
 import { STORY_CUTSCENES, type StoryCutscene } from './shared/story';
 import type { MapId, PlayerAppearance, PlayerProgress } from './shared/types';
 
@@ -99,6 +110,7 @@ export function App() {
     subtitle: MAPS[progress.mapId].subtitle,
   });
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
+  const [activeClueId, setActiveClueId] = useState<string | null>(null);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [battle, setBattle] = useState<BattleConfig | null>(null);
   const [activeCutscene, setActiveCutscene] = useState<{ scene: StoryCutscene; onDone?: () => void } | null>(null);
@@ -248,6 +260,10 @@ export function App() {
   useEffect(() => {
     void initNativeMobileUi();
     return registerAndroidBackHandler(() => {
+      if (activeClueId) {
+        setActiveClueId(null);
+        return true;
+      }
       if (activeModal !== 'none') {
         setActiveModal('none');
         return true;
@@ -258,7 +274,7 @@ export function App() {
       }
       return false;
     });
-  }, [activeModal, dialogue]);
+  }, [activeClueId, activeModal, dialogue]);
 
   // Auto-save whenever key progress changes (after game starts)
   useEffect(() => {
@@ -294,6 +310,10 @@ export function App() {
     if (!started) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (activeClueId) {
+        setActiveClueId(null);
+        return;
+      }
       if (activeCutscene || evolutionQueue.length > 0 || postEvoMoveQueue.length > 0) return;
       if (dialogue) return;
       if (activeModal === 'menu') {
@@ -305,7 +325,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [started, activeModal, activeCutscene, dialogue, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [started, activeClueId, activeModal, activeCutscene, dialogue, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Track playtime while actively playing
   useEffect(() => {
@@ -338,10 +358,14 @@ export function App() {
       activeQuests: progress.activeQuests,
       completedQuests: progress.completedQuests,
       questReadyNpcIds,
+      questLeadNpcIds: getActiveLeadNpcIds(progress),
+      activeClueSpotIds: getActiveClueSpotIds(progress),
+      inspectedClues: progress.inspectedClues,
       hasFishingRod: progress.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
       hasPickaxe: progress.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       paused:
         activeModal !== 'none' ||
+        activeClueId !== null ||
         dialogue !== null ||
         battle !== null ||
         activeCutscene !== null ||
@@ -350,12 +374,13 @@ export function App() {
       dialogueOpen:
         dialogue !== null &&
         activeModal === 'none' &&
+        activeClueId === null &&
         battle === null &&
         activeCutscene === null &&
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, activeModal, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, activeModal, activeClueId, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -385,6 +410,9 @@ export function App() {
           !p.completedQuests.includes(q.id) &&
           isQuestObjectiveMet(q, p),
       ).map((q) => q.giverNpcId),
+      questLeadNpcIds: getActiveLeadNpcIds(p),
+      activeClueSpotIds: getActiveClueSpotIds(p),
+      inspectedClues: p.inspectedClues,
       hasFishingRod: p.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
       hasPickaxe: p.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       paused: false,
@@ -540,6 +568,9 @@ export function App() {
       gameBus.on('interact:ore_vein', ({ vein }) => {
         handleMineOreVein(vein);
       }),
+      gameBus.on('interact:clue_spot', ({ spot }) => {
+        handleClueSpotInteract(spot);
+      }),
       gameBus.on('interact:water', ({ mapId }) => {
         handleFishingBite(mapId);
       }),
@@ -587,6 +618,51 @@ export function App() {
 
     return () => unsubs.forEach((u) => u());
   }, [started]);
+
+  const handleClueSpotInteract = (spot: MapClueSpot) => {
+    const p = progressRef.current;
+    const match = getActiveClueSpotMatch(spot.id, p);
+    if (match) {
+      sfx.captureSuccess();
+      setDialogue({
+        speaker: match.stage.discoverySpeaker,
+        lines: match.stage.discoveryDialogue,
+        index: 0,
+        onComplete: () => {
+          setProgress((prev) => ({
+            ...prev,
+            inspectedClues: prev.inspectedClues.includes(spot.id)
+              ? prev.inspectedClues
+              : [...prev.inspectedClues, spot.id],
+            questStages: {
+              ...prev.questStages,
+              [match.quest.id]: match.stageIndex + 1,
+            },
+          }));
+          showToast(match.stage.advanceToast);
+          if (match.nextClueId) {
+            setActiveClueId(match.nextClueId);
+          }
+        },
+      });
+      return;
+    }
+
+    sfx.blip();
+    if (p.inspectedClues.includes(spot.id)) {
+      setDialogue({
+        speaker: spot.name,
+        lines: [spot.completedText],
+        index: 0,
+      });
+      return;
+    }
+    setDialogue({
+      speaker: spot.name,
+      lines: [spot.dormantText],
+      index: 0,
+    });
+  };
 
   const handleMineOreVein = (vein: MapOreNode) => {
     const p = progressRef.current;
@@ -736,13 +812,45 @@ export function App() {
         if (ki) showToast(`Received Story Relic: ${ki.name}!`);
       }
 
+      // Check if questioning this NPC advances an active OSRS-style multi-stage Mystery Quest!
+      const npcLead = getActiveNpcLead(npc.id, curr);
+      if (npcLead) {
+        setDialogue({
+          speaker: npcLead.stage.discoverySpeaker,
+          lines: npcLead.stage.discoveryDialogue,
+          index: 0,
+          onComplete: () => {
+            sfx.captureSuccess();
+            setProgress((prev) => ({
+              ...prev,
+              questStages: {
+                ...prev.questStages,
+                [npcLead.quest.id]: npcLead.stageIndex + 1,
+              },
+            }));
+            showToast(npcLead.stage.advanceToast);
+            if (npcLead.nextClueId) {
+              setActiveClueId(npcLead.nextClueId);
+            }
+          },
+        });
+        return;
+      }
+
       // Check if this NPC offers, tracks, or completes a Quest!
       const quest = getQuestForNpc(npc.id);
       if (quest && curr.starterChosen && !curr.completedQuests.includes(quest.id)) {
         const isActive = curr.activeQuests.includes(quest.id);
         if (!isActive) {
+          const initialClueId = quest.stages?.[0]?.clueId;
           setDialogue({
-            speaker: `${npc.name} · ${quest.category === 'story' ? 'Story Quest' : 'Side Quest'}`,
+            speaker: `${npc.name} · ${
+              quest.category === 'mystery'
+                ? 'Mystery Trail'
+                : quest.category === 'story'
+                  ? 'Story Quest'
+                  : 'Side Quest'
+            }`,
             lines: quest.offerDialogue,
             index: 0,
             onComplete: () => {
@@ -752,8 +860,14 @@ export function App() {
                 activeQuests: prev.activeQuests.includes(quest.id)
                   ? prev.activeQuests
                   : [...prev.activeQuests, quest.id],
+                questStages: quest.stages
+                  ? { ...prev.questStages, [quest.id]: 0 }
+                  : prev.questStages,
               }));
               showToast(`Quest Accepted: ${quest.title}!`);
+              if (initialClueId) {
+                setActiveClueId(initialClueId);
+              }
             },
           });
           return;
@@ -807,10 +921,12 @@ export function App() {
           });
           return;
         }
+        const currStage = getCurrentQuestStage(quest, curr);
         setDialogue({
           speaker: `${npc.name} · ${quest.title}`,
-          lines: quest.inProgressDialogue,
+          lines: currStage?.giverReminderDialogue ?? quest.inProgressDialogue,
           index: 0,
+          onComplete: currStage?.clueId ? () => setActiveClueId(currStage.clueId!) : undefined,
         });
         return;
       }
@@ -1870,6 +1986,14 @@ export function App() {
         open={activeModal === 'quests'}
         onClose={() => setActiveModal('none')}
         progress={progress}
+        onOpenClue={(clueId) => {
+          setActiveModal('none');
+          setActiveClueId(clueId);
+        }}
+      />
+      <ClueParchmentModal
+        clueId={activeClueId}
+        onClose={() => setActiveClueId(null)}
       />
 
       {/* Cinematic Evolution Sequence */}
