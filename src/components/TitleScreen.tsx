@@ -304,11 +304,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             <span className="inline-flex items-center gap-1">
                               <Clock className="w-3 h-3 text-slate-400" /> {formatPlayTime(data.playTimeSeconds)}
                             </span>
-                            {lead && (
-                              <span className="text-emerald-300 font-sans font-semibold">
-                                {leadSp?.name} Lv.{lead.level}
-                              </span>
-                            )}
                           </div>
                         </div>
                       </button>

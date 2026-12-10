@@ -33,8 +33,8 @@ export const StarterModal: React.FC<{
     <RpgDialog
       open={open}
       onClose={onClose}
-      title="CHOOSE YOUR FIRST WILDKIN"
-      subtitle="Professor Aldric’s Wayfarer Lab — Pick the partner that will walk beside you across Solara."
+      title="WAYSTONE RESONANCE CALLING"
+      subtitle="Hold your Heirloom Waystone Shard close — whichever young Wildkin answers its azure glow chooses you."
       allowLightDismiss={false}
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -86,7 +86,7 @@ export const StarterModal: React.FC<{
           onClick={() => onSelect(selectedId)}
           className="shrink-0 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-pixel text-xs shadow-lg transition cursor-pointer"
         >
-          CHOOSE {sp.name.toUpperCase()}
+          ✦ BOND WITH {sp.name.toUpperCase()}
         </button>
       </div>
     </RpgDialog>

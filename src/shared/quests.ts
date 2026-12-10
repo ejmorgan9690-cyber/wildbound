@@ -9,6 +9,13 @@ export interface KeyItemDef {
 }
 
 export const KEY_ITEMS: Record<string, KeyItemDef> = {
+  heirloom_shard: {
+    id: 'heirloom_shard',
+    name: 'Heirloom Waystone Shard',
+    description: 'A cracked azure Waystone crystal left behind by a missing Wayfarer relative. It glows softly whenever a resonant Wildkin or Waystone Obelisk is near.',
+    chapter: 'Prologue',
+    accentColor: '#38bdf8',
+  },
   wayfarer_charm: {
     id: 'wayfarer_charm',
     name: 'Aunt Clara’s Wayfarer Charm',

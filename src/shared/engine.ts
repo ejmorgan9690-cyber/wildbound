@@ -443,7 +443,7 @@ export function createInitialProgress(): PlayerProgress {
     completedQuests: [],
     questStages: {},
     inspectedClues: [],
-    keyItems: [],
+    keyItems: ['heirloom_shard'],
     bagTier: 1,
     miningLevel: 1,
     miningXp: 0,
