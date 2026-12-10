@@ -318,7 +318,7 @@ function buildSunmeadowVillage(): GameMapDef {
         lookAround: true,
         dialogue: [
           'Welcome to Sunmeadow Village, future Tamer!',
-          'Head into the blue-roofed Wayfarer Lab to the northwest to choose your first Wildkin from Professor Aldric—and don’t forget to stop by your cottage south of the square to say goodbye to Aunt Clara!',
+          'Head into the Wayfarer Guildhall to the northwest for your Bonding Rite with Guildmaster Aldric—and don’t forget to stop by your cottage south of the square to say goodbye to Aunt Clara!',
           'Once you have a partner, step north onto Dewdrop Trail to explore the meadows, side glades, and bind wild creatures!',
         ],
       },
@@ -359,7 +359,7 @@ function buildSunmeadowVillage(): GameMapDef {
       },
     ],
     signs: [
-      { x: 9, y: 8, text: 'WAYFARER LAB — Professor Aldric’s Wildkin Research & Starter Registry.' },
+      { x: 9, y: 8, text: 'WAYFARER GUILDHALL — Guildmaster Aldric’s Bonding Hall & Field Registry.' },
       { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Tamer Supplies.' },
       { x: 10, y: 3, text: 'NORTH: Route 1 (Dewdrop Trail) -> Sunlit Clearing. Make sure you have a Wildkin first!' },
     ],
@@ -418,8 +418,8 @@ function buildWayfarerLab(): GameMapDef {
 
   return {
     id: 'wayfarer_lab',
-    name: 'Wayfarer Lab',
-    subtitle: 'Professor Aldric’s Research Hall',
+    name: 'Wayfarer Guildhall',
+    subtitle: 'Guildmaster Aldric’s Bonding Hall',
     width: w,
     height: h,
     battleBg: 'lab',
@@ -432,15 +432,16 @@ function buildWayfarerLab(): GameMapDef {
     npcs: [
       {
         id: 'prof_aldric',
-        name: 'Prof. Aldric',
+        name: 'Guildmaster Aldric',
         role: 'professor',
         spriteRow: 1,
+        spriteId: 13,
         x: 6,
         y: 3,
         facing: 'down',
         dialogue: [
-          'Ah, welcome! Today you set out across the continent of Solara as an official Wayfarer Tamer.',
-          'Inspect the glowing Aether Prism pedestals or talk to me to pick your partner: Blazeling (Fire), Finspark (Water), or Bramblet (Grass)!',
+          'Ah, welcome to the Guildhall! Today you set out across Solara as an official Wayfarer.',
+          'Inspect the glowing Resonance Pedestals or talk to me to begin your Bonding Rite with Blazeling (Fire), Finspark (Water), or Bramblet (Grass)!',
         ],
       },
       {

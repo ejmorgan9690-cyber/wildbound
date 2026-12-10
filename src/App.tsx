@@ -522,7 +522,7 @@ export function App() {
           speaker: 'Scout Lena',
           lines: [
             'Hold on! Wildkins roam the tall grass on Route 1!',
-            'Step inside the blue-roofed Wayfarer Lab first and talk to Professor Aldric to get your starter partner.',
+            'Step inside the Wayfarer Guildhall first and speak with Guildmaster Aldric for your Bonding Rite.',
           ],
           index: 0,
         });
@@ -537,7 +537,7 @@ export function App() {
         if (p.starterChosen) {
           setDialogue({
             speaker: 'Aether Prism Pedestal',
-            lines: ['The remaining hexagonal Aether Prisms shimmer softly on Professor Aldric’s resonance table.'],
+            lines: ['The remaining hexagonal Aether Prisms shimmer softly on Guildmaster Aldric’s bonding pedestal.'],
             index: 0,
           });
         } else if (!p.completedCutscenes.includes('chapter1_lab_bonding')) {
@@ -595,7 +595,7 @@ export function App() {
           setDialogue({
             speaker: 'Ancient Waystone Obelisk',
             lines: [
-              'The carved obelisk hums with azure light! Register your first Wildkin at Wayfarer Lab to travel between attuned Waystones.',
+              'The carved obelisk hums with azure light! Complete your Bonding Rite at the Wayfarer Guildhall to travel between attuned Waystones.',
             ],
             index: 0,
           });
@@ -951,7 +951,7 @@ export function App() {
       return;
     }
     if (!p.starterChosen) {
-      showToast('Pick your starter Wildkin at Wayfarer Lab before battling wild fish!');
+      showToast('Complete your Bonding Rite at the Wayfarer Guildhall before battling wild fish!');
       return;
     }
 
@@ -1243,7 +1243,7 @@ export function App() {
         if (!curr.starterChosen) {
           setDialogue({
             speaker: npc.name,
-            lines: ['Pick your starter Wildkin from Professor Aldric first—then come back and we can talk trades!'],
+            lines: ['Complete your Bonding Rite with Guildmaster Aldric first—then come back and we can talk trades!'],
             index: 0,
           });
           return;
@@ -1305,7 +1305,7 @@ export function App() {
         if (!curr.starterChosen) {
           setDialogue({
             speaker: npc.name,
-            lines: ['Hey! Pick your starter Wildkin from Professor Aldric first, then come challenge me!'],
+            lines: ['Hey! Complete your Bonding Rite with Guildmaster Aldric first, then come challenge me!'],
             index: 0,
           });
           return;
@@ -1424,7 +1424,7 @@ export function App() {
 
   const handleChooseStarter = (speciesId: string) => {
     sfx.captureSuccess();
-    const starter = createWildkin(speciesId, 1, 'Wayfarer Lab', false);
+    const starter = createWildkin(speciesId, 1, 'Wayfarer Guildhall', false);
     const otherStarters = STARTER_IDS.filter((id) => id !== speciesId);
     const kaelStarter = otherStarters[Math.floor(Math.random() * otherStarters.length)] ?? 'finspark';
     setProgress((prev) => ({
@@ -1844,7 +1844,7 @@ export function App() {
 
   // Current goal hint for top bar
   const currentObjective = !progress.starterChosen
-    ? 'Enter Wayfarer Lab (blue roof) to pick your starter Wildkin'
+    ? 'Visit the Wayfarer Guildhall to begin your Bonding Rite'
     : progress.sigils.length < 8
       ? `Sigils: ${progress.sigils.length}/8 — Explore all 8 Solara Biomes & challenge Trial Wardens!`
       : !progress.sigils.includes('Celestial Summit Crown')

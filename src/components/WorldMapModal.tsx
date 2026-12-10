@@ -53,7 +53,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     hasHealing: true,
     hasLab: true,
     buildings: [
-      { name: 'Wayfarer Lab', tx: 6.5, ty: 5.5, color: '#38bdf8' },
+      { name: 'Wayfarer Guildhall', tx: 6.5, ty: 5.5, color: '#38bdf8' },
       { name: 'Sanctuary Lodge', tx: 18.5, ty: 5.5, color: '#fb7185' },
       { name: 'Outfitter Shop', tx: 6, ty: 16, color: '#60a5fa' },
       { name: 'Wayfarer Home', tx: 12.5, ty: 16, color: '#4ade80' },
@@ -1245,7 +1245,7 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
               )}
               {selectedNode.hasLab && (
                 <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-[11px] font-bold text-sky-300">
-                  Wayfarer Lab
+                  Wayfarer Guildhall
                 </span>
               )}
               {selectedNode.mythic && (
