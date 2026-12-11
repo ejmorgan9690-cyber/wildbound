@@ -914,75 +914,124 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 7. LUSH HAND-PAINTED TALL-GRASS MEADOWS (Stamping our studio-grade prop-tall-grass.png clusters!)
-  // Pass 7a: Soft organic rounded shadow bed beneath tall grass patches
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      if (!isTallGrassTile(getTile(tx, ty))) continue;
-      const px = tx * S;
-      const py = ty * S;
-      const n = isTallGrassTile(getTile(tx, ty - 1));
-      const s = isTallGrassTile(getTile(tx, ty + 1));
-      const w = isTallGrassTile(getTile(tx - 1, ty));
-      const e = isTallGrassTile(getTile(tx + 1, ty));
-      const inset = 5;
-      const x0 = w ? px - 2 : px + inset;
-      const y0 = n ? py - 2 : py + inset;
-      const x1 = e ? px + S + 2 : px + S - inset;
-      const y1 = s ? py + S + 2 : py + S - inset;
-      const rad = 28;
-      ctx.fillStyle = pal.tallBed;
-      ctx.globalAlpha = 0.56;
-      drawRoundedMask(
-        ctx,
-        x0,
-        y0,
-        x1 - x0,
-        y1 - y0,
-        !n && !w ? rad : 0,
-        !n && !e ? rad : 0,
-        !s && !e ? rad : 0,
-        !s && !w ? rad : 0,
-      );
-      ctx.fill();
-      ctx.globalAlpha = 1;
+  // 7. CONTINUOUS ORGANIC WILD-GRASS MEADOWS (Seamless curved contours, zero grid seams or square patches!)
+  const tallGrassLoops = traceOrganicLoops(
+    map.width,
+    map.height,
+    S,
+    (tx, ty) => {
+      if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+      return isTallGrassTile(map.grid[ty][tx]);
+    },
+    { wobblePx: 8, chaikinPasses: 2, seed: 211 },
+  );
+
+  if (tallGrassLoops.length > 0) {
+    // Pass 7a: Single unified soft-shadowed organic meadow bed (ZERO internal tile grid lines!)
+    ctx.save();
+    traceLoopsOnContext(ctx, tallGrassLoops);
+    ctx.shadowColor = 'rgba(14, 46, 22, 0.42)';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = pal.tallBed;
+    ctx.globalAlpha = 0.62;
+    ctx.fill();
+    ctx.restore();
+
+    // Rich continuous mossy-emerald interior underlayer clipped to the smooth organic perimeter
+    ctx.save();
+    traceLoopsOnContext(ctx, tallGrassLoops);
+    ctx.clip();
+    if (patForest) {
+      ctx.globalAlpha = 0.52;
+      ctx.fillStyle = patForest;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-  }
+    ctx.globalAlpha = 0.38;
+    ctx.fillStyle = pal.tallBed;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
 
-  // Pass 7b: Overlapping painted tall-grass clusters (rendered top-to-bottom for true natural depth!)
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      if (!isTallGrassTile(getTile(tx, ty))) continue;
-      const px = tx * S;
-      const py = ty * S;
-      if (pack.tallGrassProp) {
-        // Two staggered, slightly flipped & varied painted clusters per tile so meadows look rich & organic!
-        const jx1 = (hash2(tx, ty, 301) - 0.5) * 10;
-        const jy1 = (hash2(tx, ty, 302) - 0.5) * 8;
-        const flip1 = hash2(tx, ty, 303) > 0.5 ? -1 : 1;
-        const size1 = S * (0.98 + hash2(tx, ty, 304) * 0.22);
+    // Pass 7b: Dense, seamless interlocking grass carpet bridging EVERY tile & boundary (top-to-bottom depth!)
+    if (pack.tallGrassProp) {
+      for (let ty = 0; ty < map.height; ty++) {
+        for (let tx = 0; tx < map.width; tx++) {
+          if (!isTallGrassTile(getTile(tx, ty))) continue;
+          const px = tx * S;
+          const py = ty * S;
+          const hasRight = isTallGrassTile(getTile(tx + 1, ty));
+          const hasDown = isTallGrassTile(getTile(tx, ty + 1));
 
-        ctx.save();
-        ctx.translate(px + S * 0.42 + jx1, py + S * 0.48 + jy1);
-        ctx.scale(flip1, 1);
-        ctx.drawImage(pack.tallGrassProp, -size1 / 2, -size1 / 2, size1, size1);
-        ctx.restore();
+          // 3 overlapping jittered clusters inside the tile so no bare gaps ever appear
+          const stamps: Array<[number, number, number, number]> = [
+            [0.24, 0.34, 1.24, 301],
+            [0.72, 0.44, 1.22, 305],
+            [0.48, 0.78, 1.28, 309],
+          ];
+          // Seamless bridge stamps directly across shared tile borders to erase all grid rhythm!
+          if (hasRight) stamps.push([1.0, 0.56, 1.24, 313]);
+          if (hasDown) stamps.push([0.52, 1.02, 1.26, 317]);
 
-        const jx2 = (hash2(tx, ty, 305) - 0.5) * 10;
-        const jy2 = (hash2(tx, ty, 306) - 0.5) * 8;
-        const flip2 = -flip1;
-        const size2 = S * (0.86 + hash2(tx, ty, 307) * 0.2);
+          for (const [ox, oy, baseScale, seedBase] of stamps) {
+            const jx = (hash2(tx, ty, seedBase) - 0.5) * 14;
+            const jy = (hash2(tx, ty, seedBase + 1) - 0.5) * 10;
+            const flip = hash2(tx, ty, seedBase + 2) > 0.5 ? -1 : 1;
+            const sz = S * (baseScale + hash2(tx, ty, seedBase + 3) * 0.22);
 
-        ctx.save();
-        ctx.translate(px + S * 0.62 + jx2, py + S * 0.62 + jy2);
-        ctx.scale(flip2, 1);
-        ctx.drawImage(pack.tallGrassProp, -size2 / 2, -size2 / 2, size2, size2);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#3f8739';
-        ctx.beginPath();
-        ctx.arc(px + S * 0.5, py + S * 0.5, S * 0.36, 0, Math.PI * 2);
-        ctx.fill();
+            ctx.save();
+            ctx.translate(px + S * ox + jx, py + S * oy + jy);
+            ctx.scale(flip, 1);
+            ctx.drawImage(pack.tallGrassProp, -sz / 2, -sz / 2, sz, sz);
+            ctx.restore();
+          }
+
+          // Subtle sunlit meadow blade highlights & tiny wildflower flecks for natural depth
+          if (hash2(tx, ty, 325) > 0.62) {
+            const fx = px + S * (0.2 + hash2(tx, ty, 326) * 0.6);
+            const fy = py + S * (0.2 + hash2(tx, ty, 327) * 0.6);
+            ctx.fillStyle = hash2(tx, ty, 328) > 0.5 ? 'rgba(254, 240, 138, 0.72)' : 'rgba(255, 255, 255, 0.68)';
+            ctx.beginPath();
+            ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    } else {
+      // Procedural continuous waving blade fallback if texture unavailable
+      for (let ty = 0; ty < map.height; ty++) {
+        for (let tx = 0; tx < map.width; tx++) {
+          if (!isTallGrassTile(getTile(tx, ty))) continue;
+          const px = tx * S;
+          const py = ty * S;
+          for (let b = 0; b < 14; b++) {
+            const bx = px + hash2(tx, ty, 400 + b) * S;
+            const by = py + hash2(tx, ty, 420 + b) * S;
+            const lean = (hash2(tx, ty, 440 + b) - 0.5) * 10;
+            ctx.strokeStyle = b % 2 === 0 ? '#3f8739' : '#65a30d';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(bx, by + 6);
+            ctx.quadraticCurveTo(bx + lean * 0.5, by - 4, bx + lean, by - 12);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    ctx.restore();
+
+    // Pass 7c: Soft overhanging grass-tuft fringe along the curved outer meadow edge (no hard outline!)
+    if (pack.tallGrassProp) {
+      for (const loop of tallGrassLoops) {
+        for (let i = 0; i < loop.length; i += 2) {
+          const pt = loop[i];
+          const sz = S * (0.72 + hash2(Math.round(pt.x), Math.round(pt.y), 351) * 0.22);
+          const flip = hash2(Math.round(pt.x), Math.round(pt.y), 352) > 0.5 ? -1 : 1;
+          ctx.save();
+          ctx.translate(pt.x, pt.y - 3);
+          ctx.scale(flip, 1);
+          ctx.globalAlpha = 0.88;
+          ctx.drawImage(pack.tallGrassProp, -sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        }
       }
     }
   }
