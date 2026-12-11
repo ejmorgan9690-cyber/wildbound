@@ -1,3 +1,4 @@
+import type { RankId } from '../shared/ranks';
 import type { BattleBgType, MapId } from '../shared/types';
 
 export const TILES = {
@@ -84,6 +85,8 @@ export interface MapNpc {
   y: number;
   facing: 'up' | 'down' | 'left' | 'right';
   dialogue: string[];
+  /** Dynamic rank-reactive dialogue lines; highest rank <= player rank is selected */
+  dialogueByRank?: Partial<Record<RankId, string[]>>;
   afterDefeatDialogue?: string[];
   rematchDialogue?: string[];
   trainerTeam?: Array<{ speciesId: string; level: number }>;
@@ -317,10 +320,39 @@ function buildSunmeadowVillage(): GameMapDef {
         facing: 'right',
         lookAround: true,
         dialogue: [
-          'Welcome to Sunmeadow Village, future Tamer!',
-          'Head into the Wayfarer Guildhall to the northwest for your Bonding Rite with Guildmaster Aldric—and don’t forget to stop by your cottage south of the square to say goodbye to Aunt Clara!',
-          'Once you have a partner, step north onto Dewdrop Trail to explore the meadows, side glades, and bind wild creatures!',
+          'Easy there, {name}—the northern wilds aren’t safe for an Unbound.',
+          'Head into the blue-roofed Wildbound Guildhall to the northwest for your Bonding Rite with Guildmaster Aldric, and stop by your cottage south of the square to say goodbye to Aunt Clara!',
         ],
+        dialogueByRank: {
+          unbound: [
+            'Easy there, {name}—the trails north of Sunmeadow aren’t safe for an Unbound.',
+            'Step inside the Wildbound Guildhall to the northwest for your Bonding Rite with Guildmaster Aldric first!',
+          ],
+          initiate: [
+            'Freshly sworn Initiate, huh, {name}? Try not to trip over a Pipmouse on your first mile up Dewdrop Trail!',
+            'Check out Blossom Orchard to the west and Brook Hollow to the east once you’re on Route 1—good hunting grounds for a new Initiate.',
+          ],
+          seeker: [
+            'Wait—you actually beat Vance and earned Seeker rank already, {name}?!',
+            'Alright, I take back every rookie joke! The northern Waystone Barrier past Sunlit Clearing will answer your crest now—Whispering Woods and Millbrook await!',
+          ],
+          binder: [
+            'Look at that Binder crest gleaming, {name}! Half of Sunmeadow is already bragging that you trained right here in our square.',
+            'The Rustcanyon Waystone Barrier east of Millbrook will open for a Binder—stay sharp against the Syndicate!',
+          ],
+          vanguard: [
+            'Vanguard {name}! Word reached Sunmeadow that you broke through Bogveil and Sunken Coast!',
+            'Never thought I’d see a Sunmeadow kid climb to Vanguard so fast. Even the Frostspire glaciers won’t hold you back now!',
+          ],
+          warden: [
+            'Warden {name}—it’s an honor to see you back in Sunmeadow Square.',
+            'Guildmaster Aldric himself talks about you as an equal now. The whole village is rooting for you atop Celestial Summit!',
+          ],
+          grand_warden: [
+            'Grand Warden {name}!! A living legend walking right through Sunmeadow Square!',
+            'Every kid in town wants to take the Bonding Rite because of what you accomplished across Solara!',
+          ],
+        },
       },
       {
         id: 'village_elder',
@@ -336,6 +368,24 @@ function buildSunmeadowVillage(): GameMapDef {
           'The red-roofed Sanctuary Lodge on the northeast heals your Wildkins for free, and the blue Supply Shop to the southwest sells Prisms & Tonics!',
           'That Waystone in the square hasn’t hummed this loud since the old Wardens rode through... something big is stirring north of Sunmeadow.',
         ],
+        dialogueByRank: {
+          unbound: [
+            'The red-roofed Sanctuary Lodge heals bonded Wildkins for free, and the Supply Shop to the southwest stocks Prisms & Tonics.',
+            'Once you complete your Bonding Rite inside the Wildbound Guildhall, come back and see me—I’ve an old treasure sketch for a sharp-eyed Initiate!',
+          ],
+          seeker: [
+            'A true Seeker of the Wildbound, {name}! That Waystone in the square hums calmer whenever your crest passes by.',
+          ],
+          binder: [
+            'Binder {name}... I haven’t seen an Order badge shine that brightly in Sunmeadow in thirty winters!',
+          ],
+          warden: [
+            'Warden {name}! To think the child from down the lane now stands as a full Warden of Solara—may the Leylines watch over you.',
+          ],
+          grand_warden: [
+            'Grand Warden {name}—Solara’s songs will remember your name for centuries to come.',
+          ],
+        },
       },
       {
         id: 'village_kid',
@@ -354,14 +404,39 @@ function buildSunmeadowVillage(): GameMapDef {
         ],
         dialogue: [
           'I heard there’s a secret Blossom Orchard west of Dewdrop Trail and a sparkling Brook Hollow to the east—complete with cozy cabins you can walk right inside!',
-          'Careful around patrolling Tamers out on the trails — sometimes they’ll spot you and walk right up for a battle!',
+          'Careful around patrolling duelists out on the trails — sometimes they’ll spot you and walk right up for a duel!',
         ],
+        dialogueByRank: {
+          unbound: [
+            'Pfft, still Unbound, {name}? Hurry up and get into the Guildhall already—Kael’s gonna beat you to Route 1!',
+          ],
+          initiate: [
+            'Ooh, big scary Initiate {name}! Don’t let a Cottontuft chase you back to the Sanctuary!',
+            'Seriously though, check out Blossom Orchard west of Route 1 and Brook Hollow to the east—there are cabins you can walk right inside!',
+          ],
+          seeker: [
+            'WAIT A SECOND—you actually beat Vance and made Seeker?! No way, {name}!!',
+            'Okay, okay, maybe you’re NOT just another rookie! Don’t forget to check out Glimmerstone Cavern west of Sunlit Clearing!',
+          ],
+          binder: [
+            'Whoa, Binder {name}! Sorry for teasing you earlier... my friends don’t even believe I grew up in the same village as a real Binder!',
+          ],
+          vanguard: [
+            'Vanguard {name}!! Teach me your duel strategy sometime, please?! I promise I’ll never joke about Pipmouse again!',
+          ],
+          warden: [
+            'A REAL WARDEN right here in Sunmeadow?! {name}, can I get your autograph on my Prism case?!',
+          ],
+          grand_warden: [
+            'GRAND WARDEN {name}!! You beat Champion Aurelia?! You’re literally the strongest Wildbound in Solara history!!',
+          ],
+        },
       },
     ],
     signs: [
-      { x: 9, y: 8, text: 'WAYFARER GUILDHALL — Guildmaster Aldric’s Bonding Hall & Field Registry.' },
-      { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Tamer Supplies.' },
-      { x: 10, y: 3, text: 'NORTH: Route 1 (Dewdrop Trail) -> Sunlit Clearing. Make sure you have a Wildkin first!' },
+      { x: 9, y: 8, text: 'WILDBOUND GUILDHALL — Guildmaster Aldric’s Bonding Hall & Order Registry.' },
+      { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
+      { x: 10, y: 3, text: 'NORTH: Route 1 (Dewdrop Trail) -> Sunlit Clearing. Sworn Initiates and above only!' },
     ],
     pickups: [
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
@@ -418,7 +493,7 @@ function buildWayfarerLab(): GameMapDef {
 
   return {
     id: 'wayfarer_lab',
-    name: 'Wayfarer Guildhall',
+    name: 'Wildbound Guildhall',
     subtitle: 'Guildmaster Aldric’s Bonding Hall',
     width: w,
     height: h,
@@ -440,8 +515,8 @@ function buildWayfarerLab(): GameMapDef {
         y: 3,
         facing: 'down',
         dialogue: [
-          'Ah, welcome to the Guildhall! Today you set out across Solara as an official Wayfarer.',
-          'Inspect the glowing Resonance Pedestals or talk to me to begin your Bonding Rite with Blazeling (Fire), Finspark (Water), or Bramblet (Grass)!',
+          'Welcome to the Wildbound Guildhall, {name}. Today you take your first step into the Wildbound Order.',
+          'Inspect the glowing Resonance Pedestals or speak with me to begin your Bonding Rite with Blazeling, Finspark, or Bramblet.',
         ],
       },
       {
@@ -621,8 +696,31 @@ function buildOutfitterShop(): GameMapDef {
         y: 5,
         facing: 'down',
         dialogue: [
-          'Welcome to the Wayfarer Supply Shop! Stock up on Aether Prisms, Gilded Prisms, Healing Tonics, and Evolution Shards!',
+          'Welcome to the Outfitter Supply Shop! Stock up on Aether Prisms, Gilded Prisms, Healing Tonics, and Evolution Shards!',
         ],
+        dialogueByRank: {
+          unbound: [
+            'Browsing before your Bonding Rite, {name}? Feel free to look around—you’ll need Prisms and Tonics once you’re sworn in!',
+          ],
+          initiate: [
+            'Welcome, Initiate {name}! Stock up on Aether Prisms and Tonics—and bring me any mined Ore for quick Gold or a bigger Pack!',
+          ],
+          seeker: [
+            'Seeker {name}! Business is booming since you cleared Sunlit Clearing. Let’s get your Pack outfitted for Whispering Woods!',
+          ],
+          binder: [
+            'Binder {name}, always a pleasure! Check out the upgraded Packs and Evolution Shards if you’re heading into Rustcanyon!',
+          ],
+          vanguard: [
+            'Vanguard {name} himself—err, yourself—shopping right here in Sunmeadow! Only my finest Obsidian Prisms and Hyper Elixirs for you!',
+          ],
+          warden: [
+            'Warden {name}! My shop is honored whenever a full Warden steps through the door. Everything in stock is at your command!',
+          ],
+          grand_warden: [
+            'Grand Warden {name}!! Having Solara’s Champion as a regular customer is the proudest boast in Sunmeadow!',
+          ],
+        },
       },
     ],
     signs: [],
@@ -858,6 +956,27 @@ function buildRoute1(): GameMapDef {
           'This crossroads camp is my favorite resting spot! Take the western trail to visit Blossom Orchard and Elder Maeve’s cottage, or head east into Dewdrop Brook Hollow.',
           'Rumors say crimson-cloaked Syndicate scouts have been poking around Solara’s side glades ever since sunrise...',
         ],
+        dialogueByRank: {
+          initiate: [
+            'Fresh off the Bonding Rite, {name}? Take the west fork to Blossom Orchard or the east fork to Dewdrop Brook Hollow before tackling Sunlit Clearing.',
+            'Careful out there—crimson-cloaked Syndicate scouts have been skulking around the side glades since sunrise.',
+          ],
+          seeker: [
+            'Word travels fast on the crossroads, Seeker {name}! Beating Vance already has the local duelists talking!',
+          ],
+          binder: [
+            'Binder {name}! Folks along the trail say you drove the Syndicate right out of Millbrook’s backyard. Safe roads ahead!',
+          ],
+          vanguard: [
+            'I heard Syndicate scouts literally pack up camp when they hear Vanguard {name} is on the trail!',
+          ],
+          warden: [
+            'Warden {name} passing through our humble crossroads! The Leylines feel steadier already.',
+          ],
+          grand_warden: [
+            'Grand Warden {name}! I’ll tell every traveler who camps here that I spoke with the hero of Celestial Summit!',
+          ],
+        },
       },
       {
         id: 'r1_villager_toby',
@@ -1532,6 +1651,20 @@ function buildSunlitClearing(): GameMapDef {
           'Notice how the local Wildkins blend naturally from Dewdrop Trail into this ancient clearing? You’ll still spot familiar meadow friends alongside glowing Fungaloo and rare Duskimp!',
           'Stop inside our green-roofed Ranger Outpost up north to look at the Waystone readings!',
         ],
+        dialogueByRank: {
+          initiate: [
+            'Ah, an Initiate on your first pilgrimage to Sunlit Clearing! Challenge Warden Apprentice Vance at the stone circle to earn Seeker rank and unlock the Waystone Barrier north into Whispering Woods.',
+          ],
+          seeker: [
+            'Seeker {name}! Now that you hold Vance’s Sunmeadow Gale Sigil, the northern Waystone Barrier will part for you—and Cartographer Hal south of the plaza has a Seeker-grade vault mystery!',
+          ],
+          binder: [
+            'Binder {name}! The Waystones here have quieted ever since you earned Millbrook’s Verdant Sigil. Keep pressing east!',
+          ],
+          warden: [
+            'Warden {name}—the ancient Leylines respond directly to your presence now. Remarkable.',
+          ],
+        },
       },
       {
         id: 'clearing_cartographer',
@@ -1546,6 +1679,17 @@ function buildSunlitClearing(): GameMapDef {
         dialogue: [
           'Every hill and cavern in Solara hides old surveyor markers if you know how to read a parchment map!',
         ],
+        dialogueByRank: {
+          initiate: [
+            'Easy there, fresh Initiate—my Lost Vault expedition runs through Glimmerstone Cavern and Elder Moss Hollow. Earn Seeker rank from Vance first, then come talk to me!',
+          ],
+          seeker: [
+            'Every hill and cavern in Solara hides old surveyor markers if you know how to read a parchment map, Seeker {name}!',
+          ],
+          warden: [
+            'Warden {name}! To think I got to send a future Warden chasing my old surveyor rubbings—what a story!',
+          ],
+        },
       },
     ],
     signs: [
@@ -1687,8 +1831,19 @@ function buildGlimmerCavern(): GameMapDef {
         facing: 'down',
         wanderRadius: 1,
         dialogue: [
-          'Nothing beats the clink of a good pickaxe! Sell extra ores at any Outfitter Shop for steady Gold—and upgrade your Bag there when your pack fills up!',
+          'Nothing beats the clink of a good pickaxe! Sell extra ores at any Outfitter Shop for steady Gold—and upgrade your Pack there when your slots fill up!',
         ],
+        dialogueByRank: {
+          initiate: [
+            'Whoa, an Initiate already braving Glimmerstone Cavern? Keep your wits sharp around the deeper tunnels, {name}!',
+          ],
+          seeker: [
+            'Seeker {name}! Nothing beats the clink of a good pickaxe—sell extra ores at any Outfitter Shop for steady Gold!',
+          ],
+          vanguard: [
+            'Vanguard {name} still swinging a pickaxe down here with us miners?! You’ve got grit, I’ll give you that!',
+          ],
+        },
       },
       {
         id: 'trainer_kieran',
@@ -2356,6 +2511,23 @@ function buildMillbrookTown(): GameMapDef {
         dialogue: [
           'Welcome to Millbrook Town! Heal up at the Emergency Clinic to the northeast, or stock up on Prisms and Shards at the Supply Shop to the southwest!',
         ],
+        dialogueByRank: {
+          seeker: [
+            'Welcome to Millbrook, Seeker {name}! Challenge Warden Lyra inside the green-roofed Verdant Sanctum to earn Binder rank and open the eastern road to Rustcanyon!',
+          ],
+          binder: [
+            'Binder {name}! Millbrook is buzzing over your duel with Warden Lyra—the eastern canyon pass to Rustcanyon is open for you now!',
+          ],
+          vanguard: [
+            'Vanguard {name}! You’re already a household name from Millbrook all the way to Sunken Coast!',
+          ],
+          warden: [
+            'Warden {name}—Millbrook salutes you! Warden Lyra herself says you’ve surpassed every expectation.',
+          ],
+          grand_warden: [
+            'Grand Warden {name}!! Millbrook’s waterwheels practically spin faster when a legend walks through the square!',
+          ],
+        },
       },
     ],
     signs: [
@@ -2868,8 +3040,19 @@ function buildFrostspirePass(): GameMapDef {
         facing: 'left',
         lookAround: true,
         dialogue: [
-          'Keep that Relic-Hunter’s Shovel handy, Wayfarer! Stand right on the crimson ✕ of any Treasure Map you find and dig (or press G) to unearth buried chests across Solara!',
+          'Keep that Relic-Hunter’s Shovel handy, {name}! Stand right on the crimson ✕ of any Treasure Map you find and dig (or press G) to unearth buried chests across Solara!',
         ],
+        dialogueByRank: {
+          vanguard: [
+            'Vanguard {name}! Keep that Relic-Hunter’s Shovel sharp—digging up Ancient and Sovereign Treasure Maps is the fastest way to fund a Summit ascent!',
+          ],
+          warden: [
+            'Warden {name}! Even the Syndicate stays clear of Frostspire now that you hold six Sigils.',
+          ],
+          grand_warden: [
+            'Grand Warden {name}! My obsidian-edged shovel helped arm Solara’s Champion—best craftwork of my life!',
+          ],
+        },
       },
     ],
     mythics: [
@@ -3203,8 +3386,8 @@ function buildCozyInterior(opts: {
 function buildSunmeadowHome(): GameMapDef {
   return buildCozyInterior({
     id: 'sunmeadow_home',
-    name: 'Wayfarer’s Home',
-    subtitle: 'Sunmeadow Cottage',
+    name: 'Home Cottage',
+    subtitle: 'Aunt Clara’s Sunmeadow Cottage',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_village',
     returnX: 12,

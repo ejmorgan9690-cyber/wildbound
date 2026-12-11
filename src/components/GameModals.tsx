@@ -152,7 +152,7 @@ export const PartyModal: React.FC<{
     >
       {party.length === 0 ? (
         <div className="text-center py-10 text-slate-400 text-sm">
-          You don’t have any Wildkins yet! Visit Guildmaster Aldric in the Wayfarer Guildhall for your Bonding Rite.
+          You don’t have any Wildkins yet! Visit Guildmaster Aldric in the Wildbound Guildhall for your Bonding Rite.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -776,7 +776,7 @@ export const ShopBagModal: React.FC<{
         setSelectedItemId(null);
         onClose();
       }}
-      title={mode === 'shop' ? 'OUTFITTER MART & BAG SMITH' : `WAYFARER PACK · ${bagDef.name.toUpperCase()}`}
+      title={mode === 'shop' ? 'OUTFITTER MART & BAG SMITH' : `PACK · ${bagDef.name.toUpperCase()}`}
       subtitle={
         mode === 'shop'
           ? 'Buy supplies, sell mined ores for Gold, or upgrade your Pack for more inventory slots.'
@@ -1331,7 +1331,7 @@ export const WaystoneModal: React.FC<{
   onTravel: (mapId: MapId, x: number, y: number) => void;
 }> = ({ open, onClose, currentMap, starterChosen, sigils, caughtCount, onTravel }) => {
   const destinations: Array<{ mapId: MapId; zone: string; name: string; desc: string; x: number; y: number; color: string }> = [
-    { mapId: 'sunmeadow_village', zone: 'Zone 1', name: 'Sunmeadow Village', desc: 'Wayfarer Guildhall & Sanctuary Lodge', x: 12, y: 12, color: '#4ade80' },
+    { mapId: 'sunmeadow_village', zone: 'Zone 1', name: 'Sunmeadow Village', desc: 'Wildbound Guildhall & Sanctuary Lodge', x: 12, y: 12, color: '#4ade80' },
     { mapId: 'route_1', zone: 'Zone 1', name: 'Route 1: Dewdrop Trail', desc: 'Lv. 1–3 · Crossroads, Orchard & Brook Hollow', x: 20, y: 16, color: '#86efac' },
     { mapId: 'sunlit_clearing', zone: 'Zone 1', name: 'Sunlit Clearing', desc: 'Lv. 2–5 · Trial 1 (Warden Vance) & Elder Hollow', x: 18, y: 24, color: '#34d399' },
     { mapId: 'whispering_woods', zone: 'Zone 2', name: 'Whispering Woods', desc: 'Lv. 5–11 · Deep Canopy & Rare Morphkin', x: 20, y: 28, color: '#22c55e' },
@@ -1386,7 +1386,7 @@ export const WaystoneModal: React.FC<{
           <Compass className="w-4 h-4" /> Ancient Waystone Network
         </span>
         {!starterChosen && (
-          <span className="text-[11px] text-amber-300">Complete your Bonding Rite at the Wayfarer Guildhall to unlock fast travel!</span>
+          <span className="text-[11px] text-amber-300">Complete your Bonding Rite at the Wildbound Guildhall to unlock fast travel!</span>
         )}
       </div>
 

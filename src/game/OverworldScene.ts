@@ -37,7 +37,9 @@ export interface OverworldBridgeState {
   leadSpeciesId?: string;
   leadIsRadiant?: boolean;
   collectedPickups: string[];
+  visitedMaps?: MapId[];
   unlockedWaystones?: MapId[];
+  rankTier?: number;
   defeatedTrainers: string[];
   defeatedMythics: string[];
   activeQuests?: string[];
@@ -230,6 +232,7 @@ export class OverworldScene extends Phaser.Scene {
     const prevWaystones = (this.bridgeState.unlockedWaystones ?? []).length;
     const prevStarter = this.bridgeState.starterChosen;
     const prevMarkerKey = [
+      String(this.bridgeState.rankTier ?? 0),
       (this.bridgeState.activeQuests ?? []).join(','),
       (this.bridgeState.completedQuests ?? []).join(','),
       (this.bridgeState.questReadyNpcIds ?? []).join(','),
@@ -255,6 +258,7 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     const nextMarkerKey = [
+      String(this.bridgeState.rankTier ?? 0),
       (this.bridgeState.activeQuests ?? []).join(','),
       (this.bridgeState.completedQuests ?? []).join(','),
       (this.bridgeState.questReadyNpcIds ?? []).join(','),
@@ -2564,9 +2568,11 @@ export class OverworldScene extends Phaser.Scene {
       const quest = getQuestForNpc(entry.npc.id);
       const isQuestTurnIn = readyNpcIds.includes(entry.npc.id);
       const isQuestLead = leadNpcIds.includes(entry.npc.id);
+      const rankTier = this.bridgeState.rankTier ?? 0;
       const isQuestAvailable =
         !!quest &&
         this.bridgeState.starterChosen &&
+        rankTier >= (quest.minRankTier ?? 0) &&
         !activeQuests.includes(quest.id) &&
         !completedQuests.includes(quest.id);
       const isUndefeatedTrainer =
@@ -2747,9 +2753,73 @@ export class OverworldScene extends Phaser.Scene {
     this.playerSprite.setFrame(idleFrame);
   }
 
+  private getRankBarrierBlock(
+    x: number,
+    y: number,
+  ): { requiredTier: number; gateName: string; message: string } | null {
+    const rankTier = this.bridgeState.rankTier ?? (this.bridgeState.starterChosen ? 1 : 0);
+    const visited = this.bridgeState.visitedMaps ?? [];
+    if (
+      this.mapDef.id === 'sunlit_clearing' &&
+      y === 0 &&
+      rankTier < 2 &&
+      !visited.includes('whispering_woods')
+    ) {
+      return {
+        requiredTier: 2,
+        gateName: 'North Waystone Barrier',
+        message:
+          'An ancient Waystone Barrier hums across the northern trail! Earn Seeker rank by defeating Warden Apprentice Vance at the Sunlit Clearing shrine to pass into Whispering Woods.',
+      };
+    }
+    if (
+      this.mapDef.id === 'millbrook_town' &&
+      x === this.mapDef.width - 1 &&
+      rankTier < 3 &&
+      !visited.includes('rustcanyon_trail')
+    ) {
+      return {
+        requiredTier: 3,
+        gateName: 'East Canyon Barrier',
+        message:
+          'The eastern Waystone seal answers only to a Binder of the Wildbound! Challenge Warden Lyra inside Millbrook’s Verdant Sanctum to earn Binder rank and open Rustcanyon Trail.',
+      };
+    }
+    if (
+      this.mapDef.id === 'sunken_coast' &&
+      y === 0 &&
+      rankTier < 4 &&
+      !visited.includes('frostspire_pass')
+    ) {
+      return {
+        requiredTier: 4,
+        gateName: 'Frostspire Glacier Barrier',
+        message:
+          'Howling aurora winds seal the northern bridge! Earn Vanguard rank (4 regional Sigils) before ascending into Frostspire Pass.',
+      };
+    }
+    if (
+      this.mapDef.id === 'cinderpeak_wastes' &&
+      y === 0 &&
+      rankTier < 5 &&
+      !visited.includes('astral_summit')
+    ) {
+      return {
+        requiredTier: 5,
+        gateName: 'Celestial Summit Barrier',
+        message:
+          'Only a full Warden of the Wildbound (6+ regional Sigils) may ascend the starlit stairs to Celestial Summit and challenge Grand Champion Aurelia!',
+      };
+    }
+    return null;
+  }
+
   private canWalkToSilent(x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= this.mapDef.width || y >= this.mapDef.height) return false;
     if (this.mapDef.id === 'sunmeadow_village' && y === 0 && !this.bridgeState.starterChosen) {
+      return false;
+    }
+    if (this.getRankBarrierBlock(x, y)) {
       return false;
     }
     const tile = this.mapDef.grid[y][x];
@@ -2789,6 +2859,11 @@ export class OverworldScene extends Phaser.Scene {
     if (x < 0 || y < 0 || x >= this.mapDef.width || y >= this.mapDef.height) return false;
     if (this.mapDef.id === 'sunmeadow_village' && y === 0 && !this.bridgeState.starterChosen) {
       gameBus.emit('blocked:no_starter', {});
+      return false;
+    }
+    const barrier = this.getRankBarrierBlock(x, y);
+    if (barrier) {
+      gameBus.emit('blocked:rank_gate', barrier);
       return false;
     }
     return this.canWalkToSilent(x, y);

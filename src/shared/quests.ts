@@ -18,8 +18,8 @@ export const KEY_ITEMS: Record<string, KeyItemDef> = {
   },
   wayfarer_charm: {
     id: 'wayfarer_charm',
-    name: 'Aunt Clara’s Wayfarer Charm',
-    description: 'A warm carved sun-wood talisman passed down in your family to guide Wayfarers home.',
+    name: 'Aunt Clara’s Heirloom Charm',
+    description: 'A warm carved sun-wood talisman passed down in your family to guide you safely home.',
     chapter: 'Chapter 1',
     accentColor: '#fbbf24',
   },
@@ -46,8 +46,8 @@ export const KEY_ITEMS: Record<string, KeyItemDef> = {
   },
   wayfarer_compass: {
     id: 'wayfarer_compass',
-    name: 'Wayfarer’s Brass Compass',
-    description: 'An heirloom Sunmeadow compass recovered from the Sunken Wayfarer’s Stash after following a trail of maps and ciphers across four glades.',
+    name: 'Seeker’s Brass Compass',
+    description: 'An heirloom Sunmeadow compass recovered from the Sunken Seeker’s Stash after following a trail of maps and ciphers across four glades.',
     chapter: 'Mystery',
     accentColor: '#f59e0b',
   },
@@ -114,6 +114,10 @@ export interface QuestDef {
   rewardKeyItemId?: string;
   /** Optional bonus Treasure Map tier granted upon completing the quest! */
   rewardTreasureMapTier?: 'common' | 'uncommon' | 'rare' | 'mythic';
+  /** Optional minimum Wildbound Order rank tier required to accept this quest (0..6) */
+  minRankTier?: number;
+  /** Dialogue spoken if the player tries to take the quest before reaching minRankTier */
+  rankLockedDialogue?: string[];
 }
 
 export const QUESTS: Record<string, QuestDef> = {
@@ -598,11 +602,16 @@ export const QUESTS: Record<string, QuestDef> = {
   mystery_prospector_vault: {
     id: 'mystery_prospector_vault',
     category: 'mystery',
-    chapterLabel: 'TREASURE TRAIL · MYSTERY',
+    chapterLabel: 'SEEKER MYSTERY · TREASURE TRAIL',
     title: 'The Prospector’s Lost Vault',
     giverNpcId: 'clearing_cartographer',
     giverName: 'Cartographer Hal',
     locationLabel: 'Sunlit Clearing',
+    minRankTier: 2,
+    rankLockedDialogue: [
+      'Hold on, {name}—my Lost Vault trail runs deep into Glimmerstone Cavern and Elder Moss Hollow.',
+      'Prove yourself against Warden Apprentice Vance right here in Sunlit Clearing to earn Seeker rank, then come back and I’ll hand you my Surveyor Field Note!',
+    ],
     summary:
       'Retired Cartographer Hal spent decades chasing rumors of a Sealed Surveyor’s Vault hidden beneath the hills around Sunlit Clearing. Piece together field notes, subterranean maps, and cavern witnesses to open it!',
     objective: {
@@ -711,11 +720,16 @@ export const QUESTS: Record<string, QuestDef> = {
   tool_frost_shovel: {
     id: 'tool_frost_shovel',
     category: 'mystery',
-    chapterLabel: 'EXPEDITION TOOL QUEST · SHOVEL',
+    chapterLabel: 'VANGUARD EXPEDITION · SHOVEL',
     title: 'Buried Beneath the Frost & Ash',
     giverNpcId: 'frost_excavator',
     giverName: 'Excavator Garrick',
     locationLabel: 'Frostspire Pass',
+    minRankTier: 4,
+    rankLockedDialogue: [
+      'Easy there, {name}—forging a Relic-Hunter’s Shovel means braving both Sunken Coast and Cinderpeak’s lava ridges.',
+      'Earn Vanguard rank (4 Sigils) with the Wildbound Order first, then come back and we’ll launch the expedition!',
+    ],
     summary:
       'Master archaeologist Excavator Garrick can forge you a Relic-Hunter’s Shovel capable of digging up Solara’s buried Treasure Maps—but first help him trace his lost glacier ledger, recover his coastal survey key, and temper the blade with volcanic Magmite heat!',
     objective: {

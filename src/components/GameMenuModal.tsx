@@ -12,6 +12,7 @@ import {
   Play,
   Save,
   ScrollText,
+  Shield,
   Swords,
   Users,
   Volume2,
@@ -21,6 +22,7 @@ import {
 import { RpgDialog } from './RpgDialog';
 import { MAPS } from '../game/maps';
 import { sfx } from '../game/sound';
+import { WILDBOUND_RANKS, getPlayerRank } from '../shared/ranks';
 import { SPECIES_LIST } from '../shared/species';
 import type { SaveSlotId } from '../shared/engine';
 import type { PlayerProgress } from '../shared/types';
@@ -72,13 +74,14 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
   onExitToTitle,
 }) => {
   const mapName = MAPS[progress.mapId]?.name ?? 'Sunmeadow Village';
+  const rank = getPlayerRank(progress);
 
   return (
     <RpgDialog
       open={open}
       onClose={onClose}
       title="GAME MENU"
-      subtitle={`Save Slot ${activeSlot} · ${mapName}`}
+      subtitle={`Save Slot ${activeSlot} · ${mapName} · ${rank.title}`}
     >
       <div className="space-y-4">
         {/* Active Save & Autosave Status Banner */}
@@ -108,6 +111,56 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
           </div>
         </div>
 
+        {/* Wildbound Order Rank Crest Card */}
+        <div
+          className="rounded-xl p-3.5 border space-y-2"
+          style={{ backgroundColor: rank.bgTint, borderColor: rank.borderColor }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className="w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 bg-slate-950/75"
+                style={{ borderColor: rank.borderColor, color: rank.badgeColor }}
+              >
+                <Shield className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-300">
+                  The Wildbound Order · Standing
+                </div>
+                <div className="font-display font-extrabold text-sm text-white flex items-center gap-2">
+                  <span>{progress.playerName || 'Initiate'}</span>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-950/75 border"
+                    style={{ color: rank.badgeColor, borderColor: rank.borderColor }}
+                  >
+                    {rank.title}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <span className="font-mono-num text-[11px] font-bold text-slate-200 shrink-0">
+              Rank {rank.tier}/6
+            </span>
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {WILDBOUND_RANKS.map((r) => (
+              <div
+                key={r.id}
+                title={r.title}
+                className="h-1.5 rounded-full transition-all"
+                style={{
+                  backgroundColor: r.tier <= rank.tier ? rank.badgeColor : 'rgba(15, 23, 42, 0.65)',
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-200/90 leading-snug">
+            <span className="font-semibold text-white">Next Milestone: </span>
+            {rank.nextMilestoneHint}
+          </p>
+        </div>
+
         {/* Primary Actions */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
@@ -135,7 +188,7 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
         {/* Quick Game Panels */}
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-            Wayfarer Gear
+            Field Gear
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -192,7 +245,7 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
               className="col-span-2 py-2.5 px-3 rounded-xl bg-amber-950/50 hover:bg-amber-900/60 disabled:opacity-40 border border-amber-500/45 text-xs font-bold text-amber-100 flex items-center justify-between cursor-pointer"
             >
               <span className="flex items-center gap-2">
-                <ScrollText className="w-4 h-4 text-amber-300" /> Wayfarer Chronicle &amp; Quests
+                <ScrollText className="w-4 h-4 text-amber-300" /> Wildbound Chronicle &amp; Quests
               </span>
               <span className="text-[11px] font-mono-num text-amber-300">
                 {progress.activeQuests.filter((id) => !progress.completedQuests.includes(id)).length} Active · {progress.keyItems.length} Relics

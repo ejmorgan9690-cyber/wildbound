@@ -83,7 +83,7 @@ export const ITEMS: Record<string, ItemDef> = {
     iconColor: '#38bdf8',
   },
   iron_pickaxe: {
-    id: 'iron_pickaxe', name: 'Wayfarer Pickaxe', category: 'tool', price: 0,
+    id: 'iron_pickaxe', name: 'Guild Pickaxe', category: 'tool', price: 0,
     description: 'Mine gleaming Ore Veins across caves and rocky ledges! Levels up your Mining skill to uncover rarer ores.',
     iconColor: '#94a3b8',
   },
@@ -130,7 +130,7 @@ export interface BagTierDef {
 
 export const BAG_TIERS: Record<1 | 2 | 3 | 4, BagTierDef> = {
   1: { tier: 1, name: 'Starter Satchel', slots: 12, price: 0, description: 'Compact cloth pack holding up to 12 stacked item types.' },
-  2: { tier: 2, name: 'Wayfarer Pack', slots: 20, price: 650, description: 'Reinforced leather backpack expanding storage to 20 stacked item slots.' },
+  2: { tier: 2, name: 'Seeker’s Field Pack', slots: 20, price: 650, description: 'Reinforced leather backpack expanding storage to 20 stacked item slots.' },
   3: { tier: 3, name: 'Explorer’s Greatpack', slots: 30, price: 1800, description: 'Multi-pocket expedition pack with 30 stacked slots for long cave & trail hauls.' },
   4: { tier: 4, name: 'Master Aether Satchel', slots: 44, price: 4200, description: 'Aether-lined artisan satchel offering a cavernous 44 stacked slots!' },
 };

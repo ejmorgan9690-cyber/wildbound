@@ -3,6 +3,7 @@ import { CheckCircle2, Compass, KeyRound, Map as MapIcon, ScrollText, Sparkles }
 import { RpgDialog } from './RpgDialog';
 import { CLUE_SCROLLS } from '../shared/clues';
 import { ITEMS } from '../shared/items';
+import { getPlayerRank } from '../shared/ranks';
 import {
   KEY_ITEMS,
   QUEST_LIST,
@@ -34,13 +35,14 @@ export const QuestLogModal: React.FC<QuestLogModalProps> = ({
   const completedQuests = QUEST_LIST.filter((q) => progress.completedQuests.includes(q.id));
   const ownedKeyItems = progress.keyItems.map((id) => KEY_ITEMS[id]).filter(Boolean);
   const discoveredClueIds = getDiscoveredClueIds(progress);
+  const rank = getPlayerRank(progress);
 
   return (
     <RpgDialog
       open={open}
       onClose={onClose}
-      title="WAYFARER CHRONICLE & CLUE TRAILS"
-      subtitle={`${activeQuests.length} Active · ${discoveredClueIds.length} Clues & Maps · ${completedQuests.length}/${QUEST_LIST.length} Done`}
+      title="WILDBOUND CHRONICLE & CLUE TRAILS"
+      subtitle={`Order Rank: ${rank.title} · ${activeQuests.length} Active · ${discoveredClueIds.length} Clues & Maps · ${completedQuests.length}/${QUEST_LIST.length} Done`}
     >
       <div className="space-y-4">
         <div className="grid grid-cols-4 gap-1.5">

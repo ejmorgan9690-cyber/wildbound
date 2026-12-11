@@ -21,6 +21,7 @@ export type GameEventMap = {
   'encounter:wild': { speciesId: string; level: number; battleBg: BattleBgType; zoneName: string; fromFishing?: boolean };
   'dialogue:dismiss': {};
   'blocked:no_starter': {};
+  'blocked:rank_gate': { requiredTier: number; gateName: string; message: string };
 };
 
 type Listener<T> = (payload: T) => void;

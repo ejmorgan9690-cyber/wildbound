@@ -33,6 +33,7 @@ import { GameMenuModal } from './components/GameMenuModal';
 import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
 import { QuestLogModal } from './components/QuestLogModal';
+import { RankUpBanner } from './components/RankUpBanner';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { CharacterCreatorModal } from './components/CharacterCreatorModal';
@@ -79,6 +80,12 @@ import {
   getQuestForNpc,
   isQuestObjectiveMet,
 } from './shared/quests';
+import {
+  formatRankDialogue,
+  getPlayerRank,
+  resolveNpcDialogueForRank,
+  type PlayerRankInfo,
+} from './shared/ranks';
 import { STORY_CUTSCENES, type StoryCutscene } from './shared/story';
 import {
   DIG_SPOT_BY_ID,
@@ -130,6 +137,8 @@ export function App() {
   const [chestReward, setChestReward] = useState<
     (TreasureChestReward & { newDiggingLevel: number; leveledUp: boolean }) | null
   >(null);
+  const [rankUpBanner, setRankUpBanner] = useState<PlayerRankInfo | null>(null);
+  const prevRankTierRef = useRef<number>(getPlayerRank(progress).tier);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [battle, setBattle] = useState<BattleConfig | null>(null);
   const [activeCutscene, setActiveCutscene] = useState<{ scene: StoryCutscene; onDone?: () => void } | null>(null);
@@ -375,6 +384,22 @@ export function App() {
     return () => clearInterval(timer);
   }, [started]);
 
+  // Detect Wildbound Order Rank-Up during active gameplay & celebrate with Crest Banner!
+  useEffect(() => {
+    if (!started) return;
+    const rank = getPlayerRank(progress);
+    if (rank.tier > prevRankTierRef.current) {
+      prevRankTierRef.current = rank.tier;
+      sfx.levelUp();
+      setRankUpBanner(rank);
+      const t = setTimeout(() => {
+        setRankUpBanner((curr) => (curr?.id === rank.id ? null : curr));
+      }, 6500);
+      return () => clearTimeout(t);
+    }
+    prevRankTierRef.current = rank.tier;
+  }, [started, progress.starterChosen, progress.sigils.length, progress.defeatedTrainers.length]);
+
   // Sync React state -> Phaser OverworldScene
   useEffect(() => {
     const scene = sceneRef.current;
@@ -392,7 +417,9 @@ export function App() {
       leadSpeciesId: activeLead?.speciesId,
       leadIsRadiant: activeLead?.isRadiant,
       collectedPickups: progress.collectedPickups,
+      visitedMaps: progress.visitedMaps,
       unlockedWaystones: progress.unlockedWaystones ?? [],
+      rankTier: getPlayerRank(progress).tier,
       defeatedTrainers: progress.defeatedTrainers,
       defeatedMythics: progress.defeatedMythics,
       activeQuests: progress.activeQuests,
@@ -447,6 +474,9 @@ export function App() {
       leadSpeciesId: activeLead?.speciesId,
       leadIsRadiant: activeLead?.isRadiant,
       collectedPickups: p.collectedPickups,
+      visitedMaps: p.visitedMaps,
+      unlockedWaystones: p.unlockedWaystones ?? [],
+      rankTier: getPlayerRank(p).tier,
       defeatedTrainers: p.defeatedTrainers,
       defeatedMythics: p.defeatedMythics,
       activeQuests: p.activeQuests,
@@ -518,12 +548,21 @@ export function App() {
       }),
       gameBus.on('blocked:no_starter', () => {
         sfx.blip();
+        const name = progressRef.current.playerName || 'there';
         setDialogue({
           speaker: 'Scout Lena',
           lines: [
-            'Hold on! Wildkins roam the tall grass on Route 1!',
-            'Step inside the Wayfarer Guildhall first and speak with Guildmaster Aldric for your Bonding Rite.',
+            `Hold on, ${name}! The wilds north of Sunmeadow aren’t safe for an Unbound.`,
+            'Step inside the blue-roofed Wildbound Guildhall first and speak with Guildmaster Aldric for your Bonding Rite.',
           ],
+          index: 0,
+        });
+      }),
+      gameBus.on('blocked:rank_gate', ({ gateName, message }) => {
+        sfx.blip();
+        setDialogue({
+          speaker: gateName,
+          lines: [message],
           index: 0,
         });
       }),
@@ -1060,7 +1099,19 @@ export function App() {
       const quest = getQuestForNpc(npc.id);
       if (quest && curr.starterChosen && !curr.completedQuests.includes(quest.id)) {
         const isActive = curr.activeQuests.includes(quest.id);
+        const currentRank = getPlayerRank(curr);
         if (!isActive) {
+          if (quest.minRankTier !== undefined && currentRank.tier < quest.minRankTier) {
+            const lockedLines = quest.rankLockedDialogue
+              ? formatRankDialogue(quest.rankLockedDialogue, curr)
+              : resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr);
+            setDialogue({
+              speaker: npc.name,
+              lines: lockedLines,
+              index: 0,
+            });
+            return;
+          }
           const initialClueId = quest.stages?.[0]?.clueId;
           setDialogue({
             speaker: `${npc.name} · ${
@@ -1070,7 +1121,7 @@ export function App() {
                   ? 'Story Quest'
                   : 'Side Quest'
             }`,
-            lines: quest.offerDialogue,
+            lines: formatRankDialogue(quest.offerDialogue, curr),
             index: 0,
             onComplete: () => {
               sfx.confirm();
@@ -1174,16 +1225,29 @@ export function App() {
             setActiveModal('starter');
           }
         } else {
+          const rank = getPlayerRank(curr);
           const dynamicLines = [
-            `Your ${SPECIES[curr.starterSpeciesId ?? 'blazeling'].name} looks full of spirit, ${curr.playerName}!`,
+            `Good to see you back in the Guildhall, ${rank.title} ${curr.playerName}. Your ${SPECIES[curr.starterSpeciesId ?? 'blazeling'].name} looks full of spirit!`,
           ];
-          if (curr.sigils.includes('Millbrook Verdant Sigil')) {
+          if (rank.tier >= 6) {
             dynamicLines.push(
-              'You earned Millbrook’s Verdant Sigil too?! Warden Lyra sent word—Kael and the Syndicate are already pushing east into Rustcanyon. Be careful out there!',
+              'Grand Warden of the Wildbound Order! You overcame Grand Champion Aurelia and stood before Solara’s highest peaks—the Guildhall will honor your name for ages.',
+            );
+          } else if (rank.tier >= 5) {
+            dynamicLines.push(
+              'You stand as a full Regional Warden now—an equal to Lyra and myself. The Celestial Summit Barrier will answer your crest when you’re ready to face Grand Champion Aurelia.',
+            );
+          } else if (rank.tier >= 4) {
+            dynamicLines.push(
+              'Vanguard rank already! Word of your victories across Bogveil and Sunken Coast has reached every Guildhall in Solara. Head north into Frostspire Pass next!',
+            );
+          } else if (curr.sigils.includes('Millbrook Verdant Sigil')) {
+            dynamicLines.push(
+              'A Binder of the Wildbound! Warden Lyra sent word—Kael and the Syndicate are already pushing east into Rustcanyon. The canyon Waystone Barrier will part for your crest now.',
             );
           } else if (curr.sigils.includes('Sunmeadow Gale Sigil')) {
             dynamicLines.push(
-              'Congratulations on earning Vance’s Sunmeadow Gale Sigil! Archivist Soren’s readings from Sunlit Clearing are troubling—keep an eye out for Kael up in Whispering Woods.',
+              'Congratulations on reaching Seeker rank and earning Vance’s Sunmeadow Gale Sigil! Archivist Soren’s readings from Sunlit Clearing are troubling—cross north into Whispering Woods and keep an eye out for Kael.',
             );
           } else if (curr.keyItems.includes('sunpetal_lens')) {
             dynamicLines.push(
@@ -1191,7 +1255,7 @@ export function App() {
             );
           } else {
             dynamicLines.push(
-              `You’ve bound ${curr.caughtSpecies.length}/${SPECIES_LIST.length} species in your Field Codex so far. Explore Route 1’s side glades and report back if you spot any Syndicate activity!`,
+              `You’ve bound ${curr.caughtSpecies.length}/${SPECIES_LIST.length} species in your Field Codex so far. Explore Route 1’s side glades and challenge Vance in Sunlit Clearing to earn Seeker rank!`,
             );
           }
           setDialogue({
@@ -1208,12 +1272,13 @@ export function App() {
           sfx.heal();
           setProgress((prev) => ({ ...prev, party: prev.party.map(healWildkin) }));
         }
+        const healerLines = resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr);
         setDialogue({
           speaker: npc.name,
           lines:
             curr.party.length > 0
-              ? [...npc.dialogue, 'All done! Your Wildkins are back at full strength!']
-              : npc.dialogue,
+              ? [...healerLines, 'All done! Your Wildkins are back at full strength!']
+              : healerLines,
           index: 0,
         });
         return;
@@ -1222,7 +1287,7 @@ export function App() {
       if (npc.role === 'merchant') {
         setDialogue({
           speaker: npc.name,
-          lines: npc.dialogue,
+          lines: resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr),
           index: 0,
           onComplete: () => setActiveModal('shop'),
         });
@@ -1384,7 +1449,11 @@ export function App() {
         return;
       }
 
-      setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
+      setDialogue({
+        speaker: npc.name,
+        lines: resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr),
+        index: 0,
+      });
     };
 
     // If this story character has an unplayed cottage/outpost cutscene (and starter is chosen), play it first!
@@ -1824,6 +1893,7 @@ export function App() {
     setActiveTreasureMap(null);
     setActiveTrade(null);
     setChestReward(null);
+    setRankUpBanner(null);
     setEvolutionQueue([]);
     setPostEvoMoveQueue([]);
     setStarted(false);
@@ -1834,6 +1904,8 @@ export function App() {
     const loaded = loadSaveSlot(slot);
     if (!loaded) return;
     progressRef.current = loaded;
+    prevRankTierRef.current = getPlayerRank(loaded).tier;
+    setRankUpBanner(null);
     setActiveSlot(slot);
     setProgress(loaded);
     setZoneBanner({
@@ -1860,6 +1932,8 @@ export function App() {
     fresh.playerName = playerName;
     fresh.appearance = appearance;
     progressRef.current = fresh;
+    prevRankTierRef.current = getPlayerRank(fresh).tier;
+    setRankUpBanner(null);
     saveProgressToSlot(slot, fresh);
     setSaveSlots(loadAllSaveSlots());
     setActiveSlot(slot);
@@ -1980,12 +2054,12 @@ export function App() {
             type="button"
             disabled={battle !== null}
             onClick={() => { sfx.blip(); setActiveModal('bag'); }}
-            title="Wayfarer Bag & Treasure Maps"
-            aria-label="Wayfarer Bag"
+            title="Pack & Treasure Maps"
+            aria-label="Pack"
             className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-600 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
           >
             <Backpack className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden md:inline">Bag</span>
+            <span className="hidden md:inline">Pack</span>
             {progress.treasureMaps.length > 0 && (
               <span className="px-1.5 rounded-full bg-amber-500/25 border border-amber-400/50 font-mono-num text-[10px] text-amber-200">
                 {progress.treasureMaps.length}
@@ -2009,8 +2083,8 @@ export function App() {
             type="button"
             disabled={battle !== null}
             onClick={() => { sfx.blip(); setActiveModal('quests'); }}
-            title="Wayfarer Chronicle & Quests"
-            aria-label="Wayfarer Chronicle & Quests"
+            title="Wildbound Chronicle & Quests"
+            aria-label="Wildbound Chronicle & Quests"
             className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-amber-500/45 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
           >
             <ScrollText className="w-3.5 h-3.5 text-amber-300" />
@@ -2398,6 +2472,11 @@ export function App() {
       <TreasureChestModal
         reward={chestReward}
         onClose={() => setChestReward(null)}
+      />
+      <RankUpBanner
+        rank={rankUpBanner}
+        playerName={progress.playerName || 'Initiate'}
+        onDismiss={() => setRankUpBanner(null)}
       />
 
       {/* Cinematic Evolution Sequence */}
