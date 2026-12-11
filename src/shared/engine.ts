@@ -530,7 +530,18 @@ export function migrateLegacySave(): void {
 export function loadSaveSlot(slot: SaveSlotId): PlayerProgress | null {
   try {
     migrateLegacySave();
-    return parseSavedProgress(localStorage.getItem(slotKey(slot)));
+    const loaded = parseSavedProgress(localStorage.getItem(slotKey(slot)));
+    if (loaded && !localStorage.getItem(`wildbound_reset_ronan_slot_${slot}_v2`)) {
+      localStorage.setItem(`wildbound_reset_ronan_slot_${slot}_v2`, '1');
+      if (loaded.defeatedTrainers.includes('syndicate_ronan')) {
+        loaded.defeatedTrainers = loaded.defeatedTrainers.filter((id) => id !== 'syndicate_ronan');
+        if (!loaded.completedQuests.includes('story_orchard_lens')) {
+          loaded.keyItems = loaded.keyItems.filter((k) => k !== 'sunpetal_lens');
+        }
+        saveProgressToSlot(slot, loaded);
+      }
+    }
+    return loaded;
   } catch {
     return null;
   }
