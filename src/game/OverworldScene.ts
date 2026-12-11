@@ -71,6 +71,7 @@ export class OverworldScene extends Phaser.Scene {
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
   private waterOverlays: Array<{ sprite: Phaser.GameObjects.TileSprite; speedX: number; phase: number }> = [];
   private nextAmbientBirdAt = 0;
+  private proximityPill?: Phaser.GameObjects.Text;
   private grassTileMap = new Map<string, Phaser.GameObjects.Image>();
   private blockedPropTiles = new Set<string>();
   private isPointerHeld = false;
@@ -1258,6 +1259,8 @@ export class OverworldScene extends Phaser.Scene {
     this.worldObjects = [];
     this.animTiles = [];
     this.waterOverlays = [];
+    this.proximityPill?.destroy();
+    this.proximityPill = undefined;
     this.grassTileMap.clear();
     this.blockedPropTiles.clear();
     this.isPointerHeld = false;
@@ -1756,6 +1759,7 @@ export class OverworldScene extends Phaser.Scene {
         facing: this.facing,
       });
       this.checkWaystoneProximity();
+    this.updateProximityHints();
     };
 
     const prevWasInterior = this.mapDef?.isInterior ?? false;
@@ -2070,6 +2074,47 @@ export class OverworldScene extends Phaser.Scene {
             ease: 'Sine.easeOut',
           });
         }
+      }
+
+      // Gliding golden & burnt-orange Koi fish silhouettes lazily swimming beneath Sunmeadow Pond
+      const koiSpots: Array<[number, number, number, number]> = [
+        [17.1, 16.4, 0xf97316, 16],
+        [16.9, 17.2, 0xfbbf24, -14],
+        [20.8, 16.2, 0xf97316, 20],
+        [21.7, 17.1, 0xfef08a, -18],
+      ];
+      for (const [kx, ky, col, swimDx] of koiSpots) {
+        const koi = this.track(
+          this.add.ellipse(kx * TILE_SIZE, ky * TILE_SIZE, 9, 3.6, col, 0.48).setDepth(3),
+        );
+        this.tweens.add({
+          targets: koi,
+          x: kx * TILE_SIZE + swimDx,
+          y: ky * TILE_SIZE + (swimDx > 0 ? 5 : -5),
+          duration: 3600 + Math.abs(swimDx) * 70,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      // Iridescent cyan dragonflies darting & hovering near the timber pond bridge
+      for (const [dx, dy] of [
+        [17.6, 15.6],
+        [20.4, 16.9],
+      ] as Array<[number, number]>) {
+        const df = this.track(
+          this.add.ellipse(dx * TILE_SIZE, dy * TILE_SIZE, 7, 2.2, 0x38bdf8, 0.92).setDepth(455),
+        );
+        this.tweens.add({
+          targets: df,
+          x: dx * TILE_SIZE + 22,
+          y: dy * TILE_SIZE - 8,
+          duration: 2100 + Math.floor(dx * 50) % 600,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Cubic.easeInOut',
+        });
       }
 
       // Fluttering golden & sky-blue meadow butterflies drifting over village flower gardens
@@ -2543,6 +2588,122 @@ export class OverworldScene extends Phaser.Scene {
       );
     } else if (this.mapDef?.isInterior) {
       this.decorateInteriorProps(mapId);
+    }
+    // Cinematic golden-hour diagonal sunlight shafts drifting softly across sunlit outdoor zones!
+    if (
+      !this.mapDef.isInterior &&
+      (mapId === 'sunmeadow_village' ||
+        mapId === 'route_1' ||
+        mapId === 'sunmeadow_orchard' ||
+        mapId === 'dewdrop_brook' ||
+        mapId === 'sunlit_clearing' ||
+        mapId === 'millbrook_town')
+    ) {
+      for (let i = 0; i < 3; i++) {
+        const beam = this.track(
+          this.add
+            .rectangle(160 + i * 260, 180, 88, 720, 0xfef3c7, 0.048)
+            .setAngle(24)
+            .setScrollFactor(0.22)
+            .setDepth(610),
+        );
+        this.tweens.add({
+          targets: beam,
+          x: beam.x + 42,
+          alpha: { from: 0.028, to: 0.068 },
+          duration: 5200 + i * 1100,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+    }
+  }
+
+  private updateProximityHints() {
+    if (!this.mapDef) return;
+    const px = this.playerTileX;
+    const py = this.playerTileY;
+
+    let hintText = '';
+    let worldX = 0;
+    let worldY = 0;
+    let accent = '#fef3c7';
+
+    // 1. Check if standing right in front of any enterable building doorway -> show its Nameplate!
+    if (!this.mapDef.isInterior) {
+      const doorWarp = this.mapDef.warps.find((w) => {
+        const target = MAPS[w.targetMap];
+        if (!target?.isInterior) return false;
+        const dx = Math.abs(w.x - px);
+        const dy = py - w.y;
+        return dx <= 1 && dy >= 1 && dy <= 2;
+      });
+      if (doorWarp) {
+        const targetMap = MAPS[doorWarp.targetMap];
+        hintText = `✦ ${targetMap.name}`;
+        worldX = doorWarp.x * TILE_SIZE + TILE_SIZE / 2;
+        worldY = (doorWarp.y - 0.55) * TILE_SIZE;
+        accent = '#fde68a';
+      }
+    }
+
+    // 2. Otherwise check 1-tile adjacent interactive objects (Notice Board, Wishing Well, Lore Desks, Ore Veins)
+    if (!hintText) {
+      const adjSign = this.mapDef.signs.find(
+        (s) => Math.abs(s.x - px) + Math.abs(s.y - py) === 1,
+      );
+      if (adjSign) {
+        hintText = '✦ Inspect [E]';
+        worldX = adjSign.x * TILE_SIZE + TILE_SIZE / 2;
+        worldY = adjSign.y * TILE_SIZE - 8;
+        accent = '#bae6fd';
+      } else {
+        const adjOre = this.mapDef.oreNodes?.find(
+          (v) => Math.abs(v.x - px) + Math.abs(v.y - py) === 1,
+        );
+        if (adjOre) {
+          const depleted = Date.now() < (this.oreDepletedUntil.get(adjOre.id) ?? 0);
+          hintText = depleted ? '⏳ Replenishing…' : '⛏ Mine Ore [E]';
+          worldX = adjOre.x * TILE_SIZE + TILE_SIZE / 2;
+          worldY = adjOre.y * TILE_SIZE - 10;
+          accent = depleted ? '#cbd5e1' : '#fcd34d';
+        }
+      }
+    }
+
+    if (!hintText) {
+      if (this.proximityPill) {
+        this.proximityPill.setVisible(false);
+      }
+      return;
+    }
+
+    if (!this.proximityPill || !this.proximityPill.active) {
+      this.proximityPill = this.track(
+        this.add
+          .text(worldX, worldY, hintText, {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: accent,
+            backgroundColor: 'rgba(12, 18, 30, 0.86)',
+            padding: { x: 7, y: 3 },
+            resolution: CRISP_TEXT_RES,
+          })
+          .setOrigin(0.5, 1)
+          .setDepth(660),
+      );
+      this.tweens.add({
+        targets: this.proximityPill,
+        y: '-=3',
+        duration: 900,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    } else {
+      this.proximityPill.setText(hintText).setColor(accent).setPosition(worldX, worldY).setVisible(true);
     }
   }
 
@@ -4265,6 +4426,7 @@ export class OverworldScene extends Phaser.Scene {
       facing: this.facing,
     });
     this.checkWaystoneProximity();
+    this.updateProximityHints();
 
     // Check whether a field trainer spots the player for a first-time or random-timer rematch challenge!
     if (this.checkTrainerSight(x, y)) {
