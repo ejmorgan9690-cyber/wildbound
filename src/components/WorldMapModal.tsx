@@ -562,6 +562,22 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
 
   const waystoneSet = useMemo(() => new Set(unlockedWaystones), [unlockedWaystones]);
 
+  // Deduplicated road connection lines for subtle cartographic route preview
+  const roadPairs = useMemo(() => {
+    const seen = new Set<string>();
+    const pairs: Array<{ from: WorldMapNode; to: WorldMapNode }> = [];
+    for (const node of SOLARA_WORLD_NODES) {
+      for (const conn of node.connections) {
+        const key = [node.id, conn.to].sort().join('--');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const target = SOLARA_WORLD_NODES.find((n) => n.id === conn.to);
+        if (target) pairs.push({ from: node, to: target });
+      }
+    }
+    return pairs;
+  }, []);
+
   if (!open) return null;
 
   const selectedNode =
@@ -583,22 +599,6 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
   const playerPos = getPlayerAtlasPos(activeId, currentMap, tileX, tileY);
   const worldOffsetX = viewSize.w / 2 - camX * zoom;
   const worldOffsetY = viewSize.h / 2 - camY * zoom;
-
-  // Deduplicated road connection lines for subtle cartographic route preview
-  const roadPairs = useMemo(() => {
-    const seen = new Set<string>();
-    const pairs: Array<{ from: WorldMapNode; to: WorldMapNode }> = [];
-    for (const node of SOLARA_WORLD_NODES) {
-      for (const conn of node.connections) {
-        const key = [node.id, conn.to].sort().join('--');
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const target = SOLARA_WORLD_NODES.find((n) => n.id === conn.to);
-        if (target) pairs.push({ from: node, to: target });
-      }
-    }
-    return pairs;
-  }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
