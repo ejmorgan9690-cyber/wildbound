@@ -39,7 +39,7 @@ export interface WorldMapNode {
 // Logical atlas space matching public/maps/solara-continent.jpg (1344 x 756 = 16:9)
 const ATLAS_W = 1344;
 const ATLAS_H = 756;
-const CONTINENT_IMG_SRC = '/maps/solara-continent.jpg?v=organic1';
+const CONTINENT_IMG_SRC = '/maps/solara-continent.jpg?v=organic2';
 
 export const SOLARA_WORLD_NODES: WorldMapNode[] = [
   {
@@ -48,10 +48,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Sunmeadow Village',
     levelRange: 'Start · Lv. 1',
     biome: 'town',
-    ax: 0.295,
-    ay: 0.805,
-    waystoneAx: 0.292,
-    waystoneAy: 0.798,
+    ax: 0.195,
+    ay: 0.615,
+    waystoneAx: 0.195,
+    waystoneAy: 0.585,
     hasWaystone: true,
     hasHealing: true,
     hasLab: true,
@@ -64,8 +64,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Blossom Orchard',
     levelRange: 'Lv. 2–4',
     biome: 'meadow',
-    ax: 0.165,
-    ay: 0.725,
+    ax: 0.115,
+    ay: 0.635,
     landmarks: ['Orchard Cottage', 'Sakura Groves'],
     connections: [{ dir: 'E', to: 'route_1' }],
   },
@@ -75,9 +75,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Route 1: Dewdrop Trail',
     levelRange: 'Lv. 1–3',
     biome: 'meadow',
-    ax: 0.345,
-    ay: 0.675,
-    landmarks: ['Dewdrop Footbridge', 'Sunlit Meadows'],
+    ax: 0.285,
+    ay: 0.635,
+    landmarks: ['Dewdrop Stone Bridge', 'Sunlit Meadows'],
     connections: [
       { dir: 'S', to: 'sunmeadow_village' },
       { dir: 'N', to: 'sunlit_clearing' },
@@ -91,9 +91,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Dewdrop Brook Hollow',
     levelRange: 'Lv. 2–4',
     biome: 'meadow',
-    ax: 0.445,
-    ay: 0.755,
-    landmarks: ['Angler Finn’s Cabin', 'Stone River Arch'],
+    ax: 0.255,
+    ay: 0.555,
+    landmarks: ['Angler Finn’s Cabin', 'River Crossing'],
     connections: [{ dir: 'W', to: 'route_1' }],
   },
   {
@@ -102,10 +102,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Sunlit Clearing',
     levelRange: 'Lv. 2–5',
     biome: 'meadow',
-    ax: 0.415,
-    ay: 0.560,
-    waystoneAx: 0.422,
-    waystoneAy: 0.545,
+    ax: 0.445,
+    ay: 0.765,
+    waystoneAx: 0.445,
+    waystoneAy: 0.735,
     hasWaystone: true,
     landmarks: ['Ancient Waystone Ruins', 'Ranger Outpost'],
     connections: [
@@ -121,8 +121,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Glimmerstone Cavern',
     levelRange: 'Lv. 3–6 · Mine',
     biome: 'canyon',
-    ax: 0.275,
-    ay: 0.535,
+    ax: 0.345,
+    ay: 0.745,
     landmarks: ['Crystal Ore Veins', 'Miner’s Camp'],
     connections: [{ dir: 'E', to: 'sunlit_clearing' }],
   },
@@ -132,8 +132,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Elder Moss Hollow',
     levelRange: 'Lv. 4–7',
     biome: 'forest',
-    ax: 0.345,
-    ay: 0.415,
+    ax: 0.275,
+    ay: 0.405,
     landmarks: ['Ancient Moss Shrine', 'Deep Thicket'],
     connections: [{ dir: 'W', to: 'sunlit_clearing' }],
   },
@@ -143,9 +143,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Whispering Woods',
     levelRange: 'Lv. 4–8',
     biome: 'forest',
-    ax: 0.488,
-    ay: 0.405,
-    landmarks: ['Master Wren’s Cabin', 'Canopy Wayshrine'],
+    ax: 0.465,
+    ay: 0.635,
+    landmarks: ['Master Wren’s Cabin', 'Spirit Glade'],
     connections: [
       { dir: 'S', to: 'sunlit_clearing' },
       { dir: 'N', to: 'millbrook_town' },
@@ -155,15 +155,15 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     id: 'millbrook_town',
     shortName: 'Millbrook Town',
     label: 'Millbrook Town',
-    levelRange: 'Town · Sanctum',
+    levelRange: 'River City · Sanctum',
     biome: 'town',
-    ax: 0.565,
-    ay: 0.655,
-    waystoneAx: 0.635,
-    waystoneAy: 0.675,
+    ax: 0.415,
+    ay: 0.485,
+    waystoneAx: 0.482,
+    waystoneAy: 0.405,
     hasWaystone: true,
     hasHealing: true,
-    landmarks: ['Verdant Sanctum', 'Waterwheel Mills', 'Emergency Clinic', 'Collector Cottage'],
+    landmarks: ['Verdant Sanctum', 'Twin Waterwheels', 'Emergency Clinic', 'Collector Cottage'],
     connections: [
       { dir: 'S', to: 'whispering_woods' },
       { dir: 'E', to: 'rustcanyon_trail' },
@@ -171,16 +171,16 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
   },
   {
     id: 'rustcanyon_trail',
-    shortName: 'Rustcanyon Trail',
-    label: 'Rustcanyon Trail',
-    levelRange: 'Lv. 10–15',
+    shortName: 'Redmesa & Rustcanyon',
+    label: 'Rustcanyon Trail · Redmesa',
+    levelRange: 'Lv. 10–15 · Adobe Town',
     biome: 'canyon',
-    ax: 0.605,
-    ay: 0.475,
-    waystoneAx: 0.512,
-    waystoneAy: 0.382,
+    ax: 0.635,
+    ay: 0.455,
+    waystoneAx: 0.618,
+    waystoneAy: 0.425,
     hasWaystone: true,
-    landmarks: ['Red-Rock Mesas', 'Canyon Waystone'],
+    landmarks: ['Redmesa Adobe Town', 'Sandstone Bazaar', 'Mesa Arches'],
     connections: [
       { dir: 'W', to: 'millbrook_town' },
       { dir: 'E', to: 'bogveil_marsh' },
@@ -188,17 +188,17 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
   },
   {
     id: 'bogveil_marsh',
-    shortName: 'Bogveil Marsh',
-    label: 'Bogveil Marsh',
-    levelRange: 'Lv. 15–20',
+    shortName: 'Mirehaven & Bogveil',
+    label: 'Bogveil Marsh · Mirehaven',
+    levelRange: 'Lv. 15–20 · Stilt Village',
     biome: 'marsh',
-    ax: 0.815,
-    ay: 0.495,
-    waystoneAx: 0.848,
-    waystoneAy: 0.512,
+    ax: 0.855,
+    ay: 0.455,
+    waystoneAx: 0.855,
+    waystoneAy: 0.422,
     hasWaystone: true,
     hasHealing: true,
-    landmarks: ['Glowing Mire Pools', 'Mist Lantern Docks'],
+    landmarks: ['Mirehaven Stilt Village', 'Lantern Boardwalks', 'Spirit Pools'],
     connections: [
       { dir: 'W', to: 'rustcanyon_trail' },
       { dir: 'E', to: 'sunken_coast' },
@@ -206,17 +206,17 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
   },
   {
     id: 'sunken_coast',
-    shortName: 'Sunken Coast',
-    label: 'Sunken Coast',
-    levelRange: 'Lv. 20–26',
+    shortName: 'Tideport & Sunken Coast',
+    label: 'Sunken Coast · Tideport',
+    levelRange: 'Lv. 20–26 · Harbor City',
     biome: 'coast',
-    ax: 0.748,
-    ay: 0.635,
-    waystoneAx: 0.715,
-    waystoneAy: 0.575,
+    ax: 0.685,
+    ay: 0.745,
+    waystoneAx: 0.675,
+    waystoneAy: 0.715,
     hasWaystone: true,
     mythic: 'Thalassor',
-    landmarks: ['Turquoise Crescent Bay', 'Tidewater Piers'],
+    landmarks: ['Tideport Harbor City', 'Beacon Lighthouse', 'Azure Docks'],
     connections: [
       { dir: 'W', to: 'bogveil_marsh' },
       { dir: 'N', to: 'frostspire_pass' },
@@ -224,17 +224,17 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
   },
   {
     id: 'frostspire_pass',
-    shortName: 'Frostspire Pass',
-    label: 'Frostspire Pass',
-    levelRange: 'Lv. 26–32',
+    shortName: 'Frosthearth & Frostspire',
+    label: 'Frostspire Pass · Frosthearth',
+    levelRange: 'Lv. 26–32 · Alpine Village',
     biome: 'frost',
-    ax: 0.618,
-    ay: 0.255,
-    waystoneAx: 0.632,
-    waystoneAy: 0.220,
+    ax: 0.415,
+    ay: 0.235,
+    waystoneAx: 0.415,
+    waystoneAy: 0.205,
     hasWaystone: true,
     mythic: 'Verdanox',
-    landmarks: ['Alpine Snow Switchbacks', 'Glacier Waystone'],
+    landmarks: ['Frosthearth Log Village', 'Alpine Switchbacks', 'Glacier Waystone'],
     connections: [
       { dir: 'S', to: 'sunken_coast' },
       { dir: 'N', to: 'cinderpeak_wastes' },
@@ -242,17 +242,17 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
   },
   {
     id: 'cinderpeak_wastes',
-    shortName: 'Cinderpeak Wastes',
-    label: 'Cinderpeak Wastes',
-    levelRange: 'Lv. 32–40',
+    shortName: 'Emberforge & Cinderpeak',
+    label: 'Cinderpeak Wastes · Emberforge',
+    levelRange: 'Lv. 32–40 · Forge Citadel',
     biome: 'volcano',
-    ax: 0.798,
-    ay: 0.275,
-    waystoneAx: 0.798,
-    waystoneAy: 0.265,
+    ax: 0.665,
+    ay: 0.255,
+    waystoneAx: 0.648,
+    waystoneAy: 0.235,
     hasWaystone: true,
     mythic: 'Solarius · Vortexia · Umbrath',
-    landmarks: ['Magma Caldera', 'Obsidian Ridges'],
+    landmarks: ['Emberforge Citadel', 'Magma Caldera', 'Obsidian Ridges'],
     connections: [
       { dir: 'S', to: 'frostspire_pass' },
       { dir: 'N', to: 'astral_summit' },
@@ -264,13 +264,13 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Astral Summit',
     levelRange: 'Lv. 40–50 · Apex',
     biome: 'astral',
-    ax: 0.738,
-    ay: 0.115,
-    waystoneAx: 0.738,
-    waystoneAy: 0.125,
+    ax: 0.625,
+    ay: 0.095,
+    waystoneAx: 0.625,
+    waystoneAy: 0.085,
     hasWaystone: true,
     mythic: 'Aetherion',
-    landmarks: ['Floating Starlit Peak', 'Prime Sanctum'],
+    landmarks: ['Floating Starlit Island', 'Twin Sky Falls', 'Prime Sanctum'],
     connections: [{ dir: 'S', to: 'cinderpeak_wastes' }],
   },
 ];
@@ -562,22 +562,6 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
 
   const waystoneSet = useMemo(() => new Set(unlockedWaystones), [unlockedWaystones]);
 
-  // Deduplicated road connection lines for subtle cartographic route preview
-  const roadPairs = useMemo(() => {
-    const seen = new Set<string>();
-    const pairs: Array<{ from: WorldMapNode; to: WorldMapNode }> = [];
-    for (const node of SOLARA_WORLD_NODES) {
-      for (const conn of node.connections) {
-        const key = [node.id, conn.to].sort().join('--');
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const target = SOLARA_WORLD_NODES.find((n) => n.id === conn.to);
-        if (target) pairs.push({ from: node, to: target });
-      }
-    }
-    return pairs;
-  }, []);
-
   if (!open) return null;
 
   const selectedNode =
@@ -842,37 +826,6 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
               draggable={false}
               className="w-full h-full block object-cover pointer-events-none select-none"
             />
-
-            {/* Subtle Cartographic Route Connections (highlights roads touching the selected region) */}
-            <svg
-              width={ATLAS_W}
-              height={ATLAS_H}
-              className="absolute inset-0 pointer-events-none"
-            >
-              {roadPairs.map(({ from, to }) => {
-                const touchesSelected = from.id === selectedId || to.id === selectedId;
-                const bothVisited = visitedSet.has(from.id) && visitedSet.has(to.id);
-                return (
-                  <line
-                    key={`${from.id}-${to.id}`}
-                    x1={from.ax * ATLAS_W}
-                    y1={from.ay * ATLAS_H}
-                    x2={to.ax * ATLAS_W}
-                    y2={to.ay * ATLAS_H}
-                    stroke={
-                      touchesSelected
-                        ? 'rgba(253, 224, 71, 0.85)'
-                        : bothVisited
-                          ? 'rgba(254, 243, 199, 0.34)'
-                          : 'rgba(15, 23, 42, 0.22)'
-                    }
-                    strokeWidth={touchesSelected ? 3.2 : 1.8}
-                    strokeDasharray={touchesSelected ? '8 5' : '5 6'}
-                    strokeLinecap="round"
-                  />
-                );
-              })}
-            </svg>
 
             {/* Organic Region Landmarks, Selection Halos, Waystone Obelisks & Labels */}
             {SOLARA_WORLD_NODES.map((node) => {
