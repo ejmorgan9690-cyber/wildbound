@@ -1473,7 +1473,7 @@ export function App() {
 
   // Advance dialogue with Space / Enter / E
   useEffect(() => {
-    if (!dialogue) return;
+    if (!dialogue || evolutionQueue.length > 0) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'e') {
         e.preventDefault();
@@ -1482,7 +1482,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dialogue]);
+  }, [dialogue, evolutionQueue.length]);
 
   const advanceDialogue = () => {
     if (!dialogue) return;
@@ -1576,6 +1576,38 @@ export function App() {
           })
         : null;
 
+    // Trainer victory post-duel remark + occasional (~22%) bonus item gift!
+    const trainerVictory =
+      finishedBattle?.mode === 'trainer' && res.outcome === 'victory' && !!res.defeatedTrainerId;
+    const defeatedNpc = trainerVictory
+      ? MAPS[progressRef.current.mapId]?.npcs.find((n) => n.id === res.defeatedTrainerId)
+      : undefined;
+    const wasAlreadyDefeated =
+      !!res.defeatedTrainerId && progressRef.current.defeatedTrainers.includes(res.defeatedTrainerId);
+    const isKaelGuildhallIntro =
+      res.defeatedTrainerId === 'rival_kael' && progressRef.current.mapId === 'wayfarer_lab';
+
+    let trainerGiftItemId: string | null = null;
+    if (trainerVictory && !isKaelGuildhallIntro && Math.random() < 0.22) {
+      const enemyMaxLv = Math.max(1, ...(finishedBattle?.enemyTeam.map((t) => t.level) ?? [1]));
+      const giftPool =
+        enemyMaxLv < 10
+          ? ['herb_tonic', 'bind_core', 'purity_salve']
+          : enemyMaxLv <= 20
+            ? ['super_tonic', 'prime_core', 'purity_salve', 'herb_tonic']
+            : ['super_tonic', 'prime_core', 'revival_dew', 'hyper_tonic'];
+      const picked = giftPool[Math.floor(Math.random() * giftPool.length)];
+      if (ITEMS[picked]) trainerGiftItemId = picked;
+    }
+
+    const updatedInventoryWithGift = trainerGiftItemId
+      ? res.updatedInventory.some((s) => s.itemId === trainerGiftItemId)
+        ? res.updatedInventory.map((s) =>
+            s.itemId === trainerGiftItemId ? { ...s, quantity: s.quantity + 1 } : s,
+          )
+        : [...res.updatedInventory, { itemId: trainerGiftItemId, quantity: 1 }]
+      : res.updatedInventory;
+
     setProgress((prev) => {
       const nextParty = [...res.updatedParty];
       const nextVault = [...prev.vault];
@@ -1601,7 +1633,7 @@ export function App() {
         ...prev,
         party: nextParty,
         vault: nextVault,
-        inventory: res.updatedInventory,
+        inventory: updatedInventoryWithGift,
         gold: prev.gold + res.earnedGold,
         seenSpecies: Array.from(new Set([...prev.seenSpecies, ...res.newlySeenIds])),
         caughtSpecies: Array.from(new Set([...prev.caughtSpecies, ...res.newlyCaughtIds])),
@@ -1630,7 +1662,7 @@ export function App() {
 
     if (res.defeatedTrainerId) {
       sceneRef.current?.markTrainerBattled(res.defeatedTrainerId);
-      if (res.defeatedTrainerId === 'rival_kael' && progressRef.current.mapId === 'wayfarer_lab') {
+      if (isKaelGuildhallIntro) {
         setDialogue({
           speaker: 'Kael',
           lines: [
@@ -1642,6 +1674,50 @@ export function App() {
             sceneRef.current?.walkNpcOutAndRemove('rival_kael', 6, 11);
           },
         });
+      } else if (trainerVictory) {
+        const speakerName = defeatedNpc?.name ?? finishedBattle?.trainerName ?? 'Challenger';
+        const isSyndicate = /syndicate|cinder|agent|admin|commander|grunt|scout/i.test(speakerName);
+        const friendlyRemarks = [
+          'Whoa, what a duel! Your Wildkins really trust your calls—I learned a lot from that!',
+          'You got me fair and square! Keep training like that and you’ll climb the Order ranks fast.',
+          'Whew, my partner gave it everything, and you still came out on top! Great match!',
+          'Not bad at all! Next time we cross paths on the trail, I’ll have a new strategy ready.',
+          'That teamwork was awesome! Solara could use more Tamers with instincts like yours.',
+        ];
+        const syndicateRemarks = [
+          'Tch… how did a rookie push my team back like that?! The Syndicate won’t forget this!',
+          'Gah! Fall back—my Wildkins can’t take another hit. Don’t think this changes our plans!',
+          'Unbelievable… our superiors warned us someone was meddling near the Waystones.',
+        ];
+        const pool = isSyndicate ? syndicateRemarks : friendlyRemarks;
+        const lines: string[] =
+          !wasAlreadyDefeated && defeatedNpc?.afterDefeatDialogue?.length
+            ? [...defeatedNpc.afterDefeatDialogue]
+            : [pool[Math.floor(Math.random() * pool.length)]];
+
+        if (trainerGiftItemId && ITEMS[trainerGiftItemId]) {
+          sfx.pickup();
+          const giftName = ITEMS[trainerGiftItemId].name;
+          lines.push(
+            isSyndicate
+              ? `Wait—I dropped a spare ${giftName} in the rush! Tch, keep it—I’m outta here!`
+              : `Here—for a duel that good, take this spare ${giftName} from my pack. Good luck out there!`,
+          );
+          showToast(`Received ${giftName} from ${speakerName}!`);
+        }
+
+        if (res.earnedSigil) {
+          lines.push(
+            `★ Congratulations! You earned the ${res.earnedSigil}!`,
+            'Your bond with your Wildkins grows stronger with every Trial—press onward across Solara, uncover hidden quests and Treasure Maps, and track down the Syndicate of Cinders!',
+          );
+        }
+
+        setDialogue({
+          speaker: speakerName,
+          lines,
+          index: 0,
+        });
       }
     }
 
@@ -1652,7 +1728,7 @@ export function App() {
           ? `${spName} joined your party!`
           : `${spName} was sent to your Aether Vault!`,
       );
-    } else if (res.earnedSigil) {
+    } else if (res.earnedSigil && !trainerVictory) {
       setDialogue({
         speaker: 'Trial Complete!',
         lines: [
@@ -2028,7 +2104,7 @@ export function App() {
               setProgress((prev) => ({ ...prev, expShareEnabled: !prev.expShareEnabled }));
               showToast(`Party EXP Share ${!progress.expShareEnabled ? 'ENABLED' : 'OFF'}`);
             }}
-            title="Toggle Party EXP Share"
+            title={`Party EXP Share: ${progress.expShareEnabled ? 'ON (all party members gain EXP)' : 'OFF (only Wildkins that battle gain EXP)'}`}
             aria-label="Toggle Party EXP Share"
             className={`hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
               progress.expShareEnabled
@@ -2036,7 +2112,7 @@ export function App() {
                 : 'bg-slate-800 border-slate-600 text-slate-400'
             }`}
           >
-            <Zap className="w-3.5 h-3.5" /> EXP
+            <Zap className="w-3.5 h-3.5" /> {progress.expShareEnabled ? 'EXP ON' : 'EXP OFF'}
           </button>
           <button
             type="button"
@@ -2263,7 +2339,7 @@ export function App() {
         )}
 
         {/* RPG Dialogue Box */}
-        {dialogue && !battle && (
+        {dialogue && !battle && evolutionQueue.length === 0 && (
           <div
             onClick={advanceDialogue}
             className="absolute inset-x-4 bottom-5 max-w-2xl mx-auto z-20 rpg-dialogue-box rounded-xl p-4 cursor-pointer"

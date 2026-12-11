@@ -182,16 +182,18 @@ function renderDirectionalSpritesheet(imgs: HTMLImageElement[]): HTMLCanvasEleme
         const drawLegHalf = (isLeftHalf: boolean, lifted: boolean) => {
           const sx = isLeftHalf ? 0 : halfSrcW;
           const dx = ox + (isLeftHalf ? 0 : halfDstW);
+          // Keep legs tucked naturally closer together during walk stride (no wide splay!)
+          const inwardX = isLeftHalf ? 1.3 : -1.3;
           ctx.save();
           if (lifted) {
-            ctx.filter = 'brightness(0.86)';
-            ctx.translate(dx + halfDstW / 2, dSplitY - 2);
-            ctx.rotate((isLeftHalf ? -1 : 1) * 0.09);
-            ctx.drawImage(img, sx, sSplitY, halfSrcW, sLegH, -halfDstW / 2, -3.5, halfDstW, dLegH * 0.82);
+            ctx.filter = 'brightness(0.88)';
+            ctx.translate(dx + halfDstW / 2 + inwardX, dSplitY - 1.8);
+            ctx.rotate((isLeftHalf ? 1 : -1) * 0.022);
+            ctx.drawImage(img, sx, sSplitY, halfSrcW, sLegH, -halfDstW / 2, -2.8, halfDstW, dLegH * 0.85);
           } else {
-            ctx.translate(dx + halfDstW / 2, dSplitY);
-            ctx.rotate((isLeftHalf ? 1 : -1) * 0.05);
-            ctx.drawImage(img, sx, sSplitY, halfSrcW, sLegH, -halfDstW / 2, 1.5, halfDstW, dLegH * 1.03);
+            ctx.translate(dx + halfDstW / 2 + inwardX * 0.6, dSplitY);
+            ctx.rotate((isLeftHalf ? -1 : 1) * 0.015);
+            ctx.drawImage(img, sx, sSplitY, halfSrcW, sLegH, -halfDstW / 2, 1.2, halfDstW, dLegH * 1.02);
           }
           ctx.restore();
         };
@@ -205,32 +207,32 @@ function renderDirectionalSpritesheet(imgs: HTMLImageElement[]): HTMLCanvasEleme
         }
 
         ctx.save();
-        ctx.translate(ox + fw / 2, dSplitY + bodyBobY);
-        ctx.rotate(strideSign * 0.032);
+        ctx.translate(ox + fw / 2, dSplitY + bodyBobY * 0.8);
+        ctx.rotate(strideSign * 0.02);
         ctx.drawImage(img, 0, 0, sw, sSplitY + 4, -fw / 2, -dSplitY, fw, dSplitY + 2);
         ctx.restore();
       } else {
         const hipX = ox + fw / 2;
         const hipY = dSplitY - 1;
-        const swingAngle = 0.28 * strideSign;
+        const swingAngle = 0.16 * strideSign;
 
         ctx.save();
-        ctx.filter = 'brightness(0.8)';
-        ctx.translate(hipX - swingAngle * 8, hipY - 1);
+        ctx.filter = 'brightness(0.82)';
+        ctx.translate(hipX - swingAngle * 4.5, hipY - 0.8);
         ctx.rotate(-swingAngle);
         ctx.drawImage(img, 0, sSplitY - 2, sw, sLegH + 2, -fw / 2, -1, fw, dLegH + 1);
         ctx.restore();
 
         ctx.save();
-        ctx.translate(hipX + swingAngle * 8, hipY);
+        ctx.translate(hipX + swingAngle * 4.5, hipY);
         ctx.rotate(swingAngle);
         ctx.drawImage(img, 0, sSplitY - 2, sw, sLegH + 2, -fw / 2, -1, fw, dLegH + 1);
         ctx.restore();
 
-        const lean = dir === 'left' ? -0.03 : 0.03;
+        const lean = dir === 'left' ? -0.02 : 0.02;
         ctx.save();
-        ctx.translate(hipX, hipY + bodyBobY);
-        ctx.rotate(lean + strideSign * 0.02);
+        ctx.translate(hipX, hipY + bodyBobY * 0.8);
+        ctx.rotate(lean + strideSign * 0.015);
         ctx.drawImage(img, 0, 0, sw, sSplitY + 4, -fw / 2, -dSplitY + 1, fw, dSplitY + 2);
         ctx.restore();
       }

@@ -25,6 +25,11 @@ import type { MapId, PlayerAppearance } from '../shared/types';
 const TILE_SIZE = 32;
 const CHAR_W = 32;
 const CHAR_H = 48;
+// High-DPI text resolution so floating nameplates & world labels stay razor-sharp under 2x-2.8x camera zoom
+const CRISP_TEXT_RES =
+  typeof window !== 'undefined'
+    ? Math.min(4, Math.max(3, Math.ceil((window.devicePixelRatio || 1) * 2)))
+    : 3;
 
 export interface OverworldBridgeState {
   mapId: MapId;
@@ -244,14 +249,23 @@ export class OverworldScene extends Phaser.Scene {
     ].join('|');
 
     const wasPaused = this.bridgeState.paused;
+    const wasDialogueOpen = !!this.bridgeState.dialogueOpen;
     this.bridgeState = { ...this.bridgeState, ...next };
     if (!this.scene || !this.sys?.isActive()) return;
 
-    // Safeguard: when unpausing (e.g. after battle/dialogue), never leave movement or camera fade stuck
+    // Safeguard: immediately stop walking animation & clear click ring whenever entering battle/dialogue/modal
+    if ((!wasPaused && this.bridgeState.paused) || (!wasDialogueOpen && this.bridgeState.dialogueOpen)) {
+      this.isMoving = false;
+      this.clearWalkPath();
+      this.stopPlayerAnim();
+    }
+
+    // Safeguard: when unpausing (e.g. after battle/dialogue), never leave movement, walk anim, or camera fade stuck
     if (wasPaused && !this.bridgeState.paused) {
       this.isMoving = false;
       this.isWarping = false;
       this.clearWalkPath();
+      this.stopPlayerAnim();
       if (this.cameras?.main) {
         this.cameras.main.resetFX();
       }
@@ -478,6 +492,7 @@ export class OverworldScene extends Phaser.Scene {
         color: '#e0f2fe',
         backgroundColor: 'rgba(15, 23, 42, 0.85)',
         padding: { x: 6, y: 2 },
+        resolution: CRISP_TEXT_RES,
       })
       .setOrigin(0.5)
       .setDepth(660);
@@ -556,6 +571,7 @@ export class OverworldScene extends Phaser.Scene {
         color: '#fde68a',
         backgroundColor: 'rgba(15, 23, 42, 0.88)',
         padding: { x: 6, y: 2 },
+        resolution: CRISP_TEXT_RES,
       })
       .setOrigin(0.5)
       .setDepth(660);
@@ -672,6 +688,11 @@ export class OverworldScene extends Phaser.Scene {
   private setNpcFacing(entry: OverworldScene['npcSprites'][number], dir: 'up' | 'down' | 'left' | 'right') {
     entry.facing = dir;
     if (!entry.sprite || !entry.sprite.active) return;
+    // House pets render their Wildkin sprite — never overwrite with human NPC sheets!
+    if (entry.npc.petSpeciesId) {
+      entry.sprite.setFlipX(dir === 'left');
+      return;
+    }
     const sheetKey = `npc_sheet_${entry.spriteId}`;
     if (this.textures.exists(sheetKey)) {
       entry.sprite.anims.stop();
@@ -714,9 +735,9 @@ export class OverworldScene extends Phaser.Scene {
               repeat: -1,
             });
           });
-          // Immediately upgrade any live NPCs using this spriteId on the active map!
+          // Immediately upgrade any live human NPCs using this spriteId on the active map (never house pets!)
           for (const entry of this.npcSprites) {
-            if (entry.spriteId === id && entry.sprite.active && !entry.isMoving) {
+            if (!entry.npc.petSpeciesId && entry.spriteId === id && entry.sprite.active && !entry.isMoving) {
               this.setNpcFacing(entry, entry.facing);
             }
           }
@@ -1039,16 +1060,20 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
 
-    // 2. Clicked a ground / doorway tile: pathfind directly (or nearest walkable tile within 1 step)
+    // 2. Clicked a ground / doorway tile: pathfind directly (preferring adjacent DOOR if clicking a doorframe!)
     let destX = tx;
     let destY = ty;
     if (!this.canWalkToSilent(destX, destY)) {
-      const near = [
+      const candidates = [
         { x: tx, y: ty + 1 },
         { x: tx, y: ty - 1 },
         { x: tx - 1, y: ty },
         { x: tx + 1, y: ty },
-      ].find((c) => this.canWalkToSilent(c.x, c.y));
+      ];
+      const near =
+        candidates.find(
+          (c) => this.mapDef.grid[c.y]?.[c.x] === TILES.DOOR && this.canWalkToSilent(c.x, c.y),
+        ) ?? candidates.find((c) => this.canWalkToSilent(c.x, c.y));
       if (!near) return;
       destX = near.x;
       destY = near.y;
@@ -1277,6 +1302,7 @@ export class OverworldScene extends Phaser.Scene {
                   color: '#7dd3fc',
                   backgroundColor: 'rgba(10, 18, 30, 0.78)',
                   padding: { x: 4, y: 1 },
+                  resolution: CRISP_TEXT_RES,
                 })
                 .setOrigin(0.5)
                 .setDepth(602),
@@ -1355,8 +1381,9 @@ export class OverworldScene extends Phaser.Scene {
             fontSize: '10px',
             fontStyle: 'bold',
             color: isPet ? '#a7f3d0' : npc.trainerTeam ? '#fde68a' : '#f1f5f9',
-            backgroundColor: 'rgba(10, 16, 26, 0.72)',
-            padding: { x: 4, y: 1 },
+            backgroundColor: 'rgba(10, 16, 26, 0.78)',
+            padding: { x: 5, y: 2 },
+            resolution: CRISP_TEXT_RES,
           })
           .setOrigin(0.5)
           .setDepth(600);
@@ -1368,6 +1395,7 @@ export class OverworldScene extends Phaser.Scene {
             color: '#facc15',
             stroke: '#1e1b4b',
             strokeThickness: 4,
+            resolution: CRISP_TEXT_RES,
           })
           .setOrigin(0.5)
           .setDepth(610);
@@ -1418,13 +1446,14 @@ export class OverworldScene extends Phaser.Scene {
         .setDepth(100 + this.playerTileY * 10 + 5);
 
       this.playerLabel = this.add
-        .text(ppx, ppy - 52, this.bridgeState.playerName || 'Wayfarer', {
+        .text(ppx, ppy - 52, this.bridgeState.playerName || 'Hero', {
           fontFamily: '"Plus Jakarta Sans", sans-serif',
           fontSize: '10px',
           fontStyle: 'bold',
           color: '#7dd3fc',
-          backgroundColor: 'rgba(10, 16, 26, 0.72)',
-          padding: { x: 5, y: 1 },
+          backgroundColor: 'rgba(10, 16, 26, 0.78)',
+          padding: { x: 5, y: 2 },
+          resolution: CRISP_TEXT_RES,
         })
         .setOrigin(0.5)
         .setDepth(605);
@@ -1579,6 +1608,7 @@ export class OverworldScene extends Phaser.Scene {
             color: '#fef08a',
             backgroundColor: 'rgba(15, 23, 42, 0.86)',
             padding: { x: 6, y: 3 },
+            resolution: CRISP_TEXT_RES,
           })
           .setOrigin(0.5)
           .setDepth(620),
@@ -1620,10 +1650,10 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 17 * 10 + 1),
       );
 
-      // Cozy Wayfarer's Home Cottage (south-center x: 10..15, y: 15..18; door aligned at x=12..13, y=17!)
+      // Cozy Home Cottage (south-center x: 10..15, y: 15..18; centered 2-tile door at x=12..13 -> midpoint 13.0!)
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
+          .image(13 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 17 * 10 + 1),
       );
@@ -1742,10 +1772,10 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'sunmeadow_orchard') {
-      // Hazel & Elder Maeve's Orchard Cottage (north-center x: 11..16, y: 2..5; door at x=13..14, y=4!)
+      // Hazel & Elder Maeve's Orchard Cottage (north-center x: 11..16, y: 2..5; 2-tile door at x=13..14 -> midpoint 14.0!)
       this.track(
         this.add
-          .image(13.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .image(14 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 4 * 10 + 1),
       );
@@ -1794,10 +1824,10 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'dewdrop_brook') {
-      // Old Angler Finn's Brookside Cabin (north-west bank x: 6..11, y: 2..5; door at x=8..9, y=4!)
+      // Old Angler Finn's Brookside Cabin (north-west bank x: 6..11, y: 2..5; 2-tile door at x=8..9 -> midpoint 9.0!)
       this.track(
         this.add
-          .image(8.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .image(9 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 4 * 10 + 1),
       );
@@ -1835,10 +1865,10 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 15 * 10 + 1),
       );
     } else if (mapId === 'sunlit_clearing') {
-      // Waystone Ranger Outpost Cabin (north-west terrace x: 10..15, y: 2..5; door at x=12..13, y=4!)
+      // Waystone Ranger Outpost Cabin (north-west terrace x: 10..15, y: 2..5; 2-tile door at x=12..13 -> midpoint 13.0!)
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .image(13 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setTint(0xd9f99d)
           .setDepth(100 + 4 * 10 + 1),
@@ -1935,10 +1965,10 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'whispering_woods') {
-      // Master Wren's Canopy Hermit Cabin (x: 12..17, y: 10..13; door at x=14..15, y=12!)
+      // Master Wren's Canopy Hermit Cabin (x: 12..17, y: 10..13; 2-tile door at x=14..15 -> midpoint 15.0!)
       this.track(
         this.add
-          .image(14.5 * TILE_SIZE, 13.1 * TILE_SIZE, 'prop_cottage')
+          .image(15 * TILE_SIZE, 13.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 12 * 10 + 1),
       );
@@ -2011,10 +2041,10 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 7 * 10 + 1),
       );
-      // Millbrook Collector's Cottage (North-Center between Sanctum & Clinic, door at x=12..13, y=7!)
+      // Millbrook Collector's Cottage (North-Center between Sanctum & Clinic, 2-tile door at x=12..13 -> midpoint 13.0!)
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 8.1 * TILE_SIZE, 'prop_cottage')
+          .image(13 * TILE_SIZE, 8.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 7 * 10 + 1),
       );
@@ -2088,6 +2118,242 @@ export class OverworldScene extends Phaser.Scene {
     const g = this.track(this.add.graphics().setDepth(6));
     const fg = this.track(this.add.graphics().setDepth(45));
 
+    // Dedicated Fantasy RPG Merchant Shop interior for Outfitter Supply Shop!
+    if (mapId === 'outfitter_shop') {
+      const counterG = this.track(this.add.graphics().setDepth(147));
+
+      // Warm timber wainscoting along the back wall + subtle floor shadow along walls
+      fg.fillStyle(0x451a03, 0.94);
+      fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
+      fg.lineStyle(2, 0xb45309, 0.9);
+      fg.lineBetween(TILE_SIZE, TILE_SIZE * 1.45, 13 * TILE_SIZE, TILE_SIZE * 1.45);
+      g.fillStyle(0x0f172a, 0.16);
+      g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 8);
+
+      // Center Wooden Shop Sign Banner ("OUTFITTER SUPPLY") above Merchant Bram
+      const bx = 4.6 * TILE_SIZE;
+      const by = 8;
+      const bw = 4.8 * TILE_SIZE;
+      fg.fillStyle(0x78350f, 1);
+      fg.fillRoundedRect(bx, by, bw, 28, 5);
+      fg.lineStyle(2, 0xfbbf24, 0.95);
+      fg.strokeRoundedRect(bx + 2, by + 2, bw - 4, 24, 4);
+      this.track(
+        this.add
+          .text(bx + bw / 2, by + 14, '✦ OUTFITTER SUPPLY ✦', {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: '#fef3c7',
+            resolution: CRISP_TEXT_RES,
+          })
+          .setOrigin(0.5)
+          .setDepth(52),
+      );
+
+      // Back-Wall Apothecary & Prism Shelving behind Bram (left & right bays)
+      const drawShopShelf = (sx: number, sy: number, sw: number) => {
+        fg.fillStyle(0x0f172a, 0.25);
+        fg.fillRoundedRect(sx + 2, sy + 3, sw, 46, 4);
+        fg.fillStyle(0x5c2d0e, 1);
+        fg.fillRoundedRect(sx, sy, sw, 46, 4);
+        fg.lineStyle(1.5, 0x92400e, 1);
+        fg.strokeRoundedRect(sx, sy, sw, 46, 4);
+        // Two inner shelves
+        fg.fillStyle(0x3b1c08, 1);
+        fg.fillRect(sx + 4, sy + 5, sw - 8, 16);
+        fg.fillRect(sx + 4, sy + 25, sw - 8, 16);
+        fg.fillStyle(0x92400e, 1);
+        fg.fillRect(sx + 3, sy + 20, sw - 6, 3);
+        fg.fillRect(sx + 3, sy + 40, sw - 6, 3);
+        // Stocked glowing tonic flasks & capture prisms!
+        const bottleColors = [0xef4444, 0x22c55e, 0x38bdf8, 0xfbbf24, 0xa855f7, 0x14b8a6];
+        const cols = Math.floor((sw - 14) / 14);
+        for (let i = 0; i < cols; i++) {
+          const px = sx + 10 + i * 14;
+          const c1 = bottleColors[i % bottleColors.length];
+          const c2 = bottleColors[(i + 3) % bottleColors.length];
+          // Top shelf: potion flasks with corks
+          fg.fillStyle(c1, 0.95);
+          fg.fillCircle(px, sy + 15, 4);
+          fg.fillRect(px - 1.5, sy + 9, 3, 4);
+          fg.fillStyle(0xfef3c7, 0.85);
+          fg.fillCircle(px - 1.2, sy + 13.5, 1.2);
+          // Bottom shelf: faceted Capture Prisms
+          fg.fillStyle(c2, 0.95);
+          fg.fillPoints(
+            [
+              { x: px, y: sy + 28 },
+              { x: px + 4.5, y: sy + 33.5 },
+              { x: px, y: sy + 39 },
+              { x: px - 4.5, y: sy + 33.5 },
+            ],
+            true,
+          );
+          fg.fillStyle(0xffffff, 0.65);
+          fg.fillCircle(px - 1, sy + 32, 1.3);
+        }
+      };
+      drawShopShelf(1.3 * TILE_SIZE, 1.25 * TILE_SIZE, 3.0 * TILE_SIZE);
+      drawShopShelf(9.7 * TILE_SIZE, 1.25 * TILE_SIZE, 3.0 * TILE_SIZE);
+      drawShopShelf(5.1 * TILE_SIZE, 1.55 * TILE_SIZE, 3.8 * TILE_SIZE);
+
+      // Warm Brass Wall Sconces with gentle flickering lantern glow
+      for (const lx of [4.65 * TILE_SIZE, 9.35 * TILE_SIZE]) {
+        fg.fillStyle(0xb45309, 1);
+        fg.fillRect(lx - 2, 1.2 * TILE_SIZE, 4, 14);
+        fg.fillStyle(0xfde68a, 1);
+        fg.fillCircle(lx, 1.15 * TILE_SIZE, 4.5);
+        const halo = this.track(
+          this.add.circle(lx, 1.15 * TILE_SIZE, 22, 0xfbbf24, 0.16).setDepth(44),
+        );
+        this.tweens.add({
+          targets: halo,
+          alpha: { from: 0.12, to: 0.24 },
+          scale: { from: 0.94, to: 1.08 },
+          duration: 1100,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      // Centered Emerald & Gold Welcome Runner Rug in front of the counter (clear of all displays!)
+      const rx = 4.2 * TILE_SIZE;
+      const ry = 6.2 * TILE_SIZE;
+      const rw = 5.6 * TILE_SIZE;
+      const rh = 3.5 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.22);
+      g.fillRoundedRect(rx + 2, ry + 3, rw, rh, 7);
+      g.fillStyle(0x065f46, 0.92);
+      g.fillRoundedRect(rx, ry, rw, rh, 7);
+      g.lineStyle(3, 0xfbbf24, 0.92);
+      g.strokeRoundedRect(rx + 5, ry + 5, rw - 10, rh - 10, 5);
+      g.lineStyle(1.5, 0x6ee7b7, 0.5);
+      g.strokeRoundedRect(rx + 12, ry + 12, rw - 24, rh - 24, 3);
+      // Decorative gold fringe
+      g.fillStyle(0xfbbf24, 0.85);
+      for (let i = 0; i < 8; i++) {
+        const ty = ry + 10 + i * ((rh - 20) / 7);
+        g.fillRect(rx - 4, ty, 4, 2);
+        g.fillRect(rx + rw, ty, 4, 2);
+      }
+
+      // Central Mahogany Merchant Counter directly in front of Bram (depth 147: Bram=144 behind, Player at y=5 = 155 in front!)
+      const cx = 3.9 * TILE_SIZE;
+      const cy = 4.58 * TILE_SIZE;
+      const cw = 5.2 * TILE_SIZE;
+      const ch = 0.72 * TILE_SIZE;
+      // Floor shadow under counter
+      g.fillStyle(0x0f172a, 0.28);
+      g.fillRoundedRect(cx + 3, cy + 6, cw, ch + 4, 5);
+      // Counter front wood fascia
+      counterG.fillStyle(0x5c2d0e, 1);
+      counterG.fillRoundedRect(cx, cy + 5, cw, ch - 2, 4);
+      counterG.lineStyle(1.5, 0x3b1c08, 1);
+      counterG.strokeRoundedRect(cx, cy + 5, cw, ch - 2, 4);
+      // Decorative brass front panels
+      counterG.lineStyle(1.2, 0xd97706, 0.85);
+      counterG.strokeRoundedRect(cx + 8, cy + 11, cw / 2 - 14, ch - 12, 2);
+      counterG.strokeRoundedRect(cx + cw / 2 + 6, cy + 11, cw / 2 - 14, ch - 12, 2);
+      // Polished mahogany tabletop surface
+      counterG.fillStyle(0x92400e, 1);
+      counterG.fillRoundedRect(cx - 3, cy, cw + 6, 10, 3);
+      counterG.fillStyle(0xb45309, 0.85);
+      counterG.fillRect(cx, cy + 2, cw, 3);
+      counterG.lineStyle(1.5, 0x451a03, 1);
+      counterG.strokeRoundedRect(cx - 3, cy, cw + 6, 10, 3);
+
+      // Counter Props: Open Shop Ledger (left), Glowing Sample Prisms (center-left), Brass Merchant Scales & Gold Coins (right)
+      // Open ledger book
+      counterG.fillStyle(0xfef3c7, 1);
+      counterG.fillRoundedRect(cx + 14, cy - 3, 20, 10, 2);
+      counterG.lineStyle(1, 0x78350f, 0.9);
+      counterG.lineBetween(cx + 24, cy - 3, cx + 24, cy + 7);
+      // Sample Aether & Gilded Prisms on velvet pad
+      counterG.fillStyle(0x1e293b, 1);
+      counterG.fillRoundedRect(cx + cw - 66, cy - 3, 24, 9, 2);
+      counterG.fillStyle(0x38bdf8, 1);
+      counterG.fillCircle(cx + cw - 59, cy + 1, 3.2);
+      counterG.fillStyle(0xfbbf24, 1);
+      counterG.fillCircle(cx + cw - 49, cy + 1, 3.2);
+      // Brass balance scale + gold coin stack on right end
+      counterG.fillStyle(0xf59e0b, 1);
+      counterG.fillRect(cx + cw - 24, cy - 10, 3, 12);
+      counterG.fillRect(cx + cw - 33, cy - 9, 21, 2);
+      counterG.fillStyle(0xfde68a, 1);
+      counterG.fillCircle(cx + cw - 31, cy - 3, 3.5);
+      counterG.fillCircle(cx + cw - 14, cy - 3, 3.5);
+
+      // Left Wall: Velvet & Glass Prism/Shard Showcase Case
+      const vx = 1.15 * TILE_SIZE;
+      const vy = 4.6 * TILE_SIZE;
+      const vw = 1.35 * TILE_SIZE;
+      const vh = 3.8 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.24);
+      g.fillRoundedRect(vx + 3, vy + 4, vw, vh, 5);
+      g.fillStyle(0x78350f, 1);
+      g.fillRoundedRect(vx, vy, vw, vh, 5);
+      g.fillStyle(0x1e3a5f, 0.92);
+      g.fillRoundedRect(vx + 4, vy + 5, vw - 8, vh - 10, 3);
+      g.lineStyle(1.5, 0xbae6fd, 0.75);
+      g.strokeRoundedRect(vx + 4, vy + 5, vw - 8, vh - 10, 3);
+      // Sparkling items inside showcase
+      const showcaseItems = [0x38bdf8, 0xfbbf24, 0xf43f5e, 0x34d399, 0xc084fc];
+      showcaseItems.forEach((col, idx) => {
+        const iy = vy + 18 + idx * 21;
+        g.fillStyle(0x0f172a, 0.55);
+        g.fillRoundedRect(vx + 9, iy - 5, vw - 18, 12, 2);
+        g.fillStyle(col, 1);
+        g.fillCircle(vx + vw / 2, iy + 1, 4.5);
+        g.fillStyle(0xffffff, 0.75);
+        g.fillCircle(vx + vw / 2 - 1.5, iy - 0.5, 1.5);
+      });
+
+      // Right Wall: Supply Barrels, Wooden Crates & Potion Casks
+      const sx = 11.45 * TILE_SIZE;
+      const drawBarrel = (bx0: number, by0: number) => {
+        g.fillStyle(0x0f172a, 0.25);
+        g.fillEllipse(bx0 + 16, by0 + 26, 26, 10);
+        g.fillStyle(0x92400e, 1);
+        g.fillRoundedRect(bx0 + 4, by0 + 2, 24, 24, 8);
+        g.lineStyle(2, 0x475569, 0.95);
+        g.lineBetween(bx0 + 5, by0 + 9, bx0 + 27, by0 + 9);
+        g.lineBetween(bx0 + 5, by0 + 19, bx0 + 27, by0 + 19);
+        g.fillStyle(0xb45309, 1);
+        g.fillEllipse(bx0 + 16, by0 + 5, 20, 7);
+      };
+      const drawCrate = (cx0: number, cy0: number) => {
+        g.fillStyle(0x0f172a, 0.24);
+        g.fillRoundedRect(cx0 + 4, cy0 + 4, 28, 26, 3);
+        g.fillStyle(0xb45309, 1);
+        g.fillRoundedRect(cx0 + 2, cy0 + 2, 28, 25, 3);
+        g.lineStyle(2, 0x78350f, 1);
+        g.strokeRoundedRect(cx0 + 2, cy0 + 2, 28, 25, 3);
+        g.lineBetween(cx0 + 3, cy0 + 3, cx0 + 29, cy0 + 26);
+        g.lineBetween(cx0 + 29, cy0 + 3, cx0 + 3, cy0 + 26);
+      };
+      drawBarrel(sx + 4, 4.5 * TILE_SIZE);
+      drawBarrel(sx + 4, 5.6 * TILE_SIZE);
+      drawCrate(sx + 2, 6.8 * TILE_SIZE);
+      drawCrate(sx + 2, 7.9 * TILE_SIZE);
+
+      // Potted Entrance Ferns framing the Exit Rug
+      const drawFern = (px: number, py: number) => {
+        g.fillStyle(0x0f172a, 0.22);
+        g.fillEllipse(px, py + 10, 20, 8);
+        g.fillStyle(0x9a3412, 1);
+        g.fillRoundedRect(px - 8, py, 16, 12, 3);
+        g.fillStyle(0x15803d, 1);
+        g.fillCircle(px, py - 5, 10);
+        g.fillStyle(0x4ade80, 1);
+        g.fillCircle(px - 3, py - 7, 4);
+      };
+      drawFern(4.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      drawFern(9.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      return;
+    }
+
     const themes: Record<
       string,
       { rugMain: number; rugBorder: number; quilt: number; curtain: number; accent: number; hasBed: boolean }
@@ -2101,15 +2367,15 @@ export class OverworldScene extends Phaser.Scene {
       wayfarer_lab: { rugMain: 0x1e3a8a, rugBorder: 0x60a5fa, quilt: 0x1e40af, curtain: 0x3b82f6, accent: 0xbfdbfe, hasBed: false },
       sanctuary_lodge: { rugMain: 0x991b1b, rugBorder: 0xfca5a5, quilt: 0xb91c1c, curtain: 0xf87171, accent: 0xfef2f2, hasBed: false },
       healing_clinic: { rugMain: 0x0f766e, rugBorder: 0x5eead4, quilt: 0x0d9488, curtain: 0x2dd4bf, accent: 0xccfbf1, hasBed: false },
-      outfitter_shop: { rugMain: 0x1d4ed8, rugBorder: 0xfbbf24, quilt: 0x1e40af, curtain: 0x60a5fa, accent: 0xfef3c7, hasBed: false },
+      outfitter_shop: { rugMain: 0x065f46, rugBorder: 0xfbbf24, quilt: 0x047857, curtain: 0x10b981, accent: 0xfef3c7, hasBed: false },
     };
     const t = themes[mapId] ?? themes.sunmeadow_home;
 
-    // 1. Center Woven Area Rug
-    const rx = 3.6 * TILE_SIZE;
-    const ry = 4.6 * TILE_SIZE;
-    const rw = 6.8 * TILE_SIZE;
-    const rh = 4.2 * TILE_SIZE;
+    // 1. Center Woven Area Rug (neatly proportioned clear of beds, tea tables, and hearth!)
+    const rx = (isCottage ? 3.9 : 3.6) * TILE_SIZE;
+    const ry = (isCottage ? 4.8 : 4.6) * TILE_SIZE;
+    const rw = (isCottage ? 6.2 : 6.8) * TILE_SIZE;
+    const rh = (isCottage ? 3.7 : 4.2) * TILE_SIZE;
     g.fillStyle(0x0f172a, 0.22);
     g.fillRoundedRect(rx + 2, ry + 3, rw, rh, 8);
     g.fillStyle(t.rugMain, 0.88);
@@ -2329,6 +2595,7 @@ export class OverworldScene extends Phaser.Scene {
           color: '#fde047',
           backgroundColor: 'rgba(15, 10, 35, 0.85)',
           padding: { x: 5, y: 2 },
+          resolution: CRISP_TEXT_RES,
         })
         .setOrigin(0.5)
         .setDepth(610);
@@ -3020,6 +3287,7 @@ export class OverworldScene extends Phaser.Scene {
               color: '#fef08a',
               backgroundColor: '#dc2626',
               padding: { x: 6, y: 3 },
+              resolution: CRISP_TEXT_RES,
             })
             .setOrigin(0.5)
             .setDepth(650);
@@ -3096,7 +3364,9 @@ export class OverworldScene extends Phaser.Scene {
     entry.tileY = nextY;
 
     const animKey = `npc_${entry.spriteId}_${dir}`;
-    if (this.anims.exists(animKey)) {
+    if (entry.npc.petSpeciesId) {
+      entry.sprite.setFlipX(dir === 'left');
+    } else if (this.anims.exists(animKey)) {
       entry.sprite.setFlipX(false);
       entry.sprite.anims.play(animKey, true);
       entry.sprite.setDisplaySize(38, 56);
@@ -3343,6 +3613,7 @@ export class OverworldScene extends Phaser.Scene {
         color: '#fef08a',
         backgroundColor: alertBg,
         padding: { x: 6, y: 3 },
+        resolution: CRISP_TEXT_RES,
       })
       .setOrigin(0.5)
       .setDepth(660);

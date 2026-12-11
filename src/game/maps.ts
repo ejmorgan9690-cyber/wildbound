@@ -662,14 +662,7 @@ function buildOutfitterShop(): GameMapDef {
   fillRect(g, 0, 0, 1, h, TILES.WALL_INT);
   fillRect(g, w - 1, 0, 1, h, TILES.WALL_INT);
 
-  // Supply shelves & display aisles (open counter in front of Merchant Bram at x=3, y=6!)
-  fillRect(g, 1, 2, 4, 1, TILES.BOOKSHELF);
-  fillRect(g, 9, 2, 4, 1, TILES.BOOKSHELF);
-  fillRect(g, 9, 5, 3, 1, TILES.BOOKSHELF);
-  fillRect(g, 9, 8, 3, 1, TILES.BOOKSHELF);
-  g[5][2] = TILES.FENCE;
-  g[5][4] = TILES.FENCE;
-
+  // Clean Merchant Shop floor — custom mahogany shop counter, Prism showcases & potion racks rendered in decorateInteriorProps!
   g[11][6] = TILES.EXIT_RUG;
   g[11][7] = TILES.EXIT_RUG;
 
@@ -692,8 +685,8 @@ function buildOutfitterShop(): GameMapDef {
         name: 'Merchant Bram',
         role: 'merchant',
         spriteRow: 5,
-        x: 3,
-        y: 5,
+        x: 6,
+        y: 4,
         facing: 'down',
         dialogue: [
           'Welcome to the Outfitter Supply Shop! Stock up on Aether Prisms, Gilded Prisms, Healing Tonics, and Evolution Shards!',
@@ -3421,22 +3414,22 @@ function buildSunmeadowHome(): GameMapDef {
         facing: 'left',
         lookAround: true,
         dialogue: [
-          'Hey! I came back from Glimmerstone Cavern with a rare Glimwisp—want to trade?',
+          'Hey! I caught a breezy little Zephyret on the ridge—want to make a fair beginner swap?',
         ],
         tradeOffer: {
           id: 'leo_glimwisp',
-          wantSpeciesId: 'peepchick',
-          giveSpeciesId: 'glimwisp',
-          giveLevel: 4,
-          giveNickname: 'Flicker',
+          wantSpeciesId: 'puddletad',
+          giveSpeciesId: 'zephyret',
+          giveLevel: 3,
+          giveNickname: 'Breeze',
           introLines: [
-            'I’ve been wanting a cheerful Peepchick from Dewdrop Trail to wake me up at dawn! If you catch one, I’ll trade you my rare Shadow/Fire Glimwisp!',
+            'I’ve been hoping to raise a playful Puddletad for our garden pond! If you catch one along Dewdrop Trail or the brook, I’ll swap you my friendly Wind-type Zephyret!',
           ],
           missingLines: [
-            'Looks like you don’t have a spare Peepchick on hand right now. Catch one in the tall grass north on Route 1 and come right back!',
+            'Looks like you don’t have a spare Puddletad on hand right now. Try catching one in the tall grass or ponds north on Dewdrop Trail and come right back!',
           ],
           completedLines: [
-            'Peepchick is already singing on the windowsill every morning! Take good care of Flicker the Glimwisp!',
+            'Puddletad is already splashing happily in our rain barrel! Take good care of Breeze the Zephyret!',
           ],
         },
       },
@@ -3565,22 +3558,22 @@ function buildBrookCabin(): GameMapDef {
         facing: 'left',
         lookAround: true,
         dialogue: [
-          'I’m studying brook tadpoles for Finn’s fishing almanac—got a Puddletad to trade?',
+          'I’m studying brook swimmers for Finn’s fishing almanac—got a Nibblefin to trade?',
         ],
         tradeOffer: {
           id: 'coral_creeknewt',
-          wantSpeciesId: 'puddletad',
-          giveSpeciesId: 'creeknewt',
-          giveLevel: 6,
-          giveNickname: 'Ripple',
+          wantSpeciesId: 'nibblefin',
+          giveSpeciesId: 'mudhop',
+          giveLevel: 5,
+          giveNickname: 'Splash',
           introLines: [
-            'I need a lively Puddletad for my stream-current study! Trade me a Puddletad and I’ll send you off with my trained Lv. 6 Creeknewt!',
+            'I need a feisty Nibblefin for my stream-current study! Reel one in with your rod and trade it to me, and I’ll send you off with my sturdy Lv. 5 Water/Earth Mudhop!',
           ],
           missingLines: [
-            'You don’t have a spare Puddletad yet—check the tall grass or fish along Dewdrop Brook right outside!',
+            'You don’t have a spare Nibblefin yet—try fishing along Dewdrop Brook once you’ve earned your Angler’s Rod from Old Angler Finn!',
           ],
           completedLines: [
-            'That little Puddletad loves our wooden water basin! How’s Ripple the Creeknewt treating you?',
+            'That Nibblefin loves darting around our wooden water basin! How’s Splash the Mudhop treating you?',
           ],
         },
       },
@@ -3714,18 +3707,18 @@ function buildWoodsHermitCabin(): GameMapDef {
         ],
         tradeOffer: {
           id: 'kora_duskimp',
-          wantSpeciesId: 'acornip',
+          wantSpeciesId: 'silkpod',
           giveSpeciesId: 'duskimp',
-          giveLevel: 10,
+          giveLevel: 9,
           giveNickname: 'Umbra',
           introLines: [
-            'Master Wren asked me to raise a sturdy Acornip to guard the cabin’s root cellar! If you trade me an Acornip, I’ll entrust you with my rare Shadow-type Duskimp!',
+            'Master Wren asked me to study a luminous Silkpod for our canopy lanterns! If you raise or catch a Silkpod to trade, I’ll entrust you with my Shadow-type Duskimp!',
           ],
           missingLines: [
-            'You’ll need a spare Acornip in your Party or Vault first—they roll around the mossy grass right outside in Whispering Woods!',
+            'You’ll need a spare Silkpod in your Party or Vault first—they hang in the mossy brush of Sunlit Clearing and Whispering Woods, or evolve from Dewgrub!',
           ],
           completedLines: [
-            'Acornip already made a cozy nest by the firewood! Train Umbra the Duskimp well—it evolves into Shadefox!',
+            'Silkpod’s soft emerald glow lights up the whole cabin at dusk! Train Umbra the Duskimp well—it evolves into Shadefox!',
           ],
         },
       },
@@ -3775,18 +3768,18 @@ function buildMillbrookCottage(): GameMapDef {
         ],
         tradeOffer: {
           id: 'dorian_chirpuff',
-          wantSpeciesId: 'fungaloo',
+          wantSpeciesId: 'sparkit',
           giveSpeciesId: 'chirpuff',
-          giveLevel: 13,
+          giveLevel: 12,
           giveNickname: 'Chime',
           introLines: [
-            'I’m looking for a glowing Fungaloo from Whispering Woods for my spore lantern garden! Trade me a Fungaloo and I’ll give you my Lv. 13 Wind/Aether Chirpuff—it’s fantastic against Warden Lyra’s Grass team!',
+            'I’m searching for an uncommon Sparkit from Whispering Woods to help test my wind-chime coils! Trade me a Sparkit and I’ll give you my Lv. 12 Wind/Aether Chirpuff—it’s a great match for Warden Lyra’s Grass team!',
           ],
           missingLines: [
-            'Bring me a spare Fungaloo from Whispering Woods south of town and we’ve got a deal!',
+            'Bring me a spare Sparkit from the deeper tall grass of Whispering Woods south of town and we’ve got an even trade!',
           ],
           completedLines: [
-            'Fungaloo’s cyan spots light up the whole cottage at night! Best of luck at the Verdant Sanctum with Chime!',
+            'Sparkit’s static sparks make my workshop hum! Best of luck at the Verdant Sanctum with Chime!',
           ],
         },
       },

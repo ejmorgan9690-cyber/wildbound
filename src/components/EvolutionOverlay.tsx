@@ -54,12 +54,6 @@ export const EvolutionOverlay: React.FC<EvolutionOverlayProps> = ({
       if (cancelled) return;
       if (step >= delays.length) {
         setPhase('flash');
-        timer = setTimeout(() => {
-          if (!cancelled) {
-            sfx.captureSuccess();
-            setPhase('revealed');
-          }
-        }, 380);
         return;
       }
       setShowNewSilhouette((prev) => !prev);
@@ -73,6 +67,16 @@ export const EvolutionOverlay: React.FC<EvolutionOverlayProps> = ({
       cancelled = true;
       clearTimeout(timer);
     };
+  }, [phase]);
+
+  // Separate effect for the brief bright metamorphosis flash so changing phase never cancels its timeout!
+  useEffect(() => {
+    if (phase !== 'flash') return;
+    const flashTimer = setTimeout(() => {
+      sfx.captureSuccess();
+      setPhase('revealed');
+    }, 380);
+    return () => clearTimeout(flashTimer);
   }, [phase]);
 
   if (!fromSp || !toSp) return null;
