@@ -139,7 +139,39 @@ export function App() {
     (TreasureChestReward & { newDiggingLevel: number; leveledUp: boolean }) | null
   >(null);
   const [rankUpBanner, setRankUpBanner] = useState<PlayerRankInfo | null>(null);
+  const [itemRewardPopup, setItemRewardPopup] = useState<{
+    name: string;
+    subtitle: string;
+    quantity?: number;
+  } | null>(null);
+  const itemPopupTimerRef = useRef<number | null>(null);
+  const showItemReward = (name: string, subtitle: string, quantity = 1) => {
+    sfx.itemReceived();
+    setItemRewardPopup({ name, subtitle, quantity });
+    if (itemPopupTimerRef.current) window.clearTimeout(itemPopupTimerRef.current);
+    itemPopupTimerRef.current = window.setTimeout(() => setItemRewardPopup(null), 3200);
+  };
   const prevRankTierRef = useRef<number>(getPlayerRank(progress).tier);
+
+  // One-time test reset for Syndicate Scout Ronan so the player can immediately replay the battle,
+  // see the Item Obtained popup + fanfare, watch Ronan flee off-screen, and hear the Orchard reactions!
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('wildbound_reset_ronan_once_v1')) return;
+      window.localStorage.setItem('wildbound_reset_ronan_once_v1', '1');
+      if (progressRef.current.defeatedTrainers.includes('syndicate_ronan')) {
+        setProgress((prev) => ({
+          ...prev,
+          defeatedTrainers: prev.defeatedTrainers.filter((id) => id !== 'syndicate_ronan'),
+          keyItems: prev.completedQuests.includes('story_orchard_lens')
+            ? prev.keyItems
+            : prev.keyItems.filter((k) => k !== 'sunpetal_lens'),
+        }));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [battle, setBattle] = useState<BattleConfig | null>(null);
   const [activeCutscene, setActiveCutscene] = useState<{ scene: StoryCutscene; onDone?: () => void } | null>(null);
@@ -1358,7 +1390,11 @@ export function App() {
                 collectedPickups: [...prev.collectedPickups, giftKey],
               };
             });
-            showToast(`★ Received ${gift.quantity}× ${itemDef?.name ?? gift.itemId}!`);
+            showItemReward(
+              itemDef?.name ?? gift.itemId,
+              itemDef?.description ?? 'Stored safely in your Satchel.',
+              gift.quantity,
+            );
           },
         });
         return;
@@ -1386,9 +1422,14 @@ export function App() {
         }
         const alreadyDefeated = curr.defeatedTrainers.includes(npc.id);
         if (alreadyDefeated && !isRematch) {
+          const reactive =
+            npc.afterDefeatedTrainerDialogue &&
+            curr.defeatedTrainers.includes(npc.afterDefeatedTrainerDialogue.trainerId)
+              ? formatRankDialogue(npc.afterDefeatedTrainerDialogue.lines, curr)
+              : null;
           setDialogue({
             speaker: npc.name,
-            lines: npc.afterDefeatDialogue ?? ['Great battle earlier! Keep training hard!'],
+            lines: reactive ?? (npc.afterDefeatDialogue ?? ['Great battle earlier! Keep training hard!']),
             index: 0,
           });
           return;
@@ -1453,9 +1494,14 @@ export function App() {
         return;
       }
 
+      const villagerLines =
+        npc.afterDefeatedTrainerDialogue &&
+        curr.defeatedTrainers.includes(npc.afterDefeatedTrainerDialogue.trainerId)
+          ? formatRankDialogue(npc.afterDefeatedTrainerDialogue.lines, curr)
+          : resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr);
       setDialogue({
         speaker: npc.name,
-        lines: resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr),
+        lines: villagerLines,
         index: 0,
       });
     };
@@ -1633,11 +1679,16 @@ export function App() {
           ? [...prev.sigils, res.earnedSigil]
           : prev.sigils;
 
+      const recoveredRonanLens =
+        res.defeatedTrainerId === 'syndicate_ronan' && !prev.keyItems.includes('sunpetal_lens');
+      const nextKeyItems = recoveredRonanLens ? [...prev.keyItems, 'sunpetal_lens'] : prev.keyItems;
+
       return {
         ...prev,
         party: nextParty,
         vault: nextVault,
         inventory: updatedInventoryWithGift,
+        keyItems: nextKeyItems,
         gold: prev.gold + res.earnedGold,
         seenSpecies: Array.from(new Set([...prev.seenSpecies, ...res.newlySeenIds])),
         caughtSpecies: Array.from(new Set([...prev.caughtSpecies, ...res.newlyCaughtIds])),
@@ -1699,15 +1750,15 @@ export function App() {
             ? [...defeatedNpc.afterDefeatDialogue]
             : [pool[Math.floor(Math.random() * pool.length)]];
 
-        if (trainerGiftItemId && ITEMS[trainerGiftItemId]) {
-          sfx.pickup();
-          const giftName = ITEMS[trainerGiftItemId].name;
+        const isRonanFirstWin = res.defeatedTrainerId === 'syndicate_ronan' && !wasAlreadyDefeated;
+        const giftDef = trainerGiftItemId ? ITEMS[trainerGiftItemId] : undefined;
+        if (giftDef) {
+          const giftName = giftDef.name;
           lines.push(
             isSyndicate
               ? `Wait—I dropped a spare ${giftName} in the rush! Tch, keep it—I’m outta here!`
               : `Here—for a duel that good, take this spare ${giftName} from my pack. Good luck out there!`,
           );
-          showToast(`Received ${giftName} from ${speakerName}!`);
         }
 
         if (res.earnedSigil) {
@@ -1717,10 +1768,33 @@ export function App() {
           );
         }
 
+        const shouldFlee =
+          isSyndicate && !wasAlreadyDefeated && !!res.defeatedTrainerId?.startsWith('syndicate_');
+        const fleeId = res.defeatedTrainerId;
+
         setDialogue({
           speaker: speakerName,
           lines,
           index: 0,
+          onComplete: () => {
+            if (isRonanFirstWin) {
+              const lens = KEY_ITEMS.sunpetal_lens;
+              showItemReward(
+                lens?.name ?? 'Sunpetal Resonance Lens',
+                'Recovered from Syndicate Scout Ronan — stored in your Satchel!',
+                1,
+              );
+            } else if (giftDef) {
+              showItemReward(
+                giftDef.name,
+                `Received from ${speakerName} — stored in your Satchel!`,
+                1,
+              );
+            }
+            if (shouldFlee && fleeId) {
+              sceneRef.current?.fleeNpcOffscreen(fleeId, 'down');
+            }
+          },
         });
       }
     }
@@ -2336,6 +2410,34 @@ export function App() {
         )}
 
 
+
+        {/* Animated RPG Item Obtained Pop-Up Banner */}
+        {itemRewardPopup && (
+          <button
+            type="button"
+            onClick={() => setItemRewardPopup(null)}
+            className="fixed top-20 left-1/2 -translate-x-1/2 z-[115] w-[92%] max-w-md rounded-2xl border-2 border-amber-400/80 bg-gradient-to-r from-slate-950/95 via-amber-950/90 to-slate-950/95 px-4 py-3 shadow-[0_16px_48px_rgba(245,158,11,0.38)] flex items-center gap-3.5 text-left animate-bounce cursor-pointer"
+            style={{ animationIterationCount: 1, animationDuration: '0.45s' }}
+          >
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 border-2 border-amber-200/80 shadow-lg flex items-center justify-center shrink-0">
+              <Backpack className="w-6 h-6 text-slate-950" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
+                ✦ Item Obtained! ✦
+              </div>
+              <div className="font-display font-extrabold text-base text-white leading-tight truncate">
+                {itemRewardPopup.quantity && itemRewardPopup.quantity > 1
+                  ? `${itemRewardPopup.quantity}× `
+                  : ''}
+                {itemRewardPopup.name}
+              </div>
+              <div className="text-[11px] text-amber-100/85 leading-snug line-clamp-2">
+                {itemRewardPopup.subtitle}
+              </div>
+            </div>
+          </button>
+        )}
 
         {/* Upper-Right Interactive Mini-Map (Click to expand full-screen Solara Map) */}
         {!battle && !activeCutscene && (

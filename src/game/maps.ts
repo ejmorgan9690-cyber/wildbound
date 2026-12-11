@@ -91,6 +91,8 @@ export interface MapNpc {
   dialogue: string[];
   /** Dynamic rank-reactive dialogue lines; highest rank <= player rank is selected */
   dialogueByRank?: Partial<Record<RankId, string[]>>;
+  /** Optional world-reactive dialogue once a specific story antagonist/trainer has been defeated */
+  afterDefeatedTrainerDialogue?: { trainerId: string; lines: string[] };
   afterDefeatDialogue?: string[];
   rematchDialogue?: string[];
   trainerTeam?: Array<{ speciesId: string; level: number }>;
@@ -1355,6 +1357,13 @@ function buildSunmeadowOrchard(): GameMapDef {
         dialogue: [
           'Welcome to Sunmeadow Blossom Orchard! Elder Maeve is inside the north cottage right now—she’s terribly rattled after a red-cloaked stranger ran past the orchard shrine!',
         ],
+        afterDefeatedTrainerDialogue: {
+          trainerId: 'syndicate_ronan',
+          lines: [
+            'I saw that whole battle from the plaza, {name}—you sent that red-cloaked Syndicate scout running for the hills!',
+            'Thank you for protecting Blossom Orchard! Stop inside Elder Maeve’s cottage right north of the path—she’ll want to thank you personally!',
+          ],
+        },
       },
       {
         id: 'syndicate_ronan',
@@ -1405,6 +1414,13 @@ function buildSunmeadowOrchard(): GameMapDef {
         afterDefeatDialogue: [
           'That was so fun! Don’t forget to step inside Elder Maeve’s cottage right north of the path!',
         ],
+        afterDefeatedTrainerDialogue: {
+          trainerId: 'syndicate_ronan',
+          lines: [
+            'Whoa, {name}, I can’t believe you actually drove that Syndicate creep right out of the orchard!',
+            'He bolted straight past the trees without even looking back—you and your Wildkins have serious talent!',
+          ],
+        },
         rematchDialogue: [
           'Back for another orchard picnic battle? My fluffy team is rested and ready!',
         ],
@@ -1432,6 +1448,13 @@ function buildSunmeadowOrchard(): GameMapDef {
         dialogue: [
           'I’ve been collecting Cloverbug and Dustmoth specimens all morning! Wanna see how strong they are?',
         ],
+        afterDefeatedTrainerDialogue: {
+          trainerId: 'syndicate_ronan',
+          lines: [
+            'Word travels fast around Blossom Orchard, {name}! Everyone’s talking about how you routed that Shadow Syndicate scout up by the cottage!',
+            'The whole glade feels peaceful again thanks to you!',
+          ],
+        },
         afterDefeatDialogue: [
           'Whoa, nicely battled! Check the corners of the orchard for dropped Wayfarer capsules.',
         ],

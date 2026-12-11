@@ -321,6 +321,17 @@ class RetroSoundEngine {
     this.tone(2480, 0.07, 'sine', 0.028, 0, 3120);
     this.tone(2940, 0.09, 'sine', 0.024, 0.1, 2320);
   }
+
+  itemReceived() {
+    // Crisp sparkling RPG "Item Obtained!" 4-note crystal chime
+    const notes = [587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((n, i) => {
+      this.tone(n, i === 3 ? 0.34 : 0.11, 'triangle', i === 3 ? 0.12 : 0.095, i * 0.085);
+      if (i === 3) {
+        this.tone(n * 1.5, 0.28, 'sine', 0.055, i * 0.085 + 0.03);
+      }
+    });
+  }
 }
 
 export const sfx = new RetroSoundEngine();

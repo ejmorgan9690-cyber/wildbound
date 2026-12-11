@@ -463,6 +463,93 @@ export class OverworldScene extends Phaser.Scene {
     stepTowardExit();
   }
 
+  /**
+   * Locks player movement while a defeated villain/Syndicate scout turns and sprints rapidly
+   * off-screen (leaving dust puffs behind their boots), then disappears and unlocks movement!
+   */
+  public fleeNpcOffscreen(npcId: string, preferredDir?: 'down' | 'right' | 'left' | 'up') {
+    const entry = this.npcSprites.find((n) => n.npc.id === npcId);
+    if (!entry || !entry.sprite.active) return;
+
+    this.isApproachingTrainer = true;
+    this.clearWalkPath();
+    this.stopPlayerAnim();
+    entry.nextMoveAt = this.time.now + 120_000;
+
+    // Pick a crisp escape direction away from the player toward the nearest open path/edge
+    let dir: 'down' | 'right' | 'left' | 'up' = preferredDir ?? 'down';
+    if (!preferredDir) {
+      if (entry.tileY >= this.playerTileY) dir = 'down';
+      else if (entry.tileX >= this.playerTileX) dir = 'right';
+      else dir = 'left';
+    }
+    const dx = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
+    const dy = dir === 'down' ? 1 : dir === 'up' ? -1 : 0;
+
+    let stepsLeft = 11;
+    const sprintStep = () => {
+      if (!entry.sprite.active) {
+        this.isApproachingTrainer = false;
+        return;
+      }
+      const cam = this.cameras.main;
+      const vw = cam.worldView;
+      const offScreen =
+        entry.sprite.x < vw.x - 40 ||
+        entry.sprite.x > vw.right + 40 ||
+        entry.sprite.y < vw.y - 40 ||
+        entry.sprite.y > vw.bottom + 56;
+
+      if (offScreen || stepsLeft <= 0) {
+        const targets = [entry.sprite, entry.shadow, entry.label, entry.marker].filter(Boolean);
+        this.tweens.add({
+          targets,
+          alpha: 0,
+          duration: 180,
+          onComplete: () => {
+            entry.sprite.destroy();
+            entry.shadow?.destroy();
+            entry.label?.destroy();
+            entry.marker?.destroy();
+            this.npcSprites = this.npcSprites.filter((n) => n !== entry);
+            this.isApproachingTrainer = false;
+          },
+        });
+        return;
+      }
+
+      // Kick up tiny running dust puffs behind the fleeing scout's boots!
+      for (let i = 0; i < 2; i++) {
+        const puff = this.add
+          .circle(
+            entry.tileX * TILE_SIZE + TILE_SIZE / 2 + (Math.random() - 0.5) * 8,
+            entry.tileY * TILE_SIZE + TILE_SIZE - 4,
+            2.6,
+            0xd6c29f,
+            0.6,
+          )
+          .setDepth(100 + entry.tileY * 10 + 4);
+        this.tweens.add({
+          targets: puff,
+          y: puff.y - 7,
+          scale: 2,
+          alpha: 0,
+          duration: 240,
+          onComplete: () => puff.destroy(),
+        });
+      }
+
+      stepsLeft--;
+      const nx = entry.tileX + dx;
+      const ny = entry.tileY + dy;
+      this.moveNpcOneTile(entry, nx, ny, dir, 102, () => {
+        sprintStep();
+      });
+    };
+
+    sprintStep();
+  }
+
   public teleportTo(mapId: MapId, tileX: number, tileY: number, facing: 'up' | 'down' | 'left' | 'right' = 'down') {
     this.isMoving = false;
     this.isWarping = false;
@@ -1649,7 +1736,10 @@ export class OverworldScene extends Phaser.Scene {
       const nowEpoch = Date.now();
       for (const npc of this.mapDef.npcs) {
         // Kael leaves Wayfarer Lab permanently once you've had your first battle!
-        if (npc.id === 'rival_kael' && this.bridgeState.defeatedTrainers.includes('rival_kael')) {
+        if (
+          (npc.id === 'rival_kael' || npc.id.startsWith('syndicate_')) &&
+          this.bridgeState.defeatedTrainers.includes(npc.id)
+        ) {
           continue;
         }
         const px = npc.x * TILE_SIZE + TILE_SIZE / 2;
