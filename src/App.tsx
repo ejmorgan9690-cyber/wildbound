@@ -24,6 +24,7 @@ import { gameBus } from './game/events';
 import { MAPS, WAYSTONE_HUBS, type MapClueSpot, type MapNpc, type MapOreNode } from './game/maps';
 import { music, type MusicTrackId } from './game/music';
 import { sfx } from './game/sound';
+import { voice } from './game/voice';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
 import { ClueParchmentModal } from './components/ClueParchmentModal';
 import { EvolutionOverlay } from './components/EvolutionOverlay';
@@ -262,18 +263,33 @@ export function App() {
     setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2600);
   }, []);
 
-  // Sync audio & separate overworld / battle music volumes + tracks
+  // Sync audio, separate overworld / battle music volumes, and character voice volume/mute
   useEffect(() => {
     sfx.enabled = progress.soundEnabled;
     music.setOverworldSettings(progress.overworldMusicVolume, progress.overworldMusicMuted);
     music.setBattleSettings(progress.battleMusicVolume, progress.battleMusicMuted);
+    voice.setSettings(progress.voiceVolume, progress.voiceMuted);
   }, [
     progress.soundEnabled,
     progress.overworldMusicVolume,
     progress.overworldMusicMuted,
     progress.battleMusicVolume,
     progress.battleMusicMuted,
+    progress.voiceVolume,
+    progress.voiceMuted,
   ]);
+
+  // Play studio character voice acting whenever an overworld NPC or trainer dialogue line appears
+  useEffect(() => {
+    if (!dialogue) {
+      if (!activeCutscene) voice.stop();
+      return;
+    }
+    const line = dialogue.lines[dialogue.index];
+    if (line) {
+      voice.playNpcLine(dialogue.speaker, line);
+    }
+  }, [dialogue, activeCutscene]);
 
   useEffect(() => {
     if (!started) {
@@ -2580,6 +2596,23 @@ export function App() {
               prev.battleMusicMuted && prev.battleMusicVolume <= 0.01
                 ? 0.5
                 : prev.battleMusicVolume,
+          }))
+        }
+        onChangeVoiceVolume={(vol) =>
+          setProgress((prev) => ({
+            ...prev,
+            voiceVolume: vol,
+            voiceMuted: vol <= 0.001,
+          }))
+        }
+        onToggleVoiceMute={() =>
+          setProgress((prev) => ({
+            ...prev,
+            voiceMuted: !prev.voiceMuted,
+            voiceVolume:
+              prev.voiceMuted && prev.voiceVolume <= 0.01
+                ? 0.95
+                : prev.voiceVolume,
           }))
         }
         onToggleExpShare={() => {

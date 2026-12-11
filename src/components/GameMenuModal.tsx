@@ -8,6 +8,8 @@ import {
   Gamepad2,
   LogOut,
   Map as MapIcon,
+  Mic,
+  MicOff,
   Music,
   Play,
   Save,
@@ -42,6 +44,8 @@ interface GameMenuModalProps {
   onToggleOverworldMusicMute: () => void;
   onChangeBattleMusicVolume: (vol: number) => void;
   onToggleBattleMusicMute: () => void;
+  onChangeVoiceVolume: (vol: number) => void;
+  onToggleVoiceMute: () => void;
   onToggleExpShare: () => void;
   onToggleTouchPad: () => void;
   onExitToTitle: () => void;
@@ -69,6 +73,8 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
   onToggleOverworldMusicMute,
   onChangeBattleMusicVolume,
   onToggleBattleMusicMute,
+  onChangeVoiceVolume,
+  onToggleVoiceMute,
   onToggleExpShare,
   onToggleTouchPad,
   onExitToTitle,
@@ -327,6 +333,45 @@ export const GameMenuModal: React.FC<GameMenuModalProps> = ({
                 onChange={(e) => onChangeBattleMusicVolume(Number(e.target.value) / 100)}
                 aria-label="Battle Music Volume"
                 className="w-full accent-amber-400 cursor-pointer h-1.5"
+              />
+            </div>
+
+            {/* Character Voices Volume & Mute */}
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
+                <span className="flex items-center gap-2">
+                  {progress.voiceMuted ? (
+                    <MicOff className="w-4 h-4 text-slate-500" />
+                  ) : (
+                    <Mic className="w-4 h-4 text-violet-400" />
+                  )}
+                  Character Voices
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-num text-[11px] text-slate-300 w-9 text-right">
+                    {progress.voiceMuted ? '0%' : `${Math.round(progress.voiceVolume * 100)}%`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onToggleVoiceMute}
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
+                      progress.voiceMuted
+                        ? 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                        : 'bg-violet-500/20 text-violet-300 border border-violet-400/40'
+                    }`}
+                  >
+                    {progress.voiceMuted ? 'MUTED' : 'ON'}
+                  </button>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={progress.voiceMuted ? 0 : Math.round(progress.voiceVolume * 100)}
+                onChange={(e) => onChangeVoiceVolume(Number(e.target.value) / 100)}
+                aria-label="Character Voices Volume"
+                className="w-full accent-violet-400 cursor-pointer h-1.5"
               />
             </div>
 

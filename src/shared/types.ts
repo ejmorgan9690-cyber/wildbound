@@ -262,6 +262,8 @@ export interface PlayerProgress {
   overworldMusicMuted: boolean;
   battleMusicVolume: number;
   battleMusicMuted: boolean;
+  voiceVolume: number;
+  voiceMuted: boolean;
   activeQuests: string[];
   completedQuests: string[];
   /** Current 0-based stage index for multi-stage mystery & clue quests */

@@ -1,21 +1,55 @@
-import { sfx } from './sound';
+/**
+ * Deterministic 32-bit FNV-1a hash used by both the voice generator script and
+ * the runtime player to map (speaker, dialogue line) -> /audio/voices/npc_<hash>.mp3.
+ */
+export function normalizeVoiceKey(speaker: string, text: string): string {
+  const cleanSpeaker = speaker.trim().toLowerCase();
+  const cleanText = text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${cleanSpeaker}|${cleanText}`;
+}
+
+export function hashVoiceLine(speaker: string, text: string): string {
+  const str = normalizeVoiceKey(speaker, text);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
 
 /**
  * Plays pre-rendered studio character voice clips from /audio/voices/<clipId>.mp3.
- * Gracefully stops previous clips when the player advances or skips, and silently
- * ignores missing files so unvoiced scenes stay clean and error-free.
+ * Supports independent Voice Volume & Mute settings from the Game Menu, stops
+ * previous clips cleanly on advance/skip, and silently ignores missing files.
  */
 class VoiceEngine {
   private current: HTMLAudioElement | null = null;
   private playSeq = 0;
+  private volume = 0.95;
+  private muted = false;
+
+  setSettings(volume: number, muted: boolean) {
+    this.volume = Math.max(0, Math.min(1, volume));
+    this.muted = muted;
+    if (this.muted || this.volume <= 0.001) {
+      this.stop();
+    } else if (this.current) {
+      this.current.volume = this.volume;
+    }
+  }
 
   play(clipId: string) {
     this.stop();
-    if (!sfx.enabled) return;
+    if (this.muted || this.volume <= 0.001) return;
 
     const seq = ++this.playSeq;
     const audio = new Audio(`/audio/voices/${clipId}.mp3`);
-    audio.volume = 0.96;
+    audio.volume = this.volume;
     audio.preload = 'auto';
     this.current = audio;
 
@@ -36,6 +70,22 @@ class VoiceEngine {
         // Ignore autoplay restrictions or missing clip 404s cleanly
       });
     }
+  }
+
+  playNpcLine(speaker: string, text: string) {
+    if (!speaker || !text) return;
+    // Skip non-character inanimate objects / system notices
+    if (
+      speaker === 'Wooden Signpost' ||
+      speaker === 'System' ||
+      speaker === 'Waystone Obelisk' ||
+      speaker === 'Town Notice Board'
+    ) {
+      this.stop();
+      return;
+    }
+    const hash = hashVoiceLine(speaker, text);
+    this.play(`npc_${hash}`);
   }
 
   stop() {
