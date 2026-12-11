@@ -1349,7 +1349,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v6_${mapId}`;
+        const texKey = `organic_ground_v7_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -2008,29 +2008,31 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
 
-      // Cozy Cast-Iron Streetlamps & Wooden Benches cleanly framing the plaza & residential lanes!
-      const lamps: Array<[number, number]> = [
-        [10.3, 9.6],
-        [15.7, 9.6],
-        [9.2, 13.7],
-        [16.8, 13.7],
-        [25.6, 9.6],
-        [31.2, 13.5],
-        [10.6, 24.8],
-        [17.3, 24.8],
+      // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
+      const lamps: Array<[number, number, boolean]> = [
+        [10.55, 9.8, false],  // Left side of central plaza -> lantern leans right over cobble!
+        [15.45, 9.8, true],   // Right side of central plaza -> lantern leans left over cobble!
+        [9.4, 13.5, true],    // Beside west path -> lantern leans left over path!
+        [16.6, 13.5, false],  // Beside east bridge path -> lantern leans right over path!
+        [25.6, 9.8, false],   // North edge of East Lane -> leans right over lane!
+        [30.9, 13.5, true],   // East edge of East Lane -> leans left over lane!
+        [10.7, 24.9, true],   // Beside South-West Lane -> leans left over lane!
+        [17.4, 24.9, false],  // Beside South Bridge Lane -> leans right over lane!
       ];
-      for (const [lx, ly] of lamps) {
+      for (const [lx, ly, flipLantern] of lamps) {
         this.track(
           this.add
             .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
             .setOrigin(0.5, 0.92)
             .setScale(0.72)
+            .setFlipX(flipLantern)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
-        // Warm golden lantern glow halo pulsing gently around every streetlamp!
+        // Warm golden lantern glow halo centered right on the hanging lantern glass!
+        const haloX = lx * TILE_SIZE + (flipLantern ? -5 : 5);
         const halo = this.track(
           this.add
-            .circle(lx * TILE_SIZE, ly * TILE_SIZE - 28, 22, 0xfde68a, 0.16)
+            .circle(haloX, ly * TILE_SIZE - 28, 22, 0xfde68a, 0.16)
             .setDepth(100 + Math.floor(ly) * 10 + 3),
         );
         this.tweens.add({
@@ -2108,76 +2110,88 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // Real tapered Koi fish silhouettes with swishing forked tails swimming lazily beneath Sunmeadow Pond
-      const koiSpots: Array<[number, number, number, number]> = [
-        [17.0, 16.4, 0xf97316, 18],
-        [17.3, 17.2, 0xfbbf24, -15],
-        [20.7, 16.2, 0xf97316, 22],
-        [21.6, 17.1, 0xfef08a, -19],
+      // Free-roaming tapered Koi fish with swishing forked tails smoothly turning & cruising around the pond!
+      const koiZones: Array<{ minX: number; maxX: number; minY: number; maxY: number; col: number }> = [
+        { minX: 16.5, maxX: 17.6, minY: 15.8, maxY: 17.6, col: 0xf97316 },
+        { minX: 16.6, maxX: 17.6, minY: 16.0, maxY: 17.6, col: 0xfbbf24 },
+        { minX: 20.4, maxX: 22.3, minY: 15.7, maxY: 17.5, col: 0xf97316 },
+        { minX: 20.5, maxX: 22.2, minY: 15.8, maxY: 17.6, col: 0xfef08a },
       ];
-      for (const [kx, ky, col, swimDx] of koiSpots) {
+      for (const kz of koiZones) {
+        const startX = ((kz.minX + kz.maxX) / 2) * TILE_SIZE;
+        const startY = ((kz.minY + kz.maxY) / 2) * TILE_SIZE;
         const fishCont = this.track(
-          this.add.container(kx * TILE_SIZE, ky * TILE_SIZE).setDepth(3).setAlpha(0.55),
+          this.add.container(startX, startY).setDepth(3).setAlpha(0.56),
         );
         const body = this.add.graphics();
-        // Tapered Koi body + side pectoral fins
-        body.fillStyle(col, 1);
+        body.fillStyle(kz.col, 1);
         body.fillEllipse(1, 0, 10, 4.2);
         body.fillTriangle(5, 0, 1, -2.1, 1, 2.1);
         body.fillStyle(0xffffff, 0.45);
         body.fillEllipse(2, -0.5, 3.2, 1.5);
-        body.fillStyle(col, 0.75);
+        body.fillStyle(kz.col, 0.75);
         body.fillTriangle(1, -2, -1.5, -4.5, -2.5, -1.5);
         body.fillTriangle(1, 2, -1.5, 4.5, -2.5, 1.5);
         const tail = this.add.graphics();
-        tail.fillStyle(col, 0.9);
+        tail.fillStyle(kz.col, 0.9);
         tail.fillTriangle(-4, 0, -9, -3.5, -7.5, 0);
         tail.fillTriangle(-4, 0, -9, 3.5, -7.5, 0);
         fishCont.add([body, tail]);
-        fishCont.setScale(swimDx >= 0 ? 1 : -1, 1);
 
-        // Gentle tail-swish animation
         this.tweens.add({
           targets: tail,
-          angle: { from: -14, to: 14 },
-          duration: 340 + Math.abs(swimDx) * 6,
+          angle: { from: -15, to: 15 },
+          duration: 320 + Math.floor(Math.random() * 140),
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
         });
-        // Lazy pond swim path with clean flip on turnaround
-        this.tweens.add({
-          targets: fishCont,
-          x: kx * TILE_SIZE + swimDx,
-          y: ky * TILE_SIZE + (swimDx > 0 ? 5 : -5),
-          duration: 4200 + Math.abs(swimDx) * 70,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-          onYoyo: () => fishCont.setScale(swimDx >= 0 ? -1 : 1, 1),
-          onRepeat: () => fishCont.setScale(swimDx >= 0 ? 1 : -1, 1),
-        });
+
+        const swimNext = () => {
+          if (!fishCont.active) return;
+          const nx = (kz.minX + Math.random() * (kz.maxX - kz.minX)) * TILE_SIZE;
+          const ny = (kz.minY + Math.random() * (kz.maxY - kz.minY)) * TILE_SIZE;
+          const dist = Math.hypot(nx - fishCont.x, ny - fishCont.y);
+          const targetRot = Math.atan2(ny - fishCont.y, nx - fishCont.x);
+          this.tweens.add({
+            targets: fishCont,
+            rotation: targetRot,
+            duration: 380,
+            ease: 'Sine.easeInOut',
+          });
+          this.tweens.add({
+            targets: fishCont,
+            x: nx,
+            y: ny,
+            duration: Math.max(1800, dist * 46),
+            ease: 'Sine.easeInOut',
+            onComplete: () => {
+              this.time.delayedCall(500 + Math.random() * 1100, swimNext);
+            },
+          });
+        };
+        this.time.delayedCall(200 + Math.random() * 800, swimNext);
       }
 
-      // Twin-winged painted butterflies fluttering gently over village flower gardens
-      const butterflySpots: Array<[number, number, number]> = [
-        [5.5, 16.0, 0xfbbf24],
-        [22.5, 23.0, 0x7dd3fc],
-        [25.5, 13.5, 0xf472b6],
-        [17.5, 14.5, 0xfde047],
+      // Free-roaming twin-winged butterflies wandering naturally from flower to flower across meadows!
+      const butterflyZones: Array<{ cx: number; cy: number; rx: number; ry: number; col: number }> = [
+        { cx: 6.2, cy: 16.0, rx: 2.6, ry: 1.8, col: 0xfbbf24 },
+        { cx: 22.5, cy: 23.0, rx: 2.8, ry: 1.8, col: 0x7dd3fc },
+        { cx: 26.0, cy: 13.6, rx: 2.8, ry: 1.8, col: 0xf472b6 },
+        { cx: 18.0, cy: 14.5, rx: 3.0, ry: 1.6, col: 0xfde047 },
       ];
-      for (const [bx, by, col] of butterflySpots) {
+      for (const bz of butterflyZones) {
         const bfCont = this.track(
-          this.add.container(bx * TILE_SIZE, by * TILE_SIZE).setDepth(450),
+          this.add.container(bz.cx * TILE_SIZE, bz.cy * TILE_SIZE).setDepth(450),
         );
         const wingL = this.add.graphics();
-        wingL.fillStyle(col, 0.92);
+        wingL.fillStyle(bz.col, 0.92);
         wingL.fillEllipse(-3, -1.5, 5.5, 4.2);
         wingL.fillEllipse(-2.2, 2.0, 3.8, 3.2);
         wingL.fillStyle(0xffffff, 0.55);
         wingL.fillCircle(-3.4, -1.8, 1.1);
         const wingR = this.add.graphics();
-        wingR.fillStyle(col, 0.92);
+        wingR.fillStyle(bz.col, 0.92);
         wingR.fillEllipse(3, -1.5, 5.5, 4.2);
         wingR.fillEllipse(2.2, 2.0, 3.8, 3.2);
         wingR.fillStyle(0xffffff, 0.55);
@@ -2186,22 +2200,33 @@ export class OverworldScene extends Phaser.Scene {
         bfCont.add([wingL, wingR, body]);
 
         this.tweens.add({
-          targets: bfCont,
-          x: bx * TILE_SIZE + 26,
-          y: by * TILE_SIZE - 14,
-          duration: 2800 + Math.floor(bx * 90) % 900,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-        });
-        this.tweens.add({
           targets: [wingL, wingR],
           scaleX: { from: 0.25, to: 1.05 },
-          duration: 170,
+          duration: 160 + Math.floor(Math.random() * 50),
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
         });
+
+        const flutterNext = () => {
+          if (!bfCont.active) return;
+          const nx = (bz.cx + (Math.random() * 2 - 1) * bz.rx) * TILE_SIZE;
+          const ny = (bz.cy + (Math.random() * 2 - 1) * bz.ry) * TILE_SIZE;
+          const dist = Math.hypot(nx - bfCont.x, ny - bfCont.y);
+          bfCont.setRotation((nx - bfCont.x) * 0.004);
+          this.tweens.add({
+            targets: bfCont,
+            x: nx,
+            y: ny,
+            duration: Math.max(1500, dist * 28),
+            ease: 'Sine.easeInOut',
+            onComplete: () => {
+              // Rest gently on a flower for a moment before fluttering to the next!
+              this.time.delayedCall(600 + Math.random() * 1400, flutterNext);
+            },
+          });
+        };
+        this.time.delayedCall(150 + Math.random() * 700, flutterNext);
       }
       this.track(
         this.add

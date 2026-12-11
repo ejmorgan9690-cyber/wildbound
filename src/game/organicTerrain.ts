@@ -1053,11 +1053,27 @@ export function renderOrganicGroundCanvas(
       } else if (t === TILES.SIGN) {
         if (pack.signpostProp) {
           const sz = S * 0.88;
+          // Auto-orient signpost so its directional plaque points toward the nearest walkway/building!
+          const roadLeft =
+            isCobbleTile(getTile(tx - 1, ty)) ||
+            isPathTile(getTile(tx - 1, ty)) ||
+            isCobbleTile(getTile(tx - 2, ty)) ||
+            getTile(tx - 1, ty - 1) === TILES.DOOR;
+          const roadRight =
+            isCobbleTile(getTile(tx + 1, ty)) ||
+            isPathTile(getTile(tx + 1, ty)) ||
+            isCobbleTile(getTile(tx + 2, ty)) ||
+            getTile(tx + 1, ty - 1) === TILES.DOOR;
+          const flipSign = roadLeft && !roadRight;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
           ctx.beginPath();
           ctx.ellipse(px + S * 0.5, py + S * 0.78, sz * 0.28, sz * 0.11, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.drawImage(pack.signpostProp, px + (S - sz) / 2, py + S * 0.08, sz, sz);
+          ctx.save();
+          ctx.translate(px + S * 0.5, py + S * 0.08 + sz / 2);
+          if (flipSign) ctx.scale(-1, 1);
+          ctx.drawImage(pack.signpostProp, -sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
         } else {
           ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
           ctx.beginPath();
