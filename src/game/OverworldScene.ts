@@ -221,7 +221,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_blossom', '/sprites/prop-tree-blossom.png?v=hd7');
     this.load.image('prop_lab', '/sprites/prop-lab.png?v=hd5');
     this.load.image('prop_sanctuary', '/sprites/prop-sanctuary.png?v=hd5');
-    this.load.image('prop_clinic', `/sprites/prop-clinic.png?v=${v}`);
+    this.load.image('prop_clinic', '/sprites/prop-clinic.png?v=hd8');
     this.load.image('prop_shop', '/sprites/prop-shop.png?v=hd5');
     this.load.image('prop_cottage', '/sprites/prop-cottage.png?v=hd4');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
@@ -233,6 +233,9 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_int_plant', '/sprites/prop-int-plant.png?v=hd3');
     this.load.image('prop_int_fireplace', '/sprites/prop-int-fireplace.png?v=hd3');
     this.load.image('prop_int_bookshelf', '/sprites/prop-int-bookshelf.png?v=hd7');
+    this.load.image('prop_int_vault', '/sprites/prop-int-vault.png?v=hd8');
+    this.load.image('prop_int_fountain', '/sprites/prop-int-fountain.png?v=hd8');
+    this.load.image('prop_signpost', '/sprites/prop-signpost.png?v=hd8');
     this.load.image('prop_notice_board', '/sprites/prop-notice-board.png?v=hd6');
     this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd7');
     this.load.image('prop_mooring_stone', '/sprites/prop-mooring-stone.png?v=hd7');
@@ -241,12 +244,12 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_lamp', '/sprites/prop-lamp.png?v=hd7');
     this.load.image('prop_bench', '/sprites/prop-bench.png?v=hd7');
     this.load.image('prop_sanctum', `/sprites/prop-sanctum.png?v=${v}`);
-    this.load.image('prop_canyon_rock', `/sprites/prop-canyon-rock.png?v=${v}`);
+    this.load.image('prop_canyon_rock', '/sprites/prop-canyon-rock.png?v=hd8');
     this.load.image('prop_snow', `/sprites/prop-tree-snow.png?v=${v}`);
-    this.load.image('prop_marsh', `/sprites/prop-tree-marsh.png?v=${v}`);
-    this.load.image('prop_palm', `/sprites/prop-palm.png?v=${v}`);
-    this.load.image('prop_shrine', `/sprites/prop-mythic-shrine.png?v=${v}`);
-    this.load.image('prop_pickup', `/sprites/prop-pickup.png?v=${v}`);
+    this.load.image('prop_marsh', '/sprites/prop-tree-marsh.png?v=hd8');
+    this.load.image('prop_palm', '/sprites/prop-palm.png?v=hd8');
+    this.load.image('prop_shrine', '/sprites/prop-mythic-shrine.png?v=hd8');
+    this.load.image('prop_pickup', '/sprites/prop-pickup.png?v=hd8');
     this.load.image('prop_ore_vein', '/sprites/prop-ore-vein.png?v=hd3');
     this.load.image('prop_waystone', '/sprites/prop-waystone.png?v=hd1');
 
@@ -1346,7 +1349,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v5_${mapId}`;
+        const texKey = `organic_ground_v6_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -1362,6 +1365,7 @@ export class OverworldScene extends Phaser.Scene {
             tallGrassProp: getSrc('prop_tall_grass'),
             boulderProp: getSrc('prop_boulder'),
             flowerBushProp: getSrc('prop_flower_bush'),
+            signpostProp: getSrc('prop_signpost'),
           };
           const groundCanvas = renderOrganicGroundCanvas(this.mapDef, pack);
           this.textures.addCanvas(texKey, groundCanvas);
@@ -1437,6 +1441,22 @@ export class OverworldScene extends Phaser.Scene {
                   .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2 - 2, 'prop_int_bookshelf')
                   .setOrigin(0.5, 0.5)
                   .setDisplaySize(34, 38)
+                  .setDepth(46),
+              );
+            } else if (tileId === TILES.VAULT_PC && this.textures.exists('prop_int_vault')) {
+              this.track(
+                this.add
+                  .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2 - 2, 'prop_int_vault')
+                  .setOrigin(0.5, 0.5)
+                  .setDisplaySize(34, 42)
+                  .setDepth(47),
+              );
+            } else if (tileId === TILES.FOUNTAIN && this.textures.exists('prop_int_fountain')) {
+              this.track(
+                this.add
+                  .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2, 'prop_int_fountain')
+                  .setOrigin(0.5, 0.5)
+                  .setDisplaySize(34, 34)
                   .setDepth(46),
               );
             } else if (tileId === TILES.WATER_A) {
@@ -2139,7 +2159,7 @@ export class OverworldScene extends Phaser.Scene {
         });
       }
 
-      // Fluttering golden & sky-blue meadow butterflies drifting over village flower gardens
+      // Twin-winged painted butterflies fluttering gently over village flower gardens
       const butterflySpots: Array<[number, number, number]> = [
         [5.5, 16.0, 0xfbbf24],
         [22.5, 23.0, 0x7dd3fc],
@@ -2147,22 +2167,37 @@ export class OverworldScene extends Phaser.Scene {
         [17.5, 14.5, 0xfde047],
       ];
       for (const [bx, by, col] of butterflySpots) {
-        const bf = this.track(
-          this.add.ellipse(bx * TILE_SIZE, by * TILE_SIZE, 6, 4, col, 0.9).setDepth(450),
+        const bfCont = this.track(
+          this.add.container(bx * TILE_SIZE, by * TILE_SIZE).setDepth(450),
         );
+        const wingL = this.add.graphics();
+        wingL.fillStyle(col, 0.92);
+        wingL.fillEllipse(-3, -1.5, 5.5, 4.2);
+        wingL.fillEllipse(-2.2, 2.0, 3.8, 3.2);
+        wingL.fillStyle(0xffffff, 0.55);
+        wingL.fillCircle(-3.4, -1.8, 1.1);
+        const wingR = this.add.graphics();
+        wingR.fillStyle(col, 0.92);
+        wingR.fillEllipse(3, -1.5, 5.5, 4.2);
+        wingR.fillEllipse(2.2, 2.0, 3.8, 3.2);
+        wingR.fillStyle(0xffffff, 0.55);
+        wingR.fillCircle(3.4, -1.8, 1.1);
+        const body = this.add.ellipse(0, 0, 1.6, 5.5, 0x1e293b, 0.92);
+        bfCont.add([wingL, wingR, body]);
+
         this.tweens.add({
-          targets: bf,
+          targets: bfCont,
           x: bx * TILE_SIZE + 26,
           y: by * TILE_SIZE - 14,
-          duration: 2600 + Math.floor(bx * 90) % 900,
+          duration: 2800 + Math.floor(bx * 90) % 900,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
         });
         this.tweens.add({
-          targets: bf,
-          scaleY: { from: 0.35, to: 1.15 },
-          duration: 180,
+          targets: [wingL, wingR],
+          scaleX: { from: 0.25, to: 1.05 },
+          duration: 170,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',

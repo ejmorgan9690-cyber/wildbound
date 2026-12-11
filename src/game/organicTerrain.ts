@@ -14,6 +14,7 @@ export interface PaintedTerrainPack {
   tallGrassProp?: HTMLImageElement | HTMLCanvasElement;
   boulderProp?: HTMLImageElement | HTMLCanvasElement;
   flowerBushProp?: HTMLImageElement | HTMLCanvasElement;
+  signpostProp?: HTMLImageElement | HTMLCanvasElement;
 }
 
 function hash2(x: number, y: number, salt = 0): number {
@@ -1050,21 +1051,24 @@ export function renderOrganicGroundCanvas(
         drawRoundedMask(ctx, px + 26, py + 14, 11, 32, 3, 3, 2, 2);
         ctx.fill();
       } else if (t === TILES.SIGN) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-        ctx.beginPath();
-        ctx.ellipse(px + S * 0.52, py + 52, 14, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#633c1b';
-        ctx.fillRect(px + 28, py + 28, 8, 24);
-        ctx.fillStyle = '#9c6635';
-        drawRoundedMask(ctx, px + 10, py + 10, 44, 24, 5, 5, 5, 5);
-        ctx.fill();
-        ctx.strokeStyle = '#5c3718';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.fillStyle = '#523015';
-        ctx.fillRect(px + 16, py + 17, 32, 3);
-        ctx.fillRect(px + 18, py + 24, 24, 3);
+        if (pack.signpostProp) {
+          const sz = S * 0.88;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(px + S * 0.5, py + S * 0.78, sz * 0.28, sz * 0.11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(pack.signpostProp, px + (S - sz) / 2, py + S * 0.08, sz, sz);
+        } else {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(px + S * 0.52, py + 52, 14, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#633c1b';
+          ctx.fillRect(px + 28, py + 28, 8, 24);
+          ctx.fillStyle = '#9c6635';
+          drawRoundedMask(ctx, px + 10, py + 10, 44, 24, 5, 5, 5, 5);
+          ctx.fill();
+        }
       }
     }
   }
