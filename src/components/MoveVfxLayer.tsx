@@ -545,27 +545,31 @@ export const MoveVfxLayer: React.FC<MoveVfxLayerProps> = ({ active }) => {
           </g>
         )}
 
-        {/* 9. SHADOW (Eclipse Orbs, Poison Spores & Phantom Claws) */}
+        {/* 9. SHADOW (Haunting Eclipse Wisp & Swirling Umbral Vortex — distinct from Leaf Flick!) */}
         {active.vfx === 'shadow' && (
           <g filter="url(#vfxGlow)">
-            {[-22, 0, 22].map((oy, i) => (
-              <g
-                key={i}
-                style={{
-                  animation: `vfxProjectile 0.46s ease-in-out ${i * 0.06}s forwards`,
-                  ['--sx' as string]: `${sx}px`,
-                  ['--sy' as string]: `${sy + oy}px`,
-                  ['--tx' as string]: `${tx}px`,
-                  ['--ty' as string]: `${ty + oy * 0.5}px`,
-                }}
-              >
-                <circle r={20 - i * 2} fill="#1e1b4b" stroke={primary} strokeWidth="5" />
-                <circle r="7" fill={light} />
-              </g>
-            ))}
+            <g
+              style={{
+                animation: 'vfxProjectile 0.52s ease-in-out forwards',
+                ['--sx' as string]: `${sx}px`,
+                ['--sy' as string]: `${sy}px`,
+                ['--tx' as string]: `${tx}px`,
+                ['--ty' as string]: `${ty}px`,
+              }}
+            >
+              <path
+                d="M -28,0 Q -8,-22 24,0 Q -8,22 -28,0 Z"
+                fill="#1e1b4b"
+                stroke="#818cf8"
+                strokeWidth="4"
+              />
+              <circle cx="4" cy="0" r="9" fill="#a855f7" opacity="0.9" />
+              <circle cx="7" cy="0" r="4" fill="#e0e7ff" />
+            </g>
             <g transform={`translate(${tx}, ${ty})`}>
-              <circle r="58" fill={primary} opacity="0.4" className="vfx-impact-burst" />
-              <circle r="48" fill="none" stroke={light} strokeWidth="6" className="vfx-impact-ring" />
+              <circle r="68" fill="#1e1b4b" opacity="0.58" className="vfx-impact-burst" />
+              <circle r="54" fill="none" stroke="#818cf8" strokeWidth="6" strokeDasharray="18 10" className="vfx-impact-ring" />
+              <circle r="34" fill="none" stroke="#c084fc" strokeWidth="4" className="vfx-impact-ring" />
             </g>
           </g>
         )}
