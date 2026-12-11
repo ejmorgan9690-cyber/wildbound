@@ -280,6 +280,10 @@ export function resolveOverworldMapId(mapId: MapId): MapId {
     mapId === 'wayfarer_lab' ||
     mapId === 'sanctuary_lodge' ||
     mapId === 'sunmeadow_home' ||
+    mapId === 'kael_home' ||
+    mapId === 'orin_cottage' ||
+    mapId === 'talia_cottage' ||
+    mapId === 'rowan_cottage' ||
     mapId === 'outfitter_shop'
   ) {
     return 'sunmeadow_village';

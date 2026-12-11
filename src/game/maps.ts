@@ -322,7 +322,7 @@ function buildCliffRidge(
 }
 
 function buildSunmeadowVillage(): GameMapDef {
-  const w = 26, h = 22;
+  const w = 36, h = 30;
   const g = makeGrid(w, h, TILES.GRASS);
 
   // Lush tree borders
@@ -334,18 +334,24 @@ function buildSunmeadowVillage(): GameMapDef {
   // North exit road to Route 1!
   fillRect(g, 11, 0, 4, 2, TILES.DIRT);
 
-  // Central village cobblestone plaza & dirt paths
+  // Central village cobblestone plaza, East Residential Avenue & South Cottage Boulevard
   fillRect(g, 11, 2, 4, 14, TILES.COBBLE);
-  fillRect(g, 5, 10, 16, 3, TILES.COBBLE);
+  fillRect(g, 5, 10, 26, 3, TILES.COBBLE);
   fillRect(g, 6, 13, 2, 3, TILES.DIRT);
   fillRect(g, 18, 13, 2, 3, TILES.DIRT);
+  fillRect(g, 28, 8, 2, 12, TILES.COBBLE); // East lane connecting Orin's & Talia's cottages
+  fillRect(g, 9, 18, 2, 9, TILES.COBBLE);  // South-west lane between Rowan's & Kael's cottages
+  fillRect(g, 18, 19, 2, 8, TILES.COBBLE); // South lane from the wooden bridge
+  fillRect(g, 4, 25, 27, 2, TILES.COBBLE); // Southern residential street
 
-  // Wildflower meadows
+  // Wildflower meadows & village gardens
   fillRect(g, 3, 14, 7, 5, TILES.FLOWERS);
   fillRect(g, 3, 15, 5, 3, TILES.GRASS);
   g[16][4] = TILES.FLOWERS; g[16][6] = TILES.FLOWERS; g[15][8] = TILES.FLOWERS;
+  g[22][21] = TILES.FLOWERS; g[23][22] = TILES.FLOWERS; g[22][23] = TILES.FLOWERS; g[23][24] = TILES.FLOWERS;
+  g[13][25] = TILES.FLOWERS; g[13][31] = TILES.FLOWERS;
 
-  // Wayfarer Lab (Northwest building: blue roof!)
+  // Wildbound Guildhall (Northwest building: blue roof!)
   fillRect(g, 4, 4, 6, 2, TILES.ROOF_BLUE);
   fillRect(g, 4, 6, 6, 2, TILES.WALL_WIN);
   g[7][6] = TILES.DOOR;
@@ -359,19 +365,44 @@ function buildSunmeadowVillage(): GameMapDef {
   g[7][19] = TILES.DOOR; // Centered 2-tile doorway at (18..19, 7)
   fillRect(g, 18, 8, 2, 2, TILES.COBBLE);
 
+  // Keeper Orin's Lore Cottage (Far Northeast residential lot: door at x=28..29, y=7!)
+  fillRect(g, 26, 5, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 26, 7, 5, 1, TILES.WALL_WIN);
+  g[7][28] = TILES.DOOR;
+  g[7][29] = TILES.DOOR;
+
   // Outfitter Supply Shop (Southwest: door at x=6, y=17!)
   fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
   fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
   g[17][6] = TILES.DOOR;
 
-  // Wayfarer's Home (South-Center cozy cottage: centered 2-tile doorway at x=12..13, y=17!)
+  // Your Home Cottage (South-Center cozy cottage: centered 2-tile doorway at x=12..13, y=17!)
   fillRect(g, 10, 15, 5, 2, TILES.ROOF_RED);
   fillRect(g, 10, 17, 5, 1, TILES.WALL_WIN);
   g[17][12] = TILES.DOOR;
   g[17][13] = TILES.DOOR;
-  fillRect(g, 6, 18, 12, 2, TILES.COBBLE);
+  fillRect(g, 6, 18, 10, 2, TILES.COBBLE);
 
-  // Village Brook & Pond (Southeast) with wooden bridge!
+  // Baker Talia's Meadow Cottage (East-Center residential lot: door at x=28..29, y=17!)
+  fillRect(g, 26, 15, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 26, 17, 5, 1, TILES.WALL_WIN);
+  g[17][28] = TILES.DOOR;
+  g[17][29] = TILES.DOOR;
+  fillRect(g, 25, 18, 6, 2, TILES.COBBLE);
+
+  // Carpenter Rowan's Cottage (South-West residential lane: door at x=6..7, y=24!)
+  fillRect(g, 4, 22, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 4, 24, 5, 1, TILES.WALL_WIN);
+  g[24][6] = TILES.DOOR;
+  g[24][7] = TILES.DOOR;
+
+  // Kael's Family Cottage (South-Center right across from your home: door at x=13..14, y=24!)
+  fillRect(g, 11, 22, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 11, 24, 5, 1, TILES.WALL_WIN);
+  g[24][13] = TILES.DOOR;
+  g[24][14] = TILES.DOOR;
+
+  // Village Brook & Pond (Center-South) with wooden bridge!
   fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
   fillRect(g, 18, 15, 2, 4, TILES.BRIDGE);
 
@@ -382,12 +413,13 @@ function buildSunmeadowVillage(): GameMapDef {
   g[8][9] = TILES.SIGN;
   g[8][16] = TILES.SIGN;
   g[3][10] = TILES.SIGN;
+  g[25][10] = TILES.SIGN;
 
   // Waystone monument in village square
   g[11][12] = TILES.WAYSTONE;
 
-  // Starter-friendly tiny practice grass patch in southeast corner
-  fillRect(g, 21, 9, 3, 3, TILES.TALL_GRASS_A);
+  // Starter-friendly practice grass meadow in southeast village outskirts
+  fillRect(g, 26, 21, 6, 3, TILES.TALL_GRASS_A);
 
   return {
     id: 'sunmeadow_village',
@@ -403,9 +435,17 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 7, y: 7, targetMap: 'wayfarer_lab', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 18, y: 7, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 19, y: 7, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 28, y: 7, targetMap: 'orin_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 29, y: 7, targetMap: 'orin_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 12, y: 17, targetMap: 'sunmeadow_home', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 13, y: 17, targetMap: 'sunmeadow_home', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 28, y: 17, targetMap: 'talia_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 29, y: 17, targetMap: 'talia_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 6, y: 24, targetMap: 'rowan_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 7, y: 24, targetMap: 'rowan_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 13, y: 24, targetMap: 'kael_home', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 14, y: 24, targetMap: 'kael_home', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 0, targetMap: 'route_1', targetX: 25, targetY: 42, targetFacing: 'up' },
       { x: 12, y: 0, targetMap: 'route_1', targetX: 26, targetY: 42, targetFacing: 'up' },
       { x: 13, y: 0, targetMap: 'route_1', targetX: 27, targetY: 42, targetFacing: 'up' },
@@ -535,11 +575,47 @@ function buildSunmeadowVillage(): GameMapDef {
           ],
         },
       },
+      {
+        id: 'village_baker_talia',
+        name: 'Baker Talia',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 9,
+        x: 25,
+        y: 11,
+        facing: 'left',
+        patrolPath: [
+          { x: 25, y: 11 },
+          { x: 27, y: 11 },
+          { x: 27, y: 12 },
+          { x: 25, y: 12 },
+        ],
+        dialogue: [
+          'Fresh Sunberry Tarts just came out of the oven! Stop by my cottage down East Lane anytime you want a breather.',
+          'Between Kael racing through the lanes and the Waystone humming, Sunmeadow hasn’t been this lively in years!',
+        ],
+      },
+      {
+        id: 'village_carpenter_rowan',
+        name: 'Carpenter Rowan',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 4,
+        x: 15,
+        y: 25,
+        facing: 'up',
+        lookAround: true,
+        dialogue: [
+          'Built half the roofs in Sunmeadow with these two hands—including Kael’s family cottage right here on South Lane!',
+          'If you’re heading out into the wilds, watch your footing around fallen hollow logs and rocky bluffs.',
+        ],
+      },
     ],
     signs: [
       { x: 9, y: 8, text: 'WILDBOUND GUILDHALL — Guildmaster Aldric’s Bonding Hall & Order Registry.' },
       { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
       { x: 10, y: 3, text: 'NORTH: Route 1 (Dewdrop Trail) -> Sunlit Clearing. Sworn Initiates and above only!' },
+      { x: 10, y: 25, text: 'SOUTH LANE — Kael’s Family Cottage (East) & Carpenter Rowan’s Workshop (West).' },
     ],
     pickups: [
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
@@ -3778,6 +3854,146 @@ function buildSunmeadowHome(): GameMapDef {
   });
 }
 
+function buildKaelHome(): GameMapDef {
+  return buildCozyInterior({
+    id: 'kael_home',
+    name: 'Kael’s Family Cottage',
+    subtitle: 'South Lane, Sunmeadow Village',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 13,
+    returnY: 25,
+    npcs: [
+      {
+        id: 'kael_mom_mara',
+        name: 'Mara (Kael’s Mom)',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 7,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Oh, hello {name}! Kael bolted out the door at sunrise talking about nothing but the Bonding Rite and beating you to Sunlit Clearing!',
+          'He pretends to be all competitive, you know, but he’s been looking up to you since you two were little. Keep an eye out for each other out there, alright?',
+        ],
+      },
+      {
+        id: 'kael_pet_spark',
+        name: 'Bramble (House Pet)',
+        role: 'villager',
+        spriteRow: 0,
+        spriteId: 1,
+        petSpeciesId: 'cottontuft',
+        x: 9,
+        y: 7,
+        facing: 'left',
+        dialogue: [
+          'Bramble the Cottontuft puffs up its woolly tail and hops happily around Kael’s old training boots!',
+        ],
+      },
+    ],
+  });
+}
+
+function buildOrinCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'orin_cottage',
+    name: 'Keeper Orin’s Lore Cottage',
+    subtitle: 'East Lane, Sunmeadow Village',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 28,
+    returnY: 8,
+    npcs: [
+      {
+        id: 'orin_apprentice_milo',
+        name: 'Scribe Milo',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 6,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Keeper Orin collects old charts of Solara’s Leylines and forgotten Waystones. He says every town’s Waystone remembers the resonance of whoever attunes it!',
+          'If you ever find a faded Treasure Map bottle out in the wilds, read the landmark sketch carefully—the crimson X always lines up with a real spot on the map.',
+        ],
+      },
+    ],
+  });
+}
+
+function buildTaliaCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'talia_cottage',
+    name: 'Talia’s Hearth Bakery',
+    subtitle: 'East Lane, Sunmeadow Village',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 28,
+    returnY: 18,
+    npcs: [
+      {
+        id: 'talia_daughter_pippa',
+        name: 'Pippa',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 10,
+        x: 7,
+        y: 6,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Mom’s out delivering Sunberry Tarts by the plaza! The whole house smells like cinnamon and honey today.',
+        ],
+        giftItem: {
+          id: 'talia_bakery_tonic',
+          itemId: 'healing_tonic',
+          quantity: 1,
+          introLines: [
+            'Wait—are you heading out onto Dewdrop Trail? Here, Mom told me to share a warm Meadow Tonic with any new Wildbound!',
+          ],
+          afterLines: [
+            'Good luck out there! Bring back stories about the giant Wildkins up in Whispering Woods!',
+          ],
+        },
+      },
+    ],
+  });
+}
+
+function buildRowanCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'rowan_cottage',
+    name: 'Rowan’s Carpentry Cottage',
+    subtitle: 'South Lane, Sunmeadow Village',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 6,
+    returnY: 25,
+    npcs: [
+      {
+        id: 'rowan_wife_bryn',
+        name: 'Bryn',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 12,
+        x: 6,
+        y: 6,
+        facing: 'right',
+        lookAround: true,
+        dialogue: [
+          'Rowan spends all morning inspecting the village bridge and fences, and all evening carving wooden Wildkin figurines.',
+          'Sunmeadow may be small, {name}, but every single roof here has a story!',
+        ],
+      },
+    ],
+  });
+}
+
 function buildOrchardCottage(): GameMapDef {
   return buildCozyInterior({
     id: 'orchard_cottage',
@@ -4170,6 +4386,10 @@ export const WAYSTONE_HUBS: Partial<
 export const MAPS: Record<MapId, GameMapDef> = {
   sunmeadow_village: buildSunmeadowVillage(),
   sunmeadow_home: buildSunmeadowHome(),
+  kael_home: buildKaelHome(),
+  orin_cottage: buildOrinCottage(),
+  talia_cottage: buildTaliaCottage(),
+  rowan_cottage: buildRowanCottage(),
   wayfarer_lab: buildWayfarerLab(),
   sanctuary_lodge: buildSanctuaryLodge(),
   healing_clinic: buildHealingClinic(),

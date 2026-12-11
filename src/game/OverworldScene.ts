@@ -216,6 +216,12 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_clinic', `/sprites/prop-clinic.png?v=${v}`);
     this.load.image('prop_shop', `/sprites/prop-shop.png?v=${v}`);
     this.load.image('prop_cottage', '/sprites/prop-cottage.png?v=hd4');
+    this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
+    this.load.image('prop_int_display_case', '/sprites/prop-int-display-case.png?v=hd3');
+    this.load.image('prop_int_bed', '/sprites/prop-int-bed.png?v=hd3');
+    this.load.image('prop_int_apothecary', '/sprites/prop-int-apothecary.png?v=hd3');
+    this.load.image('prop_int_counter', '/sprites/prop-int-counter.png?v=hd3');
+    this.load.image('prop_int_plant', '/sprites/prop-int-plant.png?v=hd3');
     this.load.image('prop_archway', `/sprites/prop-archway.png?v=${v}`);
     this.load.image('prop_plaza', `/sprites/prop-plaza.png?v=${v}`);
     this.load.image('prop_lamp', `/sprites/prop-lamp.png?v=${v}`);
@@ -1819,6 +1825,38 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 17 * 10 + 1),
       );
 
+      // Keeper Orin's Lore Cottage (northeast residential lot: door at x=28..29, y=7 -> midpoint 29.0!)
+      this.track(
+        this.add
+          .image(29 * TILE_SIZE, 8.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 7 * 10 + 1),
+      );
+
+      // Baker Talia's Meadow Cottage (east residential lot: door at x=28..29, y=17 -> midpoint 29.0!)
+      this.track(
+        this.add
+          .image(29 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 17 * 10 + 1),
+      );
+
+      // Carpenter Rowan's Cottage (south-west lane: door at x=6..7, y=24 -> midpoint 7.0!)
+      this.track(
+        this.add
+          .image(7 * TILE_SIZE, 25.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 24 * 10 + 1),
+      );
+
+      // Kael's Family Cottage (south lane across from your home: door at x=13..14, y=24 -> midpoint 14.0!)
+      this.track(
+        this.add
+          .image(14 * TILE_SIZE, 25.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setDepth(100 + 24 * 10 + 1),
+      );
+
       // Ornate Crimson Route 1 Archway Gate at North Exit (like PokeNexus Image 3!)
       this.track(
         this.add
@@ -1827,11 +1865,15 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 2 * 10 + 6),
       );
 
-      // Sakura Cherry Blossom Trees framing the village buildings (kept clear of signs at (10,3)!)
+      // Sakura Cherry Blossom Trees framing the village buildings & new residential lanes!
       const blossoms: Array<[number, number]> = [
         [3.1, 8.8],
         [15.8, 4.4],
-        [22.4, 8.2],
+        [23.2, 7.6],
+        [32.2, 8.2],
+        [32.2, 17.8],
+        [21.6, 22.8],
+        [24.2, 23.6],
         [10.2, 16.4],
       ];
       for (const [bx, by] of blossoms) {
@@ -1844,12 +1886,16 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
 
-      // Cozy Cast-Iron Streetlamps & Wooden Benches cleanly framing the plaza!
+      // Cozy Cast-Iron Streetlamps & Wooden Benches cleanly framing the plaza & residential lanes!
       const lamps: Array<[number, number]> = [
         [10.3, 9.6],
         [15.7, 9.6],
         [9.2, 13.7],
         [16.8, 13.7],
+        [25.6, 9.6],
+        [31.2, 13.5],
+        [10.6, 24.8],
+        [17.3, 24.8],
       ];
       for (const [lx, ly] of lamps) {
         this.track(
@@ -1873,6 +1919,13 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.85)
           .setScale(0.8)
           .setDepth(100 + 13 * 10 + 1),
+      );
+      this.track(
+        this.add
+          .image(22.5 * TILE_SIZE, 24.5 * TILE_SIZE, 'prop_bench')
+          .setOrigin(0.5, 0.85)
+          .setScale(0.8)
+          .setDepth(100 + 24 * 10 + 1),
       );
     } else if (mapId === 'route_1') {
       // North Clearing Archway Gate (centered over x=25..28 -> midpoint 27.0!)
@@ -2315,9 +2368,44 @@ export class OverworldScene extends Phaser.Scene {
     this.blockedPropTiles.add(`${rightX},${tileY}`);
   }
 
+  private placeSolidInteriorProp(
+    texKey: string,
+    centerTileX: number,
+    centerTileY: number,
+    dispW: number,
+    dispH: number,
+    blockTiles: Array<[number, number]>,
+    depthOverride?: number,
+  ) {
+    const px = centerTileX * TILE_SIZE;
+    const py = centerTileY * TILE_SIZE;
+    const depth = depthOverride ?? 100 + Math.floor(centerTileY) * 10 + 2;
+    this.track(
+      this.add
+        .ellipse(px, py + dispH * 0.42, dispW * 0.86, Math.max(10, dispH * 0.22), 0x0f172a, 0.28)
+        .setDepth(6),
+    );
+    if (this.textures.exists(texKey)) {
+      this.track(
+        this.add
+          .image(px, py, texKey)
+          .setOrigin(0.5, 0.5)
+          .setDisplaySize(dispW, dispH)
+          .setDepth(depth),
+      );
+    }
+    for (const [bx, by] of blockTiles) {
+      this.blockedPropTiles.add(`${bx},${by}`);
+    }
+  }
+
   private decorateInteriorProps(mapId: MapId) {
     const isCottage =
       mapId === 'sunmeadow_home' ||
+      mapId === 'kael_home' ||
+      mapId === 'orin_cottage' ||
+      mapId === 'talia_cottage' ||
+      mapId === 'rowan_cottage' ||
       mapId === 'orchard_cottage' ||
       mapId === 'brook_cabin' ||
       mapId === 'clearing_outpost' ||
@@ -2494,72 +2582,43 @@ export class OverworldScene extends Phaser.Scene {
       counterG.fillCircle(cx + cw - 31, cy - 3, 3.5);
       counterG.fillCircle(cx + cw - 14, cy - 3, 3.5);
 
-      // Left Wall: Velvet & Glass Prism/Shard Showcase Case
-      const vx = 1.15 * TILE_SIZE;
-      const vy = 4.6 * TILE_SIZE;
-      const vw = 1.35 * TILE_SIZE;
-      const vh = 3.8 * TILE_SIZE;
-      g.fillStyle(0x0f172a, 0.24);
-      g.fillRoundedRect(vx + 3, vy + 4, vw, vh, 5);
-      g.fillStyle(0x78350f, 1);
-      g.fillRoundedRect(vx, vy, vw, vh, 5);
-      g.fillStyle(0x1e3a5f, 0.92);
-      g.fillRoundedRect(vx + 4, vy + 5, vw - 8, vh - 10, 3);
-      g.lineStyle(1.5, 0xbae6fd, 0.75);
-      g.strokeRoundedRect(vx + 4, vy + 5, vw - 8, vh - 10, 3);
-      // Sparkling items inside showcase
-      const showcaseItems = [0x38bdf8, 0xfbbf24, 0xf43f5e, 0x34d399, 0xc084fc];
-      showcaseItems.forEach((col, idx) => {
-        const iy = vy + 18 + idx * 21;
-        g.fillStyle(0x0f172a, 0.55);
-        g.fillRoundedRect(vx + 9, iy - 5, vw - 18, 12, 2);
-        g.fillStyle(col, 1);
-        g.fillCircle(vx + vw / 2, iy + 1, 4.5);
-        g.fillStyle(0xffffff, 0.75);
-        g.fillCircle(vx + vw / 2 - 1.5, iy - 0.5, 1.5);
-      });
+      // Left Wall: Hand-Painted Relic & Prism Display Case (SOLID!)
+      this.placeSolidInteriorProp(
+        'prop_int_display_case',
+        1.9,
+        6.4,
+        56,
+        92,
+        [
+          [1, 5],
+          [2, 5],
+          [1, 6],
+          [2, 6],
+          [1, 7],
+          [2, 7],
+        ],
+      );
 
-      // Right Wall: Supply Barrels, Wooden Crates & Potion Casks
-      const sx = 11.45 * TILE_SIZE;
-      const drawBarrel = (bx0: number, by0: number) => {
-        g.fillStyle(0x0f172a, 0.25);
-        g.fillEllipse(bx0 + 16, by0 + 26, 26, 10);
-        g.fillStyle(0x92400e, 1);
-        g.fillRoundedRect(bx0 + 4, by0 + 2, 24, 24, 8);
-        g.lineStyle(2, 0x475569, 0.95);
-        g.lineBetween(bx0 + 5, by0 + 9, bx0 + 27, by0 + 9);
-        g.lineBetween(bx0 + 5, by0 + 19, bx0 + 27, by0 + 19);
-        g.fillStyle(0xb45309, 1);
-        g.fillEllipse(bx0 + 16, by0 + 5, 20, 7);
-      };
-      const drawCrate = (cx0: number, cy0: number) => {
-        g.fillStyle(0x0f172a, 0.24);
-        g.fillRoundedRect(cx0 + 4, cy0 + 4, 28, 26, 3);
-        g.fillStyle(0xb45309, 1);
-        g.fillRoundedRect(cx0 + 2, cy0 + 2, 28, 25, 3);
-        g.lineStyle(2, 0x78350f, 1);
-        g.strokeRoundedRect(cx0 + 2, cy0 + 2, 28, 25, 3);
-        g.lineBetween(cx0 + 3, cy0 + 3, cx0 + 29, cy0 + 26);
-        g.lineBetween(cx0 + 29, cy0 + 3, cx0 + 3, cy0 + 26);
-      };
-      drawBarrel(sx + 4, 4.5 * TILE_SIZE);
-      drawBarrel(sx + 4, 5.6 * TILE_SIZE);
-      drawCrate(sx + 2, 6.8 * TILE_SIZE);
-      drawCrate(sx + 2, 7.9 * TILE_SIZE);
+      // Right Wall: Hand-Painted Stocked Supply & Potion Cabinet (SOLID!)
+      this.placeSolidInteriorProp(
+        'prop_int_apothecary',
+        12.0,
+        6.4,
+        60,
+        96,
+        [
+          [11, 5],
+          [12, 5],
+          [11, 6],
+          [12, 6],
+          [11, 7],
+          [12, 7],
+        ],
+      );
 
-      // Potted Entrance Ferns framing the Exit Rug
-      const drawFern = (px: number, py: number) => {
-        g.fillStyle(0x0f172a, 0.22);
-        g.fillEllipse(px, py + 10, 20, 8);
-        g.fillStyle(0x9a3412, 1);
-        g.fillRoundedRect(px - 8, py, 16, 12, 3);
-        g.fillStyle(0x15803d, 1);
-        g.fillCircle(px, py - 5, 10);
-        g.fillStyle(0x4ade80, 1);
-        g.fillCircle(px - 3, py - 7, 4);
-      };
-      drawFern(4.5 * TILE_SIZE, 10.1 * TILE_SIZE);
-      drawFern(9.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      // Hand-Painted Potted Entrance Ferns framing the Exit Rug (SOLID!)
+      this.placeSolidInteriorProp('prop_int_plant', 4.5, 10.0, 34, 38, [[4, 10]]);
+      this.placeSolidInteriorProp('prop_int_plant', 9.5, 10.0, 34, 38, [[9, 10]]);
       return;
     }
 
@@ -2666,77 +2725,47 @@ export class OverworldScene extends Phaser.Scene {
         });
       });
 
-      // Left Wall: Guildmaster's Cartography & Bestiary Research Desk
-      const lx = 1.15 * TILE_SIZE;
-      const ly = 4.6 * TILE_SIZE;
-      const lw = 1.65 * TILE_SIZE;
-      const lh = 4.0 * TILE_SIZE;
-      g.fillStyle(0x0f172a, 0.24);
-      g.fillRoundedRect(lx + 3, ly + 4, lw, lh, 5);
-      g.fillStyle(0x78350f, 1);
-      g.fillRoundedRect(lx, ly, lw, lh, 5);
-      g.lineStyle(2, 0x451a03, 1);
-      g.strokeRoundedRect(lx, ly, lw, lh, 5);
-      // Rolled Solara Parchment Map
-      g.fillStyle(0xfef3c7, 0.96);
-      g.fillRoundedRect(lx + 8, ly + 10, lw - 16, 34, 3);
-      g.lineStyle(1, 0xb45309, 0.7);
-      g.strokeRoundedRect(lx + 11, ly + 13, lw - 22, 28, 2);
-      g.fillStyle(0x0284c7, 0.55);
-      g.fillCircle(lx + lw / 2, ly + 27, 7);
-      // Open Wildkin Bestiary Tome
-      g.fillStyle(0xf8fafc, 1);
-      g.fillRoundedRect(lx + 8, ly + 56, lw - 16, 26, 2);
-      g.lineStyle(1.5, 0x1e3a8a, 0.85);
-      g.lineBetween(lx + lw / 2, ly + 56, lx + lw / 2, ly + 82);
-      // Glowing Aether Crystal Astrolabe
-      g.fillStyle(0xf59e0b, 1);
-      g.fillCircle(lx + lw / 2, ly + 104, 10);
-      g.fillStyle(0x38bdf8, 0.95);
-      g.fillCircle(lx + lw / 2, ly + 104, 5.5);
+      // Left Wall: Hand-Painted Guildmaster's Cartography & Bestiary Research Desk (SOLID!)
+      this.placeSolidInteriorProp(
+        'prop_int_desk',
+        2.0,
+        6.5,
+        58,
+        104,
+        [
+          [1, 5],
+          [2, 5],
+          [1, 6],
+          [2, 6],
+          [1, 7],
+          [2, 7],
+        ],
+      );
 
-      // Right Wall: Relic Display Case (north of Kael's spot at (10,7)) & Potted Ferns
-      const vx = 11.4 * TILE_SIZE;
-      const vy = 4.1 * TILE_SIZE;
-      const vw = 1.45 * TILE_SIZE;
-      const vh = 2.3 * TILE_SIZE;
-      g.fillStyle(0x0f172a, 0.24);
-      g.fillRoundedRect(vx + 3, vy + 4, vw, vh, 5);
-      g.fillStyle(0x475569, 1);
-      g.fillRoundedRect(vx, vy, vw, vh, 5);
-      g.fillStyle(0x0f172a, 0.9);
-      g.fillRoundedRect(vx + 4, vy + 4, vw - 8, vh - 8, 3);
-      g.lineStyle(1.5, 0x7dd3fc, 0.75);
-      g.strokeRoundedRect(vx + 4, vy + 4, vw - 8, vh - 8, 3);
-      [0x38bdf8, 0xc084fc, 0xfbbf24].forEach((col, i) => {
-        const iy = vy + 16 + i * 20;
-        g.fillStyle(col, 1);
-        g.fillCircle(vx + vw / 2, iy, 5);
-        g.fillStyle(0xffffff, 0.75);
-        g.fillCircle(vx + vw / 2 - 1.5, iy - 1.5, 1.6);
-      });
+      // Right Wall: Hand-Painted Relic Display Case (north of Kael at (10,7), SOLID!)
+      this.placeSolidInteriorProp(
+        'prop_int_display_case',
+        12.0,
+        5.0,
+        54,
+        82,
+        [
+          [11, 4],
+          [12, 4],
+          [11, 5],
+          [12, 5],
+        ],
+      );
 
-      // Potted Entrance Ferns & Arcane Floor Braziers
-      const drawFern = (px: number, py: number) => {
-        g.fillStyle(0x0f172a, 0.22);
-        g.fillEllipse(px, py + 10, 20, 8);
-        g.fillStyle(0x9a3412, 1);
-        g.fillRoundedRect(px - 8, py, 16, 12, 3);
-        g.fillStyle(0x15803d, 1);
-        g.fillCircle(px, py - 5, 10);
-        g.fillStyle(0x4ade80, 1);
-        g.fillCircle(px - 3, py - 7, 4);
-      };
-      drawFern(4.5 * TILE_SIZE, 10.1 * TILE_SIZE);
-      drawFern(9.5 * TILE_SIZE, 10.1 * TILE_SIZE);
-      drawFern(12.0 * TILE_SIZE, 9.5 * TILE_SIZE);
+      // Hand-Painted Potted Entrance Ferns (SOLID!)
+      this.placeSolidInteriorProp('prop_int_plant', 4.5, 10.0, 34, 38, [[4, 10]]);
+      this.placeSolidInteriorProp('prop_int_plant', 9.5, 10.0, 34, 38, [[9, 10]]);
+      this.placeSolidInteriorProp('prop_int_plant', 12.2, 9.5, 34, 38, [[12, 9]]);
       return;
     }
 
     // Dedicated Apothecary & Healing Sanctuary interior (Healer Mira's Lodge)
     if (mapId === 'sanctuary_lodge') {
-      const counterG = this.track(this.add.graphics().setDepth(147));
-
       // Warm cream-and-cedar wainscoting along the back wall
       fg.fillStyle(0x7c2d12, 0.9);
       fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
@@ -2745,7 +2774,7 @@ export class OverworldScene extends Phaser.Scene {
       g.fillStyle(0x0f172a, 0.14);
       g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 8);
 
-      // Sanctuary Banner ("✦ SUNMEADOW SANCTUARY ✦")
+      // Sanctuary Banner ("✚ SUNMEADOW SANCTUARY ✚")
       const bx = 4.2 * TILE_SIZE;
       const by = 8;
       const bw = 5.6 * TILE_SIZE;
@@ -2794,97 +2823,64 @@ export class OverworldScene extends Phaser.Scene {
       g.lineStyle(1.5, 0xfef2f2, 0.55);
       g.strokeRoundedRect(rx + 12, ry + 12, rw - 24, rh - 24, 3);
 
-      // Apothecary Reception Counter directly in front of Healer Mira (y=4.58, depth 147)
-      const cx = 4.1 * TILE_SIZE;
-      const cy = 4.58 * TILE_SIZE;
-      const cw = 5.4 * TILE_SIZE;
-      const ch = 0.72 * TILE_SIZE;
-      g.fillStyle(0x0f172a, 0.24);
-      g.fillRoundedRect(cx + 3, cy + 6, cw, ch + 4, 5);
-      counterG.fillStyle(0x7c2d12, 1);
-      counterG.fillRoundedRect(cx, cy + 5, cw, ch - 2, 4);
-      counterG.lineStyle(1.5, 0x451a03, 1);
-      counterG.strokeRoundedRect(cx, cy + 5, cw, ch - 2, 4);
-      counterG.fillStyle(0xfef3c7, 0.96);
-      counterG.fillRoundedRect(cx - 3, cy, cw + 6, 10, 3);
-      counterG.lineStyle(1.5, 0xb45309, 0.9);
-      counterG.strokeRoundedRect(cx - 3, cy, cw + 6, 10, 3);
-      // Apothecary counter props: emerald healing flask, salve jar, mortar & pestle
-      counterG.fillStyle(0x10b981, 1);
-      counterG.fillCircle(cx + 20, cy + 1, 4.5);
-      counterG.fillStyle(0xfef2f2, 1);
-      counterG.fillRoundedRect(cx + 34, cy - 2, 12, 9, 2);
-      counterG.fillStyle(0xef4444, 1);
-      counterG.fillRect(cx + 39, cy, 2, 5);
-      counterG.fillRect(cx + 37.5, cy + 1.5, 5, 2);
-      counterG.fillStyle(0x94a3b8, 1);
-      counterG.fillEllipse(cx + cw - 24, cy + 2, 14, 8);
-      counterG.fillStyle(0x22c55e, 0.9);
-      counterG.fillCircle(cx + cw - 24, cy + 1, 3.5);
+      // Hand-Painted Oak & Brass Apothecary Counter in front of Healer Mira (depth 147!)
+      this.placeSolidInteriorProp('prop_int_counter', 6.8, 4.85, 168, 48, [], 147);
 
-      // Left Wall: Two Cozy Wildkin Recovery Beds with crisp pillows & rose quilts
-      const drawRecoveryBed = (bx0: number, by0: number) => {
-        g.fillStyle(0x0f172a, 0.22);
-        g.fillRoundedRect(bx0 + 3, by0 + 4, 52, 54, 6);
-        g.fillStyle(0x78350f, 1);
-        g.fillRoundedRect(bx0, by0, 52, 52, 6);
-        g.fillStyle(0xf8fafc, 1);
-        g.fillRoundedRect(bx0 + 5, by0 + 5, 42, 14, 4);
-        g.fillStyle(0xbe123c, 0.95);
-        g.fillRoundedRect(bx0 + 4, by0 + 21, 44, 27, 4);
-        g.fillStyle(0xfda4af, 0.9);
-        g.fillRect(bx0 + 4, by0 + 21, 44, 5);
-      };
-      drawRecoveryBed(1.2 * TILE_SIZE, 4.4 * TILE_SIZE);
-      drawRecoveryBed(1.2 * TILE_SIZE, 7.6 * TILE_SIZE);
-      // Bedside herb table between beds
-      g.fillStyle(0x92400e, 1);
-      g.fillRoundedRect(1.35 * TILE_SIZE, 6.45 * TILE_SIZE, 26, 22, 4);
-      g.fillStyle(0x34d399, 1);
-      g.fillCircle(1.35 * TILE_SIZE + 13, 6.45 * TILE_SIZE + 11, 5);
+      // Left Wall: Two Hand-Painted Cozy Wildkin Recovery Beds (SOLID!)
+      this.placeSolidInteriorProp(
+        'prop_int_bed',
+        2.0,
+        5.5,
+        58,
+        74,
+        [
+          [1, 4],
+          [2, 4],
+          [1, 5],
+          [2, 5],
+          [1, 6],
+          [2, 6],
+        ],
+      );
+      this.placeSolidInteriorProp(
+        'prop_int_bed',
+        2.0,
+        8.6,
+        58,
+        74,
+        [
+          [1, 8],
+          [2, 8],
+          [1, 9],
+          [2, 9],
+        ],
+      );
 
-      // Right Wall: Stocked Apothecary Herb & Tonic Cabinet
-      const ax = 11.35 * TILE_SIZE;
-      const ay = 4.3 * TILE_SIZE;
-      const aw = 1.5 * TILE_SIZE;
-      const ah = 4.4 * TILE_SIZE;
-      g.fillStyle(0x0f172a, 0.24);
-      g.fillRoundedRect(ax + 3, ay + 4, aw, ah, 5);
-      g.fillStyle(0x5c2d0e, 1);
-      g.fillRoundedRect(ax, ay, aw, ah, 5);
-      g.lineStyle(1.5, 0x92400e, 1);
-      g.strokeRoundedRect(ax, ay, aw, ah, 5);
-      const tonicCols = [0x10b981, 0x38bdf8, 0xf43f5e, 0xa855f7, 0xfbbf24, 0x22c55e];
-      for (let row = 0; row < 5; row++) {
-        const sy = ay + 10 + row * 26;
-        g.fillStyle(0x3b1c08, 1);
-        g.fillRect(ax + 5, sy, aw - 10, 18);
-        g.fillStyle(tonicCols[row % tonicCols.length], 0.95);
-        g.fillCircle(ax + 15, sy + 10, 4.5);
-        g.fillStyle(tonicCols[(row + 2) % tonicCols.length], 0.95);
-        g.fillCircle(ax + aw - 15, sy + 10, 4.5);
-      }
+      // Right Wall: Hand-Painted Stocked Apothecary Herb & Potion Cabinet (SOLID!)
+      this.placeSolidInteriorProp(
+        'prop_int_apothecary',
+        12.0,
+        6.2,
+        60,
+        96,
+        [
+          [11, 5],
+          [12, 5],
+          [11, 6],
+          [12, 6],
+          [11, 7],
+          [12, 7],
+        ],
+      );
 
-      // Potted Entrance Ferns
-      const drawFern = (px: number, py: number) => {
-        g.fillStyle(0x0f172a, 0.22);
-        g.fillEllipse(px, py + 10, 20, 8);
-        g.fillStyle(0x9a3412, 1);
-        g.fillRoundedRect(px - 8, py, 16, 12, 3);
-        g.fillStyle(0x15803d, 1);
-        g.fillCircle(px, py - 5, 10);
-        g.fillStyle(0x4ade80, 1);
-        g.fillCircle(px - 3, py - 7, 4);
-      };
-      drawFern(4.5 * TILE_SIZE, 10.1 * TILE_SIZE);
-      drawFern(9.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      // Hand-Painted Potted Entrance Ferns (SOLID!)
+      this.placeSolidInteriorProp('prop_int_plant', 4.5, 10.0, 34, 38, [[4, 10]]);
+      this.placeSolidInteriorProp('prop_int_plant', 9.5, 10.0, 34, 38, [[9, 10]]);
       return;
     }
 
     // Dedicated Emergency Clinic interior (Medic Clara's Urgent Care)
     if (mapId === 'healing_clinic') {
-      const counterG = this.track(this.add.graphics().setDepth(147));
-
       // Clean clinical teal & silver back-wall trim
       fg.fillStyle(0x0f766e, 0.94);
       fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
@@ -2934,46 +2930,38 @@ export class OverworldScene extends Phaser.Scene {
       g.lineStyle(2.5, 0x5eead4, 0.9);
       g.strokeRoundedRect(rx + 5, ry + 5, rw - 10, rh - 10, 5);
 
-      // Clinical Triage Reception Desk in front of Medic Clara
-      const cx = 4.1 * TILE_SIZE;
-      const cy = 4.58 * TILE_SIZE;
-      const cw = 5.4 * TILE_SIZE;
-      const ch = 0.72 * TILE_SIZE;
-      g.fillStyle(0x0f172a, 0.22);
-      g.fillRoundedRect(cx + 3, cy + 6, cw, ch + 4, 5);
-      counterG.fillStyle(0x115e59, 1);
-      counterG.fillRoundedRect(cx, cy + 5, cw, ch - 2, 4);
-      counterG.fillStyle(0xf8fafc, 1);
-      counterG.fillRoundedRect(cx - 3, cy, cw + 6, 10, 3);
-      counterG.lineStyle(1.5, 0x14b8a6, 0.9);
-      counterG.strokeRoundedRect(cx - 3, cy, cw + 6, 10, 3);
-      // Vital-sign monitor & medical cross emblem on counter
-      counterG.fillStyle(0x0f172a, 1);
-      counterG.fillRoundedRect(cx + 14, cy - 6, 22, 13, 2);
-      counterG.lineStyle(1.5, 0x2dd4bf, 1);
-      counterG.lineBetween(cx + 16, cy + 1, cx + 22, cy + 1);
-      counterG.lineBetween(cx + 22, cy + 1, cx + 25, cy - 3);
-      counterG.lineBetween(cx + 25, cy - 3, cx + 28, cy + 3);
-      counterG.lineBetween(cx + 28, cy + 3, cx + 34, cy + 1);
-      counterG.fillStyle(0xef4444, 1);
-      counterG.fillRect(cx + cw - 28, cy + 10, 12, 4);
-      counterG.fillRect(cx + cw - 24, cy + 6, 4, 12);
+      // Hand-Painted Triage Reception Counter in front of Medic Clara
+      this.placeSolidInteriorProp('prop_int_counter', 6.8, 4.85, 168, 48, [], 147);
 
-      // Left & Right Triage Recovery Cots (neatly inside x=2.3..3.6 and x=10.2..11.5, clear of bookshelves!)
-      const drawClinicCot = (bx0: number, by0: number) => {
-        g.fillStyle(0x0f172a, 0.2);
-        g.fillRoundedRect(bx0 + 2, by0 + 3, 42, 62, 5);
-        g.fillStyle(0x94a3b8, 1);
-        g.fillRoundedRect(bx0, by0, 42, 60, 5);
-        g.fillStyle(0xf8fafc, 1);
-        g.fillRoundedRect(bx0 + 4, by0 + 4, 34, 14, 3);
-        g.fillStyle(0x0d9488, 0.92);
-        g.fillRoundedRect(bx0 + 4, by0 + 20, 34, 36, 3);
-        g.fillStyle(0x99f6e4, 0.85);
-        g.fillRect(bx0 + 4, by0 + 20, 34, 5);
-      };
-      drawClinicCot(2.3 * TILE_SIZE, 6.0 * TILE_SIZE);
-      drawClinicCot(10.35 * TILE_SIZE, 6.0 * TILE_SIZE);
+      // Hand-Painted Recovery Beds on Left & Right (clear of bookshelves at x=1 & x=12, SOLID!)
+      this.placeSolidInteriorProp(
+        'prop_int_bed',
+        2.9,
+        7.0,
+        52,
+        70,
+        [
+          [2, 6],
+          [3, 6],
+          [2, 7],
+          [3, 7],
+        ],
+      );
+      this.placeSolidInteriorProp(
+        'prop_int_bed',
+        11.0,
+        7.0,
+        52,
+        70,
+        [
+          [10, 6],
+          [11, 6],
+          [10, 7],
+          [11, 7],
+        ],
+      );
+      this.placeSolidInteriorProp('prop_int_plant', 4.5, 10.0, 34, 38, [[4, 10]]);
+      this.placeSolidInteriorProp('prop_int_plant', 9.5, 10.0, 34, 38, [[9, 10]]);
       return;
     }
 
@@ -3056,6 +3044,10 @@ export class OverworldScene extends Phaser.Scene {
       { rugMain: number; rugBorder: number; quilt: number; curtain: number; accent: number; hasBed: boolean }
     > = {
       sunmeadow_home: { rugMain: 0xb45309, rugBorder: 0xfde68a, quilt: 0x0d9488, curtain: 0xf59e0b, accent: 0xfef3c7, hasBed: true },
+      kael_home: { rugMain: 0x1d4ed8, rugBorder: 0x93c5fd, quilt: 0x0284c7, curtain: 0x3b82f6, accent: 0xe0f2fe, hasBed: true },
+      orin_cottage: { rugMain: 0x7c2d12, rugBorder: 0xfde68a, quilt: 0x92400e, curtain: 0xd97706, accent: 0xfef3c7, hasBed: true },
+      talia_cottage: { rugMain: 0xbe185d, rugBorder: 0xfbcfe8, quilt: 0xe11d48, curtain: 0xf472b6, accent: 0xfef08a, hasBed: true },
+      rowan_cottage: { rugMain: 0x065f46, rugBorder: 0x6ee7b7, quilt: 0x15803d, curtain: 0x10b981, accent: 0xdcfce7, hasBed: true },
       orchard_cottage: { rugMain: 0xbe185d, rugBorder: 0xfbcfe8, quilt: 0x16a34a, curtain: 0xf472b6, accent: 0xfef08a, hasBed: true },
       brook_cabin: { rugMain: 0x1d4ed8, rugBorder: 0x93c5fd, quilt: 0x0284c7, curtain: 0x38bdf8, accent: 0xe0f2fe, hasBed: true },
       clearing_outpost: { rugMain: 0x065f46, rugBorder: 0x6ee7b7, quilt: 0x334155, curtain: 0x10b981, accent: 0xa7f3d0, hasBed: false },
@@ -3154,66 +3146,42 @@ export class OverworldScene extends Phaser.Scene {
       });
 
       if (t.hasBed) {
-        const bx = 1.2 * TILE_SIZE;
-        const by = 8.4 * TILE_SIZE;
-        g.fillStyle(0x0f172a, 0.25);
-        g.fillRoundedRect(bx + 2, by + 4, 48, 60, 6);
-        g.fillStyle(0x78350f, 1);
-        g.fillRoundedRect(bx, by, 48, 58, 6);
-        g.fillStyle(0xf8fafc, 1);
-        g.fillRoundedRect(bx + 6, by + 6, 36, 14, 4);
-        g.fillStyle(t.quilt, 1);
-        g.fillRoundedRect(bx + 4, by + 22, 40, 32, 4);
-        g.fillStyle(t.rugBorder, 0.85);
-        g.fillRect(bx + 4, by + 22, 40, 6);
+        this.placeSolidInteriorProp(
+          'prop_int_bed',
+          2.0,
+          9.2,
+          56,
+          72,
+          [
+            [1, 8],
+            [2, 8],
+            [1, 9],
+            [2, 9],
+          ],
+        );
       }
 
-      const tx = 10.6 * TILE_SIZE;
-      const ty = 8.6 * TILE_SIZE;
-      g.fillStyle(0x0f172a, 0.24);
-      g.fillRoundedRect(tx + 3, ty + 4, 56, 38, 6);
-      g.fillStyle(0x92400e, 1);
-      g.fillRoundedRect(tx + 12, ty - 7, 14, 9, 3);
-      g.fillRoundedRect(tx + 30, ty - 7, 14, 9, 3);
-      g.fillStyle(0xb45309, 1);
-      g.fillRoundedRect(tx, ty, 56, 36, 6);
-      g.lineStyle(2, 0x78350f, 1);
-      g.strokeRoundedRect(tx, ty, 56, 36, 6);
-      g.fillStyle(t.accent, 0.9);
-      g.fillRect(tx + 20, ty + 2, 16, 32);
-      g.fillStyle(0xfef08a, 1);
-      g.fillCircle(tx + 14, ty + 16, 4);
-      g.fillStyle(0x38bdf8, 1);
-      g.fillCircle(tx + 42, ty + 18, 4);
+      this.placeSolidInteriorProp(
+        'prop_int_desk',
+        11.6,
+        9.0,
+        52,
+        82,
+        [
+          [11, 8],
+          [12, 8],
+          [11, 9],
+          [12, 9],
+        ],
+      );
 
-      const drawPlant = (px: number, py: number) => {
-        g.fillStyle(0x0f172a, 0.25);
-        g.fillEllipse(px, py + 10, 20, 8);
-        g.fillStyle(0xb45309, 1);
-        g.fillRoundedRect(px - 8, py, 16, 12, 3);
-        g.fillStyle(0x16a34a, 1);
-        g.fillCircle(px, py - 5, 10);
-        g.fillStyle(0x4ade80, 1);
-        g.fillCircle(px - 4, py - 8, 5);
-        g.fillCircle(px + 4, py - 6, 4);
-      };
-      drawPlant(1.6 * TILE_SIZE, 3.8 * TILE_SIZE);
-      drawPlant(12.4 * TILE_SIZE, 3.8 * TILE_SIZE);
-      drawPlant(4.8 * TILE_SIZE, 10.2 * TILE_SIZE);
-      drawPlant(9.2 * TILE_SIZE, 10.2 * TILE_SIZE);
+      this.placeSolidInteriorProp('prop_int_plant', 1.6, 3.8, 32, 36, [[1, 3]]);
+      this.placeSolidInteriorProp('prop_int_plant', 12.4, 3.8, 32, 36, [[12, 3]]);
+      this.placeSolidInteriorProp('prop_int_plant', 4.6, 10.1, 32, 36, [[4, 10]]);
+      this.placeSolidInteriorProp('prop_int_plant', 9.4, 10.1, 32, 36, [[9, 10]]);
     } else {
-      const drawPlant = (px: number, py: number) => {
-        g.fillStyle(0x0f172a, 0.22);
-        g.fillEllipse(px, py + 10, 20, 8);
-        g.fillStyle(0x9a3412, 1);
-        g.fillRoundedRect(px - 8, py, 16, 12, 3);
-        g.fillStyle(0x15803d, 1);
-        g.fillCircle(px, py - 5, 10);
-        g.fillStyle(0x4ade80, 1);
-        g.fillCircle(px - 3, py - 7, 4);
-      };
-      drawPlant(4.6 * TILE_SIZE, 10.2 * TILE_SIZE);
-      drawPlant(9.4 * TILE_SIZE, 10.2 * TILE_SIZE);
+      this.placeSolidInteriorProp('prop_int_plant', 4.6, 10.1, 32, 36, [[4, 10]]);
+      this.placeSolidInteriorProp('prop_int_plant', 9.4, 10.1, 32, 36, [[9, 10]]);
     }
   }
 

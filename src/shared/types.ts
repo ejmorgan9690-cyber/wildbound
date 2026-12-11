@@ -163,6 +163,10 @@ export interface InventorySlot {
 export type MapId =
   | 'sunmeadow_village'
   | 'sunmeadow_home'
+  | 'kael_home'
+  | 'orin_cottage'
+  | 'talia_cottage'
+  | 'rowan_cottage'
   | 'wayfarer_lab'
   | 'sanctuary_lodge'
   | 'healing_clinic'
