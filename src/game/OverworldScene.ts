@@ -1400,18 +1400,6 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5)
           .setDepth(610);
 
-        // If this field trainer was already defeated in an earlier session / save, seed a random rematch timer!
-        if (
-          npc.trainerTeam &&
-          npc.role === 'trainer' &&
-          this.bridgeState.defeatedTrainers.includes(npc.id) &&
-          !this.trainerRematchReadyAt.has(npc.id)
-        ) {
-          const immediateChance = Math.random() < 0.35;
-          const delayMs = immediateChance ? 0 : 25_000 + Math.floor(Math.random() * 90_000);
-          this.trainerRematchReadyAt.set(npc.id, nowEpoch + delayMs);
-        }
-
         this.npcSprites.push({
           npc,
           spriteId,
@@ -3562,27 +3550,17 @@ export class OverworldScene extends Phaser.Scene {
       }
       if (!clear) continue;
 
-      const alreadyDefeated = this.bridgeState.defeatedTrainers.includes(npc.id);
-      let triggerProb = 0;
-      let isRematch = false;
+      // Once a trainer has been defeated, they will NEVER ambush/re-challenge you automatically
+      if (this.bridgeState.defeatedTrainers.includes(npc.id)) continue;
 
-      if (!alreadyDefeated) {
-        triggerProb = npc.challengeChance ?? 0.72;
-      } else {
-        const readyAt = this.trainerRematchReadyAt.get(npc.id) ?? Number.MAX_SAFE_INTEGER;
-        if (now >= readyAt) {
-          triggerProb = 0.45;
-          isRematch = true;
-        }
-      }
-
+      const triggerProb = npc.challengeChance ?? 0.72;
       if (triggerProb <= 0) continue;
 
       // Brief glance cooldown regardless of roll so walking past doesn't spam-roll every step
       this.trainerSightCooldownUntil.set(npc.id, now + 15_000);
       if (Math.random() >= triggerProb) continue;
 
-      this.beginTrainerApproach(entry, dx, dy, dist, isRematch);
+      this.beginTrainerApproach(entry, dx, dy, dist, false);
       return true;
     }
     return false;
@@ -3604,14 +3582,16 @@ export class OverworldScene extends Phaser.Scene {
       dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
     this.setNpcFacing(entry, dir);
 
-    // Classic RPG alert "!" bubble above the trainer who spotted you!
-    const alertBg = isRematch ? '#d97706' : '#dc2626';
+    // Hide the standing marker so it NEVER doubles or glitches behind the alert bubble!
+    entry.marker?.setVisible(false);
+
+    // Single crisp RPG alert "!" bubble above the trainer who spotted you
     const alertTxt = this.add
-      .text(entry.sprite.x, entry.sprite.y - 68, isRematch ? '!!' : '!', {
+      .text(entry.sprite.x, entry.sprite.y - 68, '!', {
         fontFamily: '"Press Start 2P", monospace',
         fontSize: '14px',
         color: '#fef08a',
-        backgroundColor: alertBg,
+        backgroundColor: '#dc2626',
         padding: { x: 6, y: 3 },
         resolution: CRISP_TEXT_RES,
       })
@@ -3621,7 +3601,7 @@ export class OverworldScene extends Phaser.Scene {
     this.tweens.add({
       targets: alertTxt,
       y: alertTxt.y - 8,
-      duration: 220,
+      duration: 180,
       yoyo: true,
       ease: 'Sine.easeOut',
     });
@@ -3632,13 +3612,11 @@ export class OverworldScene extends Phaser.Scene {
         this.faceToward(entry.tileX, entry.tileY);
         this.setNpcFacing(entry, dir);
         entry.nextMoveAt = this.time.now + 8000;
-        this.time.delayedCall(120, () => {
-          alertTxt.destroy();
+        this.time.delayedCall(100, () => {
+          if (alertTxt.active) alertTxt.destroy();
           this.isApproachingTrainer = false;
           entry.nextMoveAt = this.time.now + 8000;
-          if (isRematch) {
-            this.markTrainerBattled(entry.npc.id);
-          }
+          this.refreshNpcMarkers();
           gameBus.emit('interact:npc', { npc: entry.npc, isRematch });
         });
         return;
@@ -3646,14 +3624,13 @@ export class OverworldScene extends Phaser.Scene {
       const nx = entry.tileX + dx;
       const ny = entry.tileY + dy;
       this.moveNpcOneTile(entry, nx, ny, dir, 165, () => {
-        if (alertTxt.active) {
-          alertTxt.setPosition(entry.sprite.x, entry.sprite.y - 68);
-        }
         walkNext(remaining - 1);
       });
     };
 
+    // Cleanly dismiss the alert bubble right before the trainer walks over (zero laggy double-marker!)
     this.time.delayedCall(340, () => {
+      if (alertTxt.active) alertTxt.destroy();
       walkNext(walkSteps);
     });
   }
