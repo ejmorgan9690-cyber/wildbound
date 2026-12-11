@@ -90,6 +90,10 @@ export class OverworldScene extends Phaser.Scene {
   private playerSprite!: Phaser.GameObjects.Sprite;
   private playerLabel?: Phaser.GameObjects.Text;
   private followerSprite?: Phaser.GameObjects.Image;
+  private followerStepParity = 0;
+  private nextFollowerIdleAt = 0;
+  private activeMapPickupIds = new Set<string>();
+  private mapPickupRolls = new Map<string, { rolledAt: number; chosenId: string | null }>();
   private npcSprites: Array<{
     npc: MapNpc;
     spriteId: number;
@@ -1045,7 +1049,11 @@ export class OverworldScene extends Phaser.Scene {
 
     if (
       this.mapDef.pickups.some(
-        (p) => p.x === tx && p.y === ty && !this.bridgeState.collectedPickups.includes(p.id),
+        (p) =>
+          p.x === tx &&
+          p.y === ty &&
+          this.activeMapPickupIds.has(p.id) &&
+          !this.bridgeState.collectedPickups.includes(p.id),
       )
     ) {
       return { x: tx, y: ty };
@@ -2344,14 +2352,14 @@ export class OverworldScene extends Phaser.Scene {
           .setAlpha(0.76)
           .setDepth(4),
       );
-      // Lush cherry blossom orchard canopy
+      // Lush cherry blossom orchard canopy (kept cleanly off Forager Theo's y=17 dirt path!)
       for (const [bx, by] of [
         [5.2, 7.8],
         [9.2, 4.4],
         [16.4, 4.4],
         [23.2, 8.2],
         [5.2, 16.4],
-        [13.0, 18.2],
+        [16.8, 19.6],
         [23.2, 16.4],
       ]) {
         this.track(
@@ -3764,22 +3772,44 @@ export class OverworldScene extends Phaser.Scene {
   private refreshPickups() {
     this.pickupSprites.forEach((s) => s.destroy());
     this.pickupSprites.clear();
-    if (!this.mapDef) return;
-    for (const p of this.mapDef.pickups) {
-      if (this.bridgeState.collectedPickups.includes(p.id)) continue;
-      const img = this.add
-        .image(p.x * TILE_SIZE + TILE_SIZE / 2, p.y * TILE_SIZE + TILE_SIZE / 2, 'prop_pickup')
-        .setDepth(100 + p.y * 10 + 2);
-      this.tweens.add({
-        targets: img,
-        y: img.y - 3,
-        duration: 750,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-      this.pickupSprites.set(p.id, img);
+    this.activeMapPickupIds.clear();
+    if (!this.mapDef || this.mapDef.pickups.length === 0) return;
+
+    const available = this.mapDef.pickups.filter(
+      (p) => !this.bridgeState.collectedPickups.includes(p.id),
+    );
+    if (available.length === 0) return;
+
+    // Semi-rare randomized chest spawns: ~38% chance per outdoor zone to find 1 hidden supply chest!
+    const mapKey = this.mapDef.id;
+    const now = Date.now();
+    let roll = this.mapPickupRolls.get(mapKey);
+    if (!roll || now - roll.rolledAt > 12 * 60_000) {
+      const shouldSpawn = Math.random() < 0.38;
+      const chosen = shouldSpawn
+        ? available[Math.floor(Math.random() * available.length)].id
+        : null;
+      roll = { rolledAt: now, chosenId: chosen };
+      this.mapPickupRolls.set(mapKey, roll);
     }
+
+    if (!roll.chosenId) return;
+    const p = available.find((item) => item.id === roll!.chosenId);
+    if (!p) return;
+
+    this.activeMapPickupIds.add(p.id);
+    const img = this.add
+      .image(p.x * TILE_SIZE + TILE_SIZE / 2, p.y * TILE_SIZE + TILE_SIZE / 2, 'prop_pickup')
+      .setDepth(100 + p.y * 10 + 2);
+    this.tweens.add({
+      targets: img,
+      y: img.y - 3,
+      duration: 850,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.pickupSprites.set(p.id, img);
   }
 
   private refreshOreNodes() {
@@ -4126,6 +4156,68 @@ export class OverworldScene extends Phaser.Scene {
       this.updateWanderingNpcs(time);
     }
 
+    // Cute natural idle breathing & occasional playful micro-movements for your following starter Wildkin!
+    if (
+      this.followerSprite &&
+      this.followerSprite.active &&
+      !this.isMoving &&
+      !this.bridgeState.paused &&
+      !this.isWarping &&
+      time >= this.nextFollowerIdleAt
+    ) {
+      this.nextFollowerIdleAt = time + 3400 + Math.floor(Math.random() * 3200);
+      const fs = this.followerSprite;
+      const baseY = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
+      const moveType = Math.floor(Math.random() * 3);
+      if (moveType === 0) {
+        // Playful little double-hop & happy tail-wiggle!
+        this.tweens.add({
+          targets: fs,
+          y: baseY - 5,
+          angle: { from: -6, to: 6 },
+          duration: 160,
+          yoyo: true,
+          repeat: 1,
+          ease: 'Quad.easeOut',
+          onComplete: () => {
+            if (fs.active) {
+              fs.setAngle(0);
+              fs.y = baseY;
+            }
+          },
+        });
+      } else if (moveType === 1) {
+        // Curious head-tilt & tail sway
+        const tilt = Math.random() > 0.5 ? 9 : -9;
+        this.tweens.add({
+          targets: fs,
+          angle: tilt,
+          duration: 240,
+          yoyo: true,
+          hold: 260,
+          ease: 'Sine.easeInOut',
+          onComplete: () => {
+            if (fs.active) fs.setAngle(0);
+          },
+        });
+      } else {
+        // Relaxed little breathing stretch-squish
+        const origScaleX = fs.scaleX;
+        const origScaleY = fs.scaleY;
+        this.tweens.add({
+          targets: fs,
+          scaleX: origScaleX * 1.07,
+          scaleY: origScaleY * 0.91,
+          duration: 260,
+          yoyo: true,
+          ease: 'Sine.easeInOut',
+          onComplete: () => {
+            if (fs.active) fs.setScale(origScaleX, origScaleY);
+          },
+        });
+      }
+    }
+
     if (
       this.bridgeState.paused ||
       this.isMoving ||
@@ -4355,7 +4447,11 @@ export class OverworldScene extends Phaser.Scene {
     }
     if (
       this.mapDef.pickups.some(
-        (p) => p.x === x && p.y === y && !this.bridgeState.collectedPickups.includes(p.id),
+        (p) =>
+          p.x === x &&
+          p.y === y &&
+          this.activeMapPickupIds.has(p.id) &&
+          !this.bridgeState.collectedPickups.includes(p.id),
       )
     ) {
       return false;
@@ -4405,13 +4501,42 @@ export class OverworldScene extends Phaser.Scene {
       const fDestY = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
       this.updateFollowerFacing(dir);
       this.followerSprite.setDepth(100 + this.prevTileY * 10 + 3);
+      this.tweens.killTweensOf(this.followerSprite);
+      this.followerStepParity = 1 - this.followerStepParity;
+      const strideTilt = this.followerStepParity === 0 ? 8 : -8;
+      const fs = this.followerSprite;
+      const baseScaleX = fs.scaleX;
+      const baseScaleY = fs.scaleY;
+
+      // Smooth horizontal glide + bouncy natural stride hop, tail/body sway & subtle step squash!
       this.tweens.add({
-        targets: this.followerSprite,
+        targets: fs,
         x: fDestX,
-        y: fDestY,
         duration,
         ease: 'Linear',
       });
+      this.tweens.add({
+        targets: fs,
+        y: Math.min(fs.y, fDestY) - 4.5,
+        angle: strideTilt,
+        scaleX: baseScaleX * 0.95,
+        scaleY: baseScaleY * 1.06,
+        duration: Math.floor(duration * 0.5),
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          if (!fs.active) return;
+          this.tweens.add({
+            targets: fs,
+            y: fDestY,
+            angle: 0,
+            scaleX: baseScaleX,
+            scaleY: baseScaleY,
+            duration: Math.ceil(duration * 0.5),
+            ease: 'Quad.easeIn',
+          });
+        },
+      });
+      this.nextFollowerIdleAt = this.time.now + 2400 + Math.floor(Math.random() * 2000);
     }
 
     const destX = nextX * TILE_SIZE + TILE_SIZE / 2;
@@ -4619,7 +4744,11 @@ export class OverworldScene extends Phaser.Scene {
     if (this.npcSprites.some((e) => e.npc.id !== selfId && e.tileX === x && e.tileY === y)) return false;
     if (
       this.mapDef.pickups.some(
-        (p) => p.x === x && p.y === y && !this.bridgeState.collectedPickups.includes(p.id),
+        (p) =>
+          p.x === x &&
+          p.y === y &&
+          this.activeMapPickupIds.has(p.id) &&
+          !this.bridgeState.collectedPickups.includes(p.id),
       )
     ) {
       return false;
@@ -4965,7 +5094,11 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     const pickup = this.mapDef.pickups.find(
-      (p) => p.x === tx && p.y === ty && !this.bridgeState.collectedPickups.includes(p.id),
+      (p) =>
+        p.x === tx &&
+        p.y === ty &&
+        this.activeMapPickupIds.has(p.id) &&
+        !this.bridgeState.collectedPickups.includes(p.id),
     );
     if (pickup) {
       gameBus.emit('interact:pickup', { pickup });
