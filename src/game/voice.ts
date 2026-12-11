@@ -37,13 +37,19 @@ class VoiceEngine {
   private volume = 0.35;
   private muted = false;
 
+  private computeGain(): number {
+    // Perceptual volume curve + studio-loudness attenuation so ElevenLabs MP3s
+    // sit gently alongside cozy RPG music instead of blasting over it.
+    return Math.pow(this.volume, 1.4) * 0.28;
+  }
+
   setSettings(volume: number, muted: boolean) {
     this.volume = Math.max(0, Math.min(1, volume));
     this.muted = muted;
     if (this.muted || this.volume <= 0.001) {
       this.stop();
     } else if (this.current) {
-      this.current.volume = this.volume * 0.72;
+      this.current.volume = this.computeGain();
     }
   }
 
@@ -53,7 +59,7 @@ class VoiceEngine {
 
     const seq = ++this.playSeq;
     const audio = new Audio(`/audio/voices/${clipId}.mp3`);
-    audio.volume = this.volume * 0.72;
+    audio.volume = this.computeGain();
     audio.preload = 'auto';
     this.current = audio;
 
