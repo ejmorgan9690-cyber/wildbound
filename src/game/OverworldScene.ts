@@ -2352,13 +2352,13 @@ export class OverworldScene extends Phaser.Scene {
           .setAlpha(0.76)
           .setDepth(4),
       );
-      // Lush cherry blossom orchard canopy (kept cleanly off Forager Theo's y=17 dirt path!)
+      // Lush cherry blossom orchard canopy (kept cleanly off Forager Theo's y=17 dirt path & the (4,15) Orchard Cairn!)
       for (const [bx, by] of [
         [5.2, 7.8],
         [9.2, 4.4],
         [16.4, 4.4],
         [23.2, 8.2],
-        [5.2, 16.4],
+        [7.2, 19.6],
         [16.8, 19.6],
         [23.2, 16.4],
       ]) {

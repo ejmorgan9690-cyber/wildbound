@@ -12,9 +12,9 @@ interface TreasureMapModalProps {
   onDigNow?: () => void;
 }
 
-const VIEW_W = 11; // odd so center is exact col 5
-const VIEW_H = 9;  // odd so center is exact row 4
-const CELL = 30;
+const VIEW_W = 17; // wider 17x13 landmark window so roads, ponds, lava, buildings & trees are unmistakable!
+const VIEW_H = 13;
+const CELL = 22;
 
 function renderParchmentTile(tile: number | undefined, px: number, py: number, key: string) {
   if (tile === undefined) {
@@ -39,13 +39,13 @@ function renderParchmentTile(tile: number | undefined, px: number, py: number, k
     case TILES.LAVA_B:
       return (
         <g key={key}>
-          <rect x={px} y={py} width={CELL} height={CELL} fill="#b93829" fillOpacity={0.62} />
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#c2301d" fillOpacity={0.82} />
           <path
-            d={`M ${px + 4} ${py + 14} Q ${px + 15} ${py + 10} ${px + 26} ${py + 14}`}
+            d={`M ${px + 3} ${py + 11} Q ${px + 11} ${py + 7} ${px + 19} ${py + 11}`}
             stroke="#fde047"
-            strokeWidth={1.2}
+            strokeWidth={1.4}
             fill="none"
-            opacity={0.7}
+            opacity={0.85}
           />
         </g>
       );
@@ -53,23 +53,23 @@ function renderParchmentTile(tile: number | undefined, px: number, py: number, k
     case TILES.PINE:
       return (
         <g key={key}>
-          <rect x={px} y={py} width={CELL} height={CELL} fill="#d7be8f" fillOpacity={0.3} />
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#c9ae7e" fillOpacity={0.25} />
           {tile === TILES.PINE ? (
             <polygon
-              points={`${px + 15},${py + 4} ${px + 25},${py + 24} ${px + 5},${py + 24}`}
-              fill="#4d6e44"
-              fillOpacity={0.78}
-              stroke="#2f4728"
+              points={`${px + 11},${py + 2} ${px + 19},${py + 19} ${px + 3},${py + 19}`}
+              fill="#3d5e35"
+              fillOpacity={0.85}
+              stroke="#1f351a"
               strokeWidth={1.1}
             />
           ) : (
             <circle
-              cx={px + 15}
-              cy={py + 14}
-              r={10}
-              fill="#6a8a4f"
-              fillOpacity={0.74}
-              stroke="#3b5328"
+              cx={px + 11}
+              cy={py + 11}
+              r={8}
+              fill="#56783d"
+              fillOpacity={0.82}
+              stroke="#2a401b"
               strokeWidth={1.2}
             />
           )}
@@ -79,13 +79,13 @@ function renderParchmentTile(tile: number | undefined, px: number, py: number, k
       return (
         <g key={key}>
           <ellipse
-            cx={px + 15}
-            cy={py + 16}
-            rx={11}
-            ry={8.5}
-            fill="#78716c"
-            fillOpacity={0.78}
-            stroke="#44403c"
+            cx={px + 11}
+            cy={py + 12}
+            rx={8.5}
+            ry={6.5}
+            fill="#57534e"
+            fillOpacity={0.86}
+            stroke="#292524"
             strokeWidth={1.2}
           />
         </g>
@@ -193,9 +193,9 @@ function renderParchmentTile(tile: number | undefined, px: number, py: number, k
       return (
         <g key={key}>
           <polygon
-            points={`${px + 15},${py + 4} ${px + 22},${py + 24} ${px + 8},${py + 24}`}
-            fill="#38bdf8"
-            stroke="#1e3a5f"
+            points={`${px + 11},${py + 2} ${px + 17},${py + 19} ${px + 5},${py + 19}`}
+            fill="#0284c7"
+            stroke="#0f172a"
             strokeWidth={1.4}
           />
         </g>
@@ -204,11 +204,11 @@ function renderParchmentTile(tile: number | undefined, px: number, py: number, k
       return (
         <circle
           key={key}
-          cx={px + 15}
-          cy={py + 15}
-          r={10}
-          fill="#67e8f9"
-          fillOpacity={0.75}
+          cx={px + 11}
+          cy={py + 11}
+          r={8}
+          fill="#22d3ee"
+          fillOpacity={0.82}
           stroke="#0e7490"
           strokeWidth={1.4}
         />
@@ -216,8 +216,8 @@ function renderParchmentTile(tile: number | undefined, px: number, py: number, k
     case TILES.SIGN:
       return (
         <g key={key}>
-          <rect x={px + 9} y={py + 7} width={12} height={9} fill="#8a5a2b" stroke="#452813" strokeWidth={1.1} />
-          <line x1={px + 15} y1={py + 16} x2={px + 15} y2={py + 25} stroke="#452813" strokeWidth={2} />
+          <rect x={px + 5} y={py + 5} width={12} height={8} fill="#784920" stroke="#3b200d" strokeWidth={1.1} />
+          <line x1={px + 11} y1={py + 13} x2={px + 11} y2={py + 20} stroke="#3b200d" strokeWidth={2} />
         </g>
       );
     case TILES.SNOW_FLOOR:
@@ -276,26 +276,29 @@ export const TreasureMapModal: React.FC<TreasureMapModalProps> = ({
   const centerPx = halfW * CELL + CELL / 2;
   const centerPy = halfH * CELL + CELL / 2;
   const inTargetZone = currentMapId === spot.mapId;
+  const ns = spot.y < gameMap.height * 0.36 ? 'North' : spot.y > gameMap.height * 0.64 ? 'South' : 'Central';
+  const ew = spot.x < gameMap.width * 0.36 ? 'West' : spot.x > gameMap.width * 0.64 ? 'East' : '';
+  const sectorLabel = ew ? `${ns}-${ew} Sector` : `${ns} Sector`;
 
   return (
     <div
-      className="fixed inset-0 z-[122] bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[122] bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] overflow-hidden border-2 border-amber-700/70 bg-[#1a120b] text-amber-100"
+        className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] overflow-hidden border-2 border-amber-700/70 bg-[#1a120b] text-amber-100"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-amber-900/60 flex items-center justify-between gap-3 bg-gradient-to-r from-[#261a10] via-[#312113] to-[#261a10]">
-          <div className="flex items-center gap-2.5">
+        {/* Pinned Header with clear Put Map Away button */}
+        <div className="shrink-0 px-4 py-3 border-b border-amber-900/60 flex items-center justify-between gap-3 bg-gradient-to-r from-[#261a10] via-[#312113] to-[#261a10]">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="w-9 h-9 rounded-full flex items-center justify-center text-amber-100 shadow-lg border-2 border-amber-200/50 shrink-0"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-amber-100 shadow-lg border-2 border-amber-200/50 shrink-0"
               style={{ backgroundColor: meta.waxColor }}
             >
               <Compass className="w-4 h-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300/90">
                   {meta.shortLabel}
@@ -306,30 +309,35 @@ export const TreasureMapModal: React.FC<TreasureMapModalProps> = ({
                   ))}
                 </span>
               </div>
-              <h3 className="font-display font-extrabold text-base text-amber-100 leading-tight">
-                {meta.name}
+              <h3 className="font-display font-extrabold text-sm sm:text-base text-amber-100 leading-tight truncate">
+                {meta.name} — {gameMap.name}
               </h3>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-amber-900/40 hover:bg-amber-800/60 text-amber-100 flex items-center justify-center transition cursor-pointer"
-            aria-label="Close treasure map"
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-800/70 hover:bg-amber-700 text-amber-50 text-xs font-bold flex items-center gap-1.5 border border-amber-400/40 transition cursor-pointer"
+            aria-label="Put map away"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
+            <span>Put Away</span>
           </button>
         </div>
 
-        {/* Crinkled Antique Parchment Map Body */}
-        <div className="p-4 sm:p-5 space-y-3.5">
-          <div className="relative rounded-xl overflow-hidden border border-amber-900/70 shadow-[0_12px_32px_rgba(0,0,0,0.7)] aspect-[4/3]">
+        {/* Scrollable Crinkled Antique Parchment Map Body */}
+        <div className="p-3.5 sm:p-4 space-y-3 overflow-y-auto">
+          <div className="relative rounded-xl overflow-hidden border border-amber-900/70 shadow-[0_12px_32px_rgba(0,0,0,0.7)] aspect-[4/3] max-h-[46vh] mx-auto w-full">
             {/* Realistic crinkled, torn-edge folded antique parchment background */}
             <img
               src="/sprites/treasure-parchment.jpg?v=hd1"
               alt="Crinkled antique treasure parchment"
               className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
             />
+            {/* Inked Region & Sector Banner so players immediately know where to look */}
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 px-3 py-0.5 rounded-full bg-[#3b2610]/85 border border-amber-300/50 text-[10px] font-bold tracking-wide text-amber-100 whitespace-nowrap shadow">
+              {gameMap.name} · {sectorLabel}
+            </div>
             {/* Hand-inked map geometry blended directly into the crinkled parchment creases */}
             <div className="absolute inset-[12%] sm:inset-[11%] flex items-center justify-center">
               <svg
