@@ -41,6 +41,9 @@ export const TILES = {
   LAVA_A: 37,
   LAVA_B: 38,
   ASTRAL_FLOOR: 39,
+  // Organic Elevation Tiles (Phase 2/3)
+  CLIFF: 40,
+  STAIRS: 41,
 } as const;
 
 export const SOLID_TILES = new Set<number>([
@@ -63,6 +66,7 @@ export const SOLID_TILES = new Set<number>([
   TILES.VAULT_PC,
   TILES.BOOKSHELF,
   TILES.ROCK,
+  TILES.CLIFF,
 ]);
 
 export interface WarpZone {

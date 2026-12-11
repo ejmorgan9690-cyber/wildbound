@@ -11,6 +11,7 @@ import {
   type MapOreNode,
 } from './maps';
 import { gameBus } from './events';
+import { renderOrganicGroundCanvas } from './organicTerrain';
 import { sfx } from './sound';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
@@ -1218,21 +1219,76 @@ export class OverworldScene extends Phaser.Scene {
       else if (facing === 'left') this.followerFacingRight = false;
       this.isMoving = false;
 
-      // 1. Base Ground Layer
+      // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
+      const useOrganic = !this.mapDef.isInterior;
+      if (useOrganic) {
+        const texKey = `organic_ground_${mapId}`;
+        if (!this.textures.exists(texKey)) {
+          const groundCanvas = renderOrganicGroundCanvas(this.mapDef);
+          this.textures.addCanvas(texKey, groundCanvas);
+        }
+        this.track(
+          this.add
+            .image(0, 0, texKey)
+            .setOrigin(0, 0)
+            .setDisplaySize(this.mapDef.width * TILE_SIZE, this.mapDef.height * TILE_SIZE)
+            .setDepth(1),
+        );
+      }
+
       for (let y = 0; y < this.mapDef.height; y++) {
         for (let x = 0; x < this.mapDef.width; x++) {
           const tileId = this.mapDef.grid[y][x];
-          const img = this.track(
-            this.add
-              .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2, 'tileset', tileId)
-              .setDepth(1),
-          );
-          if (tileId === TILES.TALL_GRASS_A) {
-            this.grassTileMap.set(`${x},${y}`, img);
-          } else if (tileId === TILES.WATER_A) {
-            this.animTiles.push({ img, frameA: TILES.WATER_A, frameB: TILES.WATER_B });
-          } else if (tileId === TILES.LAVA_A) {
-            this.animTiles.push({ img, frameA: TILES.LAVA_A, frameB: TILES.LAVA_B });
+          if (!useOrganic) {
+            const img = this.track(
+              this.add
+                .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2, 'tileset', tileId)
+                .setDepth(1),
+            );
+            if (tileId === TILES.TALL_GRASS_A) {
+              this.grassTileMap.set(`${x},${y}`, img);
+            } else if (tileId === TILES.WATER_A) {
+              this.animTiles.push({ img, frameA: TILES.WATER_A, frameB: TILES.WATER_B });
+            } else if (tileId === TILES.LAVA_A) {
+              this.animTiles.push({ img, frameA: TILES.LAVA_A, frameB: TILES.LAVA_B });
+            }
+          } else {
+            // Subtle animated shimmer ripples on organic water & magma pools!
+            if ((tileId === TILES.WATER_A || tileId === TILES.WATER_B) && (x * 7 + y * 13) % 3 === 0) {
+              const rx = x * TILE_SIZE + 10 + ((x * 11 + y * 5) % 12);
+              const ry = y * TILE_SIZE + 10 + ((x * 3 + y * 9) % 12);
+              const glint = this.track(
+                this.add
+                  .ellipse(rx, ry, 10, 2.2, 0xe0f2fe, 0.36)
+                  .setDepth(2),
+              );
+              this.tweens.add({
+                targets: glint,
+                x: rx + 5,
+                alpha: { from: 0.14, to: 0.52 },
+                duration: 1300 + ((x + y) % 4) * 260,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+              });
+            } else if ((tileId === TILES.LAVA_A || tileId === TILES.LAVA_B) && (x + y) % 2 === 0) {
+              const lx = x * TILE_SIZE + 16;
+              const ly = y * TILE_SIZE + 16;
+              const ember = this.track(
+                this.add
+                  .circle(lx, ly, 4.5, 0xfde047, 0.38)
+                  .setDepth(2),
+              );
+              this.tweens.add({
+                targets: ember,
+                scale: { from: 0.7, to: 1.35 },
+                alpha: { from: 0.2, to: 0.62 },
+                duration: 1100 + ((x * 3 + y) % 3) * 250,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+              });
+            }
           }
 
           // Render biome-matched overlapping HD trees & rock spires!
@@ -3156,31 +3212,37 @@ export class OverworldScene extends Phaser.Scene {
     const destY = nextY * TILE_SIZE + TILE_SIZE;
 
     // Rustle tall grass ONLY on the specific tile the player steps into!
-    const grassTile = this.grassTileMap.get(`${nextX},${nextY}`);
-    if (grassTile && grassTile.active) {
-      grassTile.setFrame(TILES.TALL_GRASS_B);
-      this.tweens.add({
-        targets: grassTile,
-        scaleX: 1.12,
-        scaleY: 0.9,
-        duration: 110,
-        yoyo: true,
-        ease: 'Sine.easeOut',
-      });
-      this.time.delayedCall(260, () => {
-        if (grassTile.active) grassTile.setFrame(TILES.TALL_GRASS_A);
-      });
-      // Tiny emerald leaf rustle puffs
-      for (let i = 0; i < 3; i++) {
+    const steppedTile = this.mapDef.grid[nextY]?.[nextX];
+    if (steppedTile === TILES.TALL_GRASS_A || steppedTile === TILES.TALL_GRASS_B) {
+      const grassTile = this.grassTileMap.get(`${nextX},${nextY}`);
+      if (grassTile && grassTile.active) {
+        grassTile.setFrame(TILES.TALL_GRASS_B);
+        this.tweens.add({
+          targets: grassTile,
+          scaleX: 1.12,
+          scaleY: 0.9,
+          duration: 110,
+          yoyo: true,
+          ease: 'Sine.easeOut',
+        });
+        this.time.delayedCall(260, () => {
+          if (grassTile.active) grassTile.setFrame(TILES.TALL_GRASS_A);
+        });
+      }
+      // Crisp organic swaying grass-blade & leaf rustle burst around boots
+      const colors = [0x4ade80, 0x86efac, 0x22c55e, 0xbef264];
+      for (let i = 0; i < 4; i++) {
         const leaf = this.add
-          .circle(destX + (i - 1) * 7, destY - 8, 2.2, 0x4ade80, 0.95)
+          .ellipse(destX + (i - 1.5) * 6, destY - 7, 4.5, 2.2, colors[i % colors.length], 0.95)
+          .setAngle((i - 1.5) * 28)
           .setDepth(100 + nextY * 10 + 7);
         this.tweens.add({
           targets: leaf,
-          x: leaf.x + (i - 1) * 10,
-          y: leaf.y - 12 - Math.random() * 6,
+          x: leaf.x + (i - 1.5) * 9,
+          y: leaf.y - 11 - Math.random() * 6,
+          angle: leaf.angle + (i % 2 === 0 ? 45 : -45),
           alpha: 0,
-          duration: 280,
+          duration: 300,
           ease: 'Quad.easeOut',
           onComplete: () => leaf.destroy(),
         });
