@@ -94,8 +94,8 @@ export const TREASURE_DIG_SPOTS: TreasureDigSpot[] = [
   {
     id: 'dig_route1_west_loop',
     mapId: 'route_1',
-    x: 6,
-    y: 12,
+    x: 9,
+    y: 16,
     regionClue: 'Sketched along the breezy meadow loops of Route 1: Dewdrop Trail...',
     landmarkNote: 'Just west of the western dirt trail, north of the crossroads.',
     tiers: ['common', 'uncommon'],
@@ -103,10 +103,10 @@ export const TREASURE_DIG_SPOTS: TreasureDigSpot[] = [
   {
     id: 'dig_route1_brook_bank',
     mapId: 'route_1',
-    x: 28,
-    y: 23,
+    x: 35,
+    y: 30,
     regionClue: 'Tucked near the sparkling stream cutting across Dewdrop Trail...',
-    landmarkNote: 'On the southern bank of Dewdrop Brook, just west of the eastern wooden bridge.',
+    landmarkNote: 'On the southern bank of Dewdrop Brook, between the center and eastern bridges.',
     tiers: ['common', 'uncommon'],
   },
   {
@@ -130,10 +130,10 @@ export const TREASURE_DIG_SPOTS: TreasureDigSpot[] = [
   {
     id: 'dig_clearing_east_pool',
     mapId: 'sunlit_clearing',
-    x: 30,
-    y: 10,
+    x: 43,
+    y: 16,
     regionClue: 'Inked beneath ancient pines somewhere in Sunlit Clearing...',
-    landmarkNote: 'Right beside the southern rim of the northeast reflection pool.',
+    landmarkNote: 'Right beside the southern rim of the elevated northeast reflection pool.',
     tiers: ['common', 'uncommon', 'rare'],
   },
   {
@@ -158,8 +158,8 @@ export const TREASURE_DIG_SPOTS: TreasureDigSpot[] = [
   {
     id: 'dig_woods_west_glade',
     mapId: 'whispering_woods',
-    x: 10,
-    y: 23,
+    x: 12,
+    y: 31,
     regionClue: 'Lost beneath the towering canopy of Whispering Woods...',
     landmarkNote: 'Along the western dirt fork in the southern half of the woods.',
     tiers: ['common', 'uncommon', 'rare'],

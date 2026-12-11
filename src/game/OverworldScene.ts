@@ -11,7 +11,7 @@ import {
   type MapOreNode,
 } from './maps';
 import { gameBus } from './events';
-import { renderOrganicGroundCanvas } from './organicTerrain';
+import { renderOrganicGroundCanvas, type PaintedTerrainPack } from './organicTerrain';
 import { sfx } from './sound';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
@@ -185,6 +185,18 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_pickup', `/sprites/prop-pickup.png?v=${v}`);
     this.load.image('prop_ore_vein', '/sprites/prop-ore-vein.png?v=hd3');
     this.load.image('prop_waystone', '/sprites/prop-waystone.png?v=hd1');
+
+    // Hand-Painted Seamless Terrain Textures & Organic Nature Prop Kit (Phase 2/3)
+    this.load.image('tex_meadow_grass', '/terrain/tex-meadow-grass.jpg?v=p3');
+    this.load.image('tex_dirt_trail', '/terrain/tex-dirt-trail.jpg?v=p3');
+    this.load.image('tex_cobble', '/terrain/tex-cobble.jpg?v=p3');
+    this.load.image('tex_water', '/terrain/tex-water.jpg?v=p3');
+    this.load.image('tex_forest_moss', '/terrain/tex-forest-moss.jpg?v=p3');
+    this.load.image('prop_tall_grass', '/sprites/prop-tall-grass.png?v=p3');
+    this.load.image('prop_bridge_v', '/sprites/prop-bridge-v.png?v=p3');
+    this.load.image('prop_boulder', '/sprites/prop-boulder.png?v=p3');
+    this.load.image('prop_fallen_log', '/sprites/prop-fallen-log.png?v=p3');
+    this.load.image('prop_flower_bush', '/sprites/prop-flower-bush.png?v=p3');
 
     for (let i = 1; i <= 16; i++) {
       this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}-down.png?v=hd3`);
@@ -1222,9 +1234,24 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_${mapId}`;
+        const texKey = `organic_ground_p3_${mapId}`;
         if (!this.textures.exists(texKey)) {
-          const groundCanvas = renderOrganicGroundCanvas(this.mapDef);
+          const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
+            if (!this.textures.exists(k)) return undefined;
+            const img = this.textures.get(k).getSourceImage();
+            return img instanceof HTMLImageElement || img instanceof HTMLCanvasElement ? img : undefined;
+          };
+          const pack: PaintedTerrainPack = {
+            meadowGrass: getSrc('tex_meadow_grass'),
+            dirtTrail: getSrc('tex_dirt_trail'),
+            cobble: getSrc('tex_cobble'),
+            water: getSrc('tex_water'),
+            forestMoss: getSrc('tex_forest_moss'),
+            tallGrassProp: getSrc('prop_tall_grass'),
+            boulderProp: getSrc('prop_boulder'),
+            flowerBushProp: getSrc('prop_flower_bush'),
+          };
+          const groundCanvas = renderOrganicGroundCanvas(this.mapDef, pack);
           this.textures.addCanvas(texKey, groundCanvas);
         }
         this.track(
@@ -1758,28 +1785,28 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 13 * 10 + 1),
       );
     } else if (mapId === 'route_1') {
-      // North Clearing Archway Gate
+      // North Clearing Archway Gate (centered over x=25..28 -> midpoint 27.0!)
       this.track(
         this.add
-          .image(21 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .image(27 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
           .setOrigin(0.5, 0.85)
           .setDepth(100 + 2 * 10 + 6),
       );
       // Crossroads Camp Plaza Medallion, Benches & Trailside Lanterns
       this.track(
         this.add
-          .image(21 * TILE_SIZE, 16 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.72)
+          .image(27 * TILE_SIZE, 21.5 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
           .setAlpha(0.72)
           .setDepth(4),
       );
       for (const [lx, ly] of [
-        [18.2, 26.2],
-        [23.8, 26.2],
-        [17.4, 14.2],
-        [24.6, 14.2],
-        [11.2, 10.2],
-        [30.8, 10.2],
+        [23.2, 34.2],
+        [29.8, 34.2],
+        [23.2, 19.2],
+        [30.8, 19.2],
+        [14.2, 12.2],
+        [39.8, 12.2],
       ]) {
         this.track(
           this.add
@@ -1790,8 +1817,8 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
       for (const [bx, by] of [
-        [19.5, 13.7],
-        [22.5, 13.7],
+        [25.2, 18.8],
+        [28.8, 18.8],
       ]) {
         this.track(
           this.add
@@ -1802,17 +1829,34 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
       for (const [bx, by] of [
-        [7.4, 14.2],
-        [34.6, 14.2],
-        [16.2, 6.2],
-        [25.8, 6.2],
+        [7.4, 24.4],
+        [46.6, 24.4],
+        [19.2, 8.2],
+        [34.8, 8.2],
+        [15.2, 39.2],
+        [38.8, 39.2],
       ]) {
         this.track(
           this.add
             .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
             .setOrigin(0.5, 0.9)
-            .setScale(0.76)
+            .setScale(0.8)
             .setDepth(100 + Math.floor(by) * 10),
+        );
+      }
+      // Hand-painted mossy fallen hollow logs nestled along woodland rims
+      for (const [fx, fy, flip] of [
+        [6.5, 25.4, false],
+        [47.5, 13.4, true],
+        [20.5, 31.2, false],
+      ] as Array<[number, number, boolean]>) {
+        this.track(
+          this.add
+            .image(fx * TILE_SIZE, fy * TILE_SIZE, 'prop_fallen_log')
+            .setOrigin(0.5, 0.72)
+            .setScale(0.58)
+            .setFlipX(flip)
+            .setDepth(100 + Math.floor(fy) * 10),
         );
       }
     } else if (mapId === 'sunmeadow_orchard') {
@@ -1909,41 +1953,45 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 15 * 10 + 1),
       );
     } else if (mapId === 'sunlit_clearing') {
-      // Waystone Ranger Outpost Cabin (north-west terrace x: 10..15, y: 2..5; 2-tile door at x=12..13 -> midpoint 13.0!)
+      // Waystone Ranger Outpost Cabin nestled on its mid-west grassy knoll (2-tile door at x=14..15, y=25 -> midpoint 15.0!)
       this.track(
         this.add
-          .image(13 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .image(15 * TILE_SIZE, 26.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setTint(0xd9f99d)
-          .setDepth(100 + 4 * 10 + 1),
+          .setDepth(100 + 25 * 10 + 1),
       );
-      // Grand Ancient Plaza Sanctuary Medallion in the heart of Sunlit Clearing
+      // Grand Ancient Plaza Sanctuary Medallion on Warden Vance's Elevated Cliffside Terrace!
       this.track(
         this.add
-          .image(19 * TILE_SIZE, 16 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.95)
-          .setAlpha(0.78)
+          .image(28 * TILE_SIZE, 13.8 * TILE_SIZE, 'prop_plaza')
+          .setScale(1.04)
+          .setAlpha(0.8)
           .setDepth(4),
       );
-      // Mystical blossom trees framing the Waystones and clearing rim
+      // Mystical blossom trees framing the Elevated Waystone Sanctuary & foothills
       for (const [bx, by] of [
-        [13.4, 11.2],
-        [24.6, 11.2],
-        [7.4, 11.5],
-        [30.6, 11.5],
+        [20.2, 12.2],
+        [35.8, 12.2],
+        [19.5, 17.5],
+        [36.5, 17.5],
+        [9.8, 24.5],
+        [45.5, 31.2],
       ]) {
         this.track(
           this.add
             .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
             .setOrigin(0.5, 0.9)
-            .setScale(0.82)
+            .setScale(0.84)
             .setDepth(100 + Math.floor(by) * 10),
         );
       }
       for (const [lx, ly] of [
-        [16.2, 24.4],
-        [21.8, 24.4],
-        [31.2, 14.6],
+        [24.5, 22.8],
+        [31.5, 22.8],
+        [24.2, 36.2],
+        [31.8, 36.2],
+        [17.8, 26.2],
       ]) {
         this.track(
           this.add
@@ -1953,9 +2001,25 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
       }
+      // Mossy fallen hollow logs tucked along foothill & woodland edges
+      for (const [fx, fy, flip] of [
+        [15.5, 31.2, false],
+        [40.2, 36.4, true],
+        [14.2, 11.4, false],
+        [42.2, 9.6, true],
+      ] as Array<[number, number, boolean]>) {
+        this.track(
+          this.add
+            .image(fx * TILE_SIZE, fy * TILE_SIZE, 'prop_fallen_log')
+            .setOrigin(0.5, 0.72)
+            .setScale(0.58)
+            .setFlipX(flip)
+            .setDepth(100 + Math.floor(fy) * 10),
+        );
+      }
       this.track(
         this.add
-          .image(19 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .image(28 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
           .setOrigin(0.5, 0.85)
           .setDepth(100 + 2 * 10 + 6),
       );
@@ -2009,44 +2073,44 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'whispering_woods') {
-      // Master Wren's Canopy Hermit Cabin (x: 12..17, y: 10..13; 2-tile door at x=14..15 -> midpoint 15.0!)
+      // Master Wren's Canopy Hermit Cabin (x: 13..17, y: 15..17; 2-tile door at x=15..16 -> midpoint 16.0!)
       this.track(
         this.add
-          .image(15 * TILE_SIZE, 13.1 * TILE_SIZE, 'prop_cottage')
+          .image(16 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 12 * 10 + 1),
+          .setDepth(100 + 17 * 10 + 1),
       );
       this.track(
         this.add
-          .image(21 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
+          .image(27 * TILE_SIZE, 2.2 * TILE_SIZE, 'prop_archway')
           .setOrigin(0.5, 0.85)
           .setDepth(100 + 2 * 10 + 6),
       );
       this.track(
         this.add
-          .image(21 * TILE_SIZE, 15 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.74)
-          .setAlpha(0.68)
+          .image(27 * TILE_SIZE, 19.2 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.78)
+          .setAlpha(0.7)
           .setDepth(4),
       );
       for (const [bx, by] of [
-        [16.2, 13.6],
-        [25.8, 13.6],
-        [10.2, 24.4],
-        [31.8, 13.2],
+        [21.2, 16.4],
+        [32.8, 16.4],
+        [10.8, 29.2],
+        [42.8, 15.2],
       ]) {
         this.track(
           this.add
             .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
             .setOrigin(0.5, 0.9)
-            .setScale(0.78)
+            .setScale(0.8)
             .setDepth(100 + Math.floor(by) * 10),
         );
       }
       for (const [lx, ly] of [
-        [17.5, 16.5],
-        [24.5, 16.5],
-        [18.2, 26.2],
+        [23.2, 21.2],
+        [30.8, 21.2],
+        [23.2, 33.4],
       ]) {
         this.track(
           this.add
@@ -2056,12 +2120,27 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
       }
+      for (const [fx, fy, flip] of [
+        [18.5, 22.6, false],
+        [36.5, 22.4, true],
+        [19.2, 34.4, false],
+        [34.5, 13.8, true],
+      ] as Array<[number, number, boolean]>) {
+        this.track(
+          this.add
+            .image(fx * TILE_SIZE, fy * TILE_SIZE, 'prop_fallen_log')
+            .setOrigin(0.5, 0.72)
+            .setScale(0.6)
+            .setFlipX(flip)
+            .setDepth(100 + Math.floor(fy) * 10),
+        );
+      }
       this.track(
         this.add
-          .image(21 * TILE_SIZE, 13.8 * TILE_SIZE, 'prop_bench')
+          .image(27 * TILE_SIZE, 17.5 * TILE_SIZE, 'prop_bench')
           .setOrigin(0.5, 0.85)
           .setScale(0.8)
-          .setDepth(100 + 13 * 10 + 1),
+          .setDepth(100 + 17 * 10 + 1),
       );
     } else if (mapId === 'millbrook_town') {
       // Millbrook Circular Plaza Medallion centered dead-on the Waystone Obelisk at (12, 11)!

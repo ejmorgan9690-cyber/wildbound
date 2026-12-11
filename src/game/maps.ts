@@ -222,6 +222,105 @@ function fillRect(g: number[][], x: number, y: number, w: number, h: number, til
   }
 }
 
+/** Paint a natural wavy perimeter forest border so maps don't look like rigid square boxes */
+function paintOrganicBorder(g: number[][], treeTile: number, seed: number) {
+  const h = g.length;
+  const w = g[0].length;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const wave =
+        Math.sin(x * 0.42 + seed) * 0.9 + Math.cos(y * 0.47 + seed * 1.7) * 0.9;
+      const edgeDist = Math.min(x, y, w - 1 - x, h - 1 - y);
+      if (edgeDist < 2 || (edgeDist === 2 && wave > 0.25) || (edgeDist === 3 && wave > 1.15)) {
+        g[y][x] = treeTile;
+      }
+    }
+  }
+}
+
+/** Carve a smooth, organic winding trail/stream through control waypoints */
+function carveWindingPath(
+  g: number[][],
+  points: Array<[number, number]>,
+  radius: number,
+  tile: number,
+) {
+  const h = g.length;
+  const w = g[0].length;
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[i + 1];
+    const steps = Math.max(4, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      const rCeil = Math.ceil(radius);
+      for (let dy = -rCeil; dy <= rCeil; dy++) {
+        for (let dx = -rCeil; dx <= rCeil; dx++) {
+          const tx = Math.round(cx + dx);
+          const ty = Math.round(cy + dy);
+          if (tx < 1 || ty < 1 || tx >= w - 1 || ty >= h - 1) continue;
+          if (Math.hypot(tx - cx, ty - cy) <= radius + 0.18) {
+            g[ty][tx] = tile;
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Carve an irregular, organic meadow / tall-grass / pond blob (zero rectangular boxes!) */
+function carveOrganicBlob(
+  g: number[][],
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  tile: number,
+  seed: number,
+  onlyOn?: Set<number>,
+) {
+  const h = g.length;
+  const w = g[0].length;
+  const xMin = Math.max(2, Math.floor(cx - rx - 2));
+  const xMax = Math.min(w - 3, Math.ceil(cx + rx + 2));
+  const yMin = Math.max(2, Math.floor(cy - ry - 2));
+  const yMax = Math.min(h - 3, Math.ceil(cy + ry + 2));
+  for (let y = yMin; y <= yMax; y++) {
+    for (let x = xMin; x <= xMax; x++) {
+      if (onlyOn && !onlyOn.has(g[y][x])) continue;
+      const nx = (x - cx) / rx;
+      const ny = (y - cy) / ry;
+      const ang = Math.atan2(ny, nx);
+      const wobble = 1 + 0.22 * Math.sin(ang * 3 + seed) + 0.14 * Math.cos(ang * 5 - seed * 1.4);
+      if (nx * nx + ny * ny <= wobble * wobble) {
+        g[y][x] = tile;
+      }
+    }
+  }
+}
+
+/** Build a terraced grassy rock cliff ridge across [x1..x2] with carved stone stair openings */
+function buildCliffRidge(
+  g: number[][],
+  yStart: number,
+  rows: number,
+  x1: number,
+  x2: number,
+  stairRanges: Array<[number, number]>,
+) {
+  for (let dy = 0; dy < rows; dy++) {
+    const y = yStart + dy;
+    if (!g[y]) continue;
+    for (let x = x1; x <= x2; x++) {
+      if (g[y][x] === undefined) continue;
+      const isStair = stairRanges.some(([sx1, sx2]) => x >= sx1 && x <= sx2);
+      g[y][x] = isStair ? TILES.STAIRS : TILES.CLIFF;
+    }
+  }
+}
+
 function buildSunmeadowVillage(): GameMapDef {
   const w = 26, h = 22;
   const g = makeGrid(w, h, TILES.GRASS);
@@ -307,10 +406,10 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 12, y: 17, targetMap: 'sunmeadow_home', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 13, y: 17, targetMap: 'sunmeadow_home', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 11, y: 0, targetMap: 'route_1', targetX: 19, targetY: 34, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'route_1', targetX: 20, targetY: 34, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'route_1', targetX: 21, targetY: 34, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'route_1', targetX: 22, targetY: 34, targetFacing: 'up' },
+      { x: 11, y: 0, targetMap: 'route_1', targetX: 25, targetY: 42, targetFacing: 'up' },
+      { x: 12, y: 0, targetMap: 'route_1', targetX: 26, targetY: 42, targetFacing: 'up' },
+      { x: 13, y: 0, targetMap: 'route_1', targetX: 27, targetY: 42, targetFacing: 'up' },
+      { x: 14, y: 0, targetMap: 'route_1', targetX: 28, targetY: 42, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -727,97 +826,173 @@ function buildOutfitterShop(): GameMapDef {
 }
 
 function buildRoute1(): GameMapDef {
-  const w = 42, h = 36;
+  const w = 54, h = 44;
   const g = makeGrid(w, h, TILES.GRASS);
+  const grassOnly = new Set<number>([TILES.GRASS]);
 
-  // Lush forest borders
-  fillRect(g, 0, 0, w, 2, TILES.TREE);
-  fillRect(g, 0, h - 2, w, 2, TILES.TREE);
-  fillRect(g, 0, 0, 2, h, TILES.TREE);
-  fillRect(g, w - 2, 0, 2, h, TILES.TREE);
+  // Natural wavy forest border (no rigid square frame!)
+  paintOrganicBorder(g, TILES.TREE, 1.3);
 
-  // Four trail openings: South (Sunmeadow), North (Clearing), West (Orchard), East (Brook Hollow)
-  fillRect(g, 19, h - 2, 4, 2, TILES.DIRT);
-  fillRect(g, 19, 0, 4, 2, TILES.DIRT);
-  fillRect(g, 0, 15, 2, 3, TILES.DIRT);
-  fillRect(g, w - 2, 15, 2, 3, TILES.DIRT);
+  // Sculpt sweeping organic tall-grass meadows FIRST so winding trails & brooks carve naturally through them!
+  carveOrganicBlob(g, 11, 35, 7.5, 4.2, TILES.TALL_GRASS_A, 1.1, grassOnly);
+  carveOrganicBlob(g, 41, 35, 7.8, 4.2, TILES.TALL_GRASS_A, 2.4, grassOnly);
+  carveOrganicBlob(g, 18, 31, 4.2, 2.4, TILES.TALL_GRASS_A, 3.2, grassOnly);
+  carveOrganicBlob(g, 35, 31, 4.4, 2.5, TILES.TALL_GRASS_A, 4.1, grassOnly);
+  carveOrganicBlob(g, 7, 17, 3.8, 3.6, TILES.TALL_GRASS_A, 5.5, grassOnly);
+  carveOrganicBlob(g, 46, 17, 3.8, 3.6, TILES.TALL_GRASS_A, 6.2, grassOnly);
+  carveOrganicBlob(g, 18, 15, 4.4, 3.0, TILES.TALL_GRASS_A, 7.1, grassOnly);
+  carveOrganicBlob(g, 36, 15, 4.5, 3.0, TILES.TALL_GRASS_A, 8.3, grassOnly);
+  carveOrganicBlob(g, 10, 6, 5.2, 2.6, TILES.TALL_GRASS_A, 9.4, grassOnly);
+  carveOrganicBlob(g, 43, 6, 5.2, 2.6, TILES.TALL_GRASS_A, 10.6, grassOnly);
 
-  // Main North-South highway & East-West crossroads
-  fillRect(g, 19, 2, 4, 32, TILES.DIRT);
-  fillRect(g, 2, 15, 38, 3, TILES.DIRT);
+  // Gently curving Dewdrop Brook meandering across the southern meadow!
+  carveWindingPath(
+    g,
+    [
+      [2, 28],
+      [12, 29],
+      [26, 27],
+      [40, 26],
+      [51, 28],
+    ],
+    1.05,
+    TILES.WATER_A,
+  );
 
-  // Scenic West & East Meadow Loops
-  fillRect(g, 8, 7, 3, 21, TILES.DIRT);
-  fillRect(g, 8, 25, 12, 3, TILES.DIRT);
-  fillRect(g, 8, 7, 12, 3, TILES.DIRT);
+  // Terraced northern meadow cliff ridge with 3 carved stone staircases ascending toward Sunlit Clearing!
+  buildCliffRidge(g, 10, 1, 4, w - 5, [
+    [11, 13],
+    [25, 28],
+    [40, 42],
+  ]);
 
-  fillRect(g, 31, 7, 3, 21, TILES.DIRT);
-  fillRect(g, 22, 25, 12, 3, TILES.DIRT);
-  fillRect(g, 22, 7, 12, 3, TILES.DIRT);
+  // Sweeping organic winding dirt trails connecting all 4 exits & scenic loops
+  carveWindingPath(
+    g,
+    [
+      [26.5, 42],
+      [23.5, 35],
+      [26.5, 29],
+      [26.5, 21],
+      [29.5, 15],
+      [26.5, 11],
+      [26.5, 1],
+    ],
+    1.55,
+    TILES.DIRT,
+  );
+  // West & East cross-meadow trails to Blossom Orchard and Dewdrop Brook
+  carveWindingPath(
+    g,
+    [
+      [1, 22],
+      [11, 21],
+      [26.5, 21.5],
+      [41, 21],
+      [52, 22],
+    ],
+    1.35,
+    TILES.DIRT,
+  );
+  // Scenic western & eastern curved loops
+  carveWindingPath(
+    g,
+    [
+      [12, 35],
+      [11.5, 22],
+      [12, 11],
+      [12, 7],
+      [26.5, 7],
+    ],
+    1.15,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [41, 35],
+      [41, 21],
+      [41, 11],
+      [41, 7],
+      [26.5, 7],
+    ],
+    1.15,
+    TILES.DIRT,
+  );
 
-  // Central Wayfarer Crossroads Camp Plaza
-  fillRect(g, 17, 13, 8, 6, TILES.COBBLE);
+  // Re-assert crisp terraced cliff stairs & solid cliff walls where paths cross y=10
+  buildCliffRidge(g, 10, 1, 4, w - 5, [
+    [11, 13],
+    [25, 28],
+    [40, 42],
+  ]);
 
-  // Dewdrop Brook running across the southern half with 3 wooden bridges!
-  fillRect(g, 2, 21, 38, 2, TILES.WATER_A);
-  fillRect(g, 8, 21, 3, 2, TILES.BRIDGE);
-  fillRect(g, 19, 21, 4, 2, TILES.BRIDGE);
-  fillRect(g, 31, 21, 3, 2, TILES.BRIDGE);
+  // Clean 4-tile N/S and 3-tile W/E trail exit mouths
+  fillRect(g, 25, h - 3, 4, 3, TILES.DIRT);
+  fillRect(g, 25, 0, 4, 3, TILES.DIRT);
+  fillRect(g, 0, 21, 3, 3, TILES.DIRT);
+  fillRect(g, w - 3, 21, 3, 3, TILES.DIRT);
 
-  // Rich patches of Tall Grass (Wild Encounter Zones!)
-  fillRect(g, 3, 28, 13, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 26, 28, 13, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 12, 23, 6, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 24, 23, 6, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 18, 4, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 35, 18, 4, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 3, 4, 11, TILES.TALL_GRASS_A);
-  fillRect(g, 12, 10, 5, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 25, 10, 5, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 35, 3, 4, 11, TILES.TALL_GRASS_A);
-  fillRect(g, 9, 3, 8, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 25, 3, 8, 3, TILES.TALL_GRASS_A);
+  // Central Wayfarer Crossroads Cobblestone Plaza
+  carveOrganicBlob(g, 26.5, 21.2, 4.2, 2.8, TILES.COBBLE, 4.2);
 
-  // Scenic trees, boulders, wildflowers & wooden fences
-  g[30][17] = TILES.TREE; g[31][17] = TILES.TREE;
-  g[30][24] = TILES.TREE; g[31][24] = TILES.TREE;
-  g[19][14] = TILES.ROCK; g[19][27] = TILES.ROCK;
-  g[11][17] = TILES.FLOWERS; g[12][17] = TILES.FLOWERS;
-  g[11][24] = TILES.FLOWERS; g[12][24] = TILES.FLOWERS;
-  g[29][18] = TILES.FLOWERS; g[29][23] = TILES.FLOWERS;
-  g[5][18] = TILES.FLOWERS; g[5][23] = TILES.FLOWERS;
-  fillRect(g, 12, 19, 2, 1, TILES.FENCE);
-  fillRect(g, 28, 19, 2, 1, TILES.FENCE);
+  // Three sturdy wooden footbridges spanning Dewdrop Brook cleanly!
+  for (let y = 25; y <= 31; y++) {
+    for (const [bx1, bx2] of [
+      [10, 12],
+      [25, 28],
+      [40, 42],
+    ]) {
+      for (let x = bx1; x <= bx2; x++) {
+        if (g[y]?.[x] === TILES.WATER_A) g[y][x] = TILES.BRIDGE;
+      }
+    }
+  }
+
+  // Natural scenic boulders, wildflower bushes, scattered oak clusters & trail fences
+  g[37][20] = TILES.TREE;
+  g[38][32] = TILES.TREE;
+  g[24][17] = TILES.ROCK;
+  g[24][34] = TILES.ROCK;
+  g[14][22] = TILES.ROCK;
+  g[18][22] = TILES.FLOWERS;
+  g[18][31] = TILES.FLOWERS;
+  g[34][20] = TILES.FLOWERS;
+  g[35][30] = TILES.FLOWERS;
+  g[8][23] = TILES.FLOWERS;
+  g[8][30] = TILES.FLOWERS;
+  fillRect(g, 16, 25, 2, 1, TILES.FENCE);
+  fillRect(g, 35, 24, 2, 1, TILES.FENCE);
 
   // Helpful trail signposts
-  g[33][18] = TILES.SIGN;
-  g[13][17] = TILES.SIGN;
-  g[3][18] = TILES.SIGN;
+  g[40][24] = TILES.SIGN;
+  g[19][22] = TILES.SIGN;
+  g[3][24] = TILES.SIGN;
 
   return {
     id: 'route_1',
     name: 'Route 1: Dewdrop Trail',
-    subtitle: 'Sunlit Meadow & Crossroads',
+    subtitle: 'Rolling Meadows & Brook Crossings',
     width: w,
     height: h,
     battleBg: 'meadow',
     isInterior: false,
     grid: g,
     warps: [
-      { x: 19, y: 35, targetMap: 'sunmeadow_village', targetX: 11, targetY: 1, targetFacing: 'down' },
-      { x: 20, y: 35, targetMap: 'sunmeadow_village', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 21, y: 35, targetMap: 'sunmeadow_village', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 22, y: 35, targetMap: 'sunmeadow_village', targetX: 14, targetY: 1, targetFacing: 'down' },
-      { x: 19, y: 0, targetMap: 'sunlit_clearing', targetX: 17, targetY: 32, targetFacing: 'up' },
-      { x: 20, y: 0, targetMap: 'sunlit_clearing', targetX: 18, targetY: 32, targetFacing: 'up' },
-      { x: 21, y: 0, targetMap: 'sunlit_clearing', targetX: 19, targetY: 32, targetFacing: 'up' },
-      { x: 22, y: 0, targetMap: 'sunlit_clearing', targetX: 20, targetY: 32, targetFacing: 'up' },
-      { x: 0, y: 15, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 11, targetFacing: 'left' },
-      { x: 0, y: 16, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 12, targetFacing: 'left' },
-      { x: 0, y: 17, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 13, targetFacing: 'left' },
-      { x: 41, y: 15, targetMap: 'dewdrop_brook', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 41, y: 16, targetMap: 'dewdrop_brook', targetX: 1, targetY: 12, targetFacing: 'right' },
-      { x: 41, y: 17, targetMap: 'dewdrop_brook', targetX: 1, targetY: 13, targetFacing: 'right' },
+      { x: 25, y: 43, targetMap: 'sunmeadow_village', targetX: 11, targetY: 1, targetFacing: 'down' },
+      { x: 26, y: 43, targetMap: 'sunmeadow_village', targetX: 12, targetY: 1, targetFacing: 'down' },
+      { x: 27, y: 43, targetMap: 'sunmeadow_village', targetX: 13, targetY: 1, targetFacing: 'down' },
+      { x: 28, y: 43, targetMap: 'sunmeadow_village', targetX: 14, targetY: 1, targetFacing: 'down' },
+      { x: 25, y: 0, targetMap: 'sunlit_clearing', targetX: 26, targetY: 46, targetFacing: 'up' },
+      { x: 26, y: 0, targetMap: 'sunlit_clearing', targetX: 27, targetY: 46, targetFacing: 'up' },
+      { x: 27, y: 0, targetMap: 'sunlit_clearing', targetX: 28, targetY: 46, targetFacing: 'up' },
+      { x: 28, y: 0, targetMap: 'sunlit_clearing', targetX: 29, targetY: 46, targetFacing: 'up' },
+      { x: 0, y: 21, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 11, targetFacing: 'left' },
+      { x: 0, y: 22, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 12, targetFacing: 'left' },
+      { x: 0, y: 23, targetMap: 'sunmeadow_orchard', targetX: 26, targetY: 13, targetFacing: 'left' },
+      { x: 53, y: 21, targetMap: 'dewdrop_brook', targetX: 1, targetY: 11, targetFacing: 'right' },
+      { x: 53, y: 22, targetMap: 'dewdrop_brook', targetX: 1, targetY: 12, targetFacing: 'right' },
+      { x: 53, y: 23, targetMap: 'dewdrop_brook', targetX: 1, targetY: 13, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -826,19 +1001,18 @@ function buildRoute1(): GameMapDef {
         role: 'trainer',
         spriteRow: 4,
         spriteId: 10,
-        x: 23,
-        y: 29,
+        x: 24,
+        y: 36,
         facing: 'left',
         patrolPath: [
-          { x: 23, y: 29 },
-          { x: 23, y: 27 },
-          { x: 23, y: 29 },
-          { x: 23, y: 31 },
+          { x: 24, y: 36 },
+          { x: 24, y: 33 },
+          { x: 24, y: 36 },
         ],
         sightRange: 4,
         challengeChance: 0.72,
         dialogue: [
-          'Whoa, another rookie Wayfarer! Did you feel the ground rumble before dawn? Even my Pipmouse has been super hyped to battle!',
+          'Whoa, another rookie Tamer! Did you feel the ground rumble before dawn? Even my Pipmouse has been super hyped to battle!',
         ],
         afterDefeatDialogue: [
           'Aw man, your partner hits hard! Try exploring the side paths at the crossroads up ahead—there’s a Blossom Orchard to the west and a Brook Hollow to the east!',
@@ -846,9 +1020,7 @@ function buildRoute1(): GameMapDef {
         rematchDialogue: [
           'Hey, you’re back on Dewdrop Trail! My Wildkins have been training—want a quick rematch?',
         ],
-        trainerTeam: [
-          { speciesId: 'pipmouse', level: 1 },
-        ],
+        trainerTeam: [{ speciesId: 'pipmouse', level: 1 }],
         rewardGold: 120,
       },
       {
@@ -857,18 +1029,18 @@ function buildRoute1(): GameMapDef {
         role: 'trainer',
         spriteRow: 4,
         spriteId: 4,
-        x: 11,
-        y: 19,
-        facing: 'left',
+        x: 12,
+        y: 24,
+        facing: 'right',
         patrolPath: [
-          { x: 11, y: 19 },
-          { x: 11, y: 16 },
-          { x: 11, y: 19 },
+          { x: 12, y: 24 },
+          { x: 12, y: 20 },
+          { x: 12, y: 24 },
         ],
         sightRange: 4,
         challengeChance: 0.78,
         dialogue: [
-          'Hey, fellow Wayfarer! I just saw a shady guy in a crimson coat sneak west toward Blossom Orchard—let’s make sure your team is sharp first!',
+          'Hey there! I just saw a shady guy in a crimson coat sneak west toward Blossom Orchard—let’s make sure your team is sharp first!',
         ],
         afterDefeatDialogue: [
           'Nice battle! If you head west into Blossom Orchard, stop by Elder Maeve’s cottage—she might need a hand!',
@@ -888,9 +1060,9 @@ function buildRoute1(): GameMapDef {
         role: 'trainer',
         spriteRow: 2,
         spriteId: 8,
-        x: 30,
-        y: 12,
-        facing: 'right',
+        x: 41,
+        y: 16,
+        facing: 'left',
         lookAround: true,
         sightRange: 4,
         challengeChance: 0.72,
@@ -898,7 +1070,7 @@ function buildRoute1(): GameMapDef {
           'Ever since that violet flash over Celestial Summit, the meadow Wildkins have been restless! Let me show you our woodland synergy!',
         ],
         afterDefeatDialogue: [
-          'Splendidly fought! Just north lies the Sunlit Clearing, and east of the crossroads lies Dewdrop Brook Hollow.',
+          'Splendidly fought! Climb the northern stone steps ahead to reach Sunlit Clearing, or explore Dewdrop Brook Hollow to the east.',
         ],
         rematchDialogue: [
           'Our paths cross again! Let’s see how much your meadow team has blossomed since last time!',
@@ -915,23 +1087,23 @@ function buildRoute1(): GameMapDef {
         role: 'trainer',
         spriteRow: 5,
         spriteId: 5,
-        x: 14,
-        y: 8,
+        x: 18,
+        y: 7,
         facing: 'down',
         patrolPath: [
-          { x: 12, y: 8 },
-          { x: 16, y: 8 },
+          { x: 16, y: 7 },
+          { x: 21, y: 7 },
         ],
         sightRange: 4,
         challengeChance: 0.68,
         dialogue: [
-          'Nothing beats a brisk hike along the northern ridge—though the Waystones up in Sunlit Clearing are humming louder than thunder! Ready to spar?',
+          'Nothing beats a brisk hike up the terraced northern ridge—though the Waystones up in Sunlit Clearing are humming louder than thunder! Ready to spar?',
         ],
         afterDefeatDialogue: [
-          'Hah! Solid footwork! You’re definitely ready for the Sunlit Clearing—and don’t miss the Ranger Outpost tucked along its northern rim.',
+          'Hah! Solid footwork! You’re definitely ready for the Sunlit Clearing—and don’t miss the Ranger Outpost tucked along its western knoll.',
         ],
         rematchDialogue: [
-          'Still trekking these trails? Let’s warm up with another sturdy ridge spar!',
+          'Still trekking these ridges? Let’s warm up with another sturdy spar!',
         ],
         trainerTeam: [
           { speciesId: 'loamworm', level: 3 },
@@ -945,8 +1117,8 @@ function buildRoute1(): GameMapDef {
         role: 'villager',
         spriteRow: 2,
         spriteId: 11,
-        x: 18,
-        y: 14,
+        x: 25,
+        y: 21,
         facing: 'down',
         wanderRadius: 2,
         dialogue: [
@@ -955,11 +1127,11 @@ function buildRoute1(): GameMapDef {
         ],
         dialogueByRank: {
           initiate: [
-            'Fresh off the Bonding Rite, {name}? Take the west fork to Blossom Orchard or the east fork to Dewdrop Brook Hollow before tackling Sunlit Clearing.',
+            'Fresh off the Bonding Rite, {name}? Take the west fork to Blossom Orchard or the east fork to Dewdrop Brook Hollow before climbing north to Sunlit Clearing.',
             'Careful out there—crimson-cloaked Syndicate scouts have been skulking around the side glades since sunrise.',
           ],
           seeker: [
-            'Word travels fast on the crossroads, Seeker {name}! Beating Vance already has the local duelists talking!',
+            'Word travels fast on the crossroads, Seeker {name}! Beating Vance up on the sanctuary terrace already has the local duelists talking!',
           ],
           binder: [
             'Binder {name}! Folks along the trail say you drove the Syndicate right out of Millbrook’s backyard. Safe roads ahead!',
@@ -981,29 +1153,29 @@ function buildRoute1(): GameMapDef {
         role: 'villager',
         spriteRow: 5,
         spriteId: 9,
-        x: 26,
-        y: 20,
+        x: 33,
+        y: 25,
         facing: 'down',
         lookAround: true,
         dialogue: [
-          'The water in Dewdrop Brook runs straight from the eastern hollow. If you want Water Wildkins like Puddletad, Dewsnail, or Nibblefin, check out Dewdrop Brook Hollow to the east!',
+          'The water in Dewdrop Brook winds straight down from the eastern hollow. If you want Water Wildkins like Puddletad, Dewsnail, or Nibblefin, check out Dewdrop Brook Hollow to the east!',
         ],
       },
     ],
     signs: [
-      { x: 18, y: 33, text: 'ROUTE 1: DEWDROP TRAIL — Wild Pipmouse, Cottontuft, Peepchick, Cloverbug & Dewgrub inhabit the tall grass.' },
-      { x: 17, y: 13, text: 'CROSSROADS — ◀ WEST: Sunmeadow Blossom Orchard | ▶ EAST: Dewdrop Brook Hollow | ▲ NORTH: Sunlit Clearing.' },
-      { x: 18, y: 3, text: 'NORTH: SUNLIT CLEARING — Ancient Waystones, wandering Tamers, and Trial Apprentice Vance!' },
+      { x: 24, y: 40, text: 'ROUTE 1: DEWDROP TRAIL — Wild Pipmouse, Cottontuft, Peepchick, Cloverbug & Dewgrub inhabit the tall meadow grass.' },
+      { x: 22, y: 19, text: 'CROSSROADS — ◀ WEST: Sunmeadow Blossom Orchard | ▶ EAST: Dewdrop Brook Hollow | ▲ NORTH: Sunlit Clearing Ridge.' },
+      { x: 24, y: 3, text: 'NORTH: SUNLIT CLEARING — Foothill Brook, Ranger Outpost & the Elevated Waystone Sanctuary!' },
     ],
     pickups: [
-      { id: 'r1_tonic', x: 37, y: 31, itemId: 'herb_tonic', quantity: 2 },
-      { id: 'r1_prime_core', x: 4, y: 4, itemId: 'prime_core', quantity: 2 },
-      { id: 'r1_bind_cores', x: 4, y: 31, itemId: 'bind_core', quantity: 3 },
-      { id: 'r1_salve', x: 37, y: 5, itemId: 'purity_salve', quantity: 2 },
+      { id: 'r1_tonic', x: 46, y: 37, itemId: 'herb_tonic', quantity: 2 },
+      { id: 'r1_prime_core', x: 7, y: 6, itemId: 'prime_core', quantity: 2 },
+      { id: 'r1_bind_cores', x: 6, y: 37, itemId: 'bind_core', quantity: 3 },
+      { id: 'r1_salve', x: 46, y: 6, itemId: 'purity_salve', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'r1_ore_1', x: 15, y: 19, tier: 'surface' },
-      { id: 'r1_ore_2', x: 26, y: 19, tier: 'surface' },
+      { id: 'r1_ore_1', x: 19, y: 24, tier: 'surface' },
+      { id: 'r1_ore_2', x: 33, y: 23, tier: 'surface' },
     ],
     encounters: [
       { speciesId: 'pipmouse', minLevel: 1, maxLevel: 2, weight: 15 },
@@ -1080,9 +1252,9 @@ function buildSunmeadowOrchard(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 27, y: 11, targetMap: 'route_1', targetX: 2, targetY: 15, targetFacing: 'right' },
-      { x: 27, y: 12, targetMap: 'route_1', targetX: 2, targetY: 16, targetFacing: 'right' },
-      { x: 27, y: 13, targetMap: 'route_1', targetX: 2, targetY: 17, targetFacing: 'right' },
+      { x: 27, y: 11, targetMap: 'route_1', targetX: 2, targetY: 21, targetFacing: 'right' },
+      { x: 27, y: 12, targetMap: 'route_1', targetX: 2, targetY: 22, targetFacing: 'right' },
+      { x: 27, y: 13, targetMap: 'route_1', targetX: 2, targetY: 23, targetFacing: 'right' },
       { x: 13, y: 4, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 14, y: 4, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
@@ -1280,9 +1452,9 @@ function buildDewdropBrook(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 0, y: 11, targetMap: 'route_1', targetX: 39, targetY: 15, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'route_1', targetX: 39, targetY: 16, targetFacing: 'left' },
-      { x: 0, y: 13, targetMap: 'route_1', targetX: 39, targetY: 17, targetFacing: 'left' },
+      { x: 0, y: 11, targetMap: 'route_1', targetX: 51, targetY: 21, targetFacing: 'left' },
+      { x: 0, y: 12, targetMap: 'route_1', targetX: 51, targetY: 22, targetFacing: 'left' },
+      { x: 0, y: 13, targetMap: 'route_1', targetX: 51, targetY: 23, targetFacing: 'left' },
       { x: 8, y: 4, targetMap: 'brook_cabin', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 9, y: 4, targetMap: 'brook_cabin', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
@@ -1407,71 +1579,155 @@ function buildDewdropBrook(): GameMapDef {
 }
 
 function buildSunlitClearing(): GameMapDef {
-  const w = 38, h = 34;
-  const g = makeGrid(w, h, TILES.MOSS_FLOOR);
+  const w = 56, h = 48;
+  const g = makeGrid(w, h, TILES.GRASS);
+  const openGrass = new Set<number>([TILES.GRASS, TILES.MOSS_FLOOR]);
 
-  // Ancient Pine forest perimeter
-  fillRect(g, 0, 0, w, 2, TILES.PINE);
-  fillRect(g, 0, h - 2, w, 2, TILES.PINE);
-  fillRect(g, 0, 0, 2, h, TILES.PINE);
-  fillRect(g, w - 2, 0, 2, h, TILES.PINE);
+  // Natural wavy alpine pine perimeter
+  paintOrganicBorder(g, TILES.PINE, 3.7);
 
-  // South exit (Route 1), North exit (Whispering Woods), West entrance (Glimmerstone Cavern), East entrance (Elder Moss Hollow)
-  fillRect(g, 17, h - 2, 4, 2, TILES.DIRT);
-  fillRect(g, 17, 0, 4, 2, TILES.DIRT);
-  fillRect(g, 0, 15, 2, 3, TILES.DIRT);
-  fillRect(g, w - 2, 15, 2, 3, TILES.DIRT);
+  // Lush mossy woodland pockets across the upper sanctuary & eastern hollow approach
+  carveOrganicBlob(g, 27.5, 13.5, 13, 6.5, TILES.MOSS_FLOOR, 2.1, openGrass);
+  carveOrganicBlob(g, 45, 29, 8, 6, TILES.MOSS_FLOOR, 4.3, openGrass);
 
-  // Grand clearing trails & outer woodland circuit
-  fillRect(g, 17, 2, 4, 30, TILES.DIRT);
-  fillRect(g, 2, 15, 16, 3, TILES.DIRT);
-  fillRect(g, 20, 15, 16, 3, TILES.DIRT);
-  fillRect(g, 8, 7, 3, 20, TILES.DIRT);
-  fillRect(g, 27, 7, 3, 20, TILES.DIRT);
-  fillRect(g, 8, 25, 22, 3, TILES.DIRT);
-  fillRect(g, 8, 6, 22, 3, TILES.DIRT);
+  // Irregular organic tall-grass meadows nestled naturally across foothills & upper glades
+  carveOrganicBlob(g, 13, 42, 7.2, 3.6, TILES.TALL_GRASS_A, 1.5, openGrass);
+  carveOrganicBlob(g, 42, 42, 7.2, 3.6, TILES.TALL_GRASS_A, 2.6, openGrass);
+  carveOrganicBlob(g, 17, 34, 4.8, 2.8, TILES.TALL_GRASS_A, 3.4, openGrass);
+  carveOrganicBlob(g, 41, 33, 5.2, 3.2, TILES.TALL_GRASS_A, 4.7, openGrass);
+  carveOrganicBlob(g, 8, 14, 4.5, 3.4, TILES.TALL_GRASS_A, 5.2, openGrass);
+  carveOrganicBlob(g, 48, 22, 4.2, 3.0, TILES.TALL_GRASS_A, 6.3, openGrass);
+  carveOrganicBlob(g, 17, 7, 5.0, 2.6, TILES.TALL_GRASS_A, 7.4, openGrass);
+  carveOrganicBlob(g, 39, 7, 5.0, 2.6, TILES.TALL_GRASS_A, 8.5, openGrass);
 
-  // Sacred stone circle & mossy trial sanctuary
-  fillRect(g, 13, 12, 12, 8, TILES.COBBLE);
-  fillRect(g, 15, 13, 8, 6, TILES.MOSS_FLOOR);
+  // Sparkling curved foothill brook meandering across the lower valley!
+  carveWindingPath(
+    g,
+    [
+      [3, 36],
+      [15, 38],
+      [27.5, 38.5],
+      [39, 37],
+      [52, 39],
+    ],
+    1.05,
+    TILES.WATER_A,
+  );
 
-  // Glowing Ancient Waystone Pillars flanking the northern shrine approach
-  g[10][15] = TILES.WAYSTONE;
-  g[10][22] = TILES.WAYSTONE;
+  // Serene Western & Upper-East Reflection Pools (organic oval ponds!)
+  carveOrganicBlob(g, 8, 33, 2.8, 2.2, TILES.WATER_A, 1.8);
+  carveOrganicBlob(g, 46, 14, 3.0, 2.3, TILES.WATER_A, 2.9);
 
-  // Mystical reflection pools
-  fillRect(g, 3, 6, 4, 4, TILES.WATER_A);
-  fillRect(g, 31, 6, 4, 4, TILES.WATER_A);
+  // Winding trails across lower foothills, Ranger Outpost knoll, cavern & hollow forks, and up to the Elevated Sanctuary!
+  carveWindingPath(
+    g,
+    [
+      [27.5, 46],
+      [25.5, 41],
+      [27.5, 35],
+      [27.5, 27],
+      [27.5, 19],
+      [27.5, 12],
+      [27.5, 1],
+    ],
+    1.55,
+    TILES.DIRT,
+  );
+  // West fork to Ranger Outpost & Glimmerstone Cavern; East fork to Elder Moss Hollow
+  carveWindingPath(
+    g,
+    [
+      [1, 27],
+      [11, 27],
+      [18, 27],
+      [27.5, 27],
+      [39, 27],
+      [54, 27],
+    ],
+    1.35,
+    TILES.DIRT,
+  );
+  // Scenic foothill loops & upper terrace side approaches
+  carveWindingPath(
+    g,
+    [
+      [11, 27],
+      [11, 18],
+      [11, 13],
+      [21, 13],
+    ],
+    1.15,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [44, 27],
+      [44, 18],
+      [40, 14],
+      [34, 13],
+    ],
+    1.15,
+    TILES.DIRT,
+  );
 
-  // Waystone Ranger Outpost Cabin (Northwest terrace: centered 2-tile doorway at x=12..13, y=4!)
-  fillRect(g, 10, 2, 5, 2, TILES.ROOF_GREEN);
-  fillRect(g, 10, 4, 5, 1, TILES.WALL_WIN);
-  g[4][12] = TILES.DOOR;
-  g[4][13] = TILES.DOOR;
-  fillRect(g, 12, 5, 2, 1, TILES.DIRT);
+  // GRAND TERRACED CLIFF RIDGE separating the Foothills from Warden Vance's Elevated Waystone Sanctuary!
+  buildCliffRidge(g, 20, 2, 4, w - 5, [
+    [10, 12],
+    [26, 29],
+    [43, 45],
+  ]);
 
-  // Expansive wild clearing tall grass fields (kept cleanly off the West cave trail at y=15..17!)
-  fillRect(g, 3, 28, 12, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 23, 28, 12, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 19, 4, 7, TILES.TALL_GRASS_A);
-  fillRect(g, 31, 19, 4, 8, TILES.TALL_GRASS_A);
-  fillRect(g, 11, 20, 5, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 22, 20, 5, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 22, 2, 7, 3, TILES.TALL_GRASS_A);
+  // Clean 4-tile N/S and 3-tile W/E exit mouths
+  fillRect(g, 26, h - 3, 4, 3, TILES.DIRT);
+  fillRect(g, 26, 0, 4, 3, TILES.DIRT);
+  fillRect(g, 0, 26, 3, 3, TILES.DIRT);
+  fillRect(g, w - 3, 26, 3, 3, TILES.DIRT);
 
-  // Ancient rocks, wildflowers & signposts
-  g[24][6] = TILES.ROCK; g[24][31] = TILES.ROCK;
-  g[12][11] = TILES.ROCK; g[12][26] = TILES.ROCK;
-  g[23][18] = TILES.FLOWERS; g[23][19] = TILES.FLOWERS;
-  g[11][18] = TILES.FLOWERS; g[11][19] = TILES.FLOWERS;
-  g[30][16] = TILES.SIGN;
-  g[14][33] = TILES.SIGN;
-  g[14][4] = TILES.SIGN;
+  // Sturdy wooden footbridge crossing the foothill brook
+  for (let y = 36; y <= 41; y++) {
+    for (let x = 25; x <= 29; x++) {
+      if (g[y]?.[x] === TILES.WATER_A) g[y][x] = TILES.BRIDGE;
+    }
+  }
+
+  // Elevated Sunlit Waystone Sanctuary Terrace (grand circular weathered cobblestone ring + mossy trial core!)
+  carveOrganicBlob(g, 27.5, 13.5, 7.2, 4.4, TILES.COBBLE, 5.1);
+  carveOrganicBlob(g, 27.5, 13.5, 4.6, 2.8, TILES.MOSS_FLOOR, 5.2);
+
+  // Glowing Ancient Waystone Pillars flanking the Elevated Sanctuary Terrace!
+  g[11][23] = TILES.WAYSTONE;
+  g[11][32] = TILES.WAYSTONE;
+
+  // Waystone Ranger Outpost Cabin nestled peacefully on its own mid-west grassy knoll (door at x=14..15, y=25!)
+  fillRect(g, 11, 22, 7, 5, TILES.GRASS);
+  fillRect(g, 12, 23, 5, 2, TILES.ROOF_GREEN);
+  fillRect(g, 12, 25, 5, 1, TILES.WALL_WIN);
+  g[25][14] = TILES.DOOR;
+  g[25][15] = TILES.DOOR;
+  fillRect(g, 14, 26, 2, 2, TILES.DIRT);
+  fillRect(g, 11, 26, 2, 1, TILES.FENCE);
+  fillRect(g, 17, 26, 2, 1, TILES.FENCE);
+
+  // Natural mossy boulders, wildflower bushes & trail signposts
+  g[35][20] = TILES.ROCK;
+  g[35][35] = TILES.ROCK;
+  g[16][18] = TILES.ROCK;
+  g[16][37] = TILES.ROCK;
+  g[18][24] = TILES.FLOWERS;
+  g[18][31] = TILES.FLOWERS;
+  g[10][26] = TILES.FLOWERS;
+  g[10][29] = TILES.FLOWERS;
+  g[26][18] = TILES.FLOWERS;
+  g[34][25] = TILES.FLOWERS;
+  g[43][25] = TILES.SIGN;
+  g[25][50] = TILES.SIGN;
+  g[25][5] = TILES.SIGN;
 
   return {
     id: 'sunlit_clearing',
     name: 'Sunlit Clearing',
-    subtitle: 'Ancient Grove & First Trial',
+    subtitle: 'Foothills & Elevated Waystone Sanctuary',
     width: w,
     height: h,
     battleBg: 'clearing',
@@ -1480,22 +1736,22 @@ function buildSunlitClearing(): GameMapDef {
     ambientTint: 0x0b2a2f,
     grid: g,
     warps: [
-      { x: 17, y: 33, targetMap: 'route_1', targetX: 19, targetY: 2, targetFacing: 'down' },
-      { x: 18, y: 33, targetMap: 'route_1', targetX: 20, targetY: 2, targetFacing: 'down' },
-      { x: 19, y: 33, targetMap: 'route_1', targetX: 21, targetY: 2, targetFacing: 'down' },
-      { x: 20, y: 33, targetMap: 'route_1', targetX: 22, targetY: 2, targetFacing: 'down' },
-      { x: 17, y: 0, targetMap: 'whispering_woods', targetX: 19, targetY: 34, targetFacing: 'up' },
-      { x: 18, y: 0, targetMap: 'whispering_woods', targetX: 20, targetY: 34, targetFacing: 'up' },
-      { x: 19, y: 0, targetMap: 'whispering_woods', targetX: 21, targetY: 34, targetFacing: 'up' },
-      { x: 20, y: 0, targetMap: 'whispering_woods', targetX: 22, targetY: 34, targetFacing: 'up' },
-      { x: 0, y: 15, targetMap: 'glimmer_cavern', targetX: 31, targetY: 13, targetFacing: 'left' },
-      { x: 0, y: 16, targetMap: 'glimmer_cavern', targetX: 31, targetY: 14, targetFacing: 'left' },
-      { x: 0, y: 17, targetMap: 'glimmer_cavern', targetX: 31, targetY: 15, targetFacing: 'left' },
-      { x: 37, y: 15, targetMap: 'elder_grove', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 37, y: 16, targetMap: 'elder_grove', targetX: 1, targetY: 12, targetFacing: 'right' },
-      { x: 37, y: 17, targetMap: 'elder_grove', targetX: 1, targetY: 13, targetFacing: 'right' },
-      { x: 12, y: 4, targetMap: 'clearing_outpost', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 13, y: 4, targetMap: 'clearing_outpost', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 26, y: 47, targetMap: 'route_1', targetX: 25, targetY: 2, targetFacing: 'down' },
+      { x: 27, y: 47, targetMap: 'route_1', targetX: 26, targetY: 2, targetFacing: 'down' },
+      { x: 28, y: 47, targetMap: 'route_1', targetX: 27, targetY: 2, targetFacing: 'down' },
+      { x: 29, y: 47, targetMap: 'route_1', targetX: 28, targetY: 2, targetFacing: 'down' },
+      { x: 26, y: 0, targetMap: 'whispering_woods', targetX: 25, targetY: 42, targetFacing: 'up' },
+      { x: 27, y: 0, targetMap: 'whispering_woods', targetX: 26, targetY: 42, targetFacing: 'up' },
+      { x: 28, y: 0, targetMap: 'whispering_woods', targetX: 27, targetY: 42, targetFacing: 'up' },
+      { x: 29, y: 0, targetMap: 'whispering_woods', targetX: 28, targetY: 42, targetFacing: 'up' },
+      { x: 0, y: 26, targetMap: 'glimmer_cavern', targetX: 31, targetY: 13, targetFacing: 'left' },
+      { x: 0, y: 27, targetMap: 'glimmer_cavern', targetX: 31, targetY: 14, targetFacing: 'left' },
+      { x: 0, y: 28, targetMap: 'glimmer_cavern', targetX: 31, targetY: 15, targetFacing: 'left' },
+      { x: 55, y: 26, targetMap: 'elder_grove', targetX: 1, targetY: 11, targetFacing: 'right' },
+      { x: 55, y: 27, targetMap: 'elder_grove', targetX: 1, targetY: 12, targetFacing: 'right' },
+      { x: 55, y: 28, targetMap: 'elder_grove', targetX: 1, targetY: 13, targetFacing: 'right' },
+      { x: 14, y: 25, targetMap: 'clearing_outpost', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 15, y: 25, targetMap: 'clearing_outpost', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -1504,8 +1760,8 @@ function buildSunlitClearing(): GameMapDef {
         role: 'rival',
         spriteRow: 3,
         spriteId: 14,
-        x: 18,
-        y: 7,
+        x: 27,
+        y: 5,
         facing: 'down',
         lookAround: true,
         challengeChance: 0,
@@ -1528,16 +1784,16 @@ function buildSunlitClearing(): GameMapDef {
         role: 'warden',
         spriteRow: 3,
         spriteId: 15,
-        x: 18,
-        y: 14,
+        x: 27,
+        y: 13,
         facing: 'down',
         challengeChance: 0,
         dialogue: [
-          'So you made it to the Sunlit Clearing! I am Vance, guardian of the Sunmeadow Trial.',
+          'So you climbed the cliff steps to the Elevated Waystone Sanctuary! I am Vance, guardian of the Sunmeadow Trial.',
           'Show me the strength of the Wildkins you raised and bound—defeat my team to earn the Sunmeadow Gale Sigil!',
         ],
         afterDefeatDialogue: [
-          'Incredible battle! Stop by the green-roofed Ranger Outpost northwest of the Waystones—Archivist Soren needs your help decoding the Syndicate’s Siphon Array!',
+          'Incredible battle! Stop by the green-roofed Ranger Outpost down on the western knoll—Archivist Soren needs your help decoding the Syndicate’s Siphon Array!',
         ],
         trainerTeam: [
           { speciesId: 'zephyret', level: 5 },
@@ -1553,20 +1809,20 @@ function buildSunlitClearing(): GameMapDef {
         role: 'trainer',
         spriteRow: 2,
         spriteId: 11,
-        x: 11,
-        y: 26,
+        x: 24,
+        y: 34,
         facing: 'right',
         patrolPath: [
-          { x: 11, y: 26 },
-          { x: 15, y: 26 },
+          { x: 24, y: 34 },
+          { x: 24, y: 31 },
         ],
         sightRange: 4,
         challengeChance: 0.75,
         dialogue: [
-          'Hey! Some spiky-haired kid named Kael just sprinted past here chasing a Syndicate scout! Before you follow him, let’s warm up!',
+          'Hey! Some spiky-haired kid named Kael just sprinted past the bridge chasing a Syndicate scout! Before you climb up to the Sanctuary, let’s warm up!',
         ],
         afterDefeatDialogue: [
-          'Whoa, your Wildkins are sharp! Don’t forget to check out Elder Moss Hollow through the eastern pines—and the Ranger Outpost to the northwest!',
+          'Whoa, your Wildkins are sharp! Don’t forget to check out Elder Moss Hollow through the eastern pines—and the Ranger Outpost to the west!',
         ],
         rematchDialogue: [
           'Passing through Sunlit Clearing again? Let’s see if I can top your team this time!',
@@ -1583,8 +1839,8 @@ function buildSunlitClearing(): GameMapDef {
         role: 'trainer',
         spriteRow: 4,
         spriteId: 6,
-        x: 28,
-        y: 17,
+        x: 42,
+        y: 27,
         facing: 'left',
         lookAround: true,
         sightRange: 4,
@@ -1610,23 +1866,23 @@ function buildSunlitClearing(): GameMapDef {
         role: 'trainer',
         spriteRow: 2,
         spriteId: 8,
-        x: 10,
-        y: 8,
+        x: 19,
+        y: 27,
         facing: 'down',
         patrolPath: [
-          { x: 9, y: 7 },
-          { x: 15, y: 7 },
+          { x: 17, y: 27 },
+          { x: 21, y: 27 },
         ],
         sightRange: 4,
         challengeChance: 0.7,
         dialogue: [
-          'The pines north of the Waystones shelter some nimble critters—care to spar before stepping into the Ranger Outpost?',
+          'The rocky trail past our Ranger Outpost leads straight to Glimmerstone Cavern—care to spar before exploring the cliffs?',
         ],
         afterDefeatDialogue: [
-          'Impressive teamwork! Whispering Woods lies just beyond the northern arch.',
+          'Impressive teamwork! Climb the grand stone staircase north of here to meet Warden Apprentice Vance at the Sanctuary Terrace.',
         ],
         rematchDialogue: [
-          'Back beneath the pines? My team’s been itching for a rematch!',
+          'Back outside the Outpost? My team’s been itching for a rematch!',
         ],
         trainerTeam: [
           { speciesId: 'pebblite', level: 4 },
@@ -1640,20 +1896,20 @@ function buildSunlitClearing(): GameMapDef {
         role: 'villager',
         spriteRow: 1,
         spriteId: 6,
-        x: 24,
+        x: 34,
         y: 15,
         facing: 'left',
         wanderRadius: 1,
         dialogue: [
-          'Notice how the local Wildkins blend naturally from Dewdrop Trail into this ancient clearing? You’ll still spot familiar meadow friends alongside glowing Fungaloo and rare Duskimp!',
-          'Stop inside our green-roofed Ranger Outpost up north to look at the Waystone readings!',
+          'What a view from this elevated Waystone Terrace! You’ll still spot familiar meadow friends below alongside glowing Fungaloo and rare Duskimp!',
+          'Stop inside our green-roofed Ranger Outpost down on the western knoll to look at the Waystone readings!',
         ],
         dialogueByRank: {
           initiate: [
-            'Ah, an Initiate on your first pilgrimage to Sunlit Clearing! Challenge Warden Apprentice Vance at the stone circle to earn Seeker rank and unlock the Waystone Barrier north into Whispering Woods.',
+            'Ah, an Initiate climbing to the Elevated Waystone Sanctuary! Challenge Warden Apprentice Vance at the stone circle to earn Seeker rank and unlock the Waystone Barrier north into Whispering Woods.',
           ],
           seeker: [
-            'Seeker {name}! Now that you hold Vance’s Sunmeadow Gale Sigil, the northern Waystone Barrier will part for you—and Cartographer Hal south of the plaza has a Seeker-grade vault mystery!',
+            'Seeker {name}! Now that you hold Vance’s Sunmeadow Gale Sigil, the northern Waystone Barrier will part for you—and Cartographer Hal down near the brook has a Seeker-grade vault mystery!',
           ],
           binder: [
             'Binder {name}! The Waystones here have quieted ever since you earned Millbrook’s Verdant Sigil. Keep pressing east!',
@@ -1669,8 +1925,8 @@ function buildSunlitClearing(): GameMapDef {
         role: 'villager',
         spriteRow: 5,
         spriteId: 5,
-        x: 21,
-        y: 23,
+        x: 32,
+        y: 33,
         facing: 'left',
         lookAround: true,
         dialogue: [
@@ -1678,7 +1934,7 @@ function buildSunlitClearing(): GameMapDef {
         ],
         dialogueByRank: {
           initiate: [
-            'Easy there, fresh Initiate—my Lost Vault expedition runs through Glimmerstone Cavern and Elder Moss Hollow. Earn Seeker rank from Vance first, then come talk to me!',
+            'Easy there, fresh Initiate—my Lost Vault expedition runs through Glimmerstone Cavern and Elder Moss Hollow. Earn Seeker rank from Vance up on the cliff terrace first, then come talk to me!',
           ],
           seeker: [
             'Every hill and cavern in Solara hides old surveyor markers if you know how to read a parchment map, Seeker {name}!',
@@ -1690,29 +1946,29 @@ function buildSunlitClearing(): GameMapDef {
       },
     ],
     signs: [
-      { x: 16, y: 30, text: 'SUNLIT CLEARING — Ancient Waystone Circle & Trial 1 (Warden Apprentice Vance).' },
-      { x: 33, y: 14, text: '▶ EAST: ELDER MOSS HOLLOW — Firefly-lit side grove with rare Silkpod, Sparkit & Duskimp!' },
-      { x: 4, y: 14, text: '◀ WEST: GLIMMERSTONE CAVERN — Underground crystal mine! Home to Flarebat, Cragmite, Glimwisp & rich Ore Veins!' },
+      { x: 25, y: 43, text: 'SUNLIT CLEARING — Foothill Trails, Ranger Outpost & the Elevated Waystone Sanctuary (Trial 1: Warden Apprentice Vance).' },
+      { x: 50, y: 25, text: '▶ EAST: ELDER MOSS HOLLOW — Firefly-lit side grove with rare Silkpod, Sparkit & Duskimp!' },
+      { x: 5, y: 25, text: '◀ WEST: GLIMMERSTONE CAVERN — Underground crystal mine! Home to Flarebat, Cragmite, Glimwisp & rich Ore Veins!' },
     ],
     pickups: [
-      { id: 'clearing_dusk_cores', x: 4, y: 21, itemId: 'dusk_core', quantity: 3 },
-      { id: 'clearing_super_tonic', x: 33, y: 22, itemId: 'super_tonic', quantity: 2 },
-      { id: 'clearing_bind_cores', x: 5, y: 30, itemId: 'bind_core', quantity: 3 },
-      { id: 'clearing_salve', x: 26, y: 3, itemId: 'purity_salve', quantity: 2 },
+      { id: 'clearing_dusk_cores', x: 7, y: 14, itemId: 'dusk_core', quantity: 3 },
+      { id: 'clearing_super_tonic', x: 47, y: 34, itemId: 'super_tonic', quantity: 2 },
+      { id: 'clearing_bind_cores', x: 9, y: 42, itemId: 'bind_core', quantity: 3 },
+      { id: 'clearing_salve', x: 41, y: 7, itemId: 'purity_salve', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'clearing_ore_1', x: 6, y: 13, tier: 'surface' },
-      { id: 'clearing_ore_2', x: 32, y: 12, tier: 'surface' },
+      { id: 'clearing_ore_1', x: 7, y: 24, tier: 'surface' },
+      { id: 'clearing_ore_2', x: 48, y: 18, tier: 'surface' },
     ],
     clueSpots: [
       {
         id: 'clue_clearing_marker',
-        x: 7,
-        y: 9,
+        x: 12,
+        y: 32,
         name: 'Runed Survey Marker',
         style: 'stone',
         dormantText:
-          'An ancient Solaran surveyor’s stone stands beside the still northwest reflection pool, its etched slate face hidden beneath moss.',
+          'An ancient Solaran surveyor’s stone stands beside the still western reflection pool, its etched slate face hidden beneath moss.',
         completedText:
           'The moss-cleared survey stone still shows the faint underground tunnel etching you copied onto parchment.',
       },
@@ -1798,9 +2054,9 @@ function buildGlimmerCavern(): GameMapDef {
     ambientTint: 0x0b1628,
     grid: g,
     warps: [
-      { x: 33, y: 13, targetMap: 'sunlit_clearing', targetX: 2, targetY: 15, targetFacing: 'right' },
-      { x: 33, y: 14, targetMap: 'sunlit_clearing', targetX: 2, targetY: 16, targetFacing: 'right' },
-      { x: 33, y: 15, targetMap: 'sunlit_clearing', targetX: 2, targetY: 17, targetFacing: 'right' },
+      { x: 33, y: 13, targetMap: 'sunlit_clearing', targetX: 2, targetY: 26, targetFacing: 'right' },
+      { x: 33, y: 14, targetMap: 'sunlit_clearing', targetX: 2, targetY: 27, targetFacing: 'right' },
+      { x: 33, y: 15, targetMap: 'sunlit_clearing', targetX: 2, targetY: 28, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -2028,9 +2284,9 @@ function buildElderGrove(): GameMapDef {
     ambientTint: 0x09242a,
     grid: g,
     warps: [
-      { x: 0, y: 11, targetMap: 'sunlit_clearing', targetX: 35, targetY: 15, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'sunlit_clearing', targetX: 35, targetY: 16, targetFacing: 'left' },
-      { x: 0, y: 13, targetMap: 'sunlit_clearing', targetX: 35, targetY: 17, targetFacing: 'left' },
+      { x: 0, y: 11, targetMap: 'sunlit_clearing', targetX: 53, targetY: 26, targetFacing: 'left' },
+      { x: 0, y: 12, targetMap: 'sunlit_clearing', targetX: 53, targetY: 27, targetFacing: 'left' },
+      { x: 0, y: 13, targetMap: 'sunlit_clearing', targetX: 53, targetY: 28, targetFacing: 'left' },
     ],
     npcs: [
       {
@@ -2165,62 +2421,128 @@ function buildElderGrove(): GameMapDef {
 }
 
 function buildWhisperingWoods(): GameMapDef {
-  const w = 42, h = 36;
+  const w = 54, h = 44;
   const g = makeGrid(w, h, TILES.MOSS_FLOOR);
+  const mossOnly = new Set<number>([TILES.MOSS_FLOOR]);
 
-  fillRect(g, 0, 0, w, 2, TILES.PINE);
-  fillRect(g, 0, h - 2, w, 2, TILES.PINE);
-  fillRect(g, 0, 0, 2, h, TILES.PINE);
-  fillRect(g, w - 2, 0, 2, h, TILES.PINE);
+  // Deep organic wavy pine forest perimeter
+  paintOrganicBorder(g, TILES.PINE, 6.4);
 
-  // South entrance from Sunlit Clearing & North exit to Millbrook Town
-  fillRect(g, 19, h - 2, 4, 2, TILES.DIRT);
-  fillRect(g, 19, 0, 4, 2, TILES.DIRT);
+  // Lush irregular canopy tall-grass glades sculpted organically into the woods
+  carveOrganicBlob(g, 11, 36, 7.2, 3.8, TILES.TALL_GRASS_A, 1.3, mossOnly);
+  carveOrganicBlob(g, 42, 36, 7.4, 3.8, TILES.TALL_GRASS_A, 2.5, mossOnly);
+  carveOrganicBlob(g, 18, 28, 4.5, 2.8, TILES.TALL_GRASS_A, 3.6, mossOnly);
+  carveOrganicBlob(g, 36, 28, 4.6, 2.8, TILES.TALL_GRASS_A, 4.8, mossOnly);
+  carveOrganicBlob(g, 7, 19, 3.8, 4.5, TILES.TALL_GRASS_A, 5.1, mossOnly);
+  carveOrganicBlob(g, 46, 18, 3.8, 4.5, TILES.TALL_GRASS_A, 6.7, mossOnly);
+  carveOrganicBlob(g, 36, 16, 4.2, 2.6, TILES.TALL_GRASS_A, 7.9, mossOnly);
+  carveOrganicBlob(g, 11, 6, 5.5, 2.8, TILES.TALL_GRASS_A, 8.4, mossOnly);
+  carveOrganicBlob(g, 42, 6, 5.5, 2.8, TILES.TALL_GRASS_A, 9.2, mossOnly);
 
-  // Expansive winding woodland highway + twin canopy loops
-  fillRect(g, 19, 2, 4, 32, TILES.DIRT);
-  fillRect(g, 8, 7, 3, 22, TILES.DIRT);
-  fillRect(g, 31, 7, 3, 22, TILES.DIRT);
-  fillRect(g, 8, 26, 26, 3, TILES.DIRT);
-  fillRect(g, 8, 7, 26, 3, TILES.DIRT);
+  // Curving woodland creek meandering east-west across the canopy
+  carveWindingPath(
+    g,
+    [
+      [2, 24],
+      [14, 25],
+      [26.5, 23.5],
+      [39, 25],
+      [51, 24],
+    ],
+    1.05,
+    TILES.WATER_A,
+  );
 
-  // Central woodland camp clearing
-  fillRect(g, 17, 13, 8, 4, TILES.COBBLE);
+  // Winding canopy trails & twin woodland scenic loops
+  carveWindingPath(
+    g,
+    [
+      [26.5, 42],
+      [23.5, 35],
+      [26.5, 27],
+      [26.5, 19],
+      [29.5, 14],
+      [26.5, 10],
+      [26.5, 1],
+    ],
+    1.55,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [13, 35],
+      [12.5, 25],
+      [13, 19],
+      [26.5, 19],
+      [40.5, 19],
+      [40.5, 35],
+    ],
+    1.2,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [13, 19],
+      [13.5, 9],
+      [26.5, 8],
+      [40, 9],
+      [40.5, 19],
+    ],
+    1.2,
+    TILES.DIRT,
+  );
 
-  // Woodland creek running east-west with 3 sturdy bridges!
-  fillRect(g, 2, 18, 38, 2, TILES.WATER_A);
-  fillRect(g, 8, 18, 3, 2, TILES.BRIDGE);
-  fillRect(g, 19, 18, 4, 2, TILES.BRIDGE);
-  fillRect(g, 31, 18, 3, 2, TILES.BRIDGE);
+  // Mossy northern woodland cliff ridge with 3 carved stone staircases leading toward Millbrook Town!
+  buildCliffRidge(g, 11, 1, 4, w - 5, [
+    [12, 14],
+    [25, 28],
+    [39, 41],
+  ]);
 
-  // Master Wren's Canopy Hermit Cabin (north-west of central camp: centered 2-tile door at x=14..15, y=12!)
-  fillRect(g, 12, 10, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 12, 12, 5, 1, TILES.WALL_WIN);
-  g[12][14] = TILES.DOOR;
-  g[12][15] = TILES.DOOR;
+  // Clean 4-tile N/S exit mouths
+  fillRect(g, 25, h - 3, 4, 3, TILES.DIRT);
+  fillRect(g, 25, 0, 4, 3, TILES.DIRT);
 
-  // Expansive tall grass canopy glades
-  fillRect(g, 3, 29, 14, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 25, 29, 14, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 21, 4, 7, TILES.TALL_GRASS_A);
-  fillRect(g, 35, 21, 4, 7, TILES.TALL_GRASS_A);
-  fillRect(g, 12, 21, 6, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 24, 21, 6, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 3, 4, 13, TILES.TALL_GRASS_A);
-  fillRect(g, 35, 3, 4, 13, TILES.TALL_GRASS_A);
-  fillRect(g, 25, 10, 5, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 10, 3, 8, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 24, 3, 8, 3, TILES.TALL_GRASS_A);
+  // Three sturdy wooden bridges spanning the woodland creek
+  for (let y = 21; y <= 27; y++) {
+    for (const [bx1, bx2] of [
+      [11, 14],
+      [25, 28],
+      [39, 42],
+    ]) {
+      for (let x = bx1; x <= bx2; x++) {
+        if (g[y]?.[x] === TILES.WATER_A) g[y][x] = TILES.BRIDGE;
+      }
+    }
+  }
 
-  g[32][18] = TILES.SIGN;
-  g[3][18] = TILES.SIGN;
-  g[16][14] = TILES.ROCK; g[16][27] = TILES.ROCK;
-  g[12][18] = TILES.FLOWERS; g[12][23] = TILES.FLOWERS;
+  // Central mossy cobblestone woodland camp clearing
+  carveOrganicBlob(g, 26.5, 19, 4.2, 2.4, TILES.COBBLE, 3.8);
+
+  // Master Wren's Canopy Hermit Cabin tucked into its own peaceful western forest clearing (door at x=15..16, y=17!)
+  fillRect(g, 12, 14, 7, 5, TILES.MOSS_FLOOR);
+  fillRect(g, 13, 15, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 13, 17, 5, 1, TILES.WALL_WIN);
+  g[17][15] = TILES.DOOR;
+  g[17][16] = TILES.DOOR;
+  fillRect(g, 15, 18, 2, 2, TILES.DIRT);
+
+  // Scattered mossy boulders, wildflower bushes & trail signs
+  g[40][24] = TILES.SIGN;
+  g[3][24] = TILES.SIGN;
+  g[21][21] = TILES.ROCK;
+  g[21][33] = TILES.ROCK;
+  g[16][22] = TILES.FLOWERS;
+  g[16][31] = TILES.FLOWERS;
+  g[32][21] = TILES.FLOWERS;
+  g[32][32] = TILES.FLOWERS;
 
   return {
     id: 'whispering_woods',
     name: 'Whispering Woods',
-    subtitle: 'Zone 2 · Deep Canopy Trail',
+    subtitle: 'Deep Canopy & Winding Creek Trails',
     width: w,
     height: h,
     battleBg: 'woods',
@@ -2228,16 +2550,16 @@ function buildWhisperingWoods(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 19, y: 35, targetMap: 'sunlit_clearing', targetX: 17, targetY: 2, targetFacing: 'down' },
-      { x: 20, y: 35, targetMap: 'sunlit_clearing', targetX: 18, targetY: 2, targetFacing: 'down' },
-      { x: 21, y: 35, targetMap: 'sunlit_clearing', targetX: 19, targetY: 2, targetFacing: 'down' },
-      { x: 22, y: 35, targetMap: 'sunlit_clearing', targetX: 20, targetY: 2, targetFacing: 'down' },
-      { x: 19, y: 0, targetMap: 'millbrook_town', targetX: 11, targetY: 20, targetFacing: 'up' },
-      { x: 20, y: 0, targetMap: 'millbrook_town', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 21, y: 0, targetMap: 'millbrook_town', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 22, y: 0, targetMap: 'millbrook_town', targetX: 14, targetY: 20, targetFacing: 'up' },
-      { x: 14, y: 12, targetMap: 'woods_hermit_cabin', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 15, y: 12, targetMap: 'woods_hermit_cabin', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 25, y: 43, targetMap: 'sunlit_clearing', targetX: 26, targetY: 2, targetFacing: 'down' },
+      { x: 26, y: 43, targetMap: 'sunlit_clearing', targetX: 27, targetY: 2, targetFacing: 'down' },
+      { x: 27, y: 43, targetMap: 'sunlit_clearing', targetX: 28, targetY: 2, targetFacing: 'down' },
+      { x: 28, y: 43, targetMap: 'sunlit_clearing', targetX: 29, targetY: 2, targetFacing: 'down' },
+      { x: 25, y: 0, targetMap: 'millbrook_town', targetX: 11, targetY: 20, targetFacing: 'up' },
+      { x: 26, y: 0, targetMap: 'millbrook_town', targetX: 12, targetY: 20, targetFacing: 'up' },
+      { x: 27, y: 0, targetMap: 'millbrook_town', targetX: 13, targetY: 20, targetFacing: 'up' },
+      { x: 28, y: 0, targetMap: 'millbrook_town', targetX: 14, targetY: 20, targetFacing: 'up' },
+      { x: 15, y: 17, targetMap: 'woods_hermit_cabin', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 16, y: 17, targetMap: 'woods_hermit_cabin', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -2246,12 +2568,12 @@ function buildWhisperingWoods(): GameMapDef {
         role: 'trainer',
         spriteRow: 4,
         spriteId: 4,
-        x: 11,
-        y: 26,
+        x: 13,
+        y: 33,
         facing: 'right',
         patrolPath: [
-          { x: 11, y: 26 },
-          { x: 15, y: 26 },
+          { x: 13, y: 33 },
+          { x: 13, y: 29 },
         ],
         sightRange: 4,
         challengeChance: 0.78,
@@ -2260,7 +2582,7 @@ function buildWhisperingWoods(): GameMapDef {
           'Show me if your team can handle the deep woods!',
         ],
         afterDefeatDialogue: [
-          'Well fought! Stop by Master Wren’s cabin north of the central creek—the old Warden knows more about Commander Vex than anyone alive.',
+          'Well fought! Stop by Master Wren’s cabin north of the western creek bridge—the old Warden knows more about Commander Vex than anyone alive.',
         ],
         rematchDialogue: [
           'Hey, back under the canopy! Want to go another round with my woodland squad?',
@@ -2277,8 +2599,8 @@ function buildWhisperingWoods(): GameMapDef {
         role: 'trainer',
         spriteRow: 5,
         spriteId: 5,
-        x: 31,
-        y: 23,
+        x: 41,
+        y: 31,
         facing: 'left',
         lookAround: true,
         sightRange: 4,
@@ -2304,12 +2626,12 @@ function buildWhisperingWoods(): GameMapDef {
         role: 'trainer',
         spriteRow: 2,
         spriteId: 11,
-        x: 10,
-        y: 10,
+        x: 14,
+        y: 9,
         facing: 'down',
         patrolPath: [
-          { x: 9, y: 8 },
-          { x: 9, y: 13 },
+          { x: 13, y: 9 },
+          { x: 18, y: 9 },
         ],
         sightRange: 4,
         challengeChance: 0.72,
@@ -2335,7 +2657,7 @@ function buildWhisperingWoods(): GameMapDef {
         role: 'trainer',
         spriteRow: 3,
         spriteId: 12,
-        x: 28,
+        x: 38,
         y: 9,
         facing: 'left',
         lookAround: true,
@@ -2345,7 +2667,7 @@ function buildWhisperingWoods(): GameMapDef {
           'Commander Vex’s ideals aren’t as foolish as the Sanctums claim... Prove your bond is stronger than my twilight squad!',
         ],
         afterDefeatDialogue: [
-          'Impressive... Maybe Master Wren was right about this new generation of Wayfarers. Millbrook Town lies just ahead.',
+          'Impressive... Maybe Master Wren was right about this new generation of Tamers. Millbrook Town lies just ahead.',
         ],
         rematchDialogue: [
           'The shadows whisper you’ve grown stronger... Prove it in a rematch!',
@@ -2363,29 +2685,29 @@ function buildWhisperingWoods(): GameMapDef {
         role: 'villager',
         spriteRow: 4,
         spriteId: 10,
-        x: 20,
-        y: 15,
+        x: 26,
+        y: 19,
         facing: 'down',
         wanderRadius: 2,
         dialogue: [
-          'Whew, Whispering Woods stretches way further than folks realize! I set up camp right here beside Master Wren’s woodland cabin.',
+          'Whew, Whispering Woods stretches way further than folks realize! I set up camp right here east of Master Wren’s woodland cabin.',
         ],
       },
     ],
     signs: [
-      { x: 18, y: 32, text: 'WHISPERING WOODS — Deep canopy home to Acornip, Fungaloo, Tinklet, Chirpuff, Shadefox & rare Morphkin!' },
-      { x: 18, y: 3, text: 'NORTH: MILLBROOK TOWN — Watermill Hub, Elemental Shard Mart & Verdant Trial Sanctum!' },
+      { x: 24, y: 40, text: 'WHISPERING WOODS — Deep canopy home to Acornip, Fungaloo, Tinklet, Chirpuff, Shadefox & rare Morphkin!' },
+      { x: 24, y: 3, text: 'NORTH: MILLBROOK TOWN — Watermill City, Elemental Shard Mart & Verdant Trial Sanctum!' },
     ],
     pickups: [
-      { id: 'woods_ember_shard', x: 37, y: 31, itemId: 'ember_shard', quantity: 1 },
-      { id: 'woods_prime_cores', x: 4, y: 4, itemId: 'prime_core', quantity: 3 },
-      { id: 'woods_super_tonic', x: 37, y: 5, itemId: 'super_tonic', quantity: 2 },
-      { id: 'woods_dusk_cores', x: 4, y: 31, itemId: 'dusk_core', quantity: 2 },
+      { id: 'woods_ember_shard', x: 46, y: 37, itemId: 'ember_shard', quantity: 1 },
+      { id: 'woods_prime_cores', x: 7, y: 6, itemId: 'prime_core', quantity: 3 },
+      { id: 'woods_super_tonic', x: 46, y: 6, itemId: 'super_tonic', quantity: 2 },
+      { id: 'woods_dusk_cores', x: 7, y: 37, itemId: 'dusk_core', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'woods_ore_1', x: 15, y: 16, tier: 'cavern' },
-      { id: 'woods_ore_2', x: 26, y: 16, tier: 'cavern' },
-      { id: 'woods_ore_3', x: 30, y: 6, tier: 'cavern' },
+      { id: 'woods_ore_1', x: 21, y: 20, tier: 'cavern' },
+      { id: 'woods_ore_2', x: 34, y: 20, tier: 'cavern' },
+      { id: 'woods_ore_3', x: 35, y: 6, tier: 'cavern' },
     ],
     encounters: [
       { speciesId: 'acornip', minLevel: 5, maxLevel: 8, weight: 13 },
@@ -2481,10 +2803,10 @@ function buildMillbrookTown(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 11, y: 21, targetMap: 'whispering_woods', targetX: 19, targetY: 2, targetFacing: 'down' },
-      { x: 12, y: 21, targetMap: 'whispering_woods', targetX: 20, targetY: 2, targetFacing: 'down' },
-      { x: 13, y: 21, targetMap: 'whispering_woods', targetX: 21, targetY: 2, targetFacing: 'down' },
-      { x: 14, y: 21, targetMap: 'whispering_woods', targetX: 22, targetY: 2, targetFacing: 'down' },
+      { x: 11, y: 21, targetMap: 'whispering_woods', targetX: 25, targetY: 2, targetFacing: 'down' },
+      { x: 12, y: 21, targetMap: 'whispering_woods', targetX: 26, targetY: 2, targetFacing: 'down' },
+      { x: 13, y: 21, targetMap: 'whispering_woods', targetX: 27, targetY: 2, targetFacing: 'down' },
+      { x: 14, y: 21, targetMap: 'whispering_woods', targetX: 28, targetY: 2, targetFacing: 'down' },
       { x: 6, y: 7, targetMap: 'millbrook_sanctum', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 7, y: 7, targetMap: 'millbrook_sanctum', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 18, y: 7, targetMap: 'healing_clinic', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -3608,8 +3930,8 @@ function buildClearingOutpost(): GameMapDef {
     subtitle: 'Sunlit Clearing Research Post',
     floorTile: TILES.FLOOR_LAB,
     returnMap: 'sunlit_clearing',
-    returnX: 12,
-    returnY: 5,
+    returnX: 14,
+    returnY: 26,
     hasFountain: true,
     npcs: [
       {
@@ -3641,7 +3963,7 @@ function buildClearingOutpost(): GameMapDef {
         ],
         giftItem: {
           id: 'wrenley_outpost_prisms',
-          itemId: 'prism_core',
+          itemId: 'bind_core',
           quantity: 3,
           introLines: [
             'Good to see a fellow Wayfarer in the Outpost! Take these 3 spare Capture Prisms from our ranger supply crate—Glimmerstone Cavern to the west is full of rare Earth & Shadow Wildkins!',
@@ -3679,7 +4001,7 @@ function buildWoodsHermitCabin(): GameMapDef {
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'whispering_woods',
     returnX: 15,
-    returnY: 13,
+    returnY: 18,
     hasFountain: true,
     npcs: [
       {
@@ -3837,7 +4159,7 @@ export const WAYSTONE_HUBS: Partial<
   Record<MapId, { x: number; y: number; spawnX: number; spawnY: number }>
 > = {
   sunmeadow_village: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
-  sunlit_clearing: { x: 15, y: 10, spawnX: 15, spawnY: 11 },
+  sunlit_clearing: { x: 23, y: 11, spawnX: 23, spawnY: 12 },
   millbrook_town: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
   rustcanyon_trail: { x: 19, y: 7, spawnX: 19, spawnY: 8 },
   bogveil_marsh: { x: 12, y: 6, spawnX: 12, spawnY: 7 },
