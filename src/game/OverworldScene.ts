@@ -72,6 +72,7 @@ export class OverworldScene extends Phaser.Scene {
   private waterOverlays: Array<{ sprite: Phaser.GameObjects.TileSprite; speedX: number; phase: number }> = [];
   private nextAmbientBirdAt = 0;
   private proximityPill?: Phaser.GameObjects.Text;
+  private lastProximityKey = '';
   private grassTileMap = new Map<string, Phaser.GameObjects.Image>();
   private blockedPropTiles = new Set<string>();
   private isPointerHeld = false;
@@ -217,7 +218,7 @@ export class OverworldScene extends Phaser.Scene {
     const v = 'hd2';
     this.load.image('prop_oak', `/sprites/prop-tree-oak.png?v=${v}`);
     this.load.image('prop_pine', `/sprites/prop-tree-pine.png?v=${v}`);
-    this.load.image('prop_blossom', `/sprites/prop-tree-blossom.png?v=${v}`);
+    this.load.image('prop_blossom', '/sprites/prop-tree-blossom.png?v=hd7');
     this.load.image('prop_lab', '/sprites/prop-lab.png?v=hd5');
     this.load.image('prop_sanctuary', '/sprites/prop-sanctuary.png?v=hd5');
     this.load.image('prop_clinic', `/sprites/prop-clinic.png?v=${v}`);
@@ -231,12 +232,14 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_int_counter', '/sprites/prop-int-counter.png?v=hd3');
     this.load.image('prop_int_plant', '/sprites/prop-int-plant.png?v=hd3');
     this.load.image('prop_int_fireplace', '/sprites/prop-int-fireplace.png?v=hd3');
+    this.load.image('prop_int_bookshelf', '/sprites/prop-int-bookshelf.png?v=hd7');
     this.load.image('prop_notice_board', '/sprites/prop-notice-board.png?v=hd6');
-    this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd6');
+    this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd7');
+    this.load.image('prop_mooring_stone', '/sprites/prop-mooring-stone.png?v=hd7');
     this.load.image('prop_archway', `/sprites/prop-archway.png?v=${v}`);
     this.load.image('prop_plaza', `/sprites/prop-plaza.png?v=${v}`);
-    this.load.image('prop_lamp', `/sprites/prop-lamp.png?v=${v}`);
-    this.load.image('prop_bench', `/sprites/prop-bench.png?v=${v}`);
+    this.load.image('prop_lamp', '/sprites/prop-lamp.png?v=hd7');
+    this.load.image('prop_bench', '/sprites/prop-bench.png?v=hd7');
     this.load.image('prop_sanctum', `/sprites/prop-sanctum.png?v=${v}`);
     this.load.image('prop_canyon_rock', `/sprites/prop-canyon-rock.png?v=${v}`);
     this.load.image('prop_snow', `/sprites/prop-tree-snow.png?v=${v}`);
@@ -1261,6 +1264,7 @@ export class OverworldScene extends Phaser.Scene {
     this.waterOverlays = [];
     this.proximityPill?.destroy();
     this.proximityPill = undefined;
+    this.lastProximityKey = '';
     this.grassTileMap.clear();
     this.blockedPropTiles.clear();
     this.isPointerHeld = false;
@@ -1427,6 +1431,14 @@ export class OverworldScene extends Phaser.Scene {
             );
             if (tileId === TILES.TALL_GRASS_A) {
               this.grassTileMap.set(`${x},${y}`, img);
+            } else if (tileId === TILES.BOOKSHELF && this.textures.exists('prop_int_bookshelf')) {
+              this.track(
+                this.add
+                  .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2 - 2, 'prop_int_bookshelf')
+                  .setOrigin(0.5, 0.5)
+                  .setDisplaySize(34, 38)
+                  .setDepth(46),
+              );
             } else if (tileId === TILES.WATER_A) {
               this.animTiles.push({ img, frameA: TILES.WATER_A, frameB: TILES.WATER_B });
             } else if (tileId === TILES.LAVA_A) {
@@ -2076,44 +2088,54 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // Gliding golden & burnt-orange Koi fish silhouettes lazily swimming beneath Sunmeadow Pond
+      // Real tapered Koi fish silhouettes with swishing forked tails swimming lazily beneath Sunmeadow Pond
       const koiSpots: Array<[number, number, number, number]> = [
-        [17.1, 16.4, 0xf97316, 16],
-        [16.9, 17.2, 0xfbbf24, -14],
-        [20.8, 16.2, 0xf97316, 20],
-        [21.7, 17.1, 0xfef08a, -18],
+        [17.0, 16.4, 0xf97316, 18],
+        [17.3, 17.2, 0xfbbf24, -15],
+        [20.7, 16.2, 0xf97316, 22],
+        [21.6, 17.1, 0xfef08a, -19],
       ];
       for (const [kx, ky, col, swimDx] of koiSpots) {
-        const koi = this.track(
-          this.add.ellipse(kx * TILE_SIZE, ky * TILE_SIZE, 9, 3.6, col, 0.48).setDepth(3),
+        const fishCont = this.track(
+          this.add.container(kx * TILE_SIZE, ky * TILE_SIZE).setDepth(3).setAlpha(0.55),
         );
+        const body = this.add.graphics();
+        // Tapered Koi body + side pectoral fins
+        body.fillStyle(col, 1);
+        body.fillEllipse(1, 0, 10, 4.2);
+        body.fillTriangle(5, 0, 1, -2.1, 1, 2.1);
+        body.fillStyle(0xffffff, 0.45);
+        body.fillEllipse(2, -0.5, 3.2, 1.5);
+        body.fillStyle(col, 0.75);
+        body.fillTriangle(1, -2, -1.5, -4.5, -2.5, -1.5);
+        body.fillTriangle(1, 2, -1.5, 4.5, -2.5, 1.5);
+        const tail = this.add.graphics();
+        tail.fillStyle(col, 0.9);
+        tail.fillTriangle(-4, 0, -9, -3.5, -7.5, 0);
+        tail.fillTriangle(-4, 0, -9, 3.5, -7.5, 0);
+        fishCont.add([body, tail]);
+        fishCont.setScale(swimDx >= 0 ? 1 : -1, 1);
+
+        // Gentle tail-swish animation
         this.tweens.add({
-          targets: koi,
-          x: kx * TILE_SIZE + swimDx,
-          y: ky * TILE_SIZE + (swimDx > 0 ? 5 : -5),
-          duration: 3600 + Math.abs(swimDx) * 70,
+          targets: tail,
+          angle: { from: -14, to: 14 },
+          duration: 340 + Math.abs(swimDx) * 6,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
         });
-      }
-
-      // Iridescent cyan dragonflies darting & hovering near the timber pond bridge
-      for (const [dx, dy] of [
-        [17.6, 15.6],
-        [20.4, 16.9],
-      ] as Array<[number, number]>) {
-        const df = this.track(
-          this.add.ellipse(dx * TILE_SIZE, dy * TILE_SIZE, 7, 2.2, 0x38bdf8, 0.92).setDepth(455),
-        );
+        // Lazy pond swim path with clean flip on turnaround
         this.tweens.add({
-          targets: df,
-          x: dx * TILE_SIZE + 22,
-          y: dy * TILE_SIZE - 8,
-          duration: 2100 + Math.floor(dx * 50) % 600,
+          targets: fishCont,
+          x: kx * TILE_SIZE + swimDx,
+          y: ky * TILE_SIZE + (swimDx > 0 ? 5 : -5),
+          duration: 4200 + Math.abs(swimDx) * 70,
           yoyo: true,
           repeat: -1,
-          ease: 'Cubic.easeInOut',
+          ease: 'Sine.easeInOut',
+          onYoyo: () => fishCont.setScale(swimDx >= 0 ? -1 : 1, 1),
+          onRepeat: () => fishCont.setScale(swimDx >= 0 ? 1 : -1, 1),
         });
       }
 
@@ -2625,6 +2647,7 @@ export class OverworldScene extends Phaser.Scene {
     const px = this.playerTileX;
     const py = this.playerTileY;
 
+    let key = '';
     let hintText = '';
     let worldX = 0;
     let worldY = 0;
@@ -2641,9 +2664,13 @@ export class OverworldScene extends Phaser.Scene {
       });
       if (doorWarp) {
         const targetMap = MAPS[doorWarp.targetMap];
+        key = `door:${doorWarp.targetMap}`;
         hintText = `✦ ${targetMap.name}`;
-        worldX = doorWarp.x * TILE_SIZE + TILE_SIZE / 2;
-        worldY = (doorWarp.y - 0.55) * TILE_SIZE;
+        // Center nameplate cleanly over 2-tile doorways!
+        const sameDoorWarps = this.mapDef.warps.filter((w) => w.targetMap === doorWarp.targetMap);
+        const avgX = sameDoorWarps.reduce((s, w) => s + w.x, 0) / sameDoorWarps.length;
+        worldX = avgX * TILE_SIZE + TILE_SIZE / 2;
+        worldY = (doorWarp.y - 0.6) * TILE_SIZE;
         accent = '#fde68a';
       }
     }
@@ -2654,9 +2681,10 @@ export class OverworldScene extends Phaser.Scene {
         (s) => Math.abs(s.x - px) + Math.abs(s.y - py) === 1,
       );
       if (adjSign) {
+        key = `sign:${adjSign.x},${adjSign.y}`;
         hintText = '✦ Inspect [E]';
         worldX = adjSign.x * TILE_SIZE + TILE_SIZE / 2;
-        worldY = adjSign.y * TILE_SIZE - 8;
+        worldY = adjSign.y * TILE_SIZE - 10;
         accent = '#bae6fd';
       } else {
         const adjOre = this.mapDef.oreNodes?.find(
@@ -2664,16 +2692,22 @@ export class OverworldScene extends Phaser.Scene {
         );
         if (adjOre) {
           const depleted = Date.now() < (this.oreDepletedUntil.get(adjOre.id) ?? 0);
+          key = `ore:${adjOre.id}:${depleted ? 'd' : 'r'}`;
           hintText = depleted ? '⏳ Replenishing…' : '⛏ Mine Ore [E]';
           worldX = adjOre.x * TILE_SIZE + TILE_SIZE / 2;
-          worldY = adjOre.y * TILE_SIZE - 10;
+          worldY = adjOre.y * TILE_SIZE - 12;
           accent = depleted ? '#cbd5e1' : '#fcd34d';
         }
       }
     }
 
+    // Only update when the active target actually changes -> zero flashing or jitter!
+    if (key === this.lastProximityKey) return;
+    this.lastProximityKey = key;
+
     if (!hintText) {
       if (this.proximityPill) {
+        this.tweens.killTweensOf(this.proximityPill);
         this.proximityPill.setVisible(false);
       }
       return;
@@ -2687,24 +2721,29 @@ export class OverworldScene extends Phaser.Scene {
             fontSize: '10px',
             fontStyle: 'bold',
             color: accent,
-            backgroundColor: 'rgba(12, 18, 30, 0.86)',
-            padding: { x: 7, y: 3 },
+            backgroundColor: 'rgba(12, 18, 30, 0.88)',
+            padding: { x: 8, y: 3 },
             resolution: CRISP_TEXT_RES,
           })
           .setOrigin(0.5, 1)
-          .setDepth(660),
+          .setDepth(660)
+          .setAlpha(0),
       );
-      this.tweens.add({
-        targets: this.proximityPill,
-        y: '-=3',
-        duration: 900,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
     } else {
-      this.proximityPill.setText(hintText).setColor(accent).setPosition(worldX, worldY).setVisible(true);
+      this.tweens.killTweensOf(this.proximityPill);
+      this.proximityPill
+        .setText(hintText)
+        .setColor(accent)
+        .setPosition(worldX, worldY)
+        .setAlpha(0)
+        .setVisible(true);
     }
+    this.tweens.add({
+      targets: this.proximityPill,
+      alpha: 1,
+      duration: 160,
+      ease: 'Sine.easeOut',
+    });
   }
 
   private placeSolidFallenLog(fx: number, fy: number, flip: boolean, scale = 0.58) {
@@ -3713,7 +3752,15 @@ export class OverworldScene extends Phaser.Scene {
       // Ground contact shadow
       objs.push(this.add.ellipse(cx, cy + 7, 22, 9, 0x0b1724, 0.38).setDepth(depth - 1));
 
-      if (spot.style === 'stone') {
+      if ((spot.style === 'stone' || spot.style === 'cairn') && this.textures.exists('prop_mooring_stone')) {
+        objs.push(
+          this.add
+            .image(cx, cy + 7, 'prop_mooring_stone')
+            .setOrigin(0.5, 0.88)
+            .setDisplaySize(28, 34)
+            .setDepth(depth),
+        );
+      } else if (spot.style === 'stone') {
         objs.push(
           this.add
             .rectangle(cx, cy, 16, 20, 0x94a3b8, 1)
