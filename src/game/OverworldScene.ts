@@ -71,6 +71,7 @@ export class OverworldScene extends Phaser.Scene {
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
   private waterOverlays: Array<{ sprite: Phaser.GameObjects.TileSprite; speedX: number; phase: number }> = [];
+  private sunsetOverlay?: Phaser.GameObjects.Rectangle;
   private nightOverlay?: Phaser.GameObjects.Rectangle;
   private nightLightHalos: Array<{
     halo: Phaser.GameObjects.Arc;
@@ -1285,6 +1286,7 @@ export class OverworldScene extends Phaser.Scene {
     this.worldObjects = [];
     this.animTiles = [];
     this.waterOverlays = [];
+    this.sunsetOverlay = undefined;
     this.nightOverlay = undefined;
     this.nightLightHalos = [];
     this.dayAtmosphereObjs = [];
@@ -2752,10 +2754,17 @@ export class OverworldScene extends Phaser.Scene {
     }
     // Cinematic golden-hour diagonal sunlight shafts & drifting cloud shadows across sunlit outdoor zones!
     if (!this.mapDef.isInterior) {
-      // Full-screen Day / Sunset / Bright Moonlit Night lighting overlay (camera-locked, never too dark!)
+      // Dual-layer seamless Day -> Golden Sunset -> Violet Twilight -> Bright Moonlit Night overlays (ZERO color snaps!)
+      this.sunsetOverlay = this.track(
+        this.add
+          .rectangle(0, 0, 2200, 1600, 0xd97706, 0)
+          .setOrigin(0, 0)
+          .setScrollFactor(0)
+          .setDepth(611),
+      );
       this.nightOverlay = this.track(
         this.add
-          .rectangle(0, 0, 2200, 1600, 0x0f1b3d, 0)
+          .rectangle(0, 0, 2200, 1600, 0x132043, 0)
           .setOrigin(0, 0)
           .setScrollFactor(0)
           .setDepth(612),
@@ -4309,18 +4318,14 @@ export class OverworldScene extends Phaser.Scene {
         w.sprite.tilePositionY = Math.cos(time * 0.00065 + w.phase) * 6;
       }
     }
-    // Update Day / Golden Sunset / Bright Moonlit Night lighting & usable streetlamp cobblestone glow!
+    // Smoothly blend Sunset & Moonlit Night overlays frame-by-frame (zero instant snaps!)
     if (!this.mapDef?.isInterior && this.nightOverlay && this.nightOverlay.active) {
       const { sunset, night } = this.getTimeOfDayBlend();
-      if (night > 0.05) {
-        // Bright silver-indigo moonlight (max 0.34 alpha so paths & Wildkins stay crystal clear!)
-        this.nightOverlay.setFillStyle(0x132043, night * 0.34);
-      } else if (sunset > 0.02) {
-        // Warm amber-rose golden sunset glow
-        this.nightOverlay.setFillStyle(0xd97706, sunset * 0.14);
-      } else {
-        this.nightOverlay.setFillStyle(0x132043, 0);
+      if (this.sunsetOverlay && this.sunsetOverlay.active) {
+        this.sunsetOverlay.setAlpha(sunset * 0.16);
       }
+      // Bright silver-indigo moonlight (max 0.34 alpha so paths & Wildkins stay crystal clear!)
+      this.nightOverlay.setAlpha(night * 0.34);
 
       const glowIntensity = Math.min(1, Math.max(night, sunset * 0.7));
       for (const item of this.nightLightHalos) {
