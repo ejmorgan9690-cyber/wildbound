@@ -6,6 +6,7 @@ import { getHeroPortraitUrl, resolveHeroPreset } from '../shared/characterCreato
 import { SPECIES } from '../shared/species';
 import { music } from '../game/music';
 import { sfx } from '../game/sound';
+import { voice } from '../game/voice';
 
 interface StoryCutsceneOverlayProps {
   cutscene: StoryCutscene;
@@ -45,17 +46,24 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
   const isTyping = shownChars < fullText.length;
   const backdropKey = beat.backdrop ?? cutscene.defaultBackdrop;
 
-  // Trigger dramatic cues & dynamic music shifts when a beat starts
+  // Trigger dramatic cues, studio voice acting & dynamic music shifts when a beat starts
   useEffect(() => {
     setShownChars(0);
     if (beat.musicCue) music.play(beat.musicCue);
     if (beat.sfxCue) sfx[beat.sfxCue]();
+    voice.play(`${cutscene.id}_${beatIdx}`);
     if (beat.shake) {
       setShaking(true);
       const t = setTimeout(() => setShaking(false), 480);
       return () => clearTimeout(t);
     }
-  }, [beatIdx, beat]);
+  }, [cutscene.id, beatIdx, beat]);
+
+  useEffect(() => {
+    return () => {
+      voice.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (!beat.blackout && !beat.flash) return;
@@ -96,6 +104,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
     if (beatIdx + 1 < cutscene.beats.length) {
       setBeatIdx((i) => i + 1);
     } else {
+      voice.stop();
       onComplete();
     }
   };
@@ -107,6 +116,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
         handleAdvance();
       } else if (e.key === 'Escape') {
         e.preventDefault();
+        voice.stop();
         onComplete();
       }
     };
@@ -180,6 +190,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
           onClick={(e) => {
             e.stopPropagation();
             sfx.blip();
+            voice.stop();
             onComplete();
           }}
           className="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-600/80 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer"
