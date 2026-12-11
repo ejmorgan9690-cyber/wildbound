@@ -262,11 +262,167 @@ function makeScaledPattern(
   return ctx.createPattern(off, 'repeat');
 }
 
+type Point2D = { x: number; y: number };
+
+/**
+ * Traces the outer boundary contour loops of any tile predicate, applies subtle seeded organic
+ * shoreline/path wobble, and runs 2 passes of Chaikin corner-cutting so 90° grid corners become
+ * silky-smooth, hand-painted organic curves (with map-border exits pinned cleanly flush).
+ */
+function traceOrganicLoops(
+  width: number,
+  height: number,
+  tileScale: number,
+  isMember: (tx: number, ty: number) => boolean,
+  opts: { wobblePx?: number; chaikinPasses?: number; seed?: number } = {},
+): Point2D[][] {
+  const wobblePx = opts.wobblePx ?? 5.5;
+  const passes = opts.chaikinPasses ?? 2;
+  const seed = opts.seed ?? 41;
+
+  // 1. Collect directed boundary half-edges (clockwise around filled regions)
+  const outEdges = new Map<string, Array<{ x1: number; y1: number; x2: number; y2: number; used: boolean }>>();
+  const addEdge = (x1: number, y1: number, x2: number, y2: number) => {
+    const key = `${x1},${y1}`;
+    let list = outEdges.get(key);
+    if (!list) {
+      list = [];
+      outEdges.set(key, list);
+    }
+    list.push({ x1, y1, x2, y2, used: false });
+  };
+
+  for (let ty = 0; ty < height; ty++) {
+    for (let tx = 0; tx < width; tx++) {
+      if (!isMember(tx, ty)) continue;
+      if (!isMember(tx, ty - 1)) addEdge(tx, ty, tx + 1, ty);
+      if (!isMember(tx + 1, ty)) addEdge(tx + 1, ty, tx + 1, ty + 1);
+      if (!isMember(tx, ty + 1)) addEdge(tx + 1, ty + 1, tx, ty + 1);
+      if (!isMember(tx - 1, ty)) addEdge(tx, ty + 1, tx, ty);
+    }
+  }
+
+  // 2. Chain directed half-edges into closed polygon loops
+  const rawLoops: Array<Array<{ gx: number; gy: number }>> = [];
+  outEdges.forEach((edges) => {
+    for (const startEdge of edges) {
+      if (startEdge.used) continue;
+      const loop: Array<{ gx: number; gy: number }> = [];
+      let curr = startEdge;
+      let guard = 0;
+      while (curr && !curr.used && guard < 10000) {
+        curr.used = true;
+        loop.push({ gx: curr.x1, gy: curr.y1 });
+        const nextList = outEdges.get(`${curr.x2},${curr.y2}`);
+        if (!nextList || nextList.length === 0) break;
+        // Prefer rightmost turn when 2 diagonal regions share a vertex so loops never cross
+        const dx = curr.x2 - curr.x1;
+        const dy = curr.y2 - curr.y1;
+        let picked: typeof curr | undefined;
+        let bestScore = -999;
+        for (const cand of nextList) {
+          if (cand.used) continue;
+          const ndx = cand.x2 - cand.x1;
+          const ndy = cand.y2 - cand.y1;
+          // Cross product in screen coords: right turn > 0, straight = 0, left turn < 0
+          const cross = dx * ndy - dy * ndx;
+          const dot = dx * ndx + dy * ndy;
+          const score = cross > 0 ? 3 : dot > 0 ? 2 : 1;
+          if (score > bestScore) {
+            bestScore = score;
+            picked = cand;
+          }
+        }
+        curr = picked!;
+        guard++;
+      }
+      if (loop.length >= 3) rawLoops.push(loop);
+    }
+  });
+
+  // 3. Convert to pixel space with seeded organic wobble (pinning vertices on map outer borders)
+  const isPinned = (p: Point2D) =>
+    p.x <= 1 || p.y <= 1 || p.x >= width * tileScale - 1 || p.y >= height * tileScale - 1;
+
+  const smoothLoops: Point2D[][] = [];
+  for (const rLoop of rawLoops) {
+    let pts: Point2D[] = rLoop.map(({ gx, gy }) => {
+      const px = gx * tileScale;
+      const py = gy * tileScale;
+      if (gx === 0 || gy === 0 || gx === width || gy === height || wobblePx <= 0) {
+        return { x: px, y: py };
+      }
+      const wx = (hash2(gx, gy, seed) - 0.5) * 2 * wobblePx;
+      const wy = (hash2(gx, gy, seed + 17) - 0.5) * 2 * wobblePx;
+      return { x: px + wx, y: py + wy };
+    });
+
+    // 4. Chaikin corner-cutting passes to turn blocky 90° grid corners into smooth organic sweeps
+    for (let pass = 0; pass < passes; pass++) {
+      const next: Point2D[] = [];
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % n];
+        if (isPinned(a) && isPinned(b)) {
+          next.push(a);
+          continue;
+        }
+        next.push({ x: a.x * 0.74 + b.x * 0.26, y: a.y * 0.74 + b.y * 0.26 });
+        next.push({ x: a.x * 0.26 + b.x * 0.74, y: a.y * 0.26 + b.y * 0.74 });
+      }
+      pts = next;
+    }
+    smoothLoops.push(pts);
+  }
+  return smoothLoops;
+}
+
+/** Traces a silky-smooth closed quadratic Bezier spline through all points in `loops` onto `ctx`. */
+function traceLoopsOnContext(ctx: CanvasRenderingContext2D, loops: Point2D[][]) {
+  ctx.beginPath();
+  for (const pts of loops) {
+    const n = pts.length;
+    if (n < 3) continue;
+    const firstMidX = (pts[n - 1].x + pts[0].x) * 0.5;
+    const firstMidY = (pts[n - 1].y + pts[0].y) * 0.5;
+    ctx.moveTo(firstMidX, firstMidY);
+    for (let i = 0; i < n; i++) {
+      const curr = pts[i];
+      const next = pts[(i + 1) % n];
+      ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) * 0.5, (curr.y + next.y) * 0.5);
+    }
+    ctx.closePath();
+  }
+}
+
+/**
+ * Exports exact smooth organic water contour polygons in world pixel space so OverworldScene
+ * can clip its live animated water TileSprite strictly inside curved natural pond shorelines!
+ */
+export function traceOrganicWaterLoops(
+  map: GameMapDef,
+  tileScale = 32,
+  excludeBridges = false,
+): Point2D[][] {
+  const getTile = (tx: number, ty: number) =>
+    tx < 0 || ty < 0 || tx >= map.width || ty >= map.height ? TILES.GRASS : map.grid[ty][tx];
+  return traceOrganicLoops(
+    map.width,
+    map.height,
+    tileScale,
+    (tx, ty) => {
+      const t = getTile(tx, ty);
+      return excludeBridges ? t === TILES.WATER_A || t === TILES.WATER_B : isWaterTile(t);
+    },
+    { wobblePx: 4.5, chaikinPasses: 2, seed: 109 },
+  );
+}
+
 /**
  * Generates a single 2x supersampled, genuinely hand-painted organic terrain canvas for an outdoor map.
- * Blends real seamless painted terrain textures (meadow grass, woodland moss, sandy trail, weathered
- * cobblestone, sunlit river water) with feathered organic corners, painted tall-grass clusters,
- * mossy boulders, wildflower bushes, wooden footbridges, terraced cliffs, and carved stone steps.
+ * Uses Chaikin-smoothed organic Bezier contour splines for ponds, brooks, dirt trails, and cobblestone
+ * plazas so there are zero boxy 90° tile stair-steps anywhere in the world!
  */
 export function renderOrganicGroundCanvas(
   map: GameMapDef,
@@ -364,291 +520,231 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 2. ORGANIC CURVED HAND-PAINTED DIRT TRAILS & BEACH SAND
-  // Pass 2a: Soft warm earthy edge shadow under all paths
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      const t = getTile(tx, ty);
-      if (!isPathTile(t)) continue;
-      const px = tx * S;
-      const py = ty * S;
-      const conn = (dx: number, dy: number) => {
-        const nt = getTile(tx + dx, ty + dy);
-        return isPathTile(nt) || isCobbleTile(nt) || nt === TILES.BRIDGE || nt === TILES.DOOR;
-      };
-      const n = conn(0, -1);
-      const s = conn(0, 1);
-      const w = conn(-1, 0);
-      const e = conn(1, 0);
-      const inset = 5;
-      const x0 = w ? px - 2 : px + inset;
-      const y0 = n ? py - 2 : py + inset;
-      const x1 = e ? px + S + 2 : px + S - inset;
-      const y1 = s ? py + S + 2 : py + S - inset;
-      const rad = 22;
-      ctx.fillStyle = t === TILES.BEACH_SAND ? 'rgba(168, 134, 72, 0.5)' : 'rgba(92, 62, 32, 0.36)';
-      drawRoundedMask(
-        ctx,
-        x0 - 4,
-        y0 - 4,
-        x1 - x0 + 8,
-        y1 - y0 + 8,
-        !n && !w ? rad + 4 : 0,
-        !n && !e ? rad + 4 : 0,
-        !s && !e ? rad + 4 : 0,
-        !s && !w ? rad + 4 : 0,
-      );
-      ctx.fill();
-    }
-  }
-
-  // Pass 2b: Real painted dirt-trail texture fill with curved auto-tiled borders!
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      const t = getTile(tx, ty);
-      if (!isPathTile(t)) continue;
-      const px = tx * S;
-      const py = ty * S;
-      const conn = (dx: number, dy: number) => {
-        const nt = getTile(tx + dx, ty + dy);
-        return isPathTile(nt) || isCobbleTile(nt) || nt === TILES.BRIDGE || nt === TILES.DOOR;
-      };
-      const n = conn(0, -1);
-      const s = conn(0, 1);
-      const w = conn(-1, 0);
-      const e = conn(1, 0);
-      const inset = 5;
-      const x0 = w ? px - 2 : px + inset;
-      const y0 = n ? py - 2 : py + inset;
-      const x1 = e ? px + S + 2 : px + S - inset;
-      const y1 = s ? py + S + 2 : py + S - inset;
-      const rad = 22;
-
-      ctx.save();
-      drawRoundedMask(
-        ctx,
-        x0,
-        y0,
-        x1 - x0,
-        y1 - y0,
-        !n && !w ? rad : 0,
-        !n && !e ? rad : 0,
-        !s && !e ? rad : 0,
-        !s && !w ? rad : 0,
-      );
-      ctx.fillStyle = patDirt ?? pal.dirtBase;
-      ctx.fill();
-      if (t === TILES.BEACH_SAND) {
-        ctx.fillStyle = 'rgba(247, 228, 173, 0.42)';
-        ctx.fill();
-      } else if (pal.dirtTint) {
-        ctx.fillStyle = pal.dirtTint;
-        ctx.globalAlpha = 0.55;
+  // 1B. SUBTLE DAPPLED SUNLIGHT & COOL CANOPY SHADE POOLS (2026 atmospheric meadow depth!)
+  for (let ty = 1; ty < map.height - 1; ty += 3) {
+    for (let tx = 1; tx < map.width - 1; tx += 3) {
+      const h = hash2(tx, ty, 311);
+      if (h > 0.62) {
+        const cx = (tx + hash2(tx, ty, 312)) * S;
+        const cy = (ty + hash2(tx, ty, 313)) * S;
+        const rad = S * (1.4 + hash2(tx, ty, 314) * 1.4);
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+        if (h > 0.8) {
+          grad.addColorStop(0, 'rgba(254, 249, 195, 0.14)');
+          grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(15, 42, 24, 0.10)');
+          grad.addColorStop(1, 'rgba(15, 42, 24, 0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
     }
   }
 
-  // 3. HAND-PAINTED WEATHERED COBBLESTONE PLAZAS & ROADS (Two-pass organic scalloped stone — ZERO grid seams!)
-  // Pass 3A: Soft organic mossy soil shadow ONLY around outer road perimeter
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      if (!isCobbleTile(getTile(tx, ty))) continue;
-      const px = tx * S;
-      const py = ty * S;
-      const conn = (dx: number, dy: number) => {
-        const nt = getTile(tx + dx, ty + dy);
-        return isCobbleTile(nt) || isPathTile(nt) || nt === TILES.BRIDGE || nt === TILES.DOOR;
-      };
-      const n = conn(0, -1);
-      const s = conn(0, 1);
-      const w = conn(-1, 0);
-      const e = conn(1, 0);
-      const inset = 4;
-      const x0 = w ? px - 2 : px + inset - 4;
-      const y0 = n ? py - 2 : py + inset - 4;
-      const x1 = e ? px + S + 2 : px + S - inset + 4;
-      const y1 = s ? py + S + 2 : py + S - inset + 4;
-      const rad = 28;
-      ctx.fillStyle = 'rgba(54, 48, 36, 0.34)';
-      drawRoundedMask(
-        ctx,
-        x0,
-        y0,
-        x1 - x0,
-        y1 - y0,
-        !n && !w ? rad + 3 : 0,
-        !n && !e ? rad + 3 : 0,
-        !s && !e ? rad + 3 : 0,
-        !s && !w ? rad + 3 : 0,
-      );
-      ctx.fill();
+  // 2. ORGANIC SWEEPING HAND-PAINTED DIRT TRAILS & BEACH SAND (Chaikin Bezier spline contours!)
+  const dirtLoops = traceOrganicLoops(
+    map.width,
+    map.height,
+    S,
+    (tx, ty) => {
+      if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+      const t = map.grid[ty][tx];
+      return isPathTile(t) || isCobbleTile(t);
+    },
+    { wobblePx: 6, chaikinPasses: 2, seed: 53 },
+  );
+  if (dirtLoops.length > 0) {
+    // Soft feathered earthen rim around all trails
+    ctx.save();
+    traceLoopsOnContext(ctx, dirtLoops);
+    ctx.shadowColor = 'rgba(72, 48, 22, 0.44)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(92, 62, 32, 0.32)';
+    ctx.fill();
+    ctx.restore();
+
+    // Painted sandy dirt texture fill clipped cleanly to the organic curved trail!
+    ctx.save();
+    traceLoopsOnContext(ctx, dirtLoops);
+    ctx.clip();
+    ctx.fillStyle = patDirt ?? pal.dirtBase;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (pal.dirtTint) {
+      ctx.fillStyle = pal.dirtTint;
+      ctx.globalAlpha = 0.52;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
     }
+    // Warm sunlit center-path highlight + soft shadowed edge
+    ctx.strokeStyle = 'rgba(74, 52, 26, 0.28)';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Pass 3B: Seamless painted flagstone fill + organic stray border stones along grass edges
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      if (!isCobbleTile(getTile(tx, ty))) continue;
-      const px = tx * S;
-      const py = ty * S;
-      const conn = (dx: number, dy: number) => {
-        const nt = getTile(tx + dx, ty + dy);
-        return isCobbleTile(nt) || isPathTile(nt) || nt === TILES.BRIDGE || nt === TILES.DOOR;
-      };
-      const n = conn(0, -1);
-      const s = conn(0, 1);
-      const w = conn(-1, 0);
-      const e = conn(1, 0);
-      const inset = 4;
-      const x0 = w ? px - 2 : px + inset;
-      const y0 = n ? py - 2 : py + inset;
-      const x1 = e ? px + S + 2 : px + S - inset;
-      const y1 = s ? py + S + 2 : py + S - inset;
-      const rad = 26;
+  // 3. ORGANIC SWEEPING COBBLESTONE PLAZAS & WALKWAYS (Zero grid seams, natural curved stone borders!)
+  const cobbleLoops = traceOrganicLoops(
+    map.width,
+    map.height,
+    S,
+    (tx, ty) => {
+      if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+      return isCobbleTile(map.grid[ty][tx]);
+    },
+    { wobblePx: 5, chaikinPasses: 2, seed: 73 },
+  );
+  if (cobbleLoops.length > 0) {
+    // Soft mossy stone-edge soil shadow
+    ctx.save();
+    traceLoopsOnContext(ctx, cobbleLoops);
+    ctx.shadowColor = 'rgba(42, 38, 28, 0.48)';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = 'rgba(65, 58, 44, 0.5)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.restore();
 
-      ctx.save();
-      drawRoundedMask(
-        ctx,
-        x0,
-        y0,
-        x1 - x0,
-        y1 - y0,
-        !n && !w ? rad : 0,
-        !n && !e ? rad : 0,
-        !s && !e ? rad : 0,
-        !s && !w ? rad : 0,
-      );
-      ctx.fillStyle = patCobble ?? '#c4b89f';
-      ctx.fill();
-      ctx.restore();
+    // Seamless painted flagstone texture clipped to the sweeping organic contour!
+    ctx.save();
+    traceLoopsOnContext(ctx, cobbleLoops);
+    ctx.clip();
+    ctx.fillStyle = patCobble ?? '#c4b89f';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(65, 58, 44, 0.32)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
 
-      // Organic weathered edging pebbles & subtle grass encroachment so stone roads feel hand-laid!
-      const drawEdgeStone = (cx: number, cy: number, rx: number, ry: number) => {
-        ctx.fillStyle = 'rgba(54, 48, 36, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(cx + 1, cy + 1.5, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#bfb39b';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      if (!w && hash2(tx, ty, 61) > 0.35) drawEdgeStone(px + 5, py + 18 + hash2(tx, ty, 62) * 26, 6, 4.5);
-      if (!e && hash2(tx, ty, 63) > 0.35) drawEdgeStone(px + S - 5, py + 18 + hash2(tx, ty, 64) * 26, 6, 4.5);
-      if (!n && hash2(tx, ty, 65) > 0.35) drawEdgeStone(px + 18 + hash2(tx, ty, 66) * 26, py + 5, 5.5, 4);
-      if (!s && hash2(tx, ty, 67) > 0.35) drawEdgeStone(px + 18 + hash2(tx, ty, 68) * 26, py + S - 5, 5.5, 4);
-    }
-  }
-
-  // 4. ORGANIC CURVED SPARKLING WATER BROOKS, PONDS & LAVA POOLS
-  // Pass 4A: Natural earthy undercut riverbank rim around outer perimeter ONLY
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      const t = getTile(tx, ty);
-      const water = isWaterTile(t);
-      const lava = isLavaTile(t);
-      if (!water && !lava) continue;
-      const px = tx * S;
-      const py = ty * S;
-      const same = (dx: number, dy: number) =>
-        water ? isWaterTile(getTile(tx + dx, ty + dy)) : isLavaTile(getTile(tx + dx, ty + dy));
-      const n = same(0, -1);
-      const s = same(0, 1);
-      const w = same(-1, 0);
-      const e = same(1, 0);
-
-      const inset = 5;
-      const x0 = w ? px - 2 : px + inset - 5;
-      const y0 = n ? py - 2 : py + inset - 5;
-      const x1 = e ? px + S + 2 : px + S - inset + 5;
-      const y1 = s ? py + S + 2 : py + S - inset + 5;
-      const rad = 32;
-      const rTL = !n && !w ? rad : 0;
-      const rTR = !n && !e ? rad : 0;
-      const rBR = !s && !e ? rad : 0;
-      const rBL = !s && !w ? rad : 0;
-
-      ctx.fillStyle = pal.bankEarth;
-      drawRoundedMask(ctx, x0, y0, x1 - x0, y1 - y0, rTL, rTR, rBR, rBL);
-      ctx.fill();
-    }
-  }
-
-  // Pass 4B: Seamless painted sparkling riverbed water (or glowing lava!) drawn ON TOP of all banks
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      const t = getTile(tx, ty);
-      const water = isWaterTile(t);
-      const lava = isLavaTile(t);
-      if (!water && !lava) continue;
-      const px = tx * S;
-      const py = ty * S;
-      const same = (dx: number, dy: number) =>
-        water ? isWaterTile(getTile(tx + dx, ty + dy)) : isLavaTile(getTile(tx + dx, ty + dy));
-      const n = same(0, -1);
-      const s = same(0, 1);
-      const w = same(-1, 0);
-      const e = same(1, 0);
-
-      const inset = 5;
-      const x0 = w ? px - 2 : px + inset;
-      const y0 = n ? py - 2 : py + inset;
-      const x1 = e ? px + S + 2 : px + S - inset;
-      const y1 = s ? py + S + 2 : py + S - inset;
-      const rad = 28;
-      const rTL = !n && !w ? rad : 0;
-      const rTR = !n && !e ? rad : 0;
-      const rBR = !s && !e ? rad : 0;
-      const rBL = !s && !w ? rad : 0;
-
-      ctx.save();
-      drawRoundedMask(ctx, x0, y0, x1 - x0, y1 - y0, rTL, rTR, rBR, rBL);
-      if (lava) {
-        ctx.fillStyle = '#dc2626';
-        ctx.fill();
-      } else {
-        ctx.fillStyle = patWater ?? pal.waterDeep;
-        ctx.fill();
-        if (pal.waterTint) {
-          ctx.fillStyle = pal.waterTint;
-          ctx.globalAlpha = 0.42;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        // Subtle foam edge highlight along top bank & overhanging grass shadows
-        if (!n) {
-          ctx.fillStyle = 'rgba(20, 42, 58, 0.24)';
-          ctx.fillRect(x0, y0, x1 - x0, 7);
-          ctx.strokeStyle = 'rgba(224, 242, 254, 0.56)';
-          ctx.lineWidth = 2.2;
-          ctx.lineCap = 'round';
+    // Scattered natural weathered edging stones tucked organically along the curved perimeter
+    for (const loop of cobbleLoops) {
+      for (let i = 0; i < loop.length; i += 2) {
+        const pt = loop[i];
+        if (hash2(Math.round(pt.x), Math.round(pt.y), 81) > 0.45) {
+          const rx = 5 + hash2(i, 1, 82) * 4;
+          const ry = 3.5 + hash2(i, 2, 83) * 3;
+          ctx.fillStyle = 'rgba(45, 40, 30, 0.34)';
           ctx.beginPath();
-          ctx.moveTo(x0 + 8, y0 + 10);
-          ctx.quadraticCurveTo((x0 + x1) / 2, y0 + 13, x1 - 8, y0 + 10);
-          ctx.stroke();
+          ctx.ellipse(pt.x + 1, pt.y + 1.5, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = hash2(i, 3, 84) > 0.5 ? '#c6baa2' : '#b2a68d';
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
         }
-        // Occasional floating lilypad near quiet banks
-        if ((!n || !s || !w || !e) && t !== TILES.BRIDGE && hash2(tx, ty, 118) > 0.8 && map.id !== 'frostspire_pass') {
-          const lx = px + S * 0.5;
-          const ly = py + S * 0.54;
+      }
+    }
+  }
+
+  // 4. ORGANIC CURVY SPARKLING WATER PONDS, BROOKS & LAVA POOLS (True 2026 spline shorelines!)
+  const waterLoops = traceOrganicLoops(
+    map.width,
+    map.height,
+    S,
+    (tx, ty) => {
+      if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+      return isWaterTile(map.grid[ty][tx]);
+    },
+    { wobblePx: 9, chaikinPasses: 2, seed: 109 },
+  );
+  if (waterLoops.length > 0) {
+    // 4A. Soft feathered grassy-earth & pebble bank rim surrounding the curved pond
+    ctx.save();
+    traceLoopsOnContext(ctx, waterLoops);
+    ctx.shadowColor = 'rgba(28, 44, 24, 0.38)';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = pal.bankEarth;
+    ctx.lineWidth = 14;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // 4B. Seamless painted water clipped strictly inside the smooth organic contour!
+    ctx.save();
+    traceLoopsOnContext(ctx, waterLoops);
+    ctx.clip();
+    ctx.fillStyle = patWater ?? pal.waterDeep;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (pal.waterTint) {
+      ctx.fillStyle = pal.waterTint;
+      ctx.globalAlpha = 0.36;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+    }
+    // Shallow translucent turquoise-cyan water rim fading organically into deeper center water
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+    ctx.lineWidth = 18;
+    ctx.stroke();
+    // Overhanging bank cast shadow along the curved shoreline
+    ctx.shadowColor = 'rgba(12, 34, 52, 0.52)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 5;
+    ctx.strokeStyle = 'rgba(18, 44, 64, 0.42)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    // Delicate curved white foam sheen just inside the shoreline
+    ctx.strokeStyle = 'rgba(240, 249, 255, 0.46)';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // Scattered natural shoreline pebbles & floating lilypads near quiet curved banks
+    for (let ty = 0; ty < map.height; ty++) {
+      for (let tx = 0; tx < map.width; tx++) {
+        const t = getTile(tx, ty);
+        if (!isWaterTile(t) || t === TILES.BRIDGE || map.id === 'frostspire_pass') continue;
+        const nearBank =
+          !isWaterTile(getTile(tx, ty - 1)) ||
+          !isWaterTile(getTile(tx, ty + 1)) ||
+          !isWaterTile(getTile(tx - 1, ty)) ||
+          !isWaterTile(getTile(tx + 1, ty));
+        if (nearBank && hash2(tx, ty, 118) > 0.78) {
+          const lx = tx * S + S * 0.5;
+          const ly = ty * S + S * 0.54;
           ctx.fillStyle = '#3c8c42';
           ctx.beginPath();
-          ctx.arc(lx, ly, 8, 0.25, Math.PI * 2 - 0.25);
+          ctx.arc(lx, ly, 8.5, 0.25, Math.PI * 2 - 0.25);
           ctx.lineTo(lx, ly);
           ctx.closePath();
           ctx.fill();
-          if (hash2(tx, ty, 119) > 0.48) {
+          if (hash2(tx, ty, 119) > 0.45) {
             ctx.fillStyle = '#fbcfe8';
             ctx.beginPath();
-            ctx.arc(lx - 1, ly - 1, 2.8, 0, Math.PI * 2);
+            ctx.arc(lx - 1, ly - 1, 3, 0, Math.PI * 2);
             ctx.fill();
           }
         }
       }
-      ctx.restore();
     }
+  }
+
+  // Organic glowing magma/lava pools (for Cinderpeak Wastes)
+  const lavaLoops = traceOrganicLoops(
+    map.width,
+    map.height,
+    S,
+    (tx, ty) => {
+      if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+      return isLavaTile(map.grid[ty][tx]);
+    },
+    { wobblePx: 8, chaikinPasses: 2, seed: 131 },
+  );
+  if (lavaLoops.length > 0) {
+    ctx.save();
+    traceLoopsOnContext(ctx, lavaLoops);
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 12;
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.fill();
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // 5. RUSTIC TIMBER BRIDGES (Painted planks + water cast shadow; OverworldScene overlays HD arched railings!)

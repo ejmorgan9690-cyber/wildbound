@@ -11,7 +11,11 @@ import {
   type MapOreNode,
 } from './maps';
 import { gameBus } from './events';
-import { renderOrganicGroundCanvas, type PaintedTerrainPack } from './organicTerrain';
+import {
+  renderOrganicGroundCanvas,
+  traceOrganicWaterLoops,
+  type PaintedTerrainPack,
+} from './organicTerrain';
 import { sfx } from './sound';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
@@ -1335,7 +1339,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_p4_${mapId}`;
+        const texKey = `organic_ground_v5_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -1363,44 +1367,48 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(1),
         );
 
-        // Real continuously flowing & rippling caustic water overlay across all organic ponds & streams!
+        // Calm, gently swaying animated water clipped strictly to the smooth curved pond contour!
         if (this.textures.exists('tex_water')) {
-          const isWater = (tx: number, ty: number) => {
-            const t = this.mapDef.grid[ty]?.[tx];
-            return t === TILES.WATER_A || t === TILES.WATER_B;
-          };
-          for (let wy = 0; wy < this.mapDef.height; wy++) {
-            let wx = 0;
-            while (wx < this.mapDef.width) {
-              if (!isWater(wx, wy)) {
-                wx++;
-                continue;
+          const waterLoops = traceOrganicWaterLoops(this.mapDef, TILE_SIZE, true);
+          if (waterLoops.length > 0) {
+            // Compute bounding box of all water loops so we only render 1 single masked TileSprite!
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+            const maskGfx = this.track(this.make.graphics({ x: 0, y: 0 }, false));
+            maskGfx.fillStyle(0xffffff, 1);
+            for (const pts of waterLoops) {
+              if (pts.length < 3) continue;
+              maskGfx.beginPath();
+              maskGfx.moveTo(pts[0].x, pts[0].y);
+              for (let i = 0; i < pts.length; i++) {
+                const p = pts[i];
+                if (p.x < minX) minX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y > maxY) maxY = p.y;
+                maskGfx.lineTo(p.x, p.y);
               }
-              const startX = wx;
-              while (wx < this.mapDef.width && isWater(wx, wy)) wx++;
-              const endX = wx - 1;
-              const padL = startX > 0 && isWater(startX - 1, wy) ? 0 : 4;
-              const padR = endX < this.mapDef.width - 1 && isWater(endX + 1, wy) ? 0 : 4;
-              const padT = wy > 0 && isWater(startX, wy - 1) ? 0 : 4;
-              const padB = wy < this.mapDef.height - 1 && isWater(startX, wy + 1) ? 0 : 4;
-              const x0 = startX * TILE_SIZE + padL;
-              const y0 = wy * TILE_SIZE + padT;
-              const runW = Math.max(8, (endX - startX + 1) * TILE_SIZE - padL - padR);
-              const runH = Math.max(8, TILE_SIZE - padT - padB);
-              const ts = this.track(
-                this.add
-                  .tileSprite(x0 + runW / 2, y0 + runH / 2, runW, runH, 'tex_water')
-                  .setTileScale(0.26, 0.26)
-                  .setAlpha(0.62)
-                  .setDepth(2),
-              );
-              ts.tilePositionX = (startX * 19 + wy * 31) % 256;
-              this.waterOverlays.push({
-                sprite: ts,
-                speedX: ts.tilePositionX,
-                phase: wy * 0.65 + startX * 0.25,
-              });
+              maskGfx.closePath();
+              maskGfx.fillPath();
             }
+            const mask = maskGfx.createGeometryMask();
+            const runW = Math.max(32, maxX - minX + 16);
+            const runH = Math.max(32, maxY - minY + 16);
+            const ts = this.track(
+              this.add
+                .tileSprite((minX + maxX) / 2, (minY + maxY) / 2, runW, runH, 'tex_water')
+                .setTileScale(0.26, 0.26)
+                .setAlpha(0.6)
+                .setDepth(2)
+                .setMask(mask),
+            );
+            this.waterOverlays.push({
+              sprite: ts,
+              speedX: 0,
+              phase: 0.4,
+            });
           }
         }
       }
