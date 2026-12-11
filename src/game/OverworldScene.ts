@@ -2010,14 +2010,26 @@ export class OverworldScene extends Phaser.Scene {
 
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
       const lamps: Array<[number, number, boolean]> = [
+        // North approach toward Route 1 Archway
+        [10.55, 5.4, false],
+        [15.45, 5.4, true],
+        // Central Sunmeadow Square
         [10.55, 9.8, false],  // Left side of central plaza -> lantern leans right over cobble!
         [15.45, 9.8, true],   // Right side of central plaza -> lantern leans left over cobble!
         [9.4, 13.5, true],    // Beside west path -> lantern leans left over path!
         [16.6, 13.5, false],  // Beside east bridge path -> lantern leans right over path!
+        // West & East Avenues
+        [5.6, 9.8, false],    // West Plaza Avenue
+        [20.6, 9.8, false],   // Mid East Avenue
         [25.6, 9.8, false],   // North edge of East Lane -> leans right over lane!
         [30.9, 13.5, true],   // East edge of East Lane -> leans left over lane!
+        [27.4, 19.6, false],  // Front of Talia's Hearth Bakery
+        // South Residential Boulevard (Rowan's, Kael's & South Meadow)
+        [5.2, 26.8, false],   // West end of South Lane
         [10.7, 24.9, true],   // Beside South-West Lane -> leans left over lane!
         [17.4, 24.9, false],  // Beside South Bridge Lane -> leans right over lane!
+        [23.8, 26.8, true],   // South Lane Garden Park
+        [29.4, 26.8, true],   // Southeast Lane corner
       ];
       for (const [lx, ly, flipLantern] of lamps) {
         this.track(
