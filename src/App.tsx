@@ -2611,7 +2611,7 @@ export function App() {
             voiceMuted: !prev.voiceMuted,
             voiceVolume:
               prev.voiceMuted && prev.voiceVolume <= 0.01
-                ? 0.95
+                ? 0.35
                 : prev.voiceVolume,
           }))
         }

@@ -34,7 +34,7 @@ export function hashVoiceLine(speaker: string, text: string, playerName?: string
 class VoiceEngine {
   private current: HTMLAudioElement | null = null;
   private playSeq = 0;
-  private volume = 0.95;
+  private volume = 0.35;
   private muted = false;
 
   setSettings(volume: number, muted: boolean) {
@@ -43,7 +43,7 @@ class VoiceEngine {
     if (this.muted || this.volume <= 0.001) {
       this.stop();
     } else if (this.current) {
-      this.current.volume = this.volume;
+      this.current.volume = this.volume * 0.72;
     }
   }
 
@@ -53,7 +53,7 @@ class VoiceEngine {
 
     const seq = ++this.playSeq;
     const audio = new Audio(`/audio/voices/${clipId}.mp3`);
-    audio.volume = this.volume;
+    audio.volume = this.volume * 0.72;
     audio.preload = 'auto';
     this.current = audio;
 
