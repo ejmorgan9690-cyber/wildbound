@@ -1299,68 +1299,69 @@ export const BattleView: React.FC<BattleViewProps> = ({
       <div className="shrink-0 bg-gradient-to-b from-[#0f1a2b] via-[#0a1220] to-[#070d17] border-t-2 border-[#c8a258]/80 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] px-2.5 sm:px-3.5 py-2 sm:py-2.5 pb-[calc(0.55rem+env(safe-area-inset-bottom))]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-2.5 items-stretch">
           {/* LEFT: Aether Prism Resonance Gauge & Aether Surge */}
-          <div className="sm:col-span-3 flex items-center gap-2.5 px-2.5 py-1.5 sm:py-2 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 shadow-inner">
-            {/* Circular SVG Charge Ring around Glowing Blue Aether Prism */}
-            <div className="relative w-12 h-12 sm:w-14 sm:h-14 shrink-0 flex items-center justify-center">
-              <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90">
-                <circle cx="30" cy="30" r="25" fill="rgba(7,15,30,0.9)" stroke="#1e314b" strokeWidth="4.5" />
-                <circle
-                  cx="30"
-                  cy="30"
-                  r="25"
-                  fill="none"
-                  stroke={surgeReady ? '#fbbf24' : '#38bdf8'}
-                  strokeWidth="4.5"
-                  strokeLinecap="round"
-                  strokeDasharray={2 * Math.PI * 25}
-                  strokeDashoffset={2 * Math.PI * 25 * (1 - aetherCharge / 100)}
-                  className="transition-all duration-500"
+          <div className="sm:col-span-3 flex flex-col items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#0c1626]/95 border border-[#c8a258]/55 shadow-inner">
+            {/* Top row: Compact Charge Ring + Crisp Percentage & Label */}
+            <div className="flex items-center justify-center gap-2.5 w-full">
+              <div className="relative w-11 h-11 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90">
+                  <circle cx="30" cy="30" r="25" fill="rgba(7,15,30,0.9)" stroke="#1e314b" strokeWidth="4.5" />
+                  <circle
+                    cx="30"
+                    cy="30"
+                    r="25"
+                    fill="none"
+                    stroke={surgeReady ? '#fbbf24' : '#38bdf8'}
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 25}
+                    strokeDashoffset={2 * Math.PI * 25 * (1 - aetherCharge / 100)}
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <img
+                  src="/sprites/aether-prism.png"
+                  alt="Aether Prism"
+                  className={`absolute w-6 h-6 object-contain transition-all ${
+                    surgeReady
+                      ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.95)] scale-110'
+                      : 'drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]'
+                  }`}
                 />
-              </svg>
-              <img
-                src="/sprites/aether-prism.png"
-                alt="Aether Prism"
-                className={`absolute w-7 h-7 sm:w-8 sm:h-8 object-contain transition-all ${
-                  surgeReady
-                    ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.95)] scale-110'
-                    : 'drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]'
-                }`}
-              />
-            </div>
-
-            <div className="flex-1 min-w-0 flex flex-col gap-1 overflow-hidden">
-              <div className="flex items-baseline justify-between gap-1 min-w-0">
-                <span className="font-mono-num font-extrabold text-xs sm:text-sm text-sky-200 leading-none shrink-0">
+              </div>
+              <div className="flex flex-col leading-tight">
+                <span className="font-mono-num font-extrabold text-sm text-sky-200 leading-none">
                   {aetherCharge}%
                 </span>
-                <span className="font-display text-[9px] tracking-[0.06em] text-[#d9bc7a] font-bold uppercase truncate">
+                <span className="font-display text-[10px] tracking-[0.08em] text-[#d9bc7a] font-bold uppercase mt-0.5">
                   Aether
                 </span>
               </div>
-              <button
-                type="button"
-                disabled={busy || !surgeReady}
-                onClick={() => {
-                  sfx.confirm();
-                  setSurgeArmed((v) => !v);
-                  setLogText(
-                    !surgeArmed
-                      ? '★ Aether Surge armed! Pick a skill (1.5× DMG) or Cast Prism (+45% catch)!'
-                      : `Aether Surge standing by. Choose ${getDisplayName(playerKin)}’s skill.`,
-                  );
-                }}
-                className={`w-full py-1 px-1.5 rounded-lg font-display font-extrabold text-[9px] sm:text-[10px] tracking-wide uppercase border transition cursor-pointer flex items-center justify-center gap-1 truncate ${
-                  surgeArmed
-                    ? 'bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border-white shadow-[0_0_18px_rgba(250,204,21,0.75)] animate-pulse'
-                    : surgeReady
-                      ? 'bg-gradient-to-r from-[#d4a64a] to-[#b5822b] hover:from-[#ecc269] hover:to-[#d4a64a] text-slate-950 border-amber-200 shadow-[0_0_14px_rgba(212,166,74,0.45)]'
-                      : 'bg-slate-900/80 text-slate-500 border-slate-700/70 cursor-not-allowed'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                {surgeArmed ? 'Surge Armed!' : 'Aether Surge'}
-              </button>
             </div>
+
+            {/* Full-width Aether Surge Button — never clips or truncates! */}
+            <button
+              type="button"
+              disabled={busy || !surgeReady}
+              onClick={() => {
+                sfx.confirm();
+                setSurgeArmed((v) => !v);
+                setLogText(
+                  !surgeArmed
+                    ? '★ Aether Surge armed! Pick a skill (1.5× DMG) or Cast Prism (+45% catch)!'
+                    : `Aether Surge standing by. Choose ${getDisplayName(playerKin)}’s skill.`,
+                );
+              }}
+              className={`w-full py-1.5 px-2 rounded-lg font-display font-extrabold text-[10px] tracking-wide uppercase border transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+                surgeArmed
+                  ? 'bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border-white shadow-[0_0_18px_rgba(250,204,21,0.75)] animate-pulse'
+                  : surgeReady
+                    ? 'bg-gradient-to-r from-[#d4a64a] to-[#b5822b] hover:from-[#ecc269] hover:to-[#d4a64a] text-slate-950 border-amber-200 shadow-[0_0_14px_rgba(212,166,74,0.45)]'
+                    : 'bg-slate-900/80 text-slate-400 border-slate-700/70 cursor-not-allowed'
+              }`}
+            >
+              <Sparkles className="w-3 h-3 shrink-0" />
+              <span>{surgeArmed ? 'Surge Armed!' : 'Aether Surge'}</span>
+            </button>
           </div>
 
           {/* CENTER: Directly Clickable 4 Elemental Skill Cards (or Satchel / Bond Team drawer) */}
