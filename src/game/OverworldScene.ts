@@ -99,8 +99,9 @@ export class OverworldScene extends Phaser.Scene {
 
   private playerSprite!: Phaser.GameObjects.Sprite;
   private playerLabel?: Phaser.GameObjects.Text;
-  private followerSprite?: Phaser.GameObjects.Image;
-  private followerStepParity = 0;
+  private followerSprite?: Phaser.GameObjects.Sprite;
+  private followerShadow?: Phaser.GameObjects.Ellipse;
+  private followerDir: 'up' | 'down' | 'left' | 'right' = 'down';
   private nextFollowerIdleAt = 0;
   private activeMapPickupIds = new Set<string>();
   private mapPickupRolls = new Map<string, { rolledAt: number; chosenId: string | null }>();
@@ -293,11 +294,16 @@ export class OverworldScene extends Phaser.Scene {
     }
     for (const starterId of ['blazeling', 'finspark', 'bramblet']) {
       this.load.image(`kin_${starterId}_ow_up`, `/sprites/${starterId}-ow-up.png?v=hd1`);
+      this.load.spritesheet(`kin_${starterId}_walk`, `/sprites/${starterId}-walk.png?v=hd1`, {
+        frameWidth: 128,
+        frameHeight: 128,
+      });
     }
   }
 
   create() {
     this.createCharacterAnims();
+    this.createFollowerAnims();
     this.setupControls();
     this.loadMap(
       this.bridgeState.mapId,
@@ -1329,7 +1335,46 @@ export class OverworldScene extends Phaser.Scene {
     this.updateFollowerFacing(this.facing);
   }
 
-  private updateFollowerFacing(dir: 'up' | 'down' | 'left' | 'right') {
+  private createFollowerAnims() {
+    const dirs: Array<{ name: 'down' | 'left' | 'right' | 'up'; row: number }> = [
+      { name: 'down', row: 0 },
+      { name: 'left', row: 1 },
+      { name: 'right', row: 2 },
+      { name: 'up', row: 3 },
+    ];
+    for (const starterId of ['blazeling', 'finspark', 'bramblet']) {
+      const sheetKey = `kin_${starterId}_walk`;
+      if (!this.textures.exists(sheetKey)) continue;
+      for (const { name, row } of dirs) {
+        const animKey = `follow_${starterId}_${name}`;
+        if (this.anims.exists(animKey)) continue;
+        this.anims.create({
+          key: animKey,
+          frames: this.anims.generateFrameNumbers(sheetKey, {
+            start: row * 4,
+            end: row * 4 + 3,
+          }),
+          frameRate: 9,
+          repeat: -1,
+        });
+      }
+    }
+  }
+
+  private getFollowerIdleFrame(dir: 'up' | 'down' | 'left' | 'right'): number {
+    return dir === 'down' ? 0 : dir === 'left' ? 4 : dir === 'right' ? 8 : 12;
+  }
+
+  private stopFollowerAnim() {
+    if (!this.followerSprite || !this.followerSprite.active) return;
+    const id = this.bridgeState.leadSpeciesId;
+    if (id && this.textures.exists(`kin_${id}_walk`)) {
+      this.followerSprite.anims.stop();
+      this.followerSprite.setFrame(this.getFollowerIdleFrame(this.followerDir));
+    }
+  }
+
+  private updateFollowerFacing(dir: 'up' | 'down' | 'left' | 'right', walking = false) {
     if (!this.followerSprite || !this.bridgeState.leadSpeciesId) return;
     const id = this.bridgeState.leadSpeciesId;
 
@@ -1343,6 +1388,25 @@ export class OverworldScene extends Phaser.Scene {
       } else {
         faceDir = dyToPlayer > 0 ? 'down' : 'up';
       }
+    }
+    this.followerDir = faceDir;
+
+    // True 4-direction x 4-frame hand-painted walk cycle spritesheet!
+    const walkSheetKey = `kin_${id}_walk`;
+    if (this.textures.exists(walkSheetKey)) {
+      if (this.followerSprite.texture.key !== walkSheetKey) {
+        this.followerSprite.setTexture(walkSheetKey, this.getFollowerIdleFrame(faceDir));
+      }
+      this.followerSprite.setFlipX(false);
+      this.followerSprite.setDisplaySize(38, 38);
+      const animKey = `follow_${id}_${faceDir}`;
+      if (walking && this.anims.exists(animKey)) {
+        this.followerSprite.anims.play(animKey, true);
+      } else {
+        this.followerSprite.anims.stop();
+        this.followerSprite.setFrame(this.getFollowerIdleFrame(faceDir));
+      }
+      return;
     }
 
     const owUpKey = `kin_${id}_ow_up`;
@@ -1409,6 +1473,8 @@ export class OverworldScene extends Phaser.Scene {
     this.playerLabel?.destroy();
     this.followerSprite?.destroy();
     this.followerSprite = undefined;
+    this.followerShadow?.destroy();
+    this.followerShadow = undefined;
   }
 
   private track<T extends Phaser.GameObjects.GameObject>(obj: T): T {
@@ -4375,27 +4441,32 @@ export class OverworldScene extends Phaser.Scene {
   private refreshFollower() {
     this.followerSprite?.destroy();
     this.followerSprite = undefined;
+    this.followerShadow?.destroy();
+    this.followerShadow = undefined;
     const starterFollowerIds = new Set(['blazeling', 'finspark', 'bramblet']);
-    if (
-      !this.bridgeState.leadSpeciesId ||
-      !starterFollowerIds.has(this.bridgeState.leadSpeciesId) ||
-      !this.textures.exists(`kin_${this.bridgeState.leadSpeciesId}`)
-    ) {
+    const id = this.bridgeState.leadSpeciesId;
+    if (!id || !starterFollowerIds.has(id)) {
       return;
     }
+    const walkKey = `kin_${id}_walk`;
+    const hasWalkSheet = this.textures.exists(walkKey);
+    const texKey = hasWalkSheet ? walkKey : `kin_${id}`;
+    if (!this.textures.exists(texKey)) return;
+
+    const fx = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
+    const fy = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
+    this.followerShadow = this.add
+      .ellipse(fx, fy - 1, 20, 7, 0x0f172a, 0.28)
+      .setDepth(100 + this.prevTileY * 10 + 2);
     this.followerSprite = this.add
-      .image(
-        this.prevTileX * TILE_SIZE + TILE_SIZE / 2,
-        this.prevTileY * TILE_SIZE + TILE_SIZE - 2,
-        `kin_${this.bridgeState.leadSpeciesId}`,
-      )
-      .setOrigin(0.5, 0.85)
-      .setDisplaySize(34, 34)
+      .sprite(fx, fy, texKey, 0)
+      .setOrigin(0.5, 0.9)
+      .setDisplaySize(hasWalkSheet ? 38 : 34, hasWalkSheet ? 38 : 34)
       .setDepth(100 + this.prevTileY * 10 + 3);
     if (this.bridgeState.leadIsRadiant) {
       this.followerSprite.setTint(0xfef08a);
     }
-    this.updateFollowerFacing(this.facing);
+    this.updateFollowerFacing(this.facing, false);
   }
 
   update(time: number, delta: number) {
@@ -4484,7 +4555,7 @@ export class OverworldScene extends Phaser.Scene {
       this.updateWanderingNpcs(time);
     }
 
-    // Cute natural idle breathing & occasional playful micro-movements for your following starter Wildkin!
+    // Subtle, grounded idle tail-wag / shift using real animation frames (zero hopping or spinning!)
     if (
       this.followerSprite &&
       this.followerSprite.active &&
@@ -4493,55 +4564,17 @@ export class OverworldScene extends Phaser.Scene {
       !this.isWarping &&
       time >= this.nextFollowerIdleAt
     ) {
-      this.nextFollowerIdleAt = time + 3400 + Math.floor(Math.random() * 3200);
-      const fs = this.followerSprite;
-      const baseY = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
-      const moveType = Math.floor(Math.random() * 3);
-      if (moveType === 0) {
-        // Playful little double-hop & happy tail-wiggle!
-        this.tweens.add({
-          targets: fs,
-          y: baseY - 5,
-          angle: { from: -6, to: 6 },
-          duration: 160,
-          yoyo: true,
-          repeat: 1,
-          ease: 'Quad.easeOut',
-          onComplete: () => {
-            if (fs.active) {
-              fs.setAngle(0);
-              fs.y = baseY;
-            }
-          },
-        });
-      } else if (moveType === 1) {
-        // Curious head-tilt & tail sway
-        const tilt = Math.random() > 0.5 ? 9 : -9;
-        this.tweens.add({
-          targets: fs,
-          angle: tilt,
-          duration: 240,
-          yoyo: true,
-          hold: 260,
-          ease: 'Sine.easeInOut',
-          onComplete: () => {
-            if (fs.active) fs.setAngle(0);
-          },
-        });
-      } else {
-        // Relaxed little breathing stretch-squish
-        const origScaleX = fs.scaleX;
-        const origScaleY = fs.scaleY;
-        this.tweens.add({
-          targets: fs,
-          scaleX: origScaleX * 1.07,
-          scaleY: origScaleY * 0.91,
-          duration: 260,
-          yoyo: true,
-          ease: 'Sine.easeInOut',
-          onComplete: () => {
-            if (fs.active) fs.setScale(origScaleX, origScaleY);
-          },
+      this.nextFollowerIdleAt = time + 3200 + Math.floor(Math.random() * 2800);
+      const id = this.bridgeState.leadSpeciesId;
+      if (id && this.textures.exists(`kin_${id}_walk`) && !this.followerSprite.anims.isPlaying) {
+        const fs = this.followerSprite;
+        const baseFrame = this.getFollowerIdleFrame(this.followerDir);
+        const wagFrame = baseFrame + (Math.random() > 0.5 ? 1 : 3);
+        fs.setFrame(wagFrame);
+        this.time.delayedCall(220, () => {
+          if (fs.active && !this.isMoving && !fs.anims.isPlaying) {
+            fs.setFrame(baseFrame);
+          }
         });
       }
     }
@@ -4570,7 +4603,6 @@ export class OverworldScene extends Phaser.Scene {
         this.clearWalkPath();
       }
       this.facing = manualDir;
-      this.updateFollowerFacing(manualDir);
       const dx = manualDir === 'left' ? -1 : manualDir === 'right' ? 1 : 0;
       const dy = manualDir === 'up' ? -1 : manualDir === 'down' ? 1 : 0;
       const nextX = this.playerTileX + dx;
@@ -4579,6 +4611,7 @@ export class OverworldScene extends Phaser.Scene {
       if (this.canWalkTo(nextX, nextY)) {
         this.movePlayer(nextX, nextY, manualDir);
       } else {
+        this.updateFollowerFacing(manualDir, false);
         this.stopPlayerAnim();
       }
       return;
@@ -4626,7 +4659,6 @@ export class OverworldScene extends Phaser.Scene {
           const ny = this.playerTileY + sy;
           if (this.canWalkTo(nx, ny)) {
             this.facing = d;
-            this.updateFollowerFacing(d);
             this.movePlayer(nx, ny, d);
             return true;
           }
@@ -4687,6 +4719,7 @@ export class OverworldScene extends Phaser.Scene {
     this.playerSprite.anims.stop();
     const idleFrame = this.facing === 'down' ? 0 : this.facing === 'up' ? 3 : this.facing === 'left' ? 6 : 9;
     this.playerSprite.setFrame(idleFrame);
+    this.stopFollowerAnim();
   }
 
   private getRankBarrierBlock(
@@ -4827,43 +4860,29 @@ export class OverworldScene extends Phaser.Scene {
     if (this.followerSprite) {
       const fDestX = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
       const fDestY = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
-      this.updateFollowerFacing(dir);
+      this.updateFollowerFacing(dir, true);
       this.followerSprite.setDepth(100 + this.prevTileY * 10 + 3);
       this.tweens.killTweensOf(this.followerSprite);
-      this.followerStepParity = 1 - this.followerStepParity;
-      const strideTilt = this.followerStepParity === 0 ? 8 : -8;
-      const fs = this.followerSprite;
-      const baseScaleX = fs.scaleX;
-      const baseScaleY = fs.scaleY;
 
-      // Smooth horizontal glide + bouncy natural stride hop, tail/body sway & subtle step squash!
+      // Smooth, grounded walk glide synced with the true 4-frame leg & tail walk cycle!
       this.tweens.add({
-        targets: fs,
+        targets: this.followerSprite,
         x: fDestX,
+        y: fDestY,
         duration,
         ease: 'Linear',
       });
-      this.tweens.add({
-        targets: fs,
-        y: Math.min(fs.y, fDestY) - 4.5,
-        angle: strideTilt,
-        scaleX: baseScaleX * 0.95,
-        scaleY: baseScaleY * 1.06,
-        duration: Math.floor(duration * 0.5),
-        ease: 'Quad.easeOut',
-        onComplete: () => {
-          if (!fs.active) return;
-          this.tweens.add({
-            targets: fs,
-            y: fDestY,
-            angle: 0,
-            scaleX: baseScaleX,
-            scaleY: baseScaleY,
-            duration: Math.ceil(duration * 0.5),
-            ease: 'Quad.easeIn',
-          });
-        },
-      });
+      if (this.followerShadow && this.followerShadow.active) {
+        this.followerShadow.setDepth(100 + this.prevTileY * 10 + 2);
+        this.tweens.killTweensOf(this.followerShadow);
+        this.tweens.add({
+          targets: this.followerShadow,
+          x: fDestX,
+          y: fDestY - 1,
+          duration,
+          ease: 'Linear',
+        });
+      }
       this.nextFollowerIdleAt = this.time.now + 2400 + Math.floor(Math.random() * 2000);
     }
 

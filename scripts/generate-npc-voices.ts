@@ -87,6 +87,7 @@ for (const mapId of TARGET_MAPS) {
     }
     const lines = [
       ...(npc.dialogue ?? []),
+      ...(npc.dialogueByRank?.initiate ?? []),
       ...(npc.afterDefeatDialogue ?? []),
       ...(npc.afterDefeatedTrainerDialogue?.lines ?? []),
     ];

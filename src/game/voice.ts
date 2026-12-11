@@ -2,18 +2,22 @@
  * Deterministic 32-bit FNV-1a hash used by both the voice generator script and
  * the runtime player to map (speaker, dialogue line) -> /audio/voices/npc_<hash>.mp3.
  */
-export function normalizeVoiceKey(speaker: string, text: string): string {
+export function normalizeVoiceKey(speaker: string, text: string, playerName?: string): string {
   const cleanSpeaker = speaker.trim().toLowerCase();
-  const cleanText = text
+  let cleanText = text
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/\s+/g, ' ')
     .trim();
+  if (playerName && playerName.trim().length > 0) {
+    const escaped = playerName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    cleanText = cleanText.replace(new RegExp(`\\b${escaped}\\b`, 'g'), '{name}');
+  }
   return `${cleanSpeaker}|${cleanText}`;
 }
 
-export function hashVoiceLine(speaker: string, text: string): string {
-  const str = normalizeVoiceKey(speaker, text);
+export function hashVoiceLine(speaker: string, text: string, playerName?: string): string {
+  const str = normalizeVoiceKey(speaker, text, playerName);
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
@@ -72,7 +76,7 @@ class VoiceEngine {
     }
   }
 
-  playNpcLine(speaker: string, text: string) {
+  playNpcLine(speaker: string, text: string, playerName?: string) {
     if (!speaker || !text) return;
     // Skip non-character inanimate objects / system notices
     if (
@@ -84,7 +88,7 @@ class VoiceEngine {
       this.stop();
       return;
     }
-    const hash = hashVoiceLine(speaker, text);
+    const hash = hashVoiceLine(speaker, text, playerName);
     this.play(`npc_${hash}`);
   }
 

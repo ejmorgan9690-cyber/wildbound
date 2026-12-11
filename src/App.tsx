@@ -287,9 +287,9 @@ export function App() {
     }
     const line = dialogue.lines[dialogue.index];
     if (line) {
-      voice.playNpcLine(dialogue.speaker, line);
+      voice.playNpcLine(dialogue.speaker, line, progress.playerName);
     }
-  }, [dialogue, activeCutscene]);
+  }, [dialogue, activeCutscene, progress.playerName]);
 
   useEffect(() => {
     if (!started) {
