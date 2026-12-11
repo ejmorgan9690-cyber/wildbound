@@ -450,7 +450,8 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 3. HAND-PAINTED WEATHERED COBBLESTONE PLAZAS & ROADS
+  // 3. HAND-PAINTED WEATHERED COBBLESTONE PLAZAS & ROADS (Two-pass organic scalloped stone — ZERO grid seams!)
+  // Pass 3A: Soft organic mossy soil shadow ONLY around outer road perimeter
   for (let ty = 0; ty < map.height; ty++) {
     for (let tx = 0; tx < map.width; tx++) {
       if (!isCobbleTile(getTile(tx, ty))) continue;
@@ -458,29 +459,86 @@ export function renderOrganicGroundCanvas(
       const py = ty * S;
       const conn = (dx: number, dy: number) => {
         const nt = getTile(tx + dx, ty + dy);
-        return isCobbleTile(nt) || isPathTile(nt) || nt === TILES.DOOR;
+        return isCobbleTile(nt) || isPathTile(nt) || nt === TILES.BRIDGE || nt === TILES.DOOR;
       };
       const n = conn(0, -1);
       const s = conn(0, 1);
       const w = conn(-1, 0);
       const e = conn(1, 0);
-      const rad = 18;
-      const rTL = !n && !w ? rad : 0;
-      const rTR = !n && !e ? rad : 0;
-      const rBR = !s && !e ? rad : 0;
-      const rBL = !s && !w ? rad : 0;
-
-      // Soft mossy shadow rim
-      ctx.fillStyle = 'rgba(65, 58, 44, 0.35)';
-      drawRoundedMask(ctx, px - 3, py - 3, S + 6, S + 6, rTL + 2, rTR + 2, rBR + 2, rBL + 2);
+      const inset = 4;
+      const x0 = w ? px - 2 : px + inset - 4;
+      const y0 = n ? py - 2 : py + inset - 4;
+      const x1 = e ? px + S + 2 : px + S - inset + 4;
+      const y1 = s ? py + S + 2 : py + S - inset + 4;
+      const rad = 28;
+      ctx.fillStyle = 'rgba(54, 48, 36, 0.34)';
+      drawRoundedMask(
+        ctx,
+        x0,
+        y0,
+        x1 - x0,
+        y1 - y0,
+        !n && !w ? rad + 3 : 0,
+        !n && !e ? rad + 3 : 0,
+        !s && !e ? rad + 3 : 0,
+        !s && !w ? rad + 3 : 0,
+      );
       ctx.fill();
+    }
+  }
 
-      // Painted flagstone texture fill!
+  // Pass 3B: Seamless painted flagstone fill + organic stray border stones along grass edges
+  for (let ty = 0; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      if (!isCobbleTile(getTile(tx, ty))) continue;
+      const px = tx * S;
+      const py = ty * S;
+      const conn = (dx: number, dy: number) => {
+        const nt = getTile(tx + dx, ty + dy);
+        return isCobbleTile(nt) || isPathTile(nt) || nt === TILES.BRIDGE || nt === TILES.DOOR;
+      };
+      const n = conn(0, -1);
+      const s = conn(0, 1);
+      const w = conn(-1, 0);
+      const e = conn(1, 0);
+      const inset = 4;
+      const x0 = w ? px - 2 : px + inset;
+      const y0 = n ? py - 2 : py + inset;
+      const x1 = e ? px + S + 2 : px + S - inset;
+      const y1 = s ? py + S + 2 : py + S - inset;
+      const rad = 26;
+
       ctx.save();
-      drawRoundedMask(ctx, px - 1, py - 1, S + 2, S + 2, rTL, rTR, rBR, rBL);
+      drawRoundedMask(
+        ctx,
+        x0,
+        y0,
+        x1 - x0,
+        y1 - y0,
+        !n && !w ? rad : 0,
+        !n && !e ? rad : 0,
+        !s && !e ? rad : 0,
+        !s && !w ? rad : 0,
+      );
       ctx.fillStyle = patCobble ?? '#c4b89f';
       ctx.fill();
       ctx.restore();
+
+      // Organic weathered edging pebbles & subtle grass encroachment so stone roads feel hand-laid!
+      const drawEdgeStone = (cx: number, cy: number, rx: number, ry: number) => {
+        ctx.fillStyle = 'rgba(54, 48, 36, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(cx + 1, cy + 1.5, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#bfb39b';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      if (!w && hash2(tx, ty, 61) > 0.35) drawEdgeStone(px + 5, py + 18 + hash2(tx, ty, 62) * 26, 6, 4.5);
+      if (!e && hash2(tx, ty, 63) > 0.35) drawEdgeStone(px + S - 5, py + 18 + hash2(tx, ty, 64) * 26, 6, 4.5);
+      if (!n && hash2(tx, ty, 65) > 0.35) drawEdgeStone(px + 18 + hash2(tx, ty, 66) * 26, py + 5, 5.5, 4);
+      if (!s && hash2(tx, ty, 67) > 0.35) drawEdgeStone(px + 18 + hash2(tx, ty, 68) * 26, py + S - 5, 5.5, 4);
     }
   }
 
@@ -502,11 +560,11 @@ export function renderOrganicGroundCanvas(
       const e = same(1, 0);
 
       const inset = 5;
-      const x0 = w ? px - 2 : px + inset - 4;
-      const y0 = n ? py - 2 : py + inset - 4;
-      const x1 = e ? px + S + 2 : px + S - inset + 4;
-      const y1 = s ? py + S + 2 : py + S - inset + 4;
-      const rad = 24;
+      const x0 = w ? px - 2 : px + inset - 5;
+      const y0 = n ? py - 2 : py + inset - 5;
+      const x1 = e ? px + S + 2 : px + S - inset + 5;
+      const y1 = s ? py + S + 2 : py + S - inset + 5;
+      const rad = 32;
       const rTL = !n && !w ? rad : 0;
       const rTR = !n && !e ? rad : 0;
       const rBR = !s && !e ? rad : 0;
@@ -539,7 +597,7 @@ export function renderOrganicGroundCanvas(
       const y0 = n ? py - 2 : py + inset;
       const x1 = e ? px + S + 2 : px + S - inset;
       const y1 = s ? py + S + 2 : py + S - inset;
-      const rad = 20;
+      const rad = 28;
       const rTL = !n && !w ? rad : 0;
       const rTR = !n && !e ? rad : 0;
       const rBR = !s && !e ? rad : 0;
@@ -610,21 +668,26 @@ export function renderOrganicGroundCanvas(
       ctx.fillRect(px + 2, py + 7, S - 4, S);
 
       if (isVertical) {
+        const hasLeftBridge = getTile(tx - 1, ty) === TILES.BRIDGE;
+        const hasRightBridge = getTile(tx + 1, ty) === TILES.BRIDGE;
+        const bx0 = hasLeftBridge ? px : px + 3;
+        const bx1 = hasRightBridge ? px + S : px + S - 3;
+        const pL = hasLeftBridge ? px : px + 6;
+        const pR = hasRightBridge ? px + S : px + S - 6;
+
         ctx.fillStyle = '#9e6b3b';
-        ctx.fillRect(px + 3, py, S - 6, S);
+        ctx.fillRect(bx0, py, bx1 - bx0, S);
         for (let i = 0; i < 4; i++) {
           const plankY = py + i * 16;
           ctx.fillStyle = i % 2 === 0 ? '#b57f4b' : '#9c693a';
-          ctx.fillRect(px + 6, plankY + 1, S - 12, 13);
+          ctx.fillRect(pL, plankY + 1, pR - pL, 13);
           ctx.fillStyle = '#5c3818';
-          ctx.fillRect(px + 6, plankY + 14, S - 12, 2);
+          ctx.fillRect(pL, plankY + 14, pR - pL, 2);
           ctx.fillStyle = '#473628';
-          ctx.fillRect(px + 10, plankY + 6, 2.5, 2.5);
-          ctx.fillRect(px + S - 13, plankY + 6, 2.5, 2.5);
+          if (!hasLeftBridge) ctx.fillRect(px + 10, plankY + 6, 2.5, 2.5);
+          if (!hasRightBridge) ctx.fillRect(px + S - 13, plankY + 6, 2.5, 2.5);
         }
         // Only draw side rails on outer edges of multi-tile wide bridges!
-        const hasLeftBridge = getTile(tx - 1, ty) === TILES.BRIDGE;
-        const hasRightBridge = getTile(tx + 1, ty) === TILES.BRIDGE;
         if (!hasLeftBridge) {
           ctx.fillStyle = '#633c1b';
           ctx.fillRect(px + 1, py, 7, S);
@@ -638,20 +701,25 @@ export function renderOrganicGroundCanvas(
           ctx.fillRect(px + S - 6.5, py, 3.5, S);
         }
       } else {
+        const hasTopBridge = getTile(tx, ty - 1) === TILES.BRIDGE;
+        const hasBotBridge = getTile(tx, ty + 1) === TILES.BRIDGE;
+        const by0 = hasTopBridge ? py : py + 4;
+        const by1 = hasBotBridge ? py + S : py + S - 4;
+        const pT = hasTopBridge ? py : py + 7;
+        const pB = hasBotBridge ? py + S : py + S - 7;
+
         ctx.fillStyle = '#9e6b3b';
-        ctx.fillRect(px, py + 4, S, S - 8);
+        ctx.fillRect(px, by0, S, by1 - by0);
         for (let i = 0; i < 4; i++) {
           const plankX = px + i * 16;
           ctx.fillStyle = i % 2 === 0 ? '#b57f4b' : '#9c693a';
-          ctx.fillRect(plankX + 1, py + 7, 13, S - 14);
+          ctx.fillRect(plankX + 1, pT, 13, pB - pT);
           ctx.fillStyle = '#5c3818';
-          ctx.fillRect(plankX + 14, py + 7, 2, S - 14);
+          ctx.fillRect(plankX + 14, pT, 2, pB - pT);
           ctx.fillStyle = '#473628';
-          ctx.fillRect(plankX + 6, py + 11, 2.5, 2.5);
-          ctx.fillRect(plankX + 6, py + S - 14, 2.5, 2.5);
+          if (!hasTopBridge) ctx.fillRect(plankX + 6, py + 11, 2.5, 2.5);
+          if (!hasBotBridge) ctx.fillRect(plankX + 6, py + S - 14, 2.5, 2.5);
         }
-        const hasTopBridge = getTile(tx, ty - 1) === TILES.BRIDGE;
-        const hasBotBridge = getTile(tx, ty + 1) === TILES.BRIDGE;
         if (!hasTopBridge) {
           ctx.fillStyle = '#633c1b';
           ctx.fillRect(px, py + 2, S, 7);
@@ -764,7 +832,7 @@ export function renderOrganicGroundCanvas(
       const y0 = n ? py - 2 : py + inset;
       const x1 = e ? px + S + 2 : px + S - inset;
       const y1 = s ? py + S + 2 : py + S - inset;
-      const rad = 20;
+      const rad = 28;
       ctx.fillStyle = pal.tallBed;
       ctx.globalAlpha = 0.56;
       drawRoundedMask(

@@ -66,6 +66,7 @@ export class OverworldScene extends Phaser.Scene {
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
   private waterOverlays: Array<{ sprite: Phaser.GameObjects.TileSprite; speedX: number; phase: number }> = [];
+  private nextAmbientBirdAt = 0;
   private grassTileMap = new Map<string, Phaser.GameObjects.Image>();
   private blockedPropTiles = new Set<string>();
   private isPointerHeld = false;
@@ -225,6 +226,8 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_int_counter', '/sprites/prop-int-counter.png?v=hd3');
     this.load.image('prop_int_plant', '/sprites/prop-int-plant.png?v=hd3');
     this.load.image('prop_int_fireplace', '/sprites/prop-int-fireplace.png?v=hd3');
+    this.load.image('prop_notice_board', '/sprites/prop-notice-board.png?v=hd6');
+    this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd6');
     this.load.image('prop_archway', `/sprites/prop-archway.png?v=${v}`);
     this.load.image('prop_plaza', `/sprites/prop-plaza.png?v=${v}`);
     this.load.image('prop_lamp', `/sprites/prop-lamp.png?v=${v}`);
@@ -1332,7 +1335,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_p3_${mapId}`;
+        const texKey = `organic_ground_p4_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -1388,14 +1391,13 @@ export class OverworldScene extends Phaser.Scene {
                 this.add
                   .tileSprite(x0 + runW / 2, y0 + runH / 2, runW, runH, 'tex_water')
                   .setTileScale(0.26, 0.26)
-                  .setAlpha(0.46)
-                  .setBlendMode(Phaser.BlendModes.SCREEN)
+                  .setAlpha(0.74)
                   .setDepth(2),
               );
               ts.tilePositionX = (startX * 19 + wy * 31) % 256;
               this.waterOverlays.push({
                 sprite: ts,
-                speedX: 16 + (wy % 3) * 4,
+                speedX: 44 + (wy % 3) * 8,
                 phase: wy * 0.7 + startX * 0.3,
               });
             }
@@ -1420,46 +1422,44 @@ export class OverworldScene extends Phaser.Scene {
               this.animTiles.push({ img, frameA: TILES.LAVA_A, frameB: TILES.LAVA_B });
             }
           } else {
-            // Lively multi-layered animated water waves, drifting caustic ribbons & sunlit sparkles!
+            // Crisp animated sunlit water ripples & sparkling crests drifting on top of flowing water!
             if (tileId === TILES.WATER_A || tileId === TILES.WATER_B) {
               const phase = (x * 7 + y * 13) % 5;
               const wx = x * TILE_SIZE + 8 + ((x * 11 + y * 5) % 14);
               const wy = y * TILE_SIZE + 8 + ((x * 3 + y * 9) % 14);
 
-              // Flowing translucent wave ripple on every water tile
               const wave = this.track(
                 this.add
-                  .ellipse(wx, wy, 13, 2.8, 0xbae6fd, 0.42)
-                  .setDepth(2),
+                  .ellipse(wx, wy, 14, 3.0, 0xe0f2fe, 0.68)
+                  .setDepth(3),
               );
               this.tweens.add({
                 targets: wave,
-                x: wx + 7,
-                scaleX: { from: 0.72, to: 1.28 },
-                alpha: { from: 0.14, to: 0.56 },
-                duration: 1400 + phase * 240,
-                delay: phase * 180,
+                x: wx + 11,
+                scaleX: { from: 0.65, to: 1.35 },
+                alpha: { from: 0.16, to: 0.78 },
+                duration: 1250 + phase * 220,
+                delay: phase * 160,
                 yoyo: true,
                 repeat: -1,
                 ease: 'Sine.easeInOut',
               });
 
-              // Secondary counter-drifting sunlit sparkle crest on staggered water tiles
               if ((x + y) % 2 === 0) {
                 const sx = x * TILE_SIZE + 16;
                 const sy = y * TILE_SIZE + 21;
                 const crest = this.track(
                   this.add
-                    .ellipse(sx, sy, 9, 2.0, 0xf0f9ff, 0.52)
-                    .setDepth(2),
+                    .ellipse(sx, sy, 10, 2.2, 0xffffff, 0.72)
+                    .setDepth(3),
                 );
                 this.tweens.add({
                   targets: crest,
-                  x: sx - 6,
+                  x: sx - 9,
                   y: sy - 2,
-                  scaleX: { from: 0.55, to: 1.2 },
-                  alpha: { from: 0.08, to: 0.68 },
-                  duration: 1150 + ((x * 5 + y * 3) % 4) * 210,
+                  scaleX: { from: 0.5, to: 1.25 },
+                  alpha: { from: 0.1, to: 0.85 },
+                  duration: 1050 + ((x * 5 + y * 3) % 4) * 190,
                   yoyo: true,
                   repeat: -1,
                   ease: 'Sine.easeInOut',
@@ -1750,6 +1750,11 @@ export class OverworldScene extends Phaser.Scene {
       this.checkWaystoneProximity();
     };
 
+    const prevWasInterior = this.mapDef?.isInterior ?? false;
+    const nextIsInterior = MAPS[mapId]?.isInterior ?? false;
+    if (withFade && (prevWasInterior !== nextIsInterior)) {
+      sfx.doorCreak();
+    }
     this.isWarping = true;
     this.isMoving = false;
     this.clearWalkPath();
@@ -1978,6 +1983,115 @@ export class OverworldScene extends Phaser.Scene {
             .setScale(0.72)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
+        // Warm golden lantern glow halo pulsing gently around every streetlamp!
+        const halo = this.track(
+          this.add
+            .circle(lx * TILE_SIZE, ly * TILE_SIZE - 28, 22, 0xfde68a, 0.16)
+            .setDepth(100 + Math.floor(ly) * 10 + 3),
+        );
+        this.tweens.add({
+          targets: halo,
+          alpha: { from: 0.1, to: 0.24 },
+          scale: { from: 0.92, to: 1.1 },
+          duration: 1500 + Math.floor(lx * 70) % 500,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      // Medieval Town Notice Board in Sunmeadow Square (tile (10, 9) — solid & inspectable!)
+      if (this.textures.exists('prop_notice_board')) {
+        this.track(
+          this.add
+            .ellipse(10.5 * TILE_SIZE, 9.85 * TILE_SIZE, 36, 12, 0x0f172a, 0.34)
+            .setDepth(100 + 9 * 10),
+        );
+        this.track(
+          this.add
+            .image(10.5 * TILE_SIZE, 9.85 * TILE_SIZE, 'prop_notice_board')
+            .setOrigin(0.5, 0.88)
+            .setDisplaySize(44, 52)
+            .setDepth(100 + 9 * 10 + 3),
+        );
+        this.blockedPropTiles.add('10,9');
+      }
+
+      // Medieval Stone Wishing Well in South Lane Meadow Garden (tile (22, 22) — solid & inspectable!)
+      if (this.textures.exists('prop_stone_well')) {
+        this.track(
+          this.add
+            .ellipse(22.5 * TILE_SIZE, 22.88 * TILE_SIZE, 40, 14, 0x0f172a, 0.34)
+            .setDepth(100 + 22 * 10),
+        );
+        this.track(
+          this.add
+            .image(22.5 * TILE_SIZE, 22.88 * TILE_SIZE, 'prop_stone_well')
+            .setOrigin(0.5, 0.88)
+            .setDisplaySize(46, 62)
+            .setDepth(100 + 22 * 10 + 3),
+        );
+        this.blockedPropTiles.add('22,22');
+      }
+
+      // Cozy drifting chimney smoke wisps curling up from cottage & sanctuary hearths
+      const chimneys: Array<[number, number]> = [
+        [20.4, 4.3],
+        [14.2, 14.8],
+        [30.2, 4.8],
+        [30.2, 14.8],
+        [8.2, 21.8],
+        [15.2, 21.8],
+      ];
+      for (const [cx, cy] of chimneys) {
+        for (let p = 0; p < 3; p++) {
+          const puff = this.track(
+            this.add
+              .circle(cx * TILE_SIZE, cy * TILE_SIZE, 4.5 + p, 0xf8fafc, 0.34)
+              .setDepth(420),
+          );
+          this.tweens.add({
+            targets: puff,
+            x: cx * TILE_SIZE + 14 + p * 4,
+            y: cy * TILE_SIZE - 34 - p * 8,
+            scale: { from: 0.65, to: 2.2 },
+            alpha: { from: 0.36, to: 0 },
+            duration: 2800 + p * 400,
+            delay: p * 950,
+            repeat: -1,
+            ease: 'Sine.easeOut',
+          });
+        }
+      }
+
+      // Fluttering golden & sky-blue meadow butterflies drifting over village flower gardens
+      const butterflySpots: Array<[number, number, number]> = [
+        [5.5, 16.0, 0xfbbf24],
+        [22.5, 23.0, 0x7dd3fc],
+        [25.5, 13.5, 0xf472b6],
+        [17.5, 14.5, 0xfde047],
+      ];
+      for (const [bx, by, col] of butterflySpots) {
+        const bf = this.track(
+          this.add.ellipse(bx * TILE_SIZE, by * TILE_SIZE, 6, 4, col, 0.9).setDepth(450),
+        );
+        this.tweens.add({
+          targets: bf,
+          x: bx * TILE_SIZE + 26,
+          y: by * TILE_SIZE - 14,
+          duration: 2600 + Math.floor(bx * 90) % 900,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        this.tweens.add({
+          targets: bf,
+          scaleY: { from: 0.35, to: 1.15 },
+          duration: 180,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
       }
       this.track(
         this.add
@@ -3666,8 +3780,22 @@ export class OverworldScene extends Phaser.Scene {
       for (const w of this.waterOverlays) {
         if (!w.sprite.active) continue;
         w.sprite.tilePositionX += w.speedX * dt;
-        w.sprite.tilePositionY = Math.sin(time * 0.0018 + w.phase) * 9;
+        w.sprite.tilePositionY = Math.sin(time * 0.0022 + w.phase) * 14;
       }
+    }
+    // Soft distant meadow birdsong in peaceful outdoor village & meadow zones
+    if (
+      !this.bridgeState.paused &&
+      !this.mapDef?.isInterior &&
+      (this.mapDef?.id === 'sunmeadow_village' ||
+        this.mapDef?.id === 'route_1' ||
+        this.mapDef?.id === 'sunmeadow_orchard') &&
+      time >= this.nextAmbientBirdAt
+    ) {
+      if (this.nextAmbientBirdAt > 0) {
+        sfx.villageBird();
+      }
+      this.nextAmbientBirdAt = time + 16_000 + Math.floor(Math.random() * 10_000);
     }
     const worldW = (this.mapDef?.width ?? 20) * TILE_SIZE;
     const worldH = (this.mapDef?.height ?? 20) * TILE_SIZE;

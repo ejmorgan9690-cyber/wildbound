@@ -402,8 +402,15 @@ function buildSunmeadowVillage(): GameMapDef {
   g[24][13] = TILES.DOOR;
   g[24][14] = TILES.DOOR;
 
-  // Village Brook & Pond (Center-South) with wooden bridge!
+  // Village Brook & Natural Organic Pond (Center-South) with unified timber bridge!
   fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
+  // Sculpt natural organic pond banks instead of a flat rectangle
+  g[15][16] = TILES.GRASS;
+  g[15][22] = TILES.FLOWERS;
+  g[18][16] = TILES.FLOWERS;
+  g[18][22] = TILES.GRASS;
+  g[16][23] = TILES.WATER_A;
+  g[17][23] = TILES.WATER_A;
   fillRect(g, 18, 15, 2, 4, TILES.BRIDGE);
 
   // Decorative fences & signs
@@ -616,6 +623,8 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
       { x: 10, y: 3, text: 'NORTH: Route 1 (Dewdrop Trail) -> Sunlit Clearing. Sworn Initiates and above only!' },
       { x: 10, y: 25, text: 'SOUTH LANE — Kael’s Family Cottage (East) & Carpenter Rowan’s Workshop (West).' },
+      { x: 10, y: 9, text: '✦ SUNMEADOW NOTICE BOARD ✦  • "Bounty: Sightings of Shadow Syndicate scouts near Blossom Orchard — report to Elder Maeve!"  • "Talia’s Hearth Bakery: Fresh Sunberry Tarts every dawn!"  • "Order Registry: Complete your Bonding Rite at the Guildhall to earn Initiate rank."' },
+      { x: 22, y: 22, text: 'SUNMEADOW WISHING WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
     ],
     pickups: [
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
@@ -3894,6 +3903,10 @@ function buildKaelHome(): GameMapDef {
         ],
       },
     ],
+    signs: [
+      { x: 11, y: 8, text: 'KAEL’S TRAINING JOURNAL — "Goal #1: Beat {name} in our first spar. Goal #2: Make Seeker before autumn. Goal #3: Find out what that rift in the sky really was..."' },
+      { x: 11, y: 9, text: 'KAEL’S TRAINING JOURNAL — "Goal #1: Beat {name} in our first spar. Goal #2: Make Seeker before autumn. Goal #3: Find out what that rift in the sky really was..."' },
+    ],
   });
 }
 
@@ -3922,6 +3935,10 @@ function buildOrinCottage(): GameMapDef {
           'If you ever find a faded Treasure Map bottle out in the wilds, read the landmark sketch carefully—the crimson X always lines up with a real spot on the map.',
         ],
       },
+    ],
+    signs: [
+      { x: 11, y: 8, text: 'KEEPER ORIN’S LEYLINE ATLAS — Ancient ink sketches trace glowing Waystones from Sunmeadow all the way north to the Celestial Summit.' },
+      { x: 11, y: 9, text: 'KEEPER ORIN’S LEYLINE ATLAS — Ancient ink sketches trace glowing Waystones from Sunmeadow all the way north to the Celestial Summit.' },
     ],
   });
 }
@@ -3962,6 +3979,10 @@ function buildTaliaCottage(): GameMapDef {
         },
       },
     ],
+    signs: [
+      { x: 11, y: 8, text: 'TALIA’S RECIPE BOOK — "Sunberry Meadow Tart: Crushed golden honeyberries, warm hearth butter, and a pinch of orchard blossom sugar."' },
+      { x: 11, y: 9, text: 'TALIA’S RECIPE BOOK — "Sunberry Meadow Tart: Crushed golden honeyberries, warm hearth butter, and a pinch of orchard blossom sugar."' },
+    ],
   });
 }
 
@@ -3990,6 +4011,10 @@ function buildRowanCottage(): GameMapDef {
           'Sunmeadow may be small, {name}, but every single roof here has a story!',
         ],
       },
+    ],
+    signs: [
+      { x: 11, y: 8, text: 'ROWAN’S CARVING BENCH — Tiny hand-whittled oak figurines of Blazeling, Finspark, and Bramblet sit neatly beside wood shavings.' },
+      { x: 11, y: 9, text: 'ROWAN’S CARVING BENCH — Tiny hand-whittled oak figurines of Blazeling, Finspark, and Bramblet sit neatly beside wood shavings.' },
     ],
   });
 }

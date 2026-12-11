@@ -308,6 +308,19 @@ class RetroSoundEngine {
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
     notes.forEach((n, i) => this.tone(n, i === 5 ? 0.42 : 0.11, 'triangle', 0.11, i * 0.085));
   }
+
+  doorCreak() {
+    // Warm medieval oak door latch & subtle timber creak when entering/exiting cottages
+    this.tone(210, 0.06, 'triangle', 0.08, 0, 145);
+    this.tone(310, 0.14, 'sine', 0.045, 0.05, 420);
+    this.noiseBurst(0.08, 'bandpass', 680, 0.06, 0.04, 1.8);
+  }
+
+  villageBird() {
+    // Soft distant meadow songbird double-chirp
+    this.tone(2480, 0.07, 'sine', 0.028, 0, 3120);
+    this.tone(2940, 0.09, 'sine', 0.024, 0.1, 2320);
+  }
 }
 
 export const sfx = new RetroSoundEngine();
