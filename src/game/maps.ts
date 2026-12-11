@@ -532,7 +532,7 @@ function buildSunmeadowVillage(): GameMapDef {
       },
       {
         id: 'village_kid',
-        name: 'Youngster Leo',
+        name: 'Apprentice Leo',
         role: 'villager',
         spriteRow: 4,
         spriteId: 10,
@@ -1071,7 +1071,7 @@ function buildRoute1(): GameMapDef {
     npcs: [
       {
         id: 'trainer_pip',
-        name: 'Youngster Pip',
+        name: 'Squire Pip',
         role: 'trainer',
         spriteRow: 4,
         spriteId: 10,
@@ -1157,7 +1157,7 @@ function buildRoute1(): GameMapDef {
       },
       {
         id: 'trainer_bren',
-        name: 'Hiker Bren',
+        name: 'Mountaineer Bren',
         role: 'trainer',
         spriteRow: 5,
         spriteId: 5,
@@ -1223,7 +1223,7 @@ function buildRoute1(): GameMapDef {
       },
       {
         id: 'r1_villager_toby',
-        name: 'Fisher Toby',
+        name: 'Riverfolk Toby',
         role: 'villager',
         spriteRow: 5,
         spriteId: 9,
@@ -1380,7 +1380,7 @@ function buildSunmeadowOrchard(): GameMapDef {
       },
       {
         id: 'trainer_claire',
-        name: 'Picnicker Claire',
+        name: 'Herbalist Claire',
         role: 'trainer',
         spriteRow: 2,
         spriteId: 2,
@@ -1535,7 +1535,7 @@ function buildDewdropBrook(): GameMapDef {
     npcs: [
       {
         id: 'brook_traveler',
-        name: 'Camper Sam',
+        name: 'Trailhand Sam',
         role: 'villager',
         spriteRow: 4,
         spriteId: 10,
@@ -2755,7 +2755,7 @@ function buildWhisperingWoods(): GameMapDef {
       },
       {
         id: 'woods_camper',
-        name: 'Camper Jonas',
+        name: 'Pathfinder Jonas',
         role: 'villager',
         spriteRow: 4,
         spriteId: 10,

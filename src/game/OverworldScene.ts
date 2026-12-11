@@ -65,6 +65,7 @@ export class OverworldScene extends Phaser.Scene {
   private mapDef!: GameMapDef;
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
+  private waterOverlays: Array<{ sprite: Phaser.GameObjects.TileSprite; speedX: number; phase: number }> = [];
   private grassTileMap = new Map<string, Phaser.GameObjects.Image>();
   private blockedPropTiles = new Set<string>();
   private isPointerHeld = false;
@@ -211,14 +212,15 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_oak', `/sprites/prop-tree-oak.png?v=${v}`);
     this.load.image('prop_pine', `/sprites/prop-tree-pine.png?v=${v}`);
     this.load.image('prop_blossom', `/sprites/prop-tree-blossom.png?v=${v}`);
-    this.load.image('prop_lab', `/sprites/prop-lab.png?v=${v}`);
-    this.load.image('prop_sanctuary', `/sprites/prop-sanctuary.png?v=${v}`);
+    this.load.image('prop_lab', '/sprites/prop-lab.png?v=hd5');
+    this.load.image('prop_sanctuary', '/sprites/prop-sanctuary.png?v=hd5');
     this.load.image('prop_clinic', `/sprites/prop-clinic.png?v=${v}`);
-    this.load.image('prop_shop', `/sprites/prop-shop.png?v=${v}`);
+    this.load.image('prop_shop', '/sprites/prop-shop.png?v=hd5');
     this.load.image('prop_cottage', '/sprites/prop-cottage.png?v=hd4');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
     this.load.image('prop_int_display_case', '/sprites/prop-int-display-case.png?v=hd3');
     this.load.image('prop_int_bed', '/sprites/prop-int-bed.png?v=hd3');
+    this.load.image('prop_int_healer_bed', '/sprites/prop-int-healer-bed.png?v=hd5');
     this.load.image('prop_int_apothecary', '/sprites/prop-int-apothecary.png?v=hd3');
     this.load.image('prop_int_counter', '/sprites/prop-int-counter.png?v=hd3');
     this.load.image('prop_int_plant', '/sprites/prop-int-plant.png?v=hd3');
@@ -1248,6 +1250,7 @@ export class OverworldScene extends Phaser.Scene {
     this.worldObjects.forEach((o) => o.destroy());
     this.worldObjects = [];
     this.animTiles = [];
+    this.waterOverlays = [];
     this.grassTileMap.clear();
     this.blockedPropTiles.clear();
     this.isPointerHeld = false;
@@ -1356,6 +1359,48 @@ export class OverworldScene extends Phaser.Scene {
             .setDisplaySize(this.mapDef.width * TILE_SIZE, this.mapDef.height * TILE_SIZE)
             .setDepth(1),
         );
+
+        // Real continuously flowing & rippling caustic water overlay across all organic ponds & streams!
+        if (this.textures.exists('tex_water')) {
+          const isWater = (tx: number, ty: number) => {
+            const t = this.mapDef.grid[ty]?.[tx];
+            return t === TILES.WATER_A || t === TILES.WATER_B;
+          };
+          for (let wy = 0; wy < this.mapDef.height; wy++) {
+            let wx = 0;
+            while (wx < this.mapDef.width) {
+              if (!isWater(wx, wy)) {
+                wx++;
+                continue;
+              }
+              const startX = wx;
+              while (wx < this.mapDef.width && isWater(wx, wy)) wx++;
+              const endX = wx - 1;
+              const padL = startX > 0 && isWater(startX - 1, wy) ? 0 : 4;
+              const padR = endX < this.mapDef.width - 1 && isWater(endX + 1, wy) ? 0 : 4;
+              const padT = wy > 0 && isWater(startX, wy - 1) ? 0 : 4;
+              const padB = wy < this.mapDef.height - 1 && isWater(startX, wy + 1) ? 0 : 4;
+              const x0 = startX * TILE_SIZE + padL;
+              const y0 = wy * TILE_SIZE + padT;
+              const runW = Math.max(8, (endX - startX + 1) * TILE_SIZE - padL - padR);
+              const runH = Math.max(8, TILE_SIZE - padT - padB);
+              const ts = this.track(
+                this.add
+                  .tileSprite(x0 + runW / 2, y0 + runH / 2, runW, runH, 'tex_water')
+                  .setTileScale(0.26, 0.26)
+                  .setAlpha(0.46)
+                  .setBlendMode(Phaser.BlendModes.SCREEN)
+                  .setDepth(2),
+              );
+              ts.tilePositionX = (startX * 19 + wy * 31) % 256;
+              this.waterOverlays.push({
+                sprite: ts,
+                speedX: 16 + (wy % 3) * 4,
+                phase: wy * 0.7 + startX * 0.3,
+              });
+            }
+          }
+        }
       }
 
       for (let y = 0; y < this.mapDef.height; y++) {
@@ -2846,12 +2891,12 @@ export class OverworldScene extends Phaser.Scene {
       // Hand-Painted Oak & Brass Apothecary Counter in front of Healer Mira (depth 147!)
       this.placeSolidInteriorProp('prop_int_counter', 6.8, 4.85, 168, 48, [], 147);
 
-      // Left Wall: Two Hand-Painted Cozy Wildkin Recovery Beds (SOLID!)
+      // Left Wall: Two Hand-Painted Medieval Healer's Infirmary Beds (SOLID!)
       this.placeSolidInteriorProp(
-        'prop_int_bed',
+        'prop_int_healer_bed',
         2.0,
         5.5,
-        58,
+        62,
         74,
         [
           [1, 4],
@@ -2863,10 +2908,10 @@ export class OverworldScene extends Phaser.Scene {
         ],
       );
       this.placeSolidInteriorProp(
-        'prop_int_bed',
+        'prop_int_healer_bed',
         2.0,
         8.6,
-        58,
+        62,
         74,
         [
           [1, 8],
@@ -2953,12 +2998,12 @@ export class OverworldScene extends Phaser.Scene {
       // Hand-Painted Triage Reception Counter in front of Medic Clara
       this.placeSolidInteriorProp('prop_int_counter', 6.8, 4.85, 168, 48, [], 147);
 
-      // Hand-Painted Recovery Beds on Left & Right (clear of bookshelves at x=1 & x=12, SOLID!)
+      // Hand-Painted Healer's Infirmary Recovery Beds on Left & Right (clear of bookshelves at x=1 & x=12, SOLID!)
       this.placeSolidInteriorProp(
-        'prop_int_bed',
+        'prop_int_healer_bed',
         2.9,
         7.0,
-        52,
+        58,
         70,
         [
           [2, 6],
@@ -2968,10 +3013,10 @@ export class OverworldScene extends Phaser.Scene {
         ],
       );
       this.placeSolidInteriorProp(
-        'prop_int_bed',
+        'prop_int_healer_bed',
         11.0,
         7.0,
-        52,
+        58,
         70,
         [
           [10, 6],
@@ -3617,6 +3662,13 @@ export class OverworldScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     const dt = delta / 1000;
+    if (this.waterOverlays.length > 0) {
+      for (const w of this.waterOverlays) {
+        if (!w.sprite.active) continue;
+        w.sprite.tilePositionX += w.speedX * dt;
+        w.sprite.tilePositionY = Math.sin(time * 0.0018 + w.phase) * 9;
+      }
+    }
     const worldW = (this.mapDef?.width ?? 20) * TILE_SIZE;
     const worldH = (this.mapDef?.height ?? 20) * TILE_SIZE;
     for (const p of this.particles) {
