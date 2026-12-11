@@ -213,6 +213,7 @@ class SolaraMusicEngine {
   private overworldMuted = false;
   private battleVolume = 0.5;
   private battleMuted = false;
+  private voiceDucking = false;
   private unlocked = false;
 
   constructor() {
@@ -264,14 +265,22 @@ class SolaraMusicEngine {
   private applyGains() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
+    const duckMult = this.voiceDucking ? 0.62 : 1.0;
+    const ramp = this.voiceDucking ? 0.08 : 0.18;
     if (this.overworldGain) {
-      const target = this.overworldMuted ? 0 : Math.max(0, Math.min(1, this.overworldVolume)) * 0.34;
-      this.overworldGain.gain.setTargetAtTime(target, now, 0.05);
+      const target = this.overworldMuted ? 0 : Math.max(0, Math.min(1, this.overworldVolume)) * 0.34 * duckMult;
+      this.overworldGain.gain.setTargetAtTime(target, now, ramp);
     }
     if (this.battleGain) {
-      const target = this.battleMuted ? 0 : Math.max(0, Math.min(1, this.battleVolume)) * 0.28;
-      this.battleGain.gain.setTargetAtTime(target, now, 0.05);
+      const target = this.battleMuted ? 0 : Math.max(0, Math.min(1, this.battleVolume)) * 0.28 * duckMult;
+      this.battleGain.gain.setTargetAtTime(target, now, ramp);
     }
+  }
+
+  public setVoiceDucking(ducking: boolean) {
+    if (this.voiceDucking === ducking) return;
+    this.voiceDucking = ducking;
+    this.applyGains();
   }
 
   public setOverworldSettings(volume: number, muted: boolean) {
