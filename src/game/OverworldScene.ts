@@ -1391,14 +1391,14 @@ export class OverworldScene extends Phaser.Scene {
                 this.add
                   .tileSprite(x0 + runW / 2, y0 + runH / 2, runW, runH, 'tex_water')
                   .setTileScale(0.26, 0.26)
-                  .setAlpha(0.74)
+                  .setAlpha(0.62)
                   .setDepth(2),
               );
               ts.tilePositionX = (startX * 19 + wy * 31) % 256;
               this.waterOverlays.push({
                 sprite: ts,
-                speedX: 44 + (wy % 3) * 8,
-                phase: wy * 0.7 + startX * 0.3,
+                speedX: ts.tilePositionX,
+                phase: wy * 0.65 + startX * 0.25,
               });
             }
           }
@@ -1430,16 +1430,16 @@ export class OverworldScene extends Phaser.Scene {
 
               const wave = this.track(
                 this.add
-                  .ellipse(wx, wy, 14, 3.0, 0xe0f2fe, 0.68)
+                  .ellipse(wx, wy, 12, 2.4, 0xe0f2fe, 0.45)
                   .setDepth(3),
               );
               this.tweens.add({
                 targets: wave,
-                x: wx + 11,
-                scaleX: { from: 0.65, to: 1.35 },
-                alpha: { from: 0.16, to: 0.78 },
-                duration: 1250 + phase * 220,
-                delay: phase * 160,
+                x: wx + 4,
+                scaleX: { from: 0.78, to: 1.18 },
+                alpha: { from: 0.12, to: 0.5 },
+                duration: 2400 + phase * 320,
+                delay: phase * 220,
                 yoyo: true,
                 repeat: -1,
                 ease: 'Sine.easeInOut',
@@ -1450,16 +1450,16 @@ export class OverworldScene extends Phaser.Scene {
                 const sy = y * TILE_SIZE + 21;
                 const crest = this.track(
                   this.add
-                    .ellipse(sx, sy, 10, 2.2, 0xffffff, 0.72)
+                    .ellipse(sx, sy, 8, 1.8, 0xffffff, 0.48)
                     .setDepth(3),
                 );
                 this.tweens.add({
                   targets: crest,
-                  x: sx - 9,
-                  y: sy - 2,
-                  scaleX: { from: 0.5, to: 1.25 },
-                  alpha: { from: 0.1, to: 0.85 },
-                  duration: 1050 + ((x * 5 + y * 3) % 4) * 190,
+                  x: sx - 3,
+                  y: sy - 1,
+                  scaleX: { from: 0.65, to: 1.15 },
+                  alpha: { from: 0.08, to: 0.52 },
+                  duration: 2100 + ((x * 5 + y * 3) % 4) * 280,
                   yoyo: true,
                   repeat: -1,
                   ease: 'Sine.easeInOut',
@@ -3777,10 +3777,11 @@ export class OverworldScene extends Phaser.Scene {
   update(time: number, delta: number) {
     const dt = delta / 1000;
     if (this.waterOverlays.length > 0) {
+      // Calm, tranquil pond ripple — gentle back-and-forth breeze shimmer rather than a rushing river
       for (const w of this.waterOverlays) {
         if (!w.sprite.active) continue;
-        w.sprite.tilePositionX += w.speedX * dt;
-        w.sprite.tilePositionY = Math.sin(time * 0.0022 + w.phase) * 14;
+        w.sprite.tilePositionX = w.speedX + Math.sin(time * 0.00085 + w.phase) * 12;
+        w.sprite.tilePositionY = Math.cos(time * 0.00065 + w.phase) * 6;
       }
     }
     // Soft distant meadow birdsong in peaceful outdoor village & meadow zones
