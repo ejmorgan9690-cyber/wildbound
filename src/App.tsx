@@ -539,7 +539,9 @@ export function App() {
       }),
       gameBus.on('dialogue:dismiss', () => {
         setDialogue((prev) => {
-          if (prev?.onComplete) {
+          // Only trigger onComplete (such as opening a clue map or granting a quest) if the player
+          // reached the final line; clicking away mid-conversation simply closes the box cleanly.
+          if (prev?.onComplete && prev.index + 1 >= prev.lines.length) {
             const cb = prev.onComplete;
             setTimeout(cb, 0);
           }

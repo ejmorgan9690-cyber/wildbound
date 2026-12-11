@@ -222,6 +222,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_int_apothecary', '/sprites/prop-int-apothecary.png?v=hd3');
     this.load.image('prop_int_counter', '/sprites/prop-int-counter.png?v=hd3');
     this.load.image('prop_int_plant', '/sprites/prop-int-plant.png?v=hd3');
+    this.load.image('prop_int_fireplace', '/sprites/prop-int-fireplace.png?v=hd3');
     this.load.image('prop_archway', `/sprites/prop-archway.png?v=${v}`);
     this.load.image('prop_plaza', `/sprites/prop-plaza.png?v=${v}`);
     this.load.image('prop_lamp', `/sprites/prop-lamp.png?v=${v}`);
@@ -1374,24 +1375,51 @@ export class OverworldScene extends Phaser.Scene {
               this.animTiles.push({ img, frameA: TILES.LAVA_A, frameB: TILES.LAVA_B });
             }
           } else {
-            // Subtle animated shimmer ripples on organic water & magma pools!
-            if ((tileId === TILES.WATER_A || tileId === TILES.WATER_B) && (x * 7 + y * 13) % 3 === 0) {
-              const rx = x * TILE_SIZE + 10 + ((x * 11 + y * 5) % 12);
-              const ry = y * TILE_SIZE + 10 + ((x * 3 + y * 9) % 12);
-              const glint = this.track(
+            // Lively multi-layered animated water waves, drifting caustic ribbons & sunlit sparkles!
+            if (tileId === TILES.WATER_A || tileId === TILES.WATER_B) {
+              const phase = (x * 7 + y * 13) % 5;
+              const wx = x * TILE_SIZE + 8 + ((x * 11 + y * 5) % 14);
+              const wy = y * TILE_SIZE + 8 + ((x * 3 + y * 9) % 14);
+
+              // Flowing translucent wave ripple on every water tile
+              const wave = this.track(
                 this.add
-                  .ellipse(rx, ry, 10, 2.2, 0xe0f2fe, 0.36)
+                  .ellipse(wx, wy, 13, 2.8, 0xbae6fd, 0.42)
                   .setDepth(2),
               );
               this.tweens.add({
-                targets: glint,
-                x: rx + 5,
-                alpha: { from: 0.14, to: 0.52 },
-                duration: 1300 + ((x + y) % 4) * 260,
+                targets: wave,
+                x: wx + 7,
+                scaleX: { from: 0.72, to: 1.28 },
+                alpha: { from: 0.14, to: 0.56 },
+                duration: 1400 + phase * 240,
+                delay: phase * 180,
                 yoyo: true,
                 repeat: -1,
                 ease: 'Sine.easeInOut',
               });
+
+              // Secondary counter-drifting sunlit sparkle crest on staggered water tiles
+              if ((x + y) % 2 === 0) {
+                const sx = x * TILE_SIZE + 16;
+                const sy = y * TILE_SIZE + 21;
+                const crest = this.track(
+                  this.add
+                    .ellipse(sx, sy, 9, 2.0, 0xf0f9ff, 0.52)
+                    .setDepth(2),
+                );
+                this.tweens.add({
+                  targets: crest,
+                  x: sx - 6,
+                  y: sy - 2,
+                  scaleX: { from: 0.55, to: 1.2 },
+                  alpha: { from: 0.08, to: 0.68 },
+                  duration: 1150 + ((x * 5 + y * 3) % 4) * 210,
+                  yoyo: true,
+                  repeat: -1,
+                  ease: 'Sine.easeInOut',
+                });
+              }
             } else if ((tileId === TILES.LAVA_A || tileId === TILES.LAVA_B) && (x + y) % 2 === 0) {
               const lx = x * TILE_SIZE + 16;
               const ly = y * TILE_SIZE + 16;
@@ -1521,13 +1549,13 @@ export class OverworldScene extends Phaser.Scene {
         const idleFrame = this.getDirIdleFrame(npc.facing);
 
         const shadow = this.add
-          .ellipse(px + (isPet ? 0 : 2), py + (isPet ? 1 : -2), isPet ? 24 : 24, isPet ? 8 : 9, 0x0b1724, 0.36)
+          .ellipse(px + (isPet ? 0 : 2), py + (isPet ? 1 : -2), isPet ? 18 : 24, isPet ? 6 : 9, 0x0b1724, 0.36)
           .setDepth(100 + npc.y * 10 + 1);
         const sprite = isPet && this.textures.exists(petTexKey)
           ? this.add
               .sprite(px, py + 2, petTexKey)
               .setOrigin(0.5, 0.94)
-              .setDisplaySize(34, 34)
+              .setDisplaySize(24, 24)
               .setDepth(100 + npc.y * 10 + 4)
           : this.add
               .sprite(
@@ -1555,7 +1583,7 @@ export class OverworldScene extends Phaser.Scene {
         }
 
         const label = this.add
-          .text(px, isPet ? py - 38 : py - 52, npc.name, {
+          .text(px, isPet ? py - 28 : py - 52, npc.name, {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '10px',
             fontStyle: 'bold',
@@ -2624,8 +2652,6 @@ export class OverworldScene extends Phaser.Scene {
 
     // Dedicated Wildbound Guildhall interior (Guildmaster Aldric's Bonding Hall)
     if (mapId === 'wayfarer_lab') {
-      const daisG = this.track(this.add.graphics().setDepth(5));
-
       // Slate-navy wainscoting & gold trim along back wall
       fg.fillStyle(0x1e293b, 0.94);
       fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
@@ -2697,28 +2723,22 @@ export class OverworldScene extends Phaser.Scene {
       g.lineStyle(1.5, 0x93c5fd, 0.5);
       g.strokeRoundedRect(rx + 12, ry + 12, rw - 24, rh - 24, 3);
 
-      // Carved Resonance Pedestal Dais framing the 3 Starter Pedestals at (5..7, 5)
-      const dx = 4.8 * TILE_SIZE;
-      const dy = 4.82 * TILE_SIZE;
-      const dw = 3.4 * TILE_SIZE;
-      const dh = 1.32 * TILE_SIZE;
-      daisG.fillStyle(0x0f172a, 0.3);
-      daisG.fillRoundedRect(dx + 3, dy + 4, dw, dh, 6);
-      daisG.fillStyle(0x334155, 0.96);
-      daisG.fillRoundedRect(dx, dy, dw, dh, 6);
-      daisG.lineStyle(2, 0xfbbf24, 0.92);
-      daisG.strokeRoundedRect(dx + 2, dy + 2, dw - 4, dh - 4, 5);
-      // Subtle elemental rune glow circles under Blazeling / Finspark / Bramblet pedestals
-      const runeColors = [0xf97316, 0x38bdf8, 0x22c55e];
-      runeColors.forEach((col, i) => {
+      // Hand-Painted Oak & Brass Bonding Table directly over the 3 Starter Pedestals at (5..7, 5)
+      this.placeSolidInteriorProp('prop_int_counter', 6.5, 5.42, 118, 46, [], 155);
+      // Three glowing elemental Resonance Orbs resting on the Bonding Table
+      const orbColors = [0xf97316, 0x38bdf8, 0x22c55e];
+      orbColors.forEach((col, i) => {
         const cx = (5.5 + i) * TILE_SIZE;
-        const cy = 5.5 * TILE_SIZE;
-        const ring = this.track(this.add.circle(cx, cy, 15, col, 0.14).setDepth(7));
+        const cy = 5.18 * TILE_SIZE;
+        const aura = this.track(this.add.circle(cx, cy, 10, col, 0.25).setDepth(156));
+        const orb = this.track(
+          this.add.circle(cx, cy, 5.5, col, 0.96).setStrokeStyle(1.5, 0xfef3c7, 0.9).setDepth(157),
+        );
+        const glint = this.track(this.add.circle(cx - 1.8, cy - 1.8, 1.8, 0xffffff, 0.85).setDepth(158));
         this.tweens.add({
-          targets: ring,
-          alpha: { from: 0.08, to: 0.24 },
-          scale: { from: 0.92, to: 1.08 },
-          duration: 1400 + i * 180,
+          targets: [aura, orb, glint],
+          y: '-=2',
+          duration: 1300 + i * 180,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
@@ -3109,41 +3129,73 @@ export class OverworldScene extends Phaser.Scene {
     drawWindow(4.2 * TILE_SIZE);
     drawWindow(8.4 * TILE_SIZE);
 
-    // 3. Cozy Stone Hearth, Bed, Tea/Map Table & Potted Plants
+    // 3. Hand-Painted Cozy Stone Hearth with Animated Flickering Flames & Rising Embers
     if (isCottage) {
-      const hx = 6.15 * TILE_SIZE;
-      const hy = 6;
-      fg.fillStyle(0x64748b, 1);
-      fg.fillRoundedRect(hx, hy, 54, 54, 4);
-      fg.fillStyle(0x94a3b8, 1);
-      fg.fillRect(hx + 3, hy + 4, 20, 10);
-      fg.fillRect(hx + 27, hy + 4, 22, 10);
-      fg.fillRect(hx + 8, hy + 16, 22, 10);
-      fg.fillStyle(0x78350f, 1);
-      fg.fillRoundedRect(hx - 4, hy + 24, 62, 8, 2);
-      fg.fillStyle(0x1c1917, 1);
-      fg.fillRoundedRect(hx + 10, hy + 34, 34, 20, 4);
-      fg.fillStyle(0x7c2d12, 1);
-      fg.fillRoundedRect(hx + 14, hy + 46, 26, 6, 2);
+      const fx = 7.0 * TILE_SIZE;
+      const fy = 33;
+      if (this.textures.exists('prop_int_fireplace')) {
+        this.track(
+          this.add
+            .image(fx, fy, 'prop_int_fireplace')
+            .setOrigin(0.5, 0.5)
+            .setDisplaySize(66, 56)
+            .setDepth(46),
+        );
+      }
+      // Soft warm hearth floor glow
       const glow = this.track(
-        this.add.circle(hx + 27, hy + 48, 34, 0xfb923c, 0.16).setDepth(7),
-      );
-      const flameOuter = this.track(
-        this.add.ellipse(hx + 27, hy + 44, 18, 14, 0xf97316, 0.92).setDepth(48),
-      );
-      const flameInner = this.track(
-        this.add.ellipse(hx + 27, hy + 45, 10, 9, 0xfef08a, 0.95).setDepth(49),
+        this.add.ellipse(fx, fy + 26, 86, 36, 0xfb923c, 0.16).setDepth(7),
       );
       this.tweens.add({
-        targets: [flameOuter, flameInner, glow],
-        scaleX: 1.12,
-        scaleY: 0.9,
-        alpha: { from: 0.85, to: 1 },
-        duration: 380,
+        targets: glow,
+        alpha: { from: 0.11, to: 0.22 },
+        scaleX: { from: 0.95, to: 1.06 },
+        duration: 520,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
       });
+      // Layered dancing flame tongues inside the stone firebox
+      const flameSpecs: Array<[number, number, number, number, number, number]> = [
+        [-5, 13, 6, 11, 0xea580c, 310],
+        [4, 13, 6, 10, 0xf97316, 360],
+        [0, 11, 7, 13, 0xf59e0b, 270],
+        [0, 14, 4, 7, 0xfef08a, 240],
+      ];
+      flameSpecs.forEach(([ox, oy, w, h, col, dur], idx) => {
+        const tongue = this.track(
+          this.add
+            .triangle(fx + ox, fy + oy, 0, h, w, h, w / 2, 0, col, 0.92)
+            .setOrigin(0.5, 1)
+            .setDepth(48 + idx),
+        );
+        this.tweens.add({
+          targets: tongue,
+          scaleY: { from: 0.78, to: 1.24 },
+          scaleX: { from: 1.12, to: 0.86 },
+          angle: { from: idx % 2 === 0 ? -7 : 7, to: idx % 2 === 0 ? 7 : -7 },
+          duration: dur,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      });
+      // Rising glowing hearth ember sparks
+      for (let i = 0; i < 3; i++) {
+        const spark = this.track(
+          this.add.circle(fx + (i - 1) * 6, fy + 12, 1.4, 0xfde047, 0.95).setDepth(53),
+        );
+        this.tweens.add({
+          targets: spark,
+          y: fy - 4,
+          x: spark.x + (i % 2 === 0 ? 4 : -4),
+          alpha: 0,
+          duration: 900 + i * 260,
+          delay: i * 320,
+          repeat: -1,
+          ease: 'Quad.easeOut',
+        });
+      }
 
       if (t.hasBed) {
         this.placeSolidInteriorProp(
