@@ -129,6 +129,7 @@ export function App() {
   });
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [activeClueId, setActiveClueId] = useState<string | null>(null);
+  const [timeOfDayMode, setTimeOfDayMode] = useState<'auto' | 'day' | 'sunset' | 'night'>('auto');
   const [activeTreasureMap, setActiveTreasureMap] = useState<OwnedTreasureMap | null>(null);
   const [activeTrade, setActiveTrade] = useState<{
     npcName: string;
@@ -431,6 +432,7 @@ export function App() {
       hasFishingRod: progress.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
       hasPickaxe: progress.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       hasShovel: progress.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0),
+      timeOfDayOverride: timeOfDayMode,
       paused:
         activeModal !== 'none' ||
         activeClueId !== null ||
@@ -454,7 +456,7 @@ export function App() {
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, activeModal, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, timeOfDayMode, activeModal, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -2098,6 +2100,41 @@ export function App() {
             <MapIcon className="w-3.5 h-3.5 text-sky-400" />
             <span className="hidden md:inline">Map</span>
             <span className="font-mono-num text-[11px] text-amber-300">{progress.sigils.length}/9</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sfx.blip();
+              const order: Array<'auto' | 'day' | 'sunset' | 'night'> = ['auto', 'day', 'sunset', 'night'];
+              const next = order[(order.indexOf(timeOfDayMode) + 1) % order.length];
+              setTimeOfDayMode(next);
+              showToast(
+                next === 'auto'
+                  ? 'Time Cycle: Auto (55m Day · 10m Moonlit Night)'
+                  : next === 'day'
+                    ? 'Time Preview: Bright Daylight'
+                    : next === 'sunset'
+                      ? 'Time Preview: Golden Sunset'
+                      : 'Time Preview: Bright Moonlit Night',
+              );
+            }}
+            title="Cycle Time of Day (Auto 70m cycle / Day / Sunset / Moonlit Night)"
+            aria-label="Time of Day"
+            className={`hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
+              timeOfDayMode === 'night'
+                ? 'bg-indigo-950/80 border-indigo-400/60 text-indigo-200'
+                : timeOfDayMode === 'sunset'
+                  ? 'bg-amber-950/80 border-amber-400/60 text-amber-200'
+                  : 'bg-slate-800 border-slate-600 text-amber-100'
+            }`}
+          >
+            {timeOfDayMode === 'night'
+              ? '🌙 Night'
+              : timeOfDayMode === 'sunset'
+                ? '🌇 Sunset'
+                : timeOfDayMode === 'day'
+                  ? '☀ Day'
+                  : '☀ Auto'}
           </button>
           <button
             type="button"

@@ -61,6 +61,7 @@ export interface OverworldBridgeState {
   hasFishingRod?: boolean;
   hasPickaxe?: boolean;
   hasShovel?: boolean;
+  timeOfDayOverride?: 'auto' | 'day' | 'sunset' | 'night';
   paused: boolean;
   dialogueOpen?: boolean;
 }
@@ -70,6 +71,14 @@ export class OverworldScene extends Phaser.Scene {
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
   private waterOverlays: Array<{ sprite: Phaser.GameObjects.TileSprite; speedX: number; phase: number }> = [];
+  private nightOverlay?: Phaser.GameObjects.Rectangle;
+  private nightLightHalos: Array<{
+    halo: Phaser.GameObjects.Arc;
+    dayAlpha: number;
+    nightAlpha: number;
+    phase: number;
+  }> = [];
+  private dayAtmosphereObjs: Array<{ obj: Phaser.GameObjects.Shape; baseAlpha: number }> = [];
   private nextAmbientBirdAt = 0;
   private proximityPill?: Phaser.GameObjects.Text;
   private lastProximityKey = '';
@@ -240,6 +249,9 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_int_vault', '/sprites/prop-int-vault.png?v=hd8');
     this.load.image('prop_int_fountain', '/sprites/prop-int-fountain.png?v=hd8');
     this.load.image('prop_signpost', '/sprites/prop-signpost.png?v=hd8');
+    this.load.image('prop_fence', '/sprites/prop-fence.png?v=hd9');
+    this.load.image('prop_woodpile', '/sprites/prop-woodpile.png?v=hd9');
+    this.load.image('prop_bakery_barrels', '/sprites/prop-bakery-barrels.png?v=hd9');
     this.load.image('prop_notice_board', '/sprites/prop-notice-board.png?v=hd6');
     this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd7');
     this.load.image('prop_mooring_stone', '/sprites/prop-mooring-stone.png?v=hd7');
@@ -1273,6 +1285,9 @@ export class OverworldScene extends Phaser.Scene {
     this.worldObjects = [];
     this.animTiles = [];
     this.waterOverlays = [];
+    this.nightOverlay = undefined;
+    this.nightLightHalos = [];
+    this.dayAtmosphereObjs = [];
     this.proximityPill?.destroy();
     this.proximityPill = undefined;
     this.lastProximityKey = '';
@@ -1357,7 +1372,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v7_${mapId}`;
+        const texKey = `organic_ground_v8_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -1374,6 +1389,7 @@ export class OverworldScene extends Phaser.Scene {
             boulderProp: getSrc('prop_boulder'),
             flowerBushProp: getSrc('prop_flower_bush'),
             signpostProp: getSrc('prop_signpost'),
+            fenceProp: getSrc('prop_fence'),
           };
           const groundCanvas = renderOrganicGroundCanvas(this.mapDef, pack);
           this.textures.addCanvas(texKey, groundCanvas);
@@ -2048,22 +2064,65 @@ export class OverworldScene extends Phaser.Scene {
             .setFlipX(flipLantern)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
-        // Warm golden lantern glow halo centered right on the hanging lantern glass!
-        const haloX = lx * TILE_SIZE + (flipLantern ? -5 : 5);
-        const halo = this.track(
-          this.add
-            .circle(haloX, ly * TILE_SIZE - 28, 22, 0xfde68a, 0.16)
-            .setDepth(100 + Math.floor(ly) * 10 + 3),
-        );
-        this.tweens.add({
-          targets: halo,
-          alpha: { from: 0.1, to: 0.24 },
-          scale: { from: 0.92, to: 1.1 },
-          duration: 1500 + Math.floor(lx * 70) % 500,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-        });
+        // Real usable warm lantern light pool spilling across the cobblestones (brightens dramatically at Sunset & Moonlit Night!)
+        const haloX = lx * TILE_SIZE + (flipLantern ? -8 : 8);
+        this.addLanternLightPool(haloX, ly * TILE_SIZE - 8, 60, lx * 0.7);
+      }
+
+      // Cozy Lived-In Cottage Yard Props (Firewood & chopping block + Bakery cider barrels & bread basket!)
+      if (this.textures.exists('prop_woodpile')) {
+        for (const [wx, wy, bx, by] of [
+          [8.8, 24.4, 8, 24],
+          [14.9, 17.4, 14, 17],
+        ] as Array<[number, number, number, number]>) {
+          this.track(
+            this.add
+              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 32, 11, 0x0f172a, 0.32)
+              .setDepth(100 + Math.floor(wy) * 10),
+          );
+          this.track(
+            this.add
+              .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_woodpile')
+              .setOrigin(0.5, 0.78)
+              .setDisplaySize(34, 34)
+              .setDepth(100 + Math.floor(wy) * 10 + 2),
+          );
+          this.blockedPropTiles.add(`${bx},${by}`);
+        }
+      }
+      if (this.textures.exists('prop_bakery_barrels')) {
+        for (const [wx, wy, bx, by] of [
+          [26.0, 17.5, 25, 17],
+          [8.7, 17.5, 8, 17],
+        ] as Array<[number, number, number, number]>) {
+          this.track(
+            this.add
+              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 34, 11, 0x0f172a, 0.32)
+              .setDepth(100 + Math.floor(wy) * 10),
+          );
+          this.track(
+            this.add
+              .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_bakery_barrels')
+              .setOrigin(0.5, 0.78)
+              .setDisplaySize(36, 34)
+              .setDepth(100 + Math.floor(wy) * 10 + 2),
+          );
+          this.blockedPropTiles.add(`${bx},${by}`);
+        }
+      }
+
+      // Warm cottage & guildhall doorway/window glow pools that illuminate the village softly at Sunset & Night!
+      for (const [wx, wy] of [
+        [7.0, 7.2],
+        [19.0, 7.2],
+        [6.5, 17.4],
+        [13.0, 17.4],
+        [29.0, 7.4],
+        [29.0, 17.4],
+        [7.0, 24.4],
+        [14.0, 24.4],
+      ]) {
+        this.addLanternLightPool(wx * TILE_SIZE, wy * TILE_SIZE, 48, wx * 0.4 + wy * 0.2);
       }
 
       // Medieval Town Notice Board in Sunmeadow Square (tile (10, 9) — solid & inspectable!)
@@ -2691,35 +2750,183 @@ export class OverworldScene extends Phaser.Scene {
     } else if (this.mapDef?.isInterior) {
       this.decorateInteriorProps(mapId);
     }
-    // Cinematic golden-hour diagonal sunlight shafts drifting softly across sunlit outdoor zones!
-    if (
-      !this.mapDef.isInterior &&
-      (mapId === 'sunmeadow_village' ||
+    // Cinematic golden-hour diagonal sunlight shafts & drifting cloud shadows across sunlit outdoor zones!
+    if (!this.mapDef.isInterior) {
+      // Full-screen Day / Sunset / Bright Moonlit Night lighting overlay (camera-locked, never too dark!)
+      this.nightOverlay = this.track(
+        this.add
+          .rectangle(0, 0, 2200, 1600, 0x0f1b3d, 0)
+          .setOrigin(0, 0)
+          .setScrollFactor(0)
+          .setDepth(612),
+      );
+
+      // Slow drifting cloud shadows gliding lazily across the grass & rooftops during daylight!
+      const mapWpx = this.mapDef.width * TILE_SIZE;
+      const mapHpx = this.mapDef.height * TILE_SIZE;
+      for (let c = 0; c < 4; c++) {
+        const cx = ((c * 310) % Math.max(400, mapWpx));
+        const cy = 90 + ((c * 210) % Math.max(260, mapHpx - 140));
+        const cloud = this.track(
+          this.add
+            .ellipse(cx, cy, 220 + (c % 2) * 80, 95 + (c % 3) * 28, 0x0f172a, 0.055)
+            .setDepth(605),
+        );
+        this.dayAtmosphereObjs.push({ obj: cloud, baseAlpha: 0.055 });
+        this.tweens.add({
+          targets: cloud,
+          x: { from: -180, to: mapWpx + 200 },
+          duration: 28_000 + c * 5500,
+          delay: c * 6200,
+          repeat: -1,
+          ease: 'Linear',
+        });
+      }
+
+      // Biome-specific living ambient particles!
+      if (mapId === 'sunmeadow_orchard') {
+        // Drifting pink cherry-blossom petals floating lazily across Blossom Orchard
+        for (let i = 0; i < 14; i++) {
+          const px = Math.random() * mapWpx;
+          const py = Math.random() * mapHpx;
+          const petal = this.track(
+            this.add
+              .ellipse(px, py, 5.5, 3.2, i % 2 === 0 ? 0xfbcfe8 : 0xf9a8d4, 0.85)
+              .setAngle(Math.random() * 180)
+              .setDepth(585),
+          );
+          this.tweens.add({
+            targets: petal,
+            x: px + 110 + Math.random() * 90,
+            y: py + 80 + Math.random() * 70,
+            angle: petal.angle + 220,
+            alpha: { from: 0.85, to: 0.1 },
+            duration: 5200 + Math.random() * 2600,
+            delay: i * 350,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      } else if (mapId === 'whispering_woods' || mapId === 'elder_grove') {
+        // Glowing golden-lime forest fireflies blinking gently among the shaded trees!
+        for (let i = 0; i < 16; i++) {
+          const fx = 64 + Math.random() * Math.max(200, mapWpx - 128);
+          const fy = 64 + Math.random() * Math.max(200, mapHpx - 128);
+          const fly = this.track(
+            this.add
+              .circle(fx, fy, 3.2, i % 2 === 0 ? 0xfde047 : 0xbef264, 0.65)
+              .setBlendMode(Phaser.BlendModes.ADD)
+              .setDepth(585),
+          );
+          this.tweens.add({
+            targets: fly,
+            x: fx + (Math.random() - 0.5) * 60,
+            y: fy + (Math.random() - 0.5) * 44,
+            alpha: { from: 0.12, to: 0.9 },
+            scale: { from: 0.7, to: 1.35 },
+            duration: 2100 + Math.random() * 1800,
+            delay: i * 180,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      } else if (mapId === 'sunmeadow_village' || mapId === 'route_1') {
+        // Floating sunlit dandelion seeds drifting softly across the meadows
+        for (let i = 0; i < 10; i++) {
+          const dx = Math.random() * mapWpx;
+          const dy = Math.random() * mapHpx;
+          const seed = this.track(
+            this.add.circle(dx, dy, 2.2, 0xfef9c3, 0.58).setDepth(585),
+          );
+          this.tweens.add({
+            targets: seed,
+            x: dx + 95,
+            y: dy - 28 + Math.random() * 56,
+            alpha: { from: 0.15, to: 0.68 },
+            duration: 6400 + Math.random() * 2800,
+            delay: i * 520,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      }
+
+      if (
+        mapId === 'sunmeadow_village' ||
         mapId === 'route_1' ||
         mapId === 'sunmeadow_orchard' ||
         mapId === 'dewdrop_brook' ||
         mapId === 'sunlit_clearing' ||
-        mapId === 'millbrook_town')
-    ) {
-      for (let i = 0; i < 3; i++) {
-        const beam = this.track(
-          this.add
-            .rectangle(160 + i * 260, 180, 88, 720, 0xfef3c7, 0.048)
-            .setAngle(24)
-            .setScrollFactor(0.22)
-            .setDepth(610),
-        );
-        this.tweens.add({
-          targets: beam,
-          x: beam.x + 42,
-          alpha: { from: 0.028, to: 0.068 },
-          duration: 5200 + i * 1100,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-        });
+        mapId === 'millbrook_town'
+      ) {
+        for (let i = 0; i < 3; i++) {
+          const beam = this.track(
+            this.add
+              .rectangle(160 + i * 260, 180, 88, 720, 0xfef3c7, 0.048)
+              .setAngle(24)
+              .setScrollFactor(0.22)
+              .setDepth(610),
+          );
+          this.dayAtmosphereObjs.push({ obj: beam, baseAlpha: 0.048 });
+          this.tweens.add({
+            targets: beam,
+            x: beam.x + 42,
+            duration: 5200 + i * 1100,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
       }
     }
+  }
+
+  private addLanternLightPool(x: number, y: number, radius = 58, phase = 0) {
+    // Wide warm golden pool cast across cobblestones beneath the lantern
+    const outer = this.track(
+      this.add
+        .circle(x, y, radius, 0xfbbf24, 0.06)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(615),
+    );
+    // Bright warm core glow around the hanging lantern glass
+    const inner = this.track(
+      this.add
+        .circle(x, y - 16, Math.max(16, radius * 0.36), 0xfef3c7, 0.14)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(616),
+    );
+    this.nightLightHalos.push({ halo: outer, dayAlpha: 0.05, nightAlpha: 0.34, phase });
+    this.nightLightHalos.push({ halo: inner, dayAlpha: 0.14, nightAlpha: 0.56, phase: phase + 1.1 });
+  }
+
+  /**
+   * Computes smooth Day / Golden Sunset / Bright Moonlit Night weights.
+   * Default Auto Cycle = 70 minutes (55m Daylight -> 3.5m Golden Sunset -> 10m Bright Moonlit Night -> 1.5m Dawn).
+   */
+  private getTimeOfDayBlend(): { sunset: number; night: number } {
+    const mode = this.bridgeState.timeOfDayOverride ?? 'auto';
+    if (mode === 'day') return { sunset: 0, night: 0 };
+    if (mode === 'sunset') return { sunset: 1, night: 0.18 };
+    if (mode === 'night') return { sunset: 0, night: 1 };
+
+    const CYCLE_MS = 70 * 60_000; // 70 minutes total
+    const tMin = (Date.now() % CYCLE_MS) / 60_000;
+    if (tMin < 55) return { sunset: 0, night: 0 };
+    if (tMin < 58.5) {
+      // 3.5m Golden Sunset transition
+      const p = (tMin - 55) / 3.5;
+      return { sunset: Math.sin(p * Math.PI), night: Math.max(0, (p - 0.35) / 0.65) };
+    }
+    if (tMin < 68.5) {
+      // 10m Bright Moonlit Night
+      return { sunset: 0, night: 1 };
+    }
+    // 1.5m Soft Dawn back to Daylight
+    const p = (tMin - 68.5) / 1.5;
+    return { sunset: Math.sin(p * Math.PI) * 0.75, night: 1 - p };
   }
 
   private updateProximityHints() {
@@ -4102,6 +4309,32 @@ export class OverworldScene extends Phaser.Scene {
         w.sprite.tilePositionY = Math.cos(time * 0.00065 + w.phase) * 6;
       }
     }
+    // Update Day / Golden Sunset / Bright Moonlit Night lighting & usable streetlamp cobblestone glow!
+    if (!this.mapDef?.isInterior && this.nightOverlay && this.nightOverlay.active) {
+      const { sunset, night } = this.getTimeOfDayBlend();
+      if (night > 0.05) {
+        // Bright silver-indigo moonlight (max 0.34 alpha so paths & Wildkins stay crystal clear!)
+        this.nightOverlay.setFillStyle(0x132043, night * 0.34);
+      } else if (sunset > 0.02) {
+        // Warm amber-rose golden sunset glow
+        this.nightOverlay.setFillStyle(0xd97706, sunset * 0.14);
+      } else {
+        this.nightOverlay.setFillStyle(0x132043, 0);
+      }
+
+      const glowIntensity = Math.min(1, Math.max(night, sunset * 0.7));
+      for (const item of this.nightLightHalos) {
+        if (!item.halo.active) continue;
+        const flicker = Math.sin(time * 0.003 + item.phase) * 0.03;
+        const a = item.dayAlpha + (item.nightAlpha - item.dayAlpha) * glowIntensity + flicker;
+        item.halo.setAlpha(Math.max(0.02, a));
+      }
+      for (const d of this.dayAtmosphereObjs) {
+        if (!d.obj.active) continue;
+        d.obj.setAlpha(d.baseAlpha * (1 - night * 0.92));
+      }
+    }
+
     // Soft distant meadow birdsong in peaceful outdoor village & meadow zones
     if (
       !this.bridgeState.paused &&
@@ -4542,8 +4775,40 @@ export class OverworldScene extends Phaser.Scene {
     const destX = nextX * TILE_SIZE + TILE_SIZE / 2;
     const destY = nextY * TILE_SIZE + TILE_SIZE;
 
-    // Rustle tall grass visibly on the specific tile the player steps into!
+    // Tactile footstep dust puffs on dirt/sand trails (especially when sprinting!)
     const steppedTile = this.mapDef.grid[nextY]?.[nextX];
+    if (
+      !this.mapDef.isInterior &&
+      (steppedTile === TILES.DIRT || steppedTile === TILES.BEACH_SAND || sprinting) &&
+      steppedTile !== TILES.TALL_GRASS_A &&
+      steppedTile !== TILES.TALL_GRASS_B
+    ) {
+      const puffCount = sprinting ? 3 : 2;
+      const dustCol = steppedTile === TILES.BEACH_SAND ? 0xfef3c7 : 0xd6c29f;
+      for (let i = 0; i < puffCount; i++) {
+        const puff = this.add
+          .circle(
+            this.prevTileX * TILE_SIZE + TILE_SIZE / 2 + (Math.random() - 0.5) * 10,
+            this.prevTileY * TILE_SIZE + TILE_SIZE - 4,
+            2.4 + Math.random() * 1.4,
+            dustCol,
+            0.55,
+          )
+          .setDepth(100 + this.prevTileY * 10 + 4);
+        this.tweens.add({
+          targets: puff,
+          x: puff.x + (Math.random() - 0.5) * 10,
+          y: puff.y - 6 - Math.random() * 4,
+          scale: 1.9,
+          alpha: 0,
+          duration: 280 + Math.random() * 80,
+          ease: 'Quad.easeOut',
+          onComplete: () => puff.destroy(),
+        });
+      }
+    }
+
+    // Rustle tall grass visibly on the specific tile the player steps into!
     if (steppedTile === TILES.TALL_GRASS_A || steppedTile === TILES.TALL_GRASS_B) {
       const swayDir = dir === 'left' ? -1 : dir === 'right' ? 1 : (nextX + nextY) % 2 === 0 ? 1 : -1;
       const grassTile = this.grassTileMap.get(`${nextX},${nextY}`);

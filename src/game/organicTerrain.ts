@@ -15,6 +15,7 @@ export interface PaintedTerrainPack {
   boulderProp?: HTMLImageElement | HTMLCanvasElement;
   flowerBushProp?: HTMLImageElement | HTMLCanvasElement;
   signpostProp?: HTMLImageElement | HTMLCanvasElement;
+  fenceProp?: HTMLImageElement | HTMLCanvasElement;
 }
 
 function hash2(x: number, y: number, salt = 0): number {
@@ -1022,34 +1023,31 @@ export function renderOrganicGroundCanvas(
           ctx.restore();
         }
       } else if (t === TILES.FENCE) {
-        const fL = getTile(tx - 1, ty) === TILES.FENCE;
-        const fR = getTile(tx + 1, ty) === TILES.FENCE;
-        const fU = getTile(tx, ty - 1) === TILES.FENCE;
-        const fD = getTile(tx, ty + 1) === TILES.FENCE;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-        ctx.fillRect(px + (fL ? 0 : 18), py + 44, S - (fL ? 0 : 18) - (fR ? 0 : 18), 8);
-        if (fL || fR || (!fU && !fD)) {
-          const rx0 = fL ? px : px + 22;
-          const rx1 = fR ? px + S : px + S - 22;
-          ctx.fillStyle = '#8a582b';
-          ctx.fillRect(rx0, py + 20, rx1 - rx0, 7);
-          ctx.fillRect(rx0, py + 34, rx1 - rx0, 7);
-          ctx.fillStyle = '#b57b45';
-          ctx.fillRect(rx0, py + 20, rx1 - rx0, 2.5);
-          ctx.fillRect(rx0, py + 34, rx1 - rx0, 2.5);
+        if (pack.fenceProp) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+          ctx.fillRect(px + 4, py + 46, S - 8, 7);
+          ctx.drawImage(pack.fenceProp, px - 2, py + 8, S + 4, S * 0.72);
+        } else {
+          const fL = getTile(tx - 1, ty) === TILES.FENCE;
+          const fR = getTile(tx + 1, ty) === TILES.FENCE;
+          const fU = getTile(tx, ty - 1) === TILES.FENCE;
+          const fD = getTile(tx, ty + 1) === TILES.FENCE;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+          ctx.fillRect(px + (fL ? 0 : 18), py + 44, S - (fL ? 0 : 18) - (fR ? 0 : 18), 8);
+          if (fL || fR || (!fU && !fD)) {
+            const rx0 = fL ? px : px + 22;
+            const rx1 = fR ? px + S : px + S - 22;
+            ctx.fillStyle = '#8a582b';
+            ctx.fillRect(rx0, py + 20, rx1 - rx0, 7);
+            ctx.fillRect(rx0, py + 34, rx1 - rx0, 7);
+          }
+          if (fU || fD) {
+            const ry0 = fU ? py : py + 16;
+            const ry1 = fD ? py + S : py + 46;
+            ctx.fillStyle = '#8a582b';
+            ctx.fillRect(px + 28, ry0, 8, ry1 - ry0);
+          }
         }
-        if (fU || fD) {
-          const ry0 = fU ? py : py + 16;
-          const ry1 = fD ? py + S : py + 46;
-          ctx.fillStyle = '#8a582b';
-          ctx.fillRect(px + 28, ry0, 8, ry1 - ry0);
-        }
-        ctx.fillStyle = '#6b411d';
-        drawRoundedMask(ctx, px + 24, py + 12, 16, 36, 4, 4, 2, 2);
-        ctx.fill();
-        ctx.fillStyle = '#a8703b';
-        drawRoundedMask(ctx, px + 26, py + 14, 11, 32, 3, 3, 2, 2);
-        ctx.fill();
       } else if (t === TILES.SIGN) {
         if (pack.signpostProp) {
           const sz = S * 0.88;
