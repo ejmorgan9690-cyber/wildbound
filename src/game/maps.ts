@@ -961,8 +961,6 @@ function buildRoute1(): GameMapDef {
   g[35][30] = TILES.FLOWERS;
   g[8][23] = TILES.FLOWERS;
   g[8][30] = TILES.FLOWERS;
-  fillRect(g, 16, 25, 2, 1, TILES.FENCE);
-  fillRect(g, 35, 24, 2, 1, TILES.FENCE);
 
   // Helpful trail signposts
   g[40][24] = TILES.SIGN;

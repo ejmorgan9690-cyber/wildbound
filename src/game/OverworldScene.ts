@@ -66,6 +66,11 @@ export class OverworldScene extends Phaser.Scene {
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
   private grassTileMap = new Map<string, Phaser.GameObjects.Image>();
+  private blockedPropTiles = new Set<string>();
+  private isPointerHeld = false;
+  private pointerHoldStartTime = 0;
+  private heldPointerScreenX = 0;
+  private heldPointerScreenY = 0;
   private waystoneVisuals: Array<{
     mapId: MapId;
     sprite: Phaser.GameObjects.Image;
@@ -412,9 +417,21 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   public depleteOreVein(veinId: string) {
-    // Respawn vein after 70–110 seconds so players can always return to mine more!
-    this.oreDepletedUntil.set(veinId, Date.now() + 70_000 + Math.floor(Math.random() * 40_000));
+    // Tiered ore respawn timers: common surface veins respawn quickly, rare deep/apex veins take longer!
     const rec = this.oreSprites.get(veinId);
+    const tier =
+      rec?.vein.tier ??
+      this.mapDef?.oreNodes?.find((v) => v.id === veinId)?.tier ??
+      'surface';
+    const respawnMs =
+      tier === 'apex'
+        ? 210_000 + Math.floor(Math.random() * 60_000)
+        : tier === 'deep'
+          ? 130_000 + Math.floor(Math.random() * 40_000)
+          : tier === 'cavern'
+            ? 75_000 + Math.floor(Math.random() * 30_000)
+            : 35_000 + Math.floor(Math.random() * 15_000);
+    this.oreDepletedUntil.set(veinId, Date.now() + respawnMs);
     if (rec && rec.img.active) {
       const cx = rec.img.x;
       const cy = rec.img.y;
@@ -854,7 +871,7 @@ export class OverworldScene extends Phaser.Scene {
     this.keys.E.on('down', () => this.triggerInteract());
     this.keys.SPACE.on('down', () => this.triggerInteract());
 
-    // OSRS-style Click / Tap-to-Move & Click-to-Interact (works on both PC mouse & Phone touch!)
+    // OSRS-style Click / Tap-to-Move, Hold-to-Walk & Click-to-Interact (works on both PC mouse & Phone touch!)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.isWarping || this.isApproachingTrainer || this.isBusyFieldAction || !this.mapDef) return;
       if (pointer.rightButtonDown()) return;
@@ -868,15 +885,39 @@ export class OverworldScene extends Phaser.Scene {
         }
         return;
       }
+      const clickTx = Math.floor(pointer.worldX / TILE_SIZE);
+      const clickTy = Math.floor(pointer.worldY / TILE_SIZE);
+      if (!this.findInteractableAt(clickTx, clickTy)) {
+        this.isPointerHeld = true;
+        this.pointerHoldStartTime = this.time.now;
+        this.heldPointerScreenX = pointer.x;
+        this.heldPointerScreenY = pointer.y;
+      } else {
+        this.isPointerHeld = false;
+      }
       this.handleWorldClick(pointer.worldX, pointer.worldY);
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (this.isPointerHeld) {
+        this.heldPointerScreenX = pointer.x;
+        this.heldPointerScreenY = pointer.y;
+        if (!pointer.isDown) {
+          this.isPointerHeld = false;
+        }
+      }
       if (this.bridgeState.paused || !this.mapDef || !this.game.canvas) return;
       const tx = Math.floor(pointer.worldX / TILE_SIZE);
       const ty = Math.floor(pointer.worldY / TILE_SIZE);
       const target = this.findInteractableAt(tx, ty);
       this.game.canvas.style.cursor = target ? 'pointer' : 'default';
+    });
+
+    this.input.on('pointerup', () => {
+      this.isPointerHeld = false;
+    });
+    this.input.on('gameout', () => {
+      this.isPointerHeld = false;
     });
   }
 
@@ -1156,6 +1197,8 @@ export class OverworldScene extends Phaser.Scene {
     this.worldObjects = [];
     this.animTiles = [];
     this.grassTileMap.clear();
+    this.blockedPropTiles.clear();
+    this.isPointerHeld = false;
     this.waystoneVisuals = [];
     this.npcSprites.forEach((n) => {
       n.sprite.destroy();
@@ -1427,12 +1470,12 @@ export class OverworldScene extends Phaser.Scene {
         const idleFrame = this.getDirIdleFrame(npc.facing);
 
         const shadow = this.add
-          .ellipse(px + 2, py - 2, isPet ? 22 : 24, isPet ? 8 : 9, 0x0b1724, 0.36)
+          .ellipse(px + (isPet ? 0 : 2), py + (isPet ? 1 : -2), isPet ? 24 : 24, isPet ? 8 : 9, 0x0b1724, 0.36)
           .setDepth(100 + npc.y * 10 + 1);
         const sprite = isPet && this.textures.exists(petTexKey)
           ? this.add
-              .sprite(px, py - 2, petTexKey)
-              .setOrigin(0.5, 0.88)
+              .sprite(px, py + 2, petTexKey)
+              .setOrigin(0.5, 0.94)
               .setDisplaySize(34, 34)
               .setDepth(100 + npc.y * 10 + 4)
           : this.add
@@ -1446,10 +1489,12 @@ export class OverworldScene extends Phaser.Scene {
               .setDisplaySize(38, 56)
               .setDepth(100 + npc.y * 10 + 4);
         if (isPet) {
+          // Subtle grounded breathing squish with feet firmly planted on the floor shadow
           this.tweens.add({
             targets: sprite,
-            y: py - 6,
-            duration: 950 + Math.floor(Math.random() * 350),
+            scaleY: sprite.scaleY * 0.94,
+            scaleX: sprite.scaleX * 1.03,
+            duration: 1200 + Math.floor(Math.random() * 400),
             yoyo: true,
             repeat: -1,
             ease: 'Sine.easeInOut',
@@ -1844,20 +1889,13 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(100 + Math.floor(by) * 10),
         );
       }
-      // Hand-painted mossy fallen hollow logs nestled along woodland rims
+      // Hand-painted mossy fallen hollow logs nestled along woodland rims (solid collision!)
       for (const [fx, fy, flip] of [
         [6.5, 25.4, false],
         [47.5, 13.4, true],
         [20.5, 31.2, false],
       ] as Array<[number, number, boolean]>) {
-        this.track(
-          this.add
-            .image(fx * TILE_SIZE, fy * TILE_SIZE, 'prop_fallen_log')
-            .setOrigin(0.5, 0.72)
-            .setScale(0.58)
-            .setFlipX(flip)
-            .setDepth(100 + Math.floor(fy) * 10),
-        );
+        this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'sunmeadow_orchard') {
       // Hazel & Elder Maeve's Orchard Cottage (north-center x: 11..16, y: 2..5; 2-tile door at x=13..14 -> midpoint 14.0!)
@@ -2001,21 +2039,14 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
       }
-      // Mossy fallen hollow logs tucked along foothill & woodland edges
+      // Mossy fallen hollow logs tucked along foothill & woodland edges (solid collision!)
       for (const [fx, fy, flip] of [
         [15.5, 31.2, false],
         [40.2, 36.4, true],
         [14.2, 11.4, false],
         [42.2, 9.6, true],
       ] as Array<[number, number, boolean]>) {
-        this.track(
-          this.add
-            .image(fx * TILE_SIZE, fy * TILE_SIZE, 'prop_fallen_log')
-            .setOrigin(0.5, 0.72)
-            .setScale(0.58)
-            .setFlipX(flip)
-            .setDepth(100 + Math.floor(fy) * 10),
-        );
+        this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
       this.track(
         this.add
@@ -2126,14 +2157,7 @@ export class OverworldScene extends Phaser.Scene {
         [19.2, 34.4, false],
         [34.5, 13.8, true],
       ] as Array<[number, number, boolean]>) {
-        this.track(
-          this.add
-            .image(fx * TILE_SIZE, fy * TILE_SIZE, 'prop_fallen_log')
-            .setOrigin(0.5, 0.72)
-            .setScale(0.6)
-            .setFlipX(flip)
-            .setDepth(100 + Math.floor(fy) * 10),
-        );
+        this.placeSolidFallenLog(fx, fy, flip, 0.6);
       }
       this.track(
         this.add
@@ -2227,6 +2251,23 @@ export class OverworldScene extends Phaser.Scene {
     } else if (this.mapDef?.isInterior) {
       this.decorateInteriorProps(mapId);
     }
+  }
+
+  private placeSolidFallenLog(fx: number, fy: number, flip: boolean, scale = 0.58) {
+    this.track(
+      this.add
+        .image(fx * TILE_SIZE, fy * TILE_SIZE, 'prop_fallen_log')
+        .setOrigin(0.5, 0.72)
+        .setScale(scale)
+        .setFlipX(flip)
+        .setDepth(100 + Math.floor(fy) * 10),
+    );
+    // Register the log's 2-tile visual trunk footprint as solid so players must walk around it!
+    const tileY = Math.floor(fy - 0.25);
+    const leftX = Math.floor(fx - 0.5);
+    const rightX = Math.floor(fx + 0.5);
+    this.blockedPropTiles.add(`${leftX},${tileY}`);
+    this.blockedPropTiles.add(`${rightX},${tileY}`);
   }
 
   private decorateInteriorProps(mapId: MapId) {
@@ -2474,6 +2515,494 @@ export class OverworldScene extends Phaser.Scene {
       };
       drawFern(4.5 * TILE_SIZE, 10.1 * TILE_SIZE);
       drawFern(9.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      return;
+    }
+
+    // Dedicated Wildbound Guildhall interior (Guildmaster Aldric's Bonding Hall)
+    if (mapId === 'wayfarer_lab') {
+      const daisG = this.track(this.add.graphics().setDepth(5));
+
+      // Slate-navy wainscoting & gold trim along back wall
+      fg.fillStyle(0x1e293b, 0.94);
+      fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
+      fg.lineStyle(2, 0xfbbf24, 0.85);
+      fg.lineBetween(TILE_SIZE, TILE_SIZE * 1.45, 13 * TILE_SIZE, TILE_SIZE * 1.45);
+      g.fillStyle(0x0f172a, 0.16);
+      g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 8);
+
+      // Ornate Guildhall Crest Banner above Aldric
+      const bx = 4.3 * TILE_SIZE;
+      const by = 8;
+      const bw = 5.4 * TILE_SIZE;
+      fg.fillStyle(0x1e3a8a, 1);
+      fg.fillRoundedRect(bx, by, bw, 28, 5);
+      fg.lineStyle(2, 0xfbbf24, 0.95);
+      fg.strokeRoundedRect(bx + 2, by + 2, bw - 4, 24, 4);
+      this.track(
+        this.add
+          .text(bx + bw / 2, by + 14, '✦ WILDBOUND GUILDHALL ✦', {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: '#fef3c7',
+            resolution: CRISP_TEXT_RES,
+          })
+          .setOrigin(0.5)
+          .setDepth(52),
+      );
+
+      // Hanging Royal-Blue Guild Tapestries & Warm Arcane Brass Sconces
+      for (const tx of [3.55 * TILE_SIZE, 10.45 * TILE_SIZE]) {
+        fg.fillStyle(0x1d4ed8, 0.95);
+        fg.fillRoundedRect(tx - 10, 12, 20, 34, 3);
+        fg.lineStyle(1.5, 0xfbbf24, 0.9);
+        fg.strokeRoundedRect(tx - 8, 14, 16, 30, 2);
+        fg.fillStyle(0x38bdf8, 0.95);
+        fg.fillCircle(tx, 29, 4.5);
+      }
+      for (const lx of [4.85 * TILE_SIZE, 9.15 * TILE_SIZE]) {
+        fg.fillStyle(0xb45309, 1);
+        fg.fillRect(lx - 2, 1.2 * TILE_SIZE, 4, 14);
+        fg.fillStyle(0xbae6fd, 1);
+        fg.fillCircle(lx, 1.15 * TILE_SIZE, 4.5);
+        const halo = this.track(
+          this.add.circle(lx, 1.15 * TILE_SIZE, 24, 0x38bdf8, 0.16).setDepth(44),
+        );
+        this.tweens.add({
+          targets: halo,
+          alpha: { from: 0.11, to: 0.24 },
+          scale: { from: 0.94, to: 1.08 },
+          duration: 1300,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      // Ceremonial Royal-Blue & Gold Guildhall Carpet Runner
+      const rx = 4.0 * TILE_SIZE;
+      const ry = 4.2 * TILE_SIZE;
+      const rw = 5.9 * TILE_SIZE;
+      const rh = 5.4 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.2);
+      g.fillRoundedRect(rx + 2, ry + 3, rw, rh, 8);
+      g.fillStyle(0x1e3a8a, 0.9);
+      g.fillRoundedRect(rx, ry, rw, rh, 8);
+      g.lineStyle(3, 0xfbbf24, 0.9);
+      g.strokeRoundedRect(rx + 5, ry + 5, rw - 10, rh - 10, 5);
+      g.lineStyle(1.5, 0x93c5fd, 0.5);
+      g.strokeRoundedRect(rx + 12, ry + 12, rw - 24, rh - 24, 3);
+
+      // Carved Resonance Pedestal Dais framing the 3 Starter Pedestals at (5..7, 5)
+      const dx = 4.8 * TILE_SIZE;
+      const dy = 4.82 * TILE_SIZE;
+      const dw = 3.4 * TILE_SIZE;
+      const dh = 1.32 * TILE_SIZE;
+      daisG.fillStyle(0x0f172a, 0.3);
+      daisG.fillRoundedRect(dx + 3, dy + 4, dw, dh, 6);
+      daisG.fillStyle(0x334155, 0.96);
+      daisG.fillRoundedRect(dx, dy, dw, dh, 6);
+      daisG.lineStyle(2, 0xfbbf24, 0.92);
+      daisG.strokeRoundedRect(dx + 2, dy + 2, dw - 4, dh - 4, 5);
+      // Subtle elemental rune glow circles under Blazeling / Finspark / Bramblet pedestals
+      const runeColors = [0xf97316, 0x38bdf8, 0x22c55e];
+      runeColors.forEach((col, i) => {
+        const cx = (5.5 + i) * TILE_SIZE;
+        const cy = 5.5 * TILE_SIZE;
+        const ring = this.track(this.add.circle(cx, cy, 15, col, 0.14).setDepth(7));
+        this.tweens.add({
+          targets: ring,
+          alpha: { from: 0.08, to: 0.24 },
+          scale: { from: 0.92, to: 1.08 },
+          duration: 1400 + i * 180,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      });
+
+      // Left Wall: Guildmaster's Cartography & Bestiary Research Desk
+      const lx = 1.15 * TILE_SIZE;
+      const ly = 4.6 * TILE_SIZE;
+      const lw = 1.65 * TILE_SIZE;
+      const lh = 4.0 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.24);
+      g.fillRoundedRect(lx + 3, ly + 4, lw, lh, 5);
+      g.fillStyle(0x78350f, 1);
+      g.fillRoundedRect(lx, ly, lw, lh, 5);
+      g.lineStyle(2, 0x451a03, 1);
+      g.strokeRoundedRect(lx, ly, lw, lh, 5);
+      // Rolled Solara Parchment Map
+      g.fillStyle(0xfef3c7, 0.96);
+      g.fillRoundedRect(lx + 8, ly + 10, lw - 16, 34, 3);
+      g.lineStyle(1, 0xb45309, 0.7);
+      g.strokeRoundedRect(lx + 11, ly + 13, lw - 22, 28, 2);
+      g.fillStyle(0x0284c7, 0.55);
+      g.fillCircle(lx + lw / 2, ly + 27, 7);
+      // Open Wildkin Bestiary Tome
+      g.fillStyle(0xf8fafc, 1);
+      g.fillRoundedRect(lx + 8, ly + 56, lw - 16, 26, 2);
+      g.lineStyle(1.5, 0x1e3a8a, 0.85);
+      g.lineBetween(lx + lw / 2, ly + 56, lx + lw / 2, ly + 82);
+      // Glowing Aether Crystal Astrolabe
+      g.fillStyle(0xf59e0b, 1);
+      g.fillCircle(lx + lw / 2, ly + 104, 10);
+      g.fillStyle(0x38bdf8, 0.95);
+      g.fillCircle(lx + lw / 2, ly + 104, 5.5);
+
+      // Right Wall: Relic Display Case (north of Kael's spot at (10,7)) & Potted Ferns
+      const vx = 11.4 * TILE_SIZE;
+      const vy = 4.1 * TILE_SIZE;
+      const vw = 1.45 * TILE_SIZE;
+      const vh = 2.3 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.24);
+      g.fillRoundedRect(vx + 3, vy + 4, vw, vh, 5);
+      g.fillStyle(0x475569, 1);
+      g.fillRoundedRect(vx, vy, vw, vh, 5);
+      g.fillStyle(0x0f172a, 0.9);
+      g.fillRoundedRect(vx + 4, vy + 4, vw - 8, vh - 8, 3);
+      g.lineStyle(1.5, 0x7dd3fc, 0.75);
+      g.strokeRoundedRect(vx + 4, vy + 4, vw - 8, vh - 8, 3);
+      [0x38bdf8, 0xc084fc, 0xfbbf24].forEach((col, i) => {
+        const iy = vy + 16 + i * 20;
+        g.fillStyle(col, 1);
+        g.fillCircle(vx + vw / 2, iy, 5);
+        g.fillStyle(0xffffff, 0.75);
+        g.fillCircle(vx + vw / 2 - 1.5, iy - 1.5, 1.6);
+      });
+
+      // Potted Entrance Ferns & Arcane Floor Braziers
+      const drawFern = (px: number, py: number) => {
+        g.fillStyle(0x0f172a, 0.22);
+        g.fillEllipse(px, py + 10, 20, 8);
+        g.fillStyle(0x9a3412, 1);
+        g.fillRoundedRect(px - 8, py, 16, 12, 3);
+        g.fillStyle(0x15803d, 1);
+        g.fillCircle(px, py - 5, 10);
+        g.fillStyle(0x4ade80, 1);
+        g.fillCircle(px - 3, py - 7, 4);
+      };
+      drawFern(4.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      drawFern(9.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      drawFern(12.0 * TILE_SIZE, 9.5 * TILE_SIZE);
+      return;
+    }
+
+    // Dedicated Apothecary & Healing Sanctuary interior (Healer Mira's Lodge)
+    if (mapId === 'sanctuary_lodge') {
+      const counterG = this.track(this.add.graphics().setDepth(147));
+
+      // Warm cream-and-cedar wainscoting along the back wall
+      fg.fillStyle(0x7c2d12, 0.9);
+      fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
+      fg.lineStyle(2, 0xfca5a5, 0.85);
+      fg.lineBetween(TILE_SIZE, TILE_SIZE * 1.45, 13 * TILE_SIZE, TILE_SIZE * 1.45);
+      g.fillStyle(0x0f172a, 0.14);
+      g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 8);
+
+      // Sanctuary Banner ("✦ SUNMEADOW SANCTUARY ✦")
+      const bx = 4.2 * TILE_SIZE;
+      const by = 8;
+      const bw = 5.6 * TILE_SIZE;
+      fg.fillStyle(0x991b1b, 1);
+      fg.fillRoundedRect(bx, by, bw, 28, 5);
+      fg.lineStyle(2, 0xfef3c7, 0.92);
+      fg.strokeRoundedRect(bx + 2, by + 2, bw - 4, 24, 4);
+      this.track(
+        this.add
+          .text(bx + bw / 2, by + 14, '✚ SUNMEADOW SANCTUARY ✚', {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: '#fef2f2',
+            resolution: CRISP_TEXT_RES,
+          })
+          .setOrigin(0.5)
+          .setDepth(52),
+      );
+
+      // Glowing Restoration Spring aura behind Mira at (6..7, 3)
+      const springGlow = this.track(
+        this.add.ellipse(7.0 * TILE_SIZE, 3.5 * TILE_SIZE, 74, 34, 0x38bdf8, 0.22).setDepth(7),
+      );
+      this.tweens.add({
+        targets: springGlow,
+        alpha: { from: 0.14, to: 0.3 },
+        scaleX: { from: 0.96, to: 1.06 },
+        duration: 1500,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      // Warm Crimson-Rose Welcome Rug in front of the apothecary counter
+      const rx = 4.2 * TILE_SIZE;
+      const ry = 6.1 * TILE_SIZE;
+      const rw = 5.6 * TILE_SIZE;
+      const rh = 3.5 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.2);
+      g.fillRoundedRect(rx + 2, ry + 3, rw, rh, 8);
+      g.fillStyle(0x991b1b, 0.88);
+      g.fillRoundedRect(rx, ry, rw, rh, 8);
+      g.lineStyle(3, 0xfca5a5, 0.9);
+      g.strokeRoundedRect(rx + 5, ry + 5, rw - 10, rh - 10, 5);
+      g.lineStyle(1.5, 0xfef2f2, 0.55);
+      g.strokeRoundedRect(rx + 12, ry + 12, rw - 24, rh - 24, 3);
+
+      // Apothecary Reception Counter directly in front of Healer Mira (y=4.58, depth 147)
+      const cx = 4.1 * TILE_SIZE;
+      const cy = 4.58 * TILE_SIZE;
+      const cw = 5.4 * TILE_SIZE;
+      const ch = 0.72 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.24);
+      g.fillRoundedRect(cx + 3, cy + 6, cw, ch + 4, 5);
+      counterG.fillStyle(0x7c2d12, 1);
+      counterG.fillRoundedRect(cx, cy + 5, cw, ch - 2, 4);
+      counterG.lineStyle(1.5, 0x451a03, 1);
+      counterG.strokeRoundedRect(cx, cy + 5, cw, ch - 2, 4);
+      counterG.fillStyle(0xfef3c7, 0.96);
+      counterG.fillRoundedRect(cx - 3, cy, cw + 6, 10, 3);
+      counterG.lineStyle(1.5, 0xb45309, 0.9);
+      counterG.strokeRoundedRect(cx - 3, cy, cw + 6, 10, 3);
+      // Apothecary counter props: emerald healing flask, salve jar, mortar & pestle
+      counterG.fillStyle(0x10b981, 1);
+      counterG.fillCircle(cx + 20, cy + 1, 4.5);
+      counterG.fillStyle(0xfef2f2, 1);
+      counterG.fillRoundedRect(cx + 34, cy - 2, 12, 9, 2);
+      counterG.fillStyle(0xef4444, 1);
+      counterG.fillRect(cx + 39, cy, 2, 5);
+      counterG.fillRect(cx + 37.5, cy + 1.5, 5, 2);
+      counterG.fillStyle(0x94a3b8, 1);
+      counterG.fillEllipse(cx + cw - 24, cy + 2, 14, 8);
+      counterG.fillStyle(0x22c55e, 0.9);
+      counterG.fillCircle(cx + cw - 24, cy + 1, 3.5);
+
+      // Left Wall: Two Cozy Wildkin Recovery Beds with crisp pillows & rose quilts
+      const drawRecoveryBed = (bx0: number, by0: number) => {
+        g.fillStyle(0x0f172a, 0.22);
+        g.fillRoundedRect(bx0 + 3, by0 + 4, 52, 54, 6);
+        g.fillStyle(0x78350f, 1);
+        g.fillRoundedRect(bx0, by0, 52, 52, 6);
+        g.fillStyle(0xf8fafc, 1);
+        g.fillRoundedRect(bx0 + 5, by0 + 5, 42, 14, 4);
+        g.fillStyle(0xbe123c, 0.95);
+        g.fillRoundedRect(bx0 + 4, by0 + 21, 44, 27, 4);
+        g.fillStyle(0xfda4af, 0.9);
+        g.fillRect(bx0 + 4, by0 + 21, 44, 5);
+      };
+      drawRecoveryBed(1.2 * TILE_SIZE, 4.4 * TILE_SIZE);
+      drawRecoveryBed(1.2 * TILE_SIZE, 7.6 * TILE_SIZE);
+      // Bedside herb table between beds
+      g.fillStyle(0x92400e, 1);
+      g.fillRoundedRect(1.35 * TILE_SIZE, 6.45 * TILE_SIZE, 26, 22, 4);
+      g.fillStyle(0x34d399, 1);
+      g.fillCircle(1.35 * TILE_SIZE + 13, 6.45 * TILE_SIZE + 11, 5);
+
+      // Right Wall: Stocked Apothecary Herb & Tonic Cabinet
+      const ax = 11.35 * TILE_SIZE;
+      const ay = 4.3 * TILE_SIZE;
+      const aw = 1.5 * TILE_SIZE;
+      const ah = 4.4 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.24);
+      g.fillRoundedRect(ax + 3, ay + 4, aw, ah, 5);
+      g.fillStyle(0x5c2d0e, 1);
+      g.fillRoundedRect(ax, ay, aw, ah, 5);
+      g.lineStyle(1.5, 0x92400e, 1);
+      g.strokeRoundedRect(ax, ay, aw, ah, 5);
+      const tonicCols = [0x10b981, 0x38bdf8, 0xf43f5e, 0xa855f7, 0xfbbf24, 0x22c55e];
+      for (let row = 0; row < 5; row++) {
+        const sy = ay + 10 + row * 26;
+        g.fillStyle(0x3b1c08, 1);
+        g.fillRect(ax + 5, sy, aw - 10, 18);
+        g.fillStyle(tonicCols[row % tonicCols.length], 0.95);
+        g.fillCircle(ax + 15, sy + 10, 4.5);
+        g.fillStyle(tonicCols[(row + 2) % tonicCols.length], 0.95);
+        g.fillCircle(ax + aw - 15, sy + 10, 4.5);
+      }
+
+      // Potted Entrance Ferns
+      const drawFern = (px: number, py: number) => {
+        g.fillStyle(0x0f172a, 0.22);
+        g.fillEllipse(px, py + 10, 20, 8);
+        g.fillStyle(0x9a3412, 1);
+        g.fillRoundedRect(px - 8, py, 16, 12, 3);
+        g.fillStyle(0x15803d, 1);
+        g.fillCircle(px, py - 5, 10);
+        g.fillStyle(0x4ade80, 1);
+        g.fillCircle(px - 3, py - 7, 4);
+      };
+      drawFern(4.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      drawFern(9.5 * TILE_SIZE, 10.1 * TILE_SIZE);
+      return;
+    }
+
+    // Dedicated Emergency Clinic interior (Medic Clara's Urgent Care)
+    if (mapId === 'healing_clinic') {
+      const counterG = this.track(this.add.graphics().setDepth(147));
+
+      // Clean clinical teal & silver back-wall trim
+      fg.fillStyle(0x0f766e, 0.94);
+      fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
+      fg.lineStyle(2, 0x5eead4, 0.9);
+      fg.lineBetween(TILE_SIZE, TILE_SIZE * 1.45, 13 * TILE_SIZE, TILE_SIZE * 1.45);
+
+      const bx = 4.0 * TILE_SIZE;
+      const by = 8;
+      const bw = 6.0 * TILE_SIZE;
+      fg.fillStyle(0x0f766e, 1);
+      fg.fillRoundedRect(bx, by, bw, 28, 5);
+      fg.lineStyle(2, 0x99f6e4, 0.95);
+      fg.strokeRoundedRect(bx + 2, by + 2, bw - 4, 24, 4);
+      this.track(
+        this.add
+          .text(bx + bw / 2, by + 14, '✚ WILDKIN URGENT CARE ✚', {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: '#f0fdfa',
+            resolution: CRISP_TEXT_RES,
+          })
+          .setOrigin(0.5)
+          .setDepth(52),
+      );
+
+      // Glowing Aqua Recovery Bay aura around the 3 triage pods at (5..7, 3)
+      const podGlow = this.track(
+        this.add.ellipse(6.5 * TILE_SIZE, 3.5 * TILE_SIZE, 102, 34, 0x2dd4bf, 0.22).setDepth(7),
+      );
+      this.tweens.add({
+        targets: podGlow,
+        alpha: { from: 0.14, to: 0.3 },
+        duration: 1300,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      // Teal Clinic Floor Mat
+      const rx = 4.3 * TILE_SIZE;
+      const ry = 6.1 * TILE_SIZE;
+      const rw = 5.4 * TILE_SIZE;
+      const rh = 3.5 * TILE_SIZE;
+      g.fillStyle(0x0f766e, 0.85);
+      g.fillRoundedRect(rx, ry, rw, rh, 8);
+      g.lineStyle(2.5, 0x5eead4, 0.9);
+      g.strokeRoundedRect(rx + 5, ry + 5, rw - 10, rh - 10, 5);
+
+      // Clinical Triage Reception Desk in front of Medic Clara
+      const cx = 4.1 * TILE_SIZE;
+      const cy = 4.58 * TILE_SIZE;
+      const cw = 5.4 * TILE_SIZE;
+      const ch = 0.72 * TILE_SIZE;
+      g.fillStyle(0x0f172a, 0.22);
+      g.fillRoundedRect(cx + 3, cy + 6, cw, ch + 4, 5);
+      counterG.fillStyle(0x115e59, 1);
+      counterG.fillRoundedRect(cx, cy + 5, cw, ch - 2, 4);
+      counterG.fillStyle(0xf8fafc, 1);
+      counterG.fillRoundedRect(cx - 3, cy, cw + 6, 10, 3);
+      counterG.lineStyle(1.5, 0x14b8a6, 0.9);
+      counterG.strokeRoundedRect(cx - 3, cy, cw + 6, 10, 3);
+      // Vital-sign monitor & medical cross emblem on counter
+      counterG.fillStyle(0x0f172a, 1);
+      counterG.fillRoundedRect(cx + 14, cy - 6, 22, 13, 2);
+      counterG.lineStyle(1.5, 0x2dd4bf, 1);
+      counterG.lineBetween(cx + 16, cy + 1, cx + 22, cy + 1);
+      counterG.lineBetween(cx + 22, cy + 1, cx + 25, cy - 3);
+      counterG.lineBetween(cx + 25, cy - 3, cx + 28, cy + 3);
+      counterG.lineBetween(cx + 28, cy + 3, cx + 34, cy + 1);
+      counterG.fillStyle(0xef4444, 1);
+      counterG.fillRect(cx + cw - 28, cy + 10, 12, 4);
+      counterG.fillRect(cx + cw - 24, cy + 6, 4, 12);
+
+      // Left & Right Triage Recovery Cots (neatly inside x=2.3..3.6 and x=10.2..11.5, clear of bookshelves!)
+      const drawClinicCot = (bx0: number, by0: number) => {
+        g.fillStyle(0x0f172a, 0.2);
+        g.fillRoundedRect(bx0 + 2, by0 + 3, 42, 62, 5);
+        g.fillStyle(0x94a3b8, 1);
+        g.fillRoundedRect(bx0, by0, 42, 60, 5);
+        g.fillStyle(0xf8fafc, 1);
+        g.fillRoundedRect(bx0 + 4, by0 + 4, 34, 14, 3);
+        g.fillStyle(0x0d9488, 0.92);
+        g.fillRoundedRect(bx0 + 4, by0 + 20, 34, 36, 3);
+        g.fillStyle(0x99f6e4, 0.85);
+        g.fillRect(bx0 + 4, by0 + 20, 34, 5);
+      };
+      drawClinicCot(2.3 * TILE_SIZE, 6.0 * TILE_SIZE);
+      drawClinicCot(10.35 * TILE_SIZE, 6.0 * TILE_SIZE);
+      return;
+    }
+
+    // Dedicated Verdant Trial Sanctum interior (Warden Lyra's Living Arena)
+    if (mapId === 'millbrook_sanctum') {
+      fg.fillStyle(0x14532d, 0.94);
+      fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
+      fg.lineStyle(2, 0x86efac, 0.85);
+      fg.lineBetween(TILE_SIZE, TILE_SIZE * 1.45, 13 * TILE_SIZE, TILE_SIZE * 1.45);
+
+      const bx = 4.0 * TILE_SIZE;
+      const by = 8;
+      const bw = 6.0 * TILE_SIZE;
+      fg.fillStyle(0x166534, 1);
+      fg.fillRoundedRect(bx, by, bw, 28, 5);
+      fg.lineStyle(2, 0xfbbf24, 0.95);
+      fg.strokeRoundedRect(bx + 2, by + 2, bw - 4, 24, 4);
+      this.track(
+        this.add
+          .text(bx + bw / 2, by + 14, '✦ VERDANT TRIAL SANCTUM ✦', {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: '#dcfce7',
+            resolution: CRISP_TEXT_RES,
+          })
+          .setOrigin(0.5)
+          .setDepth(52),
+      );
+
+      // Glowing Circular Verdant Sigil Arena Crest in the center floor
+      const acx = 7.0 * TILE_SIZE;
+      const acy = 7.0 * TILE_SIZE;
+      g.fillStyle(0x166534, 0.16);
+      g.fillCircle(acx, acy, 68);
+      g.lineStyle(3, 0x22c55e, 0.72);
+      g.strokeCircle(acx, acy, 66);
+      g.lineStyle(1.5, 0xfbbf24, 0.75);
+      g.strokeCircle(acx, acy, 54);
+      g.fillStyle(0x4ade80, 0.25);
+      g.fillCircle(acx, acy, 20);
+
+      // Blooming wildflower clusters along both side moss gardens (x=2..3 & x=10..11)
+      const flowerSpots: Array<[number, number, number]> = [
+        [2.5, 5.2, 0xfbbf24],
+        [3.3, 6.8, 0xf472b6],
+        [2.6, 8.5, 0x38bdf8],
+        [10.7, 5.4, 0xf472b6],
+        [11.4, 7.1, 0xfbbf24],
+        [10.6, 8.7, 0x38bdf8],
+      ];
+      for (const [fx, fy, col] of flowerSpots) {
+        g.fillStyle(0x15803d, 0.8);
+        g.fillCircle(fx * TILE_SIZE, fy * TILE_SIZE, 9);
+        g.fillStyle(col, 0.95);
+        g.fillCircle(fx * TILE_SIZE - 3, fy * TILE_SIZE - 2, 3.2);
+        g.fillCircle(fx * TILE_SIZE + 3, fy * TILE_SIZE + 2, 3.2);
+      }
+
+      // Glowing jade fountain auras at (3, 3) and (10, 3)
+      for (const fx of [3.5 * TILE_SIZE, 10.5 * TILE_SIZE]) {
+        const aura = this.track(
+          this.add.circle(fx, 3.5 * TILE_SIZE, 22, 0x4ade80, 0.22).setDepth(7),
+        );
+        this.tweens.add({
+          targets: aura,
+          alpha: { from: 0.12, to: 0.3 },
+          scale: { from: 0.92, to: 1.1 },
+          duration: 1400,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
       return;
     }
 
@@ -3098,6 +3627,66 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
 
+    // Hold left-mouse / touch on ground ahead of character to walk continuously
+    if (this.isPointerHeld && time - this.pointerHoldStartTime >= 170) {
+      const worldPt = this.cameras.main.getWorldPoint(
+        this.heldPointerScreenX,
+        this.heldPointerScreenY,
+      );
+      const playerCx = this.playerTileX * TILE_SIZE + TILE_SIZE / 2;
+      const playerCy = this.playerTileY * TILE_SIZE + TILE_SIZE / 2;
+      const dxPx = worldPt.x - playerCx;
+      const dyPx = worldPt.y - playerCy;
+      if (Math.hypot(dxPx, dyPx) >= TILE_SIZE * 0.45) {
+        if (this.walkPath.length > 0 || this.pendingInteractTarget) {
+          this.clearWalkPath();
+        }
+        const primary: 'up' | 'down' | 'left' | 'right' =
+          Math.abs(dxPx) >= Math.abs(dyPx)
+            ? dxPx > 0
+              ? 'right'
+              : 'left'
+            : dyPx > 0
+              ? 'down'
+              : 'up';
+        const secondary: ('up' | 'down' | 'left' | 'right') | null =
+          Math.abs(dxPx) >= Math.abs(dyPx)
+            ? Math.abs(dyPx) >= TILE_SIZE * 0.35
+              ? dyPx > 0
+                ? 'down'
+                : 'up'
+              : null
+            : Math.abs(dxPx) >= TILE_SIZE * 0.35
+              ? dxPx > 0
+                ? 'right'
+                : 'left'
+              : null;
+
+        const tryDir = (d: 'up' | 'down' | 'left' | 'right') => {
+          const sx = d === 'left' ? -1 : d === 'right' ? 1 : 0;
+          const sy = d === 'up' ? -1 : d === 'down' ? 1 : 0;
+          const nx = this.playerTileX + sx;
+          const ny = this.playerTileY + sy;
+          if (this.canWalkTo(nx, ny)) {
+            this.facing = d;
+            this.updateFollowerFacing(d);
+            this.movePlayer(nx, ny, d);
+            return true;
+          }
+          return false;
+        };
+
+        if (!tryDir(primary)) {
+          if (!secondary || !tryDir(secondary)) {
+            this.facing = primary;
+            this.updateFollowerFacing(primary);
+            this.stopPlayerAnim();
+          }
+        }
+        return;
+      }
+    }
+
     // Continue OSRS click/tap-to-move path if active
     if (this.walkPath.length > 0) {
       const nextStep = this.walkPath.shift()!;
@@ -3214,6 +3803,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     const tile = this.mapDef.grid[y][x];
     if (SOLID_TILES.has(tile)) return false;
+    if (this.blockedPropTiles.has(`${x},${y}`)) return false;
     if (this.npcSprites.length > 0) {
       if (this.npcSprites.some((e) => e.tileX === x && e.tileY === y)) return false;
     } else if (this.mapDef.npcs.some((n) => n.x === x && n.y === y)) {
@@ -3290,38 +3880,68 @@ export class OverworldScene extends Phaser.Scene {
     const destX = nextX * TILE_SIZE + TILE_SIZE / 2;
     const destY = nextY * TILE_SIZE + TILE_SIZE;
 
-    // Rustle tall grass ONLY on the specific tile the player steps into!
+    // Rustle tall grass visibly on the specific tile the player steps into!
     const steppedTile = this.mapDef.grid[nextY]?.[nextX];
     if (steppedTile === TILES.TALL_GRASS_A || steppedTile === TILES.TALL_GRASS_B) {
+      const swayDir = dir === 'left' ? -1 : dir === 'right' ? 1 : (nextX + nextY) % 2 === 0 ? 1 : -1;
       const grassTile = this.grassTileMap.get(`${nextX},${nextY}`);
       if (grassTile && grassTile.active) {
         grassTile.setFrame(TILES.TALL_GRASS_B);
         this.tweens.add({
           targets: grassTile,
-          scaleX: 1.12,
-          scaleY: 0.9,
-          duration: 110,
+          scaleX: 1.24,
+          scaleY: 0.78,
+          angle: swayDir * 11,
+          duration: 130,
           yoyo: true,
           ease: 'Sine.easeOut',
+          onComplete: () => {
+            if (grassTile.active) grassTile.setAngle(0);
+          },
         });
-        this.time.delayedCall(260, () => {
+        this.time.delayedCall(280, () => {
           if (grassTile.active) grassTile.setFrame(TILES.TALL_GRASS_A);
         });
+      } else if (this.textures.exists('prop_tall_grass')) {
+        // Organic map live swaying grass tuft overlay right around the player's boots!
+        const tuft = this.add
+          .image(destX, destY - 4, 'prop_tall_grass')
+          .setOrigin(0.5, 0.85)
+          .setDisplaySize(TILE_SIZE * 1.18, TILE_SIZE * 1.05)
+          .setDepth(100 + nextY * 10 + 6);
+        this.tweens.add({
+          targets: tuft,
+          scaleX: tuft.scaleX * 1.26,
+          scaleY: tuft.scaleY * 0.72,
+          angle: swayDir * 16,
+          duration: 145,
+          yoyo: true,
+          ease: 'Back.easeOut',
+          onComplete: () => {
+            this.tweens.add({
+              targets: tuft,
+              alpha: 0,
+              duration: 160,
+              onComplete: () => tuft.destroy(),
+            });
+          },
+        });
       }
-      // Crisp organic swaying grass-blade & leaf rustle burst around boots
-      const colors = [0x4ade80, 0x86efac, 0x22c55e, 0xbef264];
-      for (let i = 0; i < 4; i++) {
+      // Lively swaying grass-blade & leaf rustle burst scattering left & right around boots
+      const colors = [0x4ade80, 0x86efac, 0x22c55e, 0xbef264, 0xd9f99d];
+      for (let i = 0; i < 7; i++) {
+        const spread = i - 3;
         const leaf = this.add
-          .ellipse(destX + (i - 1.5) * 6, destY - 7, 4.5, 2.2, colors[i % colors.length], 0.95)
-          .setAngle((i - 1.5) * 28)
+          .ellipse(destX + spread * 4.5, destY - 6, 5.5, 2.5, colors[i % colors.length], 0.96)
+          .setAngle(spread * 24)
           .setDepth(100 + nextY * 10 + 7);
         this.tweens.add({
           targets: leaf,
-          x: leaf.x + (i - 1.5) * 9,
-          y: leaf.y - 11 - Math.random() * 6,
-          angle: leaf.angle + (i % 2 === 0 ? 45 : -45),
+          x: leaf.x + spread * 8.5 + (Math.random() - 0.5) * 6,
+          y: leaf.y - 12 - Math.random() * 9,
+          angle: leaf.angle + (i % 2 === 0 ? 65 : -65),
           alpha: 0,
-          duration: 300,
+          duration: 360 + Math.random() * 90,
           ease: 'Quad.easeOut',
           onComplete: () => leaf.destroy(),
         });

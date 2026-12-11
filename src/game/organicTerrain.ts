@@ -485,6 +485,40 @@ export function renderOrganicGroundCanvas(
   }
 
   // 4. ORGANIC CURVED SPARKLING WATER BROOKS, PONDS & LAVA POOLS
+  // Pass 4A: Natural earthy undercut riverbank rim around outer perimeter ONLY
+  for (let ty = 0; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      const t = getTile(tx, ty);
+      const water = isWaterTile(t);
+      const lava = isLavaTile(t);
+      if (!water && !lava) continue;
+      const px = tx * S;
+      const py = ty * S;
+      const same = (dx: number, dy: number) =>
+        water ? isWaterTile(getTile(tx + dx, ty + dy)) : isLavaTile(getTile(tx + dx, ty + dy));
+      const n = same(0, -1);
+      const s = same(0, 1);
+      const w = same(-1, 0);
+      const e = same(1, 0);
+
+      const inset = 5;
+      const x0 = w ? px - 2 : px + inset - 4;
+      const y0 = n ? py - 2 : py + inset - 4;
+      const x1 = e ? px + S + 2 : px + S - inset + 4;
+      const y1 = s ? py + S + 2 : py + S - inset + 4;
+      const rad = 24;
+      const rTL = !n && !w ? rad : 0;
+      const rTR = !n && !e ? rad : 0;
+      const rBR = !s && !e ? rad : 0;
+      const rBL = !s && !w ? rad : 0;
+
+      ctx.fillStyle = pal.bankEarth;
+      drawRoundedMask(ctx, x0, y0, x1 - x0, y1 - y0, rTL, rTR, rBR, rBL);
+      ctx.fill();
+    }
+  }
+
+  // Pass 4B: Seamless painted sparkling riverbed water (or glowing lava!) drawn ON TOP of all banks
   for (let ty = 0; ty < map.height; ty++) {
     for (let tx = 0; tx < map.width; tx++) {
       const t = getTile(tx, ty);
@@ -511,30 +545,11 @@ export function renderOrganicGroundCanvas(
       const rBR = !s && !e ? rad : 0;
       const rBL = !s && !w ? rad : 0;
 
-      // Natural earthy undercut riverbank rim
-      ctx.fillStyle = pal.bankEarth;
-      drawRoundedMask(
-        ctx,
-        x0 - 4,
-        y0 - 4,
-        x1 - x0 + 8,
-        y1 - y0 + 8,
-        rTL ? rTL + 4 : 0,
-        rTR ? rTR + 4 : 0,
-        rBR ? rBR + 4 : 0,
-        rBL ? rBL + 4 : 0,
-      );
-      ctx.fill();
-
-      // Painted sparkling riverbed water texture (or glowing lava!)
       ctx.save();
       drawRoundedMask(ctx, x0, y0, x1 - x0, y1 - y0, rTL, rTR, rBR, rBL);
       if (lava) {
         ctx.fillStyle = '#dc2626';
         ctx.fill();
-        ctx.strokeStyle = '#fb923c';
-        ctx.lineWidth = 4;
-        ctx.stroke();
       } else {
         ctx.fillStyle = patWater ?? pal.waterDeep;
         ctx.fill();
@@ -546,9 +561,9 @@ export function renderOrganicGroundCanvas(
         }
         // Subtle foam edge highlight along top bank & overhanging grass shadows
         if (!n) {
-          ctx.fillStyle = 'rgba(20, 42, 58, 0.25)';
+          ctx.fillStyle = 'rgba(20, 42, 58, 0.24)';
           ctx.fillRect(x0, y0, x1 - x0, 7);
-          ctx.strokeStyle = 'rgba(224, 242, 254, 0.58)';
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.56)';
           ctx.lineWidth = 2.2;
           ctx.lineCap = 'round';
           ctx.beginPath();
