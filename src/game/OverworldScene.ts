@@ -154,6 +154,45 @@ export class OverworldScene extends Phaser.Scene {
   constructor(initialState: OverworldBridgeState) {
     super({ key: 'OverworldScene' });
     this.bridgeState = initialState;
+    this.loadOreRespawns();
+  }
+
+  private loadOreRespawns() {
+    try {
+      const raw = window.localStorage.getItem('wildbound_ore_respawns_v1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, number>;
+      const now = Date.now();
+      for (const [id, until] of Object.entries(parsed)) {
+        if (typeof until === 'number' && until > now) {
+          this.oreDepletedUntil.set(id, until);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private saveOreRespawns() {
+    try {
+      const now = Date.now();
+      const obj: Record<string, number> = {};
+      this.oreDepletedUntil.forEach((until, id) => {
+        if (until > now) obj[id] = until;
+      });
+      window.localStorage.setItem('wildbound_ore_respawns_v1', JSON.stringify(obj));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private formatRemainingOreTime(remainingMs: number): string {
+    const totalSec = Math.max(1, Math.ceil(remainingMs / 1000));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    if (mins >= 60) return 'about 1 hour';
+    if (mins > 0) return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+    return `${secs}s`;
   }
 
   preload() {
@@ -417,21 +456,23 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   public depleteOreVein(veinId: string) {
-    // Tiered ore respawn timers: common surface veins respawn quickly, rare deep/apex veins take longer!
+    // Tiered ore respawn timers (5 min for common surface veins up to 60 min for rare apex veins)
     const rec = this.oreSprites.get(veinId);
     const tier =
       rec?.vein.tier ??
       this.mapDef?.oreNodes?.find((v) => v.id === veinId)?.tier ??
       'surface';
+    const MIN = 60_000;
     const respawnMs =
       tier === 'apex'
-        ? 210_000 + Math.floor(Math.random() * 60_000)
+        ? 50 * MIN + Math.floor(Math.random() * 10 * MIN) // 50–60 minutes
         : tier === 'deep'
-          ? 130_000 + Math.floor(Math.random() * 40_000)
+          ? 30 * MIN + Math.floor(Math.random() * 12 * MIN) // 30–42 minutes
           : tier === 'cavern'
-            ? 75_000 + Math.floor(Math.random() * 30_000)
-            : 35_000 + Math.floor(Math.random() * 15_000);
+            ? 15 * MIN + Math.floor(Math.random() * 7 * MIN) // 15–22 minutes
+            : 5 * MIN + Math.floor(Math.random() * 3 * MIN); // 5–8 minutes
     this.oreDepletedUntil.set(veinId, Date.now() + respawnMs);
+    this.saveOreRespawns();
     if (rec && rec.img.active) {
       const cx = rec.img.x;
       const cy = rec.img.y;
@@ -490,8 +531,12 @@ export class OverworldScene extends Phaser.Scene {
         const ty = this.playerTileY + d.dy;
         const vein = this.mapDef.oreNodes?.find((v) => v.x === tx && v.y === ty);
         if (vein) {
-          if (now < (this.oreDepletedUntil.get(vein.id) ?? 0)) {
-            return { ok: false, message: 'That Ore Vein was just mined — give it a moment to replenish!' };
+          const until = this.oreDepletedUntil.get(vein.id) ?? 0;
+          if (now < until) {
+            return {
+              ok: false,
+              message: `That Ore Vein has been mined clean — fresh ore will surface in ${this.formatRemainingOreTime(until - now)}.`,
+            };
           }
           this.faceToward(tx, ty);
           gameBus.emit('interact:ore_vein', { vein });
@@ -3572,10 +3617,12 @@ export class OverworldScene extends Phaser.Scene {
     // Restore any depleted Ore Veins whose respawn timer has elapsed
     if (this.oreSprites.size > 0) {
       const nowEpoch = Date.now();
+      let restoredAny = false;
       this.oreSprites.forEach((rec, id) => {
         const until = this.oreDepletedUntil.get(id);
         if (until && nowEpoch >= until) {
           this.oreDepletedUntil.delete(id);
+          restoredAny = true;
           if (rec.img.active) {
             rec.img.setAlpha(1);
             if (rec.vein.tier === 'deep' || rec.vein.tier === 'apex') rec.img.setTint(0xe0f2fe);
@@ -3583,6 +3630,7 @@ export class OverworldScene extends Phaser.Scene {
           }
         }
       });
+      if (restoredAny) this.saveOreRespawns();
     }
 
     if (!this.bridgeState.paused && !this.isWarping && !this.isApproachingTrainer && !this.isBusyFieldAction) {
@@ -4437,8 +4485,11 @@ export class OverworldScene extends Phaser.Scene {
     const oreVein = this.mapDef.oreNodes?.find((v) => v.x === tx && v.y === ty);
     if (oreVein) {
       const now = Date.now();
-      if (now < (this.oreDepletedUntil.get(oreVein.id) ?? 0)) {
-        gameBus.emit('interact:sign', { text: 'This Ore Vein has been mined clean—come back in a little while once fresh minerals surface!' });
+      const until = this.oreDepletedUntil.get(oreVein.id) ?? 0;
+      if (now < until) {
+        gameBus.emit('interact:sign', {
+          text: `This Ore Vein has been mined clean—fresh minerals will surface in ${this.formatRemainingOreTime(until - now)}.`,
+        });
       } else {
         gameBus.emit('interact:ore_vein', { vein: oreVein });
       }
