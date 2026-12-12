@@ -2977,7 +2977,7 @@ export class OverworldScene extends Phaser.Scene {
       );
       this.nightOverlay = this.track(
         this.add
-          .rectangle(-1000, -1000, 4400, 3200, 0x070d24, 1)
+          .rectangle(-1000, -1000, 4400, 3200, 0x05091c, 1)
           .setOrigin(0, 0)
           .setAlpha(0)
           .setScrollFactor(0)
@@ -3713,24 +3713,24 @@ export class OverworldScene extends Phaser.Scene {
   private getTimeOfDayBlend(): { sunset: number; night: number } {
     const mode = this.bridgeState.timeOfDayOverride ?? 'auto';
     if (mode === 'day') return { sunset: 0, night: 0 };
-    if (mode === 'sunset') return { sunset: 1, night: 0.18 };
+    if (mode === 'sunset') return { sunset: 0, night: 0.78 };
     if (mode === 'night') return { sunset: 0, night: 1 };
 
     const CYCLE_MS = 70 * 60_000; // 70 minutes total
     const tMin = (Date.now() % CYCLE_MS) / 60_000;
     if (tMin < 55) return { sunset: 0, night: 0 };
     if (tMin < 58.5) {
-      // 3.5m Golden Sunset transition
+      // 3.5m Natural Twilight Dusk darkening (no orange wash)
       const p = (tMin - 55) / 3.5;
-      return { sunset: Math.sin(p * Math.PI), night: Math.max(0, (p - 0.35) / 0.65) };
+      return { sunset: 0, night: p };
     }
     if (tMin < 68.5) {
-      // 10m Bright Moonlit Night
+      // 10m Deep Moonlit Night
       return { sunset: 0, night: 1 };
     }
     // 1.5m Soft Dawn back to Daylight
     const p = (tMin - 68.5) / 1.5;
-    return { sunset: Math.sin(p * Math.PI) * 0.75, night: 1 - p };
+    return { sunset: 0, night: 1 - p };
   }
 
   private updateProximityHints() {
@@ -5122,10 +5122,10 @@ export class OverworldScene extends Phaser.Scene {
     if (!this.mapDef?.isInterior && this.nightOverlay && this.nightOverlay.active) {
       const { sunset, night } = this.getTimeOfDayBlend();
       if (this.sunsetOverlay && this.sunsetOverlay.active) {
-        this.sunsetOverlay.setAlpha(sunset * 0.24);
+        this.sunsetOverlay.setAlpha(0);
       }
-      // Rich dark moonlit night (clearly dark so streetlamps & cottage windows truly illuminate the world, never pitch black!)
-      this.nightOverlay.setAlpha(night * 0.56);
+      // Natural Twilight Dusk (~0.56) -> Deeper Moonlit Night (0.72) so lamps & lit windows truly shine!
+      this.nightOverlay.setAlpha(night * 0.72);
 
       const glowIntensity = Math.min(1, Math.max(night, sunset * 0.7));
       for (const item of this.nightLightHalos) {
