@@ -3129,11 +3129,11 @@ export class OverworldScene extends Phaser.Scene {
     if (!ctx) return;
     const c = size / 2;
     const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
-    grad.addColorStop(0.0, 'rgba(255, 248, 214, 1.0)');
-    grad.addColorStop(0.18, 'rgba(254, 224, 130, 0.78)');
-    grad.addColorStop(0.42, 'rgba(251, 191, 36, 0.36)');
-    grad.addColorStop(0.70, 'rgba(245, 158, 11, 0.11)');
-    grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+    grad.addColorStop(0.0, 'rgba(255, 226, 156, 0.76)');
+    grad.addColorStop(0.22, 'rgba(251, 191, 72, 0.44)');
+    grad.addColorStop(0.50, 'rgba(245, 158, 11, 0.18)');
+    grad.addColorStop(0.78, 'rgba(217, 119, 6, 0.05)');
+    grad.addColorStop(1.0, 'rgba(217, 119, 6, 0.0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
     this.textures.addCanvas('fx_soft_light', canvas);
@@ -3159,8 +3159,8 @@ export class OverworldScene extends Phaser.Scene {
         .setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(616),
     );
-    this.nightLightHalos.push({ halo: outer, dayAlpha: 0.03, nightAlpha: 0.62, phase });
-    this.nightLightHalos.push({ halo: inner, dayAlpha: 0.1, nightAlpha: 0.78, phase: phase + 1.1 });
+    this.nightLightHalos.push({ halo: outer, dayAlpha: 0.02, nightAlpha: 0.34, phase });
+    this.nightLightHalos.push({ halo: inner, dayAlpha: 0.05, nightAlpha: 0.38, phase: phase + 1.1 });
   }
 
   /**
@@ -3196,8 +3196,8 @@ export class OverworldScene extends Phaser.Scene {
           const phase = x * 0.6 + y * 0.4;
           const doorSpill = this.track(
             this.add
-              .image(cx, cy + 14, 'fx_soft_light')
-              .setDisplaySize(96, 62)
+              .image(cx, cy + 20, 'fx_soft_light')
+              .setDisplaySize(86, 52)
               .setAlpha(0.01)
               .setBlendMode(Phaser.BlendModes.ADD)
               .setDepth(614),
@@ -3205,7 +3205,7 @@ export class OverworldScene extends Phaser.Scene {
           const leftWin = this.track(
             this.add
               .image(cx - 28, cy - 22, 'fx_soft_light')
-              .setDisplaySize(54, 48)
+              .setDisplaySize(46, 40)
               .setAlpha(0.01)
               .setBlendMode(Phaser.BlendModes.ADD)
               .setDepth(616),
@@ -3213,15 +3213,15 @@ export class OverworldScene extends Phaser.Scene {
           const rightWin = this.track(
             this.add
               .image(cx + 28, cy - 22, 'fx_soft_light')
-              .setDisplaySize(54, 48)
+              .setDisplaySize(46, 40)
               .setAlpha(0.01)
               .setBlendMode(Phaser.BlendModes.ADD)
               .setDepth(616),
           );
           this.nightLightHalos.push(
-            { halo: doorSpill, dayAlpha: 0.01, nightAlpha: 0.52, phase },
-            { halo: leftWin, dayAlpha: 0.02, nightAlpha: 0.58, phase: phase + 0.8 },
-            { halo: rightWin, dayAlpha: 0.02, nightAlpha: 0.58, phase: phase + 1.9 },
+            { halo: doorSpill, dayAlpha: 0.01, nightAlpha: 0.24, phase },
+            { halo: leftWin, dayAlpha: 0.01, nightAlpha: 0.28, phase: phase + 0.8 },
+            { halo: rightWin, dayAlpha: 0.01, nightAlpha: 0.28, phase: phase + 1.9 },
           );
         }
 
@@ -3858,10 +3858,10 @@ export class OverworldScene extends Phaser.Scene {
         t.gfx.fillEllipse(tipX + sway * 0.22, tipY - 3.6, 3.6, 4.4);
 
         // Soft moving radial firelight pool casting warm flickering glow as they walk
-        const flicker = w1 * 0.045 + w3 * 0.035;
+        const flicker = w1 * 0.03 + w3 * 0.02;
         t.halo.setPosition(tipX, tipY + 12);
-        t.halo.setScale(0.56 + w2 * 0.035, 0.45 + w2 * 0.025);
-        t.halo.setAlpha(Math.max(0, (0.52 + flicker) * torchStrength));
+        t.halo.setScale(0.50 + w2 * 0.03, 0.40 + w2 * 0.02);
+        t.halo.setAlpha(Math.max(0, (0.30 + flicker) * torchStrength));
 
         // Tiny glowing ember sparks rising and fading into the night air!
         if (time >= t.nextSparkAt) {
