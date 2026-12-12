@@ -80,6 +80,40 @@ export class OverworldScene extends Phaser.Scene {
     phase: number;
   }> = [];
   private dayAtmosphereObjs: Array<{ obj: Phaser.GameObjects.Shape; baseAlpha: number }> = [];
+  private windSwayProps: Array<{ img: Phaser.GameObjects.Image; phase: number; baseScaleX: number; baseScaleY: number }> = [];
+  private windGrassBlades: Array<{ img: Phaser.GameObjects.Image; phase: number }> = [];
+  private reactiveBirds: Array<{
+    container: Phaser.GameObjects.Container;
+    wing: Phaser.GameObjects.Ellipse;
+    tileX: number;
+    tileY: number;
+    scared: boolean;
+  }> = [];
+  private reactiveFrogs: Array<{
+    container: Phaser.GameObjects.Container;
+    tileX: number;
+    tileY: number;
+    waterX: number;
+    waterY: number;
+    jumped: boolean;
+  }> = [];
+  private activeFishermen: Array<{
+    entry: OverworldScene['npcSprites'][number];
+    waterDir: 'up' | 'down' | 'left' | 'right';
+    waterX: number;
+    waterY: number;
+    rodGfx: Phaser.GameObjects.Graphics;
+    bobber: Phaser.GameObjects.Arc;
+    bobberTop: Phaser.GameObjects.Arc;
+    phase: number;
+    nextShiftAt: number;
+    nextRippleAt: number;
+    isShifting: boolean;
+  }> = [];
+  private weatherRainDrops: Array<{ line: Phaser.GameObjects.Rectangle; vx: number; vy: number }> = [];
+  private weatherIsRaining = false;
+  private weatherNextToggleAt = 0;
+  private weatherNextSplashAt = 0;
   private nextAmbientBirdAt = 0;
   private proximityPill?: Phaser.GameObjects.Text;
   private lastProximityKey = '';
@@ -1441,6 +1475,18 @@ export class OverworldScene extends Phaser.Scene {
     this.nightOverlay = undefined;
     this.nightLightHalos = [];
     this.dayAtmosphereObjs = [];
+    this.windSwayProps = [];
+    this.windGrassBlades = [];
+    this.reactiveBirds = [];
+    this.reactiveFrogs = [];
+    this.activeFishermen.forEach((f) => {
+      f.rodGfx.destroy();
+      f.bobber.destroy();
+      f.bobberTop.destroy();
+    });
+    this.activeFishermen = [];
+    this.weatherRainDrops = [];
+    this.weatherIsRaining = false;
     this.proximityPill?.destroy();
     this.proximityPill = undefined;
     this.lastProximityKey = '';
@@ -1731,6 +1777,14 @@ export class OverworldScene extends Phaser.Scene {
                 .setDepth(100 + y * 10),
             );
             if ((x * 7 + y * 13) % 5 === 0 && treeKey === 'prop_oak') treeImg.setTint(0xe8ffe8);
+            if (!this.mapDef.isInterior) {
+              this.windSwayProps.push({
+                img: treeImg,
+                phase: x * 0.45 + y * 0.28,
+                baseScaleX: treeImg.scaleX,
+                baseScaleY: treeImg.scaleY,
+              });
+            }
           } else if (tileId === TILES.ROCK && (mapId === 'rustcanyon_trail' || mapId === 'astral_summit') && (x + y) % 2 === 0) {
             const spire = this.track(
               this.add
@@ -1895,6 +1949,8 @@ export class OverworldScene extends Phaser.Scene {
         });
       }
       this.refreshNpcMarkers();
+      this.spawnLivingWorldAtmosphere(mapId);
+      this.initLivingFishermen();
 
       // 5. Follower Wildkin
       this.refreshFollower();
@@ -3065,6 +3121,587 @@ export class OverworldScene extends Phaser.Scene {
     );
     this.nightLightHalos.push({ halo: outer, dayAlpha: 0.05, nightAlpha: 0.34, phase });
     this.nightLightHalos.push({ halo: inner, dayAlpha: 0.14, nightAlpha: 0.56, phase: phase + 1.1 });
+  }
+
+  /**
+   * Living-world atmosphere pass:
+   * 1) Warm glowing cottage windows & doorway hearthlight spill at dusk/night
+   * 2) Water reflections, surface ripples & delicate drifting bridge/brook mist
+   * 3) Reactive perched songbirds, pond-bank frogs & Waystone/lantern fireflies
+   * 4) Gentle passing weather (soft golden valley mist & light spring sunshowers)
+   */
+  private spawnLivingWorldAtmosphere(mapId: MapId) {
+    if (this.mapDef.isInterior) return;
+    const w = this.mapDef.width;
+    const h = this.mapDef.height;
+    const grid = this.mapDef.grid;
+    const isWater = (tx: number, ty: number) => {
+      const t = grid[ty]?.[tx];
+      return t === TILES.WATER_A || t === TILES.WATER_B;
+    };
+
+    const waterBankCandidates: Array<{ x: number; y: number; wx: number; wy: number }> = [];
+    const birdCandidates: Array<{ x: number; y: number }> = [];
+    const bridgeTiles: Array<{ x: number; y: number }> = [];
+
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const t = grid[y][x];
+        const cx = x * TILE_SIZE + TILE_SIZE / 2;
+        const cy = y * TILE_SIZE + TILE_SIZE / 2;
+
+        // 1. Cozy amber cottage window halos & doorway hearthlight spill at dusk/night
+        if (t === TILES.DOOR) {
+          const phase = x * 0.6 + y * 0.4;
+          const doorSpill = this.track(
+            this.add
+              .circle(cx, cy + 12, 34, 0xf59e0b, 0.02)
+              .setBlendMode(Phaser.BlendModes.ADD)
+              .setDepth(614),
+          );
+          const leftWin = this.track(
+            this.add
+              .circle(cx - 28, cy - 22, 18, 0xfde68a, 0.02)
+              .setBlendMode(Phaser.BlendModes.ADD)
+              .setDepth(616),
+          );
+          const rightWin = this.track(
+            this.add
+              .circle(cx + 28, cy - 22, 18, 0xfde68a, 0.02)
+              .setBlendMode(Phaser.BlendModes.ADD)
+              .setDepth(616),
+          );
+          this.nightLightHalos.push(
+            { halo: doorSpill, dayAlpha: 0.01, nightAlpha: 0.28, phase },
+            { halo: leftWin, dayAlpha: 0.02, nightAlpha: 0.42, phase: phase + 0.8 },
+            { halo: rightWin, dayAlpha: 0.02, nightAlpha: 0.42, phase: phase + 1.9 },
+          );
+        }
+
+        // 2. Waystone dusk/night fireflies orbiting gently around ancient Waystones
+        if (t === TILES.WAYSTONE) {
+          for (let f = 0; f < 4; f++) {
+            const ang = (f / 4) * Math.PI * 2;
+            const ff = this.track(
+              this.add
+                .circle(cx + Math.cos(ang) * 20, cy - 8 + Math.sin(ang) * 12, 2.3, 0x7dd3fc, 0.05)
+                .setBlendMode(Phaser.BlendModes.ADD)
+                .setDepth(617),
+            );
+            this.nightLightHalos.push({ halo: ff, dayAlpha: 0.04, nightAlpha: 0.78, phase: f * 1.4 });
+            this.tweens.add({
+              targets: ff,
+              x: cx + Math.cos(ang + 1.8) * 26,
+              y: cy - 16 + Math.sin(ang + 1.8) * 16,
+              duration: 2800 + f * 480,
+              yoyo: true,
+              repeat: -1,
+              ease: 'Sine.easeInOut',
+            });
+          }
+        }
+
+        // 3. Water reflections (soft shimmering bank reflections on northern water edges)
+        if (isWater(x, y)) {
+          const above = grid[y - 1]?.[x];
+          if (above === TILES.TREE || above === TILES.PINE || above === TILES.GRASS || above === TILES.FLOWERS) {
+            if ((x + y) % 2 === 0) {
+              const refTint = above === TILES.TREE || above === TILES.PINE ? 0x166534 : 0x3f8f4e;
+              const refl = this.track(
+                this.add
+                  .ellipse(cx, cy - 4, 24, 10, refTint, 0.16)
+                  .setDepth(2),
+              );
+              this.tweens.add({
+                targets: refl,
+                scaleX: { from: 0.88, to: 1.14 },
+                alpha: { from: 0.1, to: 0.22 },
+                duration: 2600 + ((x * 5 + y * 3) % 4) * 350,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+              });
+            }
+          }
+        }
+
+        // Collect bridge tiles for drifting waterway mist
+        if (t === TILES.BRIDGE) {
+          bridgeTiles.push({ x, y });
+        }
+
+        // Collect frog candidates (walkable grass/dirt adjacent to water)
+        if (t === TILES.GRASS || t === TILES.DIRT || t === TILES.FLOWERS) {
+          const adjWater = [
+            [x, y + 1],
+            [x, y - 1],
+            [x + 1, y],
+            [x - 1, y],
+          ].find(([wx, wy]) => isWater(wx, wy));
+          if (adjWater && (x * 7 + y * 11) % 3 === 0) {
+            waterBankCandidates.push({ x, y, wx: adjWater[0], wy: adjWater[1] });
+          }
+        }
+
+        // Collect bird perch candidates (fences or meadow edges)
+        if ((t === TILES.FENCE || t === TILES.FLOWERS) && (x * 13 + y * 5) % 4 === 0) {
+          birdCandidates.push({ x, y });
+        }
+
+        // Subtle live breeze-swaying tall-grass blade accents across wild meadows
+        if (
+          (t === TILES.TALL_GRASS_A || t === TILES.TALL_GRASS_B) &&
+          (x + y) % 2 === 0 &&
+          this.textures.exists('prop_tall_grass')
+        ) {
+          const blade = this.track(
+            this.add
+              .image(cx + ((x * 5 + y * 3) % 7) - 3, cy + 8, 'prop_tall_grass')
+              .setOrigin(0.5, 0.9)
+              .setDisplaySize(TILE_SIZE * 0.92, TILE_SIZE * 0.84)
+              .setAlpha(0.72)
+              .setDepth(4),
+          );
+          if ((x * 7 + y * 11) % 2 === 0) blade.setFlipX(true);
+          this.windGrassBlades.push({ img: blade, phase: x * 0.42 + y * 0.28 });
+        }
+      }
+    }
+
+    // 4. Delicate drifting bridge & brook mist wisps
+    const mistCount = Math.min(6, Math.max(bridgeTiles.length > 0 ? 3 : 0, mapId === 'dewdrop_brook' || mapId === 'bogveil_marsh' ? 5 : 0));
+    for (let i = 0; i < mistCount; i++) {
+      const anchor = bridgeTiles[i % Math.max(1, bridgeTiles.length)] ?? {
+        x: Math.floor((w * (i + 1)) / (mistCount + 1)),
+        y: Math.floor(h * 0.5),
+      };
+      const mx = anchor.x * TILE_SIZE + TILE_SIZE / 2;
+      const my = anchor.y * TILE_SIZE + TILE_SIZE / 2;
+      const mist = this.track(
+        this.add
+          .ellipse(mx, my, 92 + (i % 3) * 28, 28 + (i % 2) * 10, 0xf0f9ff, 0.11)
+          .setDepth(590),
+      );
+      this.tweens.add({
+        targets: mist,
+        x: mx + (i % 2 === 0 ? 48 : -48),
+        alpha: { from: 0.05, to: 0.15 },
+        duration: 6200 + i * 950,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+
+    // 5. Reactive Perched Songbirds (flutter away when player walks near!)
+    const birdPalette = [
+      { body: 0x3b82f6, wing: 0x1d4ed8 }, // Bluebird
+      { body: 0xef4444, wing: 0xb91c1c }, // Cardinal
+      { body: 0xf59e0b, wing: 0xb45309 }, // Goldfinch
+    ];
+    const maxBirds = Math.min(4, birdCandidates.length);
+    for (let i = 0; i < maxBirds; i++) {
+      const pick = birdCandidates[Math.floor((i * birdCandidates.length) / maxBirds)];
+      const bx = pick.x * TILE_SIZE + TILE_SIZE / 2;
+      const by = pick.y * TILE_SIZE + TILE_SIZE / 2 - 4;
+      const col = birdPalette[i % birdPalette.length];
+      const body = this.add.ellipse(0, 0, 8, 5.5, col.body, 0.96);
+      const head = this.add.circle(4, -2.5, 2.8, col.body, 0.98);
+      const beak = this.add.triangle(7.5, -2.5, 0, -1.5, 3, 0, 0, 1.5, 0xfde047, 0.98);
+      const wing = this.add.ellipse(-1, -1, 6, 3.2, col.wing, 0.96);
+      const tail = this.add.triangle(-5, 0, 0, -1.5, -4.5, -3, -3.5, 1.5, col.wing, 0.96);
+      const container = this.track(
+        this.add.container(bx, by, [tail, body, wing, head, beak]).setDepth(100 + pick.y * 10 + 9),
+      );
+      if (i % 2 === 1) container.setScale(-1, 1);
+      // Cute occasional perched hop
+      this.tweens.add({
+        targets: container,
+        y: by - 2.5,
+        duration: 280,
+        yoyo: true,
+        repeat: -1,
+        repeatDelay: 2200 + i * 700,
+        ease: 'Quad.easeOut',
+      });
+      this.reactiveBirds.push({ container, wing, tileX: pick.x, tileY: pick.y, scared: false });
+    }
+
+    // 6. Reactive Pond-Bank Frogs (leap into the water with splash ripples when player approaches!)
+    const maxFrogs = Math.min(3, waterBankCandidates.length);
+    for (let i = 0; i < maxFrogs; i++) {
+      const pick = waterBankCandidates[Math.floor((i * waterBankCandidates.length) / maxFrogs)];
+      const fx = pick.x * TILE_SIZE + TILE_SIZE / 2;
+      const fy = pick.y * TILE_SIZE + TILE_SIZE / 2 + 2;
+      const body = this.add.ellipse(0, 0, 9, 6.5, 0x22c55e, 0.96);
+      const belly = this.add.ellipse(0, 1.5, 6, 3, 0xbef264, 0.9);
+      const eyeL = this.add.circle(-2.2, -3, 1.4, 0xfef08a, 1);
+      const eyeR = this.add.circle(2.2, -3, 1.4, 0xfef08a, 1);
+      const container = this.track(
+        this.add.container(fx, fy, [body, belly, eyeL, eyeR]).setDepth(100 + pick.y * 10 + 4),
+      );
+      this.reactiveFrogs.push({
+        container,
+        tileX: pick.x,
+        tileY: pick.y,
+        waterX: pick.wx,
+        waterY: pick.wy,
+        jumped: false,
+      });
+    }
+
+    // 7. Gentle Passing Weather Pool (Light Spring Sunshowers on outdoor meadow/brook maps)
+    const canRain =
+      mapId === 'sunmeadow_village' ||
+      mapId === 'route_1' ||
+      mapId === 'sunmeadow_orchard' ||
+      mapId === 'dewdrop_brook' ||
+      mapId === 'whispering_woods' ||
+      mapId === 'sunlit_clearing' ||
+      mapId === 'millbrook_town' ||
+      mapId === 'bogveil_marsh';
+    if (canRain) {
+      const viewW = this.scale.width || 960;
+      const viewH = this.scale.height || 640;
+      for (let i = 0; i < 42; i++) {
+        const drop = this.track(
+          this.add
+            .rectangle(
+              Math.random() * viewW,
+              Math.random() * viewH,
+              1.4,
+              13 + Math.random() * 7,
+              0xe0f2fe,
+              0.34,
+            )
+            .setAngle(14)
+            .setScrollFactor(0)
+            .setVisible(false)
+            .setDepth(640),
+        );
+        this.weatherRainDrops.push({ line: drop, vx: -75 - Math.random() * 25, vy: 360 + Math.random() * 110 });
+      }
+      // Subtle chance of a gentle passing sunshower in watery zones, otherwise clear for 1.5-3 min
+      this.weatherIsRaining = mapId === 'dewdrop_brook' && Math.random() < 0.35;
+      this.weatherNextToggleAt = this.time.now + (this.weatherIsRaining ? 24_000 : 75_000 + Math.random() * 90_000);
+      for (const d of this.weatherRainDrops) d.line.setVisible(this.weatherIsRaining);
+    }
+  }
+
+  /**
+   * Brings fishermen/anglers standing near water to life with a wooden fishing rod,
+   * curved taut line, bobbing red-and-white cork bobber, water ripples, and natural
+   * periodic spot-shifting along the bank!
+   */
+  private initLivingFishermen() {
+    if (this.mapDef.isInterior) return;
+    const isWater = (tx: number, ty: number) => {
+      const t = this.mapDef.grid[ty]?.[tx];
+      return t === TILES.WATER_A || t === TILES.WATER_B;
+    };
+    const findWaterNear = (tx: number, ty: number): { dir: 'up' | 'down' | 'left' | 'right'; wx: number; wy: number } | null => {
+      const checks: Array<{ dir: 'up' | 'down' | 'left' | 'right'; dx: number; dy: number }> = [
+        { dir: 'down', dx: 0, dy: 1 },
+        { dir: 'right', dx: 1, dy: 0 },
+        { dir: 'left', dx: -1, dy: 0 },
+        { dir: 'up', dx: 0, dy: -1 },
+      ];
+      for (const c of checks) {
+        if (isWater(tx + c.dx, ty + c.dy)) {
+          return { dir: c.dir, wx: tx + c.dx, wy: ty + c.dy };
+        }
+      }
+      for (const c of checks) {
+        if (isWater(tx + c.dx * 2, ty + c.dy * 2)) {
+          return { dir: c.dir, wx: tx + c.dx * 2, wy: ty + c.dy * 2 };
+        }
+      }
+      return null;
+    };
+
+    for (const entry of this.npcSprites) {
+      if (entry.npc.petSpeciesId) continue;
+      const lower = entry.npc.name.toLowerCase();
+      if (!lower.includes('angler') && !lower.includes('riverfolk') && !lower.includes('fisher')) continue;
+      const spot = findWaterNear(entry.tileX, entry.tileY);
+      if (!spot) continue;
+
+      this.setNpcFacing(entry, spot.dir);
+      const rodGfx = this.track(this.add.graphics().setDepth(100 + Math.max(entry.tileY, spot.wy) * 10 + 6));
+      const bx = spot.wx * TILE_SIZE + TILE_SIZE / 2;
+      const by = spot.wy * TILE_SIZE + TILE_SIZE / 2;
+      const bobber = this.track(this.add.circle(bx, by, 3.2, 0xef4444, 0.96).setDepth(6));
+      const bobberTop = this.track(this.add.circle(bx, by - 1.2, 2.2, 0xffffff, 0.96).setDepth(7));
+
+      this.activeFishermen.push({
+        entry,
+        waterDir: spot.dir,
+        waterX: spot.wx,
+        waterY: spot.wy,
+        rodGfx,
+        bobber,
+        bobberTop,
+        phase: Math.random() * Math.PI * 2,
+        nextShiftAt: this.time.now + 14_000 + Math.floor(Math.random() * 9000),
+        nextRippleAt: this.time.now + 1200 + Math.floor(Math.random() * 1400),
+        isShifting: false,
+      });
+    }
+  }
+
+  private spawnWaterSplashRing(x: number, y: number, maxRadius = 14) {
+    const ring = this.add
+      .circle(x, y, 2.5, 0xffffff, 0)
+      .setStrokeStyle(1.4, 0xe0f2fe, 0.72)
+      .setDepth(5);
+    this.tweens.add({
+      targets: ring,
+      scale: maxRadius / 2.5,
+      alpha: 0,
+      duration: 680,
+      ease: 'Quad.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  private updateLivingWorldAtmosphere(time: number, delta: number) {
+    if (this.mapDef?.isInterior) return;
+    const dt = delta / 1000;
+
+    // 1. Gentle living breeze wave across trees, blossom canopies & wild tall grass
+    for (const prop of this.windSwayProps) {
+      if (!prop.img.active) continue;
+      const wave = Math.sin(time * 0.00145 + prop.phase);
+      prop.img.setAngle(wave * 1.45);
+      prop.img.setScale(prop.baseScaleX * (1 + wave * 0.012), prop.baseScaleY);
+    }
+    for (const blade of this.windGrassBlades) {
+      if (!blade.img.active) continue;
+      // Very subtle gentle breeze on idle tall grass so wading through it feels drastic by contrast!
+      const wave = Math.sin(time * 0.0016 + blade.phase);
+      blade.img.setAngle(wave * 2.1);
+    }
+
+    // 2. Reactive perched songbirds flutter away when player approaches
+    for (const bird of this.reactiveBirds) {
+      if (bird.scared || !bird.container.active) continue;
+      const dist = Math.hypot(this.playerTileX - bird.tileX, this.playerTileY - bird.tileY);
+      if (dist <= 2.4) {
+        bird.scared = true;
+        sfx.villageBird();
+        this.tweens.killTweensOf(bird.container);
+        const flyDir = bird.container.x >= this.playerSprite.x ? 1 : -1;
+        bird.container.setScale(flyDir, 1);
+        bird.container.setDepth(635);
+        this.tweens.add({
+          targets: bird.wing,
+          scaleY: { from: 1, to: -1.4 },
+          duration: 85,
+          yoyo: true,
+          repeat: 12,
+        });
+        this.tweens.add({
+          targets: bird.container,
+          x: bird.container.x + flyDir * 170,
+          y: bird.container.y - 135,
+          alpha: 0,
+          duration: 1250,
+          ease: 'Quad.easeIn',
+          onComplete: () => {
+            if (bird.container.active) bird.container.destroy();
+          },
+        });
+      }
+    }
+
+    // 3. Reactive pond-bank frogs leap into water with splash ripples when player approaches
+    for (const frog of this.reactiveFrogs) {
+      if (frog.jumped || !frog.container.active) continue;
+      const dist = Math.hypot(this.playerTileX - frog.tileX, this.playerTileY - frog.tileY);
+      if (dist <= 2.5) {
+        frog.jumped = true;
+        const destX = frog.waterX * TILE_SIZE + TILE_SIZE / 2;
+        const destY = frog.waterY * TILE_SIZE + TILE_SIZE / 2;
+        const midX = (frog.container.x + destX) / 2;
+        const midY = Math.min(frog.container.y, destY) - 18;
+        this.tweens.add({
+          targets: frog.container,
+          x: midX,
+          y: midY,
+          duration: 180,
+          ease: 'Quad.easeOut',
+          onComplete: () => {
+            if (!frog.container.active) return;
+            this.tweens.add({
+              targets: frog.container,
+              x: destX,
+              y: destY,
+              scale: 0.45,
+              alpha: 0,
+              duration: 170,
+              ease: 'Quad.easeIn',
+              onComplete: () => {
+                this.spawnWaterSplashRing(destX, destY, 16);
+                this.time.delayedCall(150, () => this.spawnWaterSplashRing(destX, destY, 11));
+                if (frog.container.active) frog.container.destroy();
+              },
+            });
+          },
+        });
+      }
+    }
+
+    // 4. Gentle passing spring sunshower weather
+    if (this.weatherRainDrops.length > 0) {
+      if (time >= this.weatherNextToggleAt) {
+        this.weatherIsRaining = !this.weatherIsRaining;
+        this.weatherNextToggleAt =
+          time + (this.weatherIsRaining ? 24_000 + Math.random() * 14_000 : 85_000 + Math.random() * 95_000);
+        for (const d of this.weatherRainDrops) {
+          if (d.line.active) d.line.setVisible(this.weatherIsRaining);
+        }
+      }
+      if (this.weatherIsRaining) {
+        const viewW = this.scale.width || 960;
+        const viewH = this.scale.height || 640;
+        for (const d of this.weatherRainDrops) {
+          if (!d.line.active) continue;
+          d.line.x += d.vx * dt;
+          d.line.y += d.vy * dt;
+          if (d.line.y > viewH + 20 || d.line.x < -20) {
+            d.line.x = Math.random() * (viewW + 120);
+            d.line.y = -18 - Math.random() * 40;
+          }
+        }
+        if (time >= this.weatherNextSplashAt) {
+          this.weatherNextSplashAt = time + 190;
+          const cam = this.cameras.main;
+          const sx = cam.scrollX + Math.random() * cam.width;
+          const sy = cam.scrollY + Math.random() * cam.height;
+          this.spawnWaterSplashRing(sx, sy, 7);
+        }
+      }
+    }
+
+    // 5. Living Fishermen: draw rod + line + bobbing cork + occasional natural shoreline spot-shift!
+    const isWater = (tx: number, ty: number) => {
+      const t = this.mapDef.grid[ty]?.[tx];
+      return t === TILES.WATER_A || t === TILES.WATER_B;
+    };
+    for (const f of this.activeFishermen) {
+      if (!f.entry.sprite.active || !f.rodGfx.active) continue;
+      f.rodGfx.clear();
+
+      // Hide rod while shifting spots, moving, or turned away talking to the player
+      if (!f.isShifting && !f.entry.isMoving && !this.bridgeState.paused && f.entry.facing !== f.waterDir && time >= f.entry.nextMoveAt) {
+        this.setNpcFacing(f.entry, f.waterDir);
+      }
+      const hideRod = f.isShifting || f.entry.isMoving || f.entry.facing !== f.waterDir;
+      f.bobber.setVisible(!hideRod);
+      f.bobberTop.setVisible(!hideRod);
+
+      if (!hideRod) {
+        const sx = f.entry.sprite.x;
+        const sy = f.entry.sprite.y - 16;
+        const dirDx = f.waterDir === 'right' ? 1 : f.waterDir === 'left' ? -1 : 0;
+        const dirDy = f.waterDir === 'down' ? 1 : f.waterDir === 'up' ? -1 : 0;
+
+        // Subtle bobbing motion + occasional fish nibble dip!
+        const nibble = Math.sin(time * 0.0017 + f.phase) > 0.94 ? Math.sin(time * 0.032) * 2.4 : 0;
+        const bobY = Math.sin(time * 0.004 + f.phase) * 1.4 + nibble;
+        const bx = f.waterX * TILE_SIZE + TILE_SIZE / 2 + Math.cos(time * 0.0018 + f.phase) * 1.5;
+        const by = f.waterY * TILE_SIZE + TILE_SIZE / 2 + bobY;
+        f.bobber.setPosition(bx, by);
+        f.bobberTop.setPosition(bx, by - 1.2);
+
+        // Wooden fishing rod extending from fisherman's hand toward water
+        const handX = sx + dirDx * 8 + (dirDy !== 0 ? 7 : 0);
+        const handY = sy + dirDy * 4;
+        const tipX = handX + dirDx * 22 + (dirDy !== 0 ? 5 : 0);
+        const tipY = handY + dirDy * 16 - 10 + Math.sin(time * 0.003 + f.phase) * 1.1;
+
+        f.rodGfx.setDepth(100 + Math.max(f.entry.tileY, f.waterY) * 10 + 6);
+        f.rodGfx.lineStyle(2.6, 0x78350f, 0.95);
+        f.rodGfx.beginPath();
+        f.rodGfx.moveTo(handX, handY);
+        f.rodGfx.lineTo(tipX, tipY);
+        f.rodGfx.strokePath();
+
+        // Taut slightly curved fishing line from rod tip down to bobber
+        f.rodGfx.lineStyle(1.1, 0xe2e8f0, 0.72);
+        f.rodGfx.beginPath();
+        f.rodGfx.moveTo(tipX, tipY);
+        f.rodGfx.lineTo((tipX + bx) * 0.5, (tipY + by) * 0.5 + 3);
+        f.rodGfx.lineTo(bx, by);
+        f.rodGfx.strokePath();
+
+        if (time >= f.nextRippleAt) {
+          f.nextRippleAt = time + 2000 + Math.floor(Math.random() * 2400);
+          this.spawnWaterSplashRing(bx, by, nibble !== 0 ? 15 : 10);
+        }
+      }
+
+      // Periodically reel in, stroll 1 tile along the shoreline to a new water-adjacent spot, and cast again!
+      if (
+        !f.isShifting &&
+        !f.entry.isMoving &&
+        !this.bridgeState.paused &&
+        time >= f.nextShiftAt
+      ) {
+        f.nextShiftAt = time + 16_000 + Math.floor(Math.random() * 10_000);
+        const dirs: Array<{ dir: 'up' | 'down' | 'left' | 'right'; dx: number; dy: number }> = [
+          { dir: 'left', dx: -1, dy: 0 },
+          { dir: 'right', dx: 1, dy: 0 },
+          { dir: 'up', dx: 0, dy: -1 },
+          { dir: 'down', dx: 0, dy: 1 },
+        ];
+        // Find adjacent walkable tiles within 2 tiles of home that still border water
+        const spotOptions: Array<{
+          stepDir: 'up' | 'down' | 'left' | 'right';
+          nx: number;
+          ny: number;
+          waterDir: 'up' | 'down' | 'left' | 'right';
+          wx: number;
+          wy: number;
+        }> = [];
+        for (const d of dirs) {
+          const nx = f.entry.tileX + d.dx;
+          const ny = f.entry.tileY + d.dy;
+          if (Math.max(Math.abs(nx - f.entry.homeX), Math.abs(ny - f.entry.homeY)) > 2) continue;
+          if (!this.canNpcStepTo(nx, ny, f.entry.npc.id)) continue;
+          const adjWater = dirs.find((wd) => isWater(nx + wd.dx, ny + wd.dy));
+          if (adjWater) {
+            spotOptions.push({
+              stepDir: d.dir,
+              nx,
+              ny,
+              waterDir: adjWater.dir,
+              wx: nx + adjWater.dx,
+              wy: ny + adjWater.dy,
+            });
+          }
+        }
+        if (spotOptions.length > 0) {
+          const pick = spotOptions[Math.floor(Math.random() * spotOptions.length)];
+          f.isShifting = true;
+          this.moveNpcOneTile(f.entry, pick.nx, pick.ny, pick.stepDir, 300);
+          this.time.delayedCall(340, () => {
+            f.waterDir = pick.waterDir;
+            f.waterX = pick.wx;
+            f.waterY = pick.wy;
+            if (f.entry.sprite.active) {
+              this.setNpcFacing(f.entry, pick.waterDir);
+            }
+            f.isShifting = false;
+            this.spawnWaterSplashRing(
+              pick.wx * TILE_SIZE + TILE_SIZE / 2,
+              pick.wy * TILE_SIZE + TILE_SIZE / 2,
+              13,
+            );
+          });
+        }
+      }
+    }
   }
 
   /**
@@ -4501,6 +5138,8 @@ export class OverworldScene extends Phaser.Scene {
       }
     }
 
+    this.updateLivingWorldAtmosphere(time, delta);
+
     // Soft distant meadow birdsong in peaceful outdoor village & meadow zones
     if (
       !this.bridgeState.paused &&
@@ -4944,26 +5583,52 @@ export class OverworldScene extends Phaser.Scene {
           if (grassTile.active) grassTile.setFrame(TILES.TALL_GRASS_A);
         });
       } else if (this.textures.exists('prop_tall_grass')) {
-        // Organic map live swaying grass tuft overlay right around the player's boots!
-        const tuft = this.add
-          .image(destX, destY - 4, 'prop_tall_grass')
-          .setOrigin(0.5, 0.85)
-          .setDisplaySize(TILE_SIZE * 1.18, TILE_SIZE * 1.05)
+        // Drastic, natural two-sided weed parting around the player's boots & ankles as you wade through!
+        const leftTuft = this.add
+          .image(destX - 5, destY - 2, 'prop_tall_grass')
+          .setOrigin(0.5, 0.88)
+          .setDisplaySize(TILE_SIZE * 0.96, TILE_SIZE * 0.96)
           .setDepth(100 + nextY * 10 + 6);
+        const rightTuft = this.add
+          .image(destX + 5, destY - 2, 'prop_tall_grass')
+          .setOrigin(0.5, 0.88)
+          .setFlipX(true)
+          .setDisplaySize(TILE_SIZE * 0.96, TILE_SIZE * 0.96)
+          .setDepth(100 + nextY * 10 + 6);
+
         this.tweens.add({
-          targets: tuft,
-          scaleX: tuft.scaleX * 1.26,
-          scaleY: tuft.scaleY * 0.72,
-          angle: swayDir * 16,
-          duration: 145,
+          targets: leftTuft,
+          x: destX - 15,
+          angle: -30,
+          scaleX: leftTuft.scaleX * 1.18,
+          scaleY: leftTuft.scaleY * 0.72,
+          duration: 155,
           yoyo: true,
           ease: 'Back.easeOut',
           onComplete: () => {
             this.tweens.add({
-              targets: tuft,
+              targets: leftTuft,
               alpha: 0,
-              duration: 160,
-              onComplete: () => tuft.destroy(),
+              duration: 180,
+              onComplete: () => leftTuft.destroy(),
+            });
+          },
+        });
+        this.tweens.add({
+          targets: rightTuft,
+          x: destX + 15,
+          angle: 30,
+          scaleX: rightTuft.scaleX * 1.18,
+          scaleY: rightTuft.scaleY * 0.72,
+          duration: 155,
+          yoyo: true,
+          ease: 'Back.easeOut',
+          onComplete: () => {
+            this.tweens.add({
+              targets: rightTuft,
+              alpha: 0,
+              duration: 180,
+              onComplete: () => rightTuft.destroy(),
             });
           },
         });
