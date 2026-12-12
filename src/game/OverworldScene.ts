@@ -114,6 +114,13 @@ export class OverworldScene extends Phaser.Scene {
   private weatherIsRaining = false;
   private weatherNextToggleAt = 0;
   private weatherNextSplashAt = 0;
+  private npcTorches: Array<{
+    entry: OverworldScene['npcSprites'][number];
+    gfx: Phaser.GameObjects.Graphics;
+    halo: Phaser.GameObjects.Image;
+    phase: number;
+    nextSparkAt: number;
+  }> = [];
   private nextAmbientBirdAt = 0;
   private proximityPill?: Phaser.GameObjects.Text;
   private lastProximityKey = '';
@@ -1487,6 +1494,11 @@ export class OverworldScene extends Phaser.Scene {
     this.activeFishermen = [];
     this.weatherRainDrops = [];
     this.weatherIsRaining = false;
+    this.npcTorches.forEach((t) => {
+      t.gfx.destroy();
+      t.halo.destroy();
+    });
+    this.npcTorches = [];
     this.proximityPill?.destroy();
     this.proximityPill = undefined;
     this.lastProximityKey = '';
@@ -1951,6 +1963,7 @@ export class OverworldScene extends Phaser.Scene {
       this.refreshNpcMarkers();
       this.spawnLivingWorldAtmosphere(mapId);
       this.initLivingFishermen();
+      this.initNightTorches();
 
       // 5. Follower Wildkin
       this.refreshFollower();
@@ -3483,6 +3496,44 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Gives outdoor villagers, scouts, and travelers realistic flickering hand-held torches
+   * that automatically light up at dusk/night with animated 3-layer fire, rising ember sparks,
+   * and a live moving radial firelight pool that follows them as they stroll (strictly outdoors!).
+   */
+  private initNightTorches() {
+    if (this.mapDef.isInterior) return;
+    this.ensureSoftLightTexture();
+    const fishermanIds = new Set(this.activeFishermen.map((f) => f.entry.npc.id));
+
+    for (let i = 0; i < this.npcSprites.length; i++) {
+      const entry = this.npcSprites[i];
+      if (entry.npc.petSpeciesId || fishermanIds.has(entry.npc.id)) continue;
+      // Give ~60% of outdoor NPCs a night torch so towns & trails feel organic and lived-in
+      const hash = entry.npc.id.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
+      if (hash % 5 === 0 || hash % 5 === 3) continue;
+
+      const gfx = this.track(this.add.graphics().setDepth(100 + entry.tileY * 10 + 7).setVisible(false));
+      const halo = this.track(
+        this.add
+          .image(entry.sprite.x, entry.sprite.y - 20, 'fx_soft_light')
+          .setDisplaySize(145, 118)
+          .setAlpha(0)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(615)
+          .setVisible(false),
+      );
+
+      this.npcTorches.push({
+        entry,
+        gfx,
+        halo,
+        phase: i * 1.7 + (hash % 7) * 0.4,
+        nextSparkAt: this.time.now + 400 + (i * 230) % 900,
+      });
+    }
+  }
+
   private spawnWaterSplashRing(x: number, y: number, maxRadius = 14) {
     const ring = this.add
       .circle(x, y, 2.5, 0xffffff, 0)
@@ -3732,6 +3783,102 @@ export class OverworldScene extends Phaser.Scene {
               pick.wy * TILE_SIZE + TILE_SIZE / 2,
               13,
             );
+          });
+        }
+      }
+    }
+
+    // 6. Dusk/Night Outdoor Villager Torches: realistic 3-layer dancing fire, rising embers & live moving firelight!
+    if (this.npcTorches.length > 0) {
+      const { night } = this.getTimeOfDayBlend();
+      const torchStrength = Math.max(0, Math.min(1, (night - 0.18) / 0.42));
+      for (const t of this.npcTorches) {
+        if (!t.entry.sprite.active || !t.gfx.active || !t.halo.active) continue;
+        t.gfx.clear();
+        if (torchStrength <= 0.02) {
+          t.gfx.setVisible(false);
+          t.halo.setVisible(false);
+          continue;
+        }
+        t.gfx.setVisible(true);
+        t.halo.setVisible(true);
+
+        const f = t.entry.facing;
+        const handOffX = f === 'left' ? -11 : f === 'right' ? 11 : f === 'up' ? 10 : 10;
+        const handOffY = f === 'up' ? -15 : -13;
+        const hx = t.entry.sprite.x + handOffX;
+        const hy = t.entry.sprite.y + handOffY;
+        const leanX = f === 'left' ? -3 : 3;
+        const tipX = hx + leanX;
+        const tipY = hy - 14;
+
+        // Place torch behind sprite if facing up, in front otherwise
+        const depthBase = 100 + Math.round(t.entry.sprite.y / TILE_SIZE) * 10;
+        t.gfx.setDepth(f === 'up' ? depthBase + 2 : depthBase + 7);
+
+        // Dark carved timber torch handle + iron collar
+        t.gfx.lineStyle(2.8, 0x5c3415, 0.98);
+        t.gfx.beginPath();
+        t.gfx.moveTo(hx, hy + 2);
+        t.gfx.lineTo(tipX, tipY);
+        t.gfx.strokePath();
+        t.gfx.fillStyle(0x334155, 1);
+        t.gfx.fillRect(tipX - 2.6, tipY - 1, 5.2, 3.2);
+
+        // Organic multi-frequency fire flicker & swaying flame tongues
+        const w1 = Math.sin(time * 0.014 + t.phase);
+        const w2 = Math.cos(time * 0.023 + t.phase * 1.7);
+        const w3 = Math.sin(time * 0.037 + t.phase * 0.6);
+        const sway = w1 * 2.1 + w2 * 1.1;
+        const flameH = (11.5 + w2 * 2.4 + w3 * 1.2) * (0.75 + 0.25 * torchStrength);
+        const flameW = 4.6 + w1 * 0.7;
+
+        // Outer deep crimson-orange flame tongue
+        t.gfx.fillStyle(0xea580c, 0.92 * torchStrength);
+        t.gfx.beginPath();
+        t.gfx.moveTo(tipX - flameW, tipY - 1);
+        t.gfx.lineTo(tipX - flameW * 0.55 + sway * 0.4, tipY - flameH * 0.58);
+        t.gfx.lineTo(tipX + sway, tipY - flameH);
+        t.gfx.lineTo(tipX + flameW * 0.55 + sway * 0.4, tipY - flameH * 0.52);
+        t.gfx.lineTo(tipX + flameW, tipY - 1);
+        t.gfx.closePath();
+        t.gfx.fillPath();
+
+        // Mid bright golden-amber inner flame
+        t.gfx.fillStyle(0xfbbf24, 0.96 * torchStrength);
+        t.gfx.beginPath();
+        t.gfx.moveTo(tipX - flameW * 0.65, tipY - 1.5);
+        t.gfx.lineTo(tipX + sway * 0.72, tipY - flameH * 0.74);
+        t.gfx.lineTo(tipX + flameW * 0.65, tipY - 1.5);
+        t.gfx.closePath();
+        t.gfx.fillPath();
+
+        // Incandescent white-yellow fire core
+        t.gfx.fillStyle(0xfef9c3, 0.98 * torchStrength);
+        t.gfx.fillEllipse(tipX + sway * 0.22, tipY - 3.6, 3.6, 4.4);
+
+        // Soft moving radial firelight pool casting warm flickering glow as they walk
+        const flicker = w1 * 0.045 + w3 * 0.035;
+        t.halo.setPosition(tipX, tipY + 12);
+        t.halo.setScale(0.56 + w2 * 0.035, 0.45 + w2 * 0.025);
+        t.halo.setAlpha(Math.max(0, (0.52 + flicker) * torchStrength));
+
+        // Tiny glowing ember sparks rising and fading into the night air!
+        if (time >= t.nextSparkAt) {
+          t.nextSparkAt = time + 260 + Math.floor(Math.random() * 440);
+          const spark = this.add
+            .circle(tipX + (Math.random() - 0.5) * 4, tipY - flameH * 0.7, 1.35, Math.random() > 0.4 ? 0xfde047 : 0xf97316, 0.95)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(617);
+          this.tweens.add({
+            targets: spark,
+            x: spark.x + (Math.random() - 0.5) * 14,
+            y: spark.y - 16 - Math.random() * 14,
+            alpha: 0,
+            scale: 0.25,
+            duration: 520 + Math.floor(Math.random() * 340),
+            ease: 'Quad.easeOut',
+            onComplete: () => spark.destroy(),
           });
         }
       }
