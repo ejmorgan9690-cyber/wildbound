@@ -2969,15 +2969,17 @@ export class OverworldScene extends Phaser.Scene {
       // Dual-layer seamless Day -> Golden Sunset -> Violet Twilight -> Bright Moonlit Night overlays (ZERO color snaps!)
       this.sunsetOverlay = this.track(
         this.add
-          .rectangle(0, 0, 2200, 1600, 0xea580c, 0)
+          .rectangle(-1000, -1000, 4400, 3200, 0xea580c, 1)
           .setOrigin(0, 0)
+          .setAlpha(0)
           .setScrollFactor(0)
           .setDepth(611),
       );
       this.nightOverlay = this.track(
         this.add
-          .rectangle(0, 0, 2200, 1600, 0x070d24, 0)
+          .rectangle(-1000, -1000, 4400, 3200, 0x070d24, 1)
           .setOrigin(0, 0)
+          .setAlpha(0)
           .setScrollFactor(0)
           .setDepth(612),
       );
@@ -5120,10 +5122,10 @@ export class OverworldScene extends Phaser.Scene {
     if (!this.mapDef?.isInterior && this.nightOverlay && this.nightOverlay.active) {
       const { sunset, night } = this.getTimeOfDayBlend();
       if (this.sunsetOverlay && this.sunsetOverlay.active) {
-        this.sunsetOverlay.setAlpha(sunset * 0.28);
+        this.sunsetOverlay.setAlpha(sunset * 0.24);
       }
-      // Rich dark moonlit night (deep enough that streetlamps & cottage windows truly illuminate the world, never pitch black!)
-      this.nightOverlay.setAlpha(night * 0.62);
+      // Rich dark moonlit night (clearly dark so streetlamps & cottage windows truly illuminate the world, never pitch black!)
+      this.nightOverlay.setAlpha(night * 0.56);
 
       const glowIntensity = Math.min(1, Math.max(night, sunset * 0.7));
       for (const item of this.nightLightHalos) {
