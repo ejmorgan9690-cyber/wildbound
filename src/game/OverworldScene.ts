@@ -74,7 +74,7 @@ export class OverworldScene extends Phaser.Scene {
   private sunsetOverlay?: Phaser.GameObjects.Rectangle;
   private nightOverlay?: Phaser.GameObjects.Rectangle;
   private nightLightHalos: Array<{
-    halo: Phaser.GameObjects.Arc;
+    halo: Phaser.GameObjects.Image | Phaser.GameObjects.Arc;
     dayAlpha: number;
     nightAlpha: number;
     phase: number;
@@ -3106,23 +3106,48 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  private ensureSoftLightTexture() {
+    if (this.textures.exists('fx_soft_light')) return;
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const c = size / 2;
+    const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
+    grad.addColorStop(0.0, 'rgba(255, 248, 214, 1.0)');
+    grad.addColorStop(0.18, 'rgba(254, 224, 130, 0.78)');
+    grad.addColorStop(0.42, 'rgba(251, 191, 36, 0.36)');
+    grad.addColorStop(0.70, 'rgba(245, 158, 11, 0.11)');
+    grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    this.textures.addCanvas('fx_soft_light', canvas);
+  }
+
   private addLanternLightPool(x: number, y: number, radius = 58, phase = 0) {
-    // Wide warm golden pool cast across cobblestones beneath the lantern
+    this.ensureSoftLightTexture();
+    // Soft, realistic elliptical golden light reflecting naturally across cobblestones (ZERO hard circle edge!)
     const outer = this.track(
       this.add
-        .circle(x, y, radius, 0xfbbf24, 0.06)
+        .image(x, y + 6, 'fx_soft_light')
+        .setDisplaySize(radius * 2.9, radius * 1.95)
+        .setAlpha(0.04)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(615),
     );
-    // Bright warm core glow around the hanging lantern glass
+    // Warm glowing flame bloom right around the hanging lantern glass
     const inner = this.track(
       this.add
-        .circle(x, y - 16, Math.max(16, radius * 0.36), 0xfef3c7, 0.14)
+        .image(x, y - 16, 'fx_soft_light')
+        .setDisplaySize(radius * 1.15, radius * 1.15)
+        .setAlpha(0.1)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(616),
     );
-    this.nightLightHalos.push({ halo: outer, dayAlpha: 0.05, nightAlpha: 0.34, phase });
-    this.nightLightHalos.push({ halo: inner, dayAlpha: 0.14, nightAlpha: 0.56, phase: phase + 1.1 });
+    this.nightLightHalos.push({ halo: outer, dayAlpha: 0.03, nightAlpha: 0.62, phase });
+    this.nightLightHalos.push({ halo: inner, dayAlpha: 0.1, nightAlpha: 0.78, phase: phase + 1.1 });
   }
 
   /**
@@ -3152,31 +3177,38 @@ export class OverworldScene extends Phaser.Scene {
         const cx = x * TILE_SIZE + TILE_SIZE / 2;
         const cy = y * TILE_SIZE + TILE_SIZE / 2;
 
-        // 1. Cozy amber cottage window halos & doorway hearthlight spill at dusk/night
+        // 1. Cozy amber cottage window halos & soft doorway hearthlight spill at dusk/night (true radial gradient!)
         if (t === TILES.DOOR) {
+          this.ensureSoftLightTexture();
           const phase = x * 0.6 + y * 0.4;
           const doorSpill = this.track(
             this.add
-              .circle(cx, cy + 12, 34, 0xf59e0b, 0.02)
+              .image(cx, cy + 14, 'fx_soft_light')
+              .setDisplaySize(96, 62)
+              .setAlpha(0.01)
               .setBlendMode(Phaser.BlendModes.ADD)
               .setDepth(614),
           );
           const leftWin = this.track(
             this.add
-              .circle(cx - 28, cy - 22, 18, 0xfde68a, 0.02)
+              .image(cx - 28, cy - 22, 'fx_soft_light')
+              .setDisplaySize(54, 48)
+              .setAlpha(0.01)
               .setBlendMode(Phaser.BlendModes.ADD)
               .setDepth(616),
           );
           const rightWin = this.track(
             this.add
-              .circle(cx + 28, cy - 22, 18, 0xfde68a, 0.02)
+              .image(cx + 28, cy - 22, 'fx_soft_light')
+              .setDisplaySize(54, 48)
+              .setAlpha(0.01)
               .setBlendMode(Phaser.BlendModes.ADD)
               .setDepth(616),
           );
           this.nightLightHalos.push(
-            { halo: doorSpill, dayAlpha: 0.01, nightAlpha: 0.28, phase },
-            { halo: leftWin, dayAlpha: 0.02, nightAlpha: 0.42, phase: phase + 0.8 },
-            { halo: rightWin, dayAlpha: 0.02, nightAlpha: 0.42, phase: phase + 1.9 },
+            { halo: doorSpill, dayAlpha: 0.01, nightAlpha: 0.52, phase },
+            { halo: leftWin, dayAlpha: 0.02, nightAlpha: 0.58, phase: phase + 0.8 },
+            { halo: rightWin, dayAlpha: 0.02, nightAlpha: 0.58, phase: phase + 1.9 },
           );
         }
 
