@@ -42,7 +42,7 @@ class VoiceEngine {
   private inputNode: AudioNode | null = null;
   private playSeq = 0;
   private volume = 0.35;
-  private muted = false;
+  private muted = true;
 
   private computeGain(): number {
     // 25% quieter baseline + perceptual curve so voices sit softly in the mix

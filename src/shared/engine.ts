@@ -437,10 +437,10 @@ export function createInitialProgress(): PlayerProgress {
     soundEnabled: true,
     overworldMusicVolume: 0.45,
     overworldMusicMuted: false,
-    battleMusicVolume: 0.5,
+    battleMusicVolume: 0.38,
     battleMusicMuted: false,
     voiceVolume: 0.35,
-    voiceMuted: false,
+    voiceMuted: true,
     activeQuests: [],
     completedQuests: [],
     questStages: {},
@@ -496,7 +496,7 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
         typeof parsed.voiceVolume === 'number' && parsed.voiceVolume !== 0.95
           ? parsed.voiceVolume
           : 0.35,
-      voiceMuted: parsed.voiceMuted ?? false,
+      voiceMuted: parsed.voiceMuted ?? true,
       activeQuests: Array.isArray(parsed.activeQuests) ? parsed.activeQuests : [],
       completedQuests: Array.isArray(parsed.completedQuests) ? parsed.completedQuests : [],
       questStages:

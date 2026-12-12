@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { MAPS } from '../src/game/maps';
+import { QUEST_LIST } from '../src/shared/quests';
 import { hashVoiceLine } from '../src/game/voice';
 
 const root = process.cwd();
@@ -44,6 +45,11 @@ const NPC_VOICE_CAST: Record<string, string> = {
   Bryn: 'iP95p4xoKVk53GoZ742B',                 // Chris - Casual villager
   'Merchant Bram': 'CwhRBWXzGAHq8TQ4Fs17',      // Roger - Resonant friendly merchant
   'Mountaineer Bren': 'pNInz6obpgDQGcFmaJgB',   // Adam - Deep rugged mountaineer
+  'Trailhand Sam': 'TX3LPaxmHKxFdv7VOQHJ',      // Liam - Young upbeat trailhand
+  'Angler Wade': 'iP95p4xoKVk53GoZ742B',        // Chris - Down-to-earth outdoorsman angler
+  'Scout Cora': 'EXAVITQu4vr4xnSDxMaL',         // Sarah - Confident young female scout
+  'Old Angler Finn': 'pqHfZKP75CvOlQylNhV4',    // Bill - Wise older fisherman
+  'Deckhand Coral': 'cgSgspJ2msm6clMCkdW9',     // Jessica - Bright young female deckhand
 };
 
 const TARGET_MAPS = [
@@ -60,6 +66,8 @@ const TARGET_MAPS = [
   'route_1',
   'sunmeadow_orchard',
   'orchard_cottage',
+  'dewdrop_brook',
+  'brook_cabin',
 ] as const;
 
 const outDir = path.join(root, 'public', 'audio', 'voices');
@@ -85,11 +93,22 @@ for (const mapId of TARGET_MAPS) {
       console.error(`Unmapped NPC voice for: ${npc.name} (${mapId})`);
       process.exit(1);
     }
+    const questLines: string[] = [];
+    for (const q of QUEST_LIST) {
+      if (q.giverNpcId === npc.id) {
+        questLines.push(
+          ...(q.offerDialogue ?? []),
+          ...(q.inProgressDialogue ?? []),
+          ...(q.completeDialogue ?? []),
+        );
+      }
+    }
     const lines = [
       ...(npc.dialogue ?? []),
       ...(npc.dialogueByRank?.initiate ?? []),
       ...(npc.afterDefeatDialogue ?? []),
       ...(npc.afterDefeatedTrainerDialogue?.lines ?? []),
+      ...questLines,
     ];
     for (const text of lines) {
       const hash = hashVoiceLine(npc.name, text);

@@ -114,59 +114,59 @@ const TRACKS: Record<Exclude<MusicTrackId, 'none'>, TrackDef> = {
     ],
   },
 
-  // Energetic Wild Encounter battle theme (E minor crisp JRPG pulse)
+  // Intense Wild Encounter battle theme (D Minor / Phrygian deep orchestral war-drum & low-string pulse)
   battle_wild: {
     channel: 'battle',
-    tempoBpm: 146,
+    tempoBpm: 132,
     stepsPerBeat: 2,
-    melWave: 'square',
-    harmWave: 'triangle',
-    bassWave: 'sawtooth',
+    melWave: 'triangle',
+    harmWave: 'sine',
+    bassWave: 'triangle',
     steps: [
-      { mel: 76, harm: 67, bass: 40, perc: 'kick' }, { mel: 79, perc: 'hat' },
-      { mel: 83, harm: 71, bass: 40, perc: 'snare' }, { mel: 81, perc: 'hat' },
-      { mel: 79, harm: 67, bass: 43, perc: 'kick' }, { mel: 78, perc: 'hat' },
-      { mel: 76, harm: 71, bass: 43, perc: 'snare' }, { mel: 74, perc: 'hat' },
-      { mel: 72, harm: 64, bass: 48, perc: 'kick' }, { mel: 76, perc: 'hat' },
-      { mel: 79, harm: 67, bass: 48, perc: 'snare' }, { mel: 76, perc: 'hat' },
-      { mel: 74, harm: 66, bass: 50, perc: 'kick' }, { mel: 78, perc: 'hat' },
-      { mel: 81, harm: 69, bass: 50, perc: 'snare' }, { mel: 78, perc: 'hat' },
-      { mel: 79, harm: 71, bass: 40, perc: 'kick' }, { mel: 83, perc: 'hat' },
-      { mel: 86, harm: 74, bass: 40, perc: 'snare' }, { mel: 83, perc: 'hat' },
-      { mel: 81, harm: 72, bass: 45, perc: 'kick' }, { mel: 79, perc: 'hat' },
-      { mel: 76, harm: 69, bass: 45, perc: 'snare' }, { mel: 74, perc: 'hat' },
-      { mel: 76, harm: 67, bass: 47, perc: 'kick' }, { mel: 78, perc: 'hat' },
-      { mel: 79, harm: 71, bass: 47, perc: 'snare' }, { mel: 78, perc: 'hat' },
-      { mel: 76, harm: 67, bass: 40, perc: 'kick' }, { bass: 40, perc: 'hat' },
-      { mel: 71, harm: 64, bass: 47, perc: 'snare' }, { mel: 74, perc: 'hat' },
+      { mel: 57, harm: 50, bass: 38, perc: 'kick' }, { bass: 38, perc: 'hat' },
+      { mel: 58, harm: 53, bass: 38, perc: 'kick' }, { mel: 57, bass: 38, perc: 'hat' },
+      { mel: 60, harm: 53, bass: 41, perc: 'snare' }, { mel: 58, bass: 41, perc: 'hat' },
+      { mel: 57, harm: 50, bass: 38, perc: 'kick' }, { mel: 55, bass: 38, perc: 'hat' },
+      { mel: 57, harm: 50, bass: 38, perc: 'kick' }, { bass: 38, perc: 'hat' },
+      { mel: 62, harm: 57, bass: 45, perc: 'snare' }, { mel: 60, bass: 45, perc: 'hat' },
+      { mel: 58, harm: 53, bass: 46, perc: 'kick' }, { mel: 57, bass: 46, perc: 'hat' },
+      { mel: 55, harm: 52, bass: 43, perc: 'snare' }, { mel: 53, bass: 43, perc: 'hat' },
+      { mel: 62, harm: 57, bass: 38, perc: 'kick' }, { bass: 38, perc: 'hat' },
+      { mel: 64, harm: 57, bass: 38, perc: 'kick' }, { mel: 62, bass: 38, perc: 'hat' },
+      { mel: 65, harm: 58, bass: 46, perc: 'snare' }, { mel: 64, bass: 46, perc: 'hat' },
+      { mel: 62, harm: 57, bass: 45, perc: 'kick' }, { mel: 60, bass: 45, perc: 'hat' },
+      { mel: 58, harm: 53, bass: 43, perc: 'kick' }, { mel: 60, bass: 43, perc: 'hat' },
+      { mel: 62, harm: 57, bass: 45, perc: 'snare' }, { mel: 57, bass: 45, perc: 'hat' },
+      { mel: 55, harm: 50, bass: 38, perc: 'kick' }, { bass: 38, perc: 'hat' },
+      { mel: 57, harm: 50, bass: 38, perc: 'snare' }, { bass: 38, perc: 'hat' },
     ],
   },
 
-  // Heroic Tamer & Warden duel anthem (D minor driving JRPG battle theme)
+  // Brooding Heroic Duel / Trainer & Syndicate battle theme (C Minor dark cinematic low-brass & drums)
   battle_trainer: {
     channel: 'battle',
-    tempoBpm: 154,
+    tempoBpm: 138,
     stepsPerBeat: 2,
     melWave: 'sawtooth',
-    harmWave: 'square',
-    bassWave: 'sawtooth',
+    harmWave: 'triangle',
+    bassWave: 'triangle',
     steps: [
-      { mel: 74, harm: 65, bass: 38, perc: 'kick' }, { mel: 74, perc: 'hat' },
-      { mel: 77, harm: 69, bass: 38, perc: 'snare' }, { mel: 81, perc: 'hat' },
-      { mel: 82, harm: 70, bass: 46, perc: 'kick' }, { mel: 81, perc: 'hat' },
-      { mel: 79, harm: 67, bass: 46, perc: 'snare' }, { mel: 77, perc: 'hat' },
-      { mel: 76, harm: 67, bass: 48, perc: 'kick' }, { mel: 79, perc: 'hat' },
-      { mel: 84, harm: 72, bass: 48, perc: 'snare' }, { mel: 81, perc: 'hat' },
-      { mel: 79, harm: 70, bass: 45, perc: 'kick' }, { mel: 76, perc: 'hat' },
-      { mel: 73, harm: 64, bass: 45, perc: 'snare' }, { mel: 76, perc: 'hat' },
-      { mel: 74, harm: 65, bass: 38, perc: 'kick' }, { mel: 77, perc: 'hat' },
-      { mel: 81, harm: 69, bass: 38, perc: 'snare' }, { mel: 86, perc: 'hat' },
-      { mel: 84, harm: 72, bass: 46, perc: 'kick' }, { mel: 82, perc: 'hat' },
-      { mel: 81, harm: 69, bass: 46, perc: 'snare' }, { mel: 79, perc: 'hat' },
-      { mel: 77, harm: 69, bass: 43, perc: 'kick' }, { mel: 79, perc: 'hat' },
-      { mel: 81, harm: 72, bass: 45, perc: 'snare' }, { mel: 76, perc: 'hat' },
-      { mel: 74, harm: 65, bass: 38, perc: 'kick' }, { bass: 38, perc: 'hat' },
-      { mel: 73, harm: 64, bass: 45, perc: 'snare' }, { mel: 76, perc: 'hat' },
+      { mel: 55, harm: 48, bass: 36, perc: 'kick' }, { bass: 36, perc: 'hat' },
+      { mel: 55, harm: 51, bass: 36, perc: 'kick' }, { mel: 56, bass: 36, perc: 'hat' },
+      { mel: 58, harm: 51, bass: 39, perc: 'snare' }, { mel: 56, bass: 39, perc: 'hat' },
+      { mel: 55, harm: 48, bass: 36, perc: 'kick' }, { mel: 53, bass: 36, perc: 'hat' },
+      { mel: 51, harm: 48, bass: 44, perc: 'kick' }, { mel: 53, bass: 44, perc: 'hat' },
+      { mel: 55, harm: 51, bass: 43, perc: 'snare' }, { mel: 58, bass: 43, perc: 'hat' },
+      { mel: 60, harm: 55, bass: 41, perc: 'kick' }, { mel: 58, bass: 41, perc: 'hat' },
+      { mel: 56, harm: 51, bass: 43, perc: 'snare' }, { mel: 55, bass: 43, perc: 'hat' },
+      { mel: 60, harm: 55, bass: 36, perc: 'kick' }, { bass: 36, perc: 'hat' },
+      { mel: 63, harm: 56, bass: 36, perc: 'kick' }, { mel: 62, bass: 36, perc: 'hat' },
+      { mel: 60, harm: 55, bass: 44, perc: 'snare' }, { mel: 58, bass: 44, perc: 'hat' },
+      { mel: 56, harm: 51, bass: 41, perc: 'kick' }, { mel: 55, bass: 41, perc: 'hat' },
+      { mel: 58, harm: 53, bass: 39, perc: 'kick' }, { mel: 60, bass: 39, perc: 'hat' },
+      { mel: 62, harm: 55, bass: 43, perc: 'snare' }, { mel: 59, bass: 43, perc: 'hat' },
+      { mel: 60, harm: 51, bass: 36, perc: 'kick' }, { bass: 36, perc: 'hat' },
+      { mel: 55, harm: 48, bass: 36, perc: 'snare' }, { bass: 36, perc: 'hat' },
     ],
   },
 
@@ -272,7 +272,7 @@ class SolaraMusicEngine {
       this.overworldGain.gain.setTargetAtTime(target, now, ramp);
     }
     if (this.battleGain) {
-      const target = this.battleMuted ? 0 : Math.max(0, Math.min(1, this.battleVolume)) * 0.28 * duckMult;
+      const target = this.battleMuted ? 0 : Math.max(0, Math.min(1, this.battleVolume)) * 0.18 * duckMult;
       this.battleGain.gain.setTargetAtTime(target, now, ramp);
     }
   }
@@ -421,13 +421,13 @@ class SolaraMusicEngine {
 
     const noteDur = Math.max(0.14, stepSec * 1.45);
     if (step.mel) {
-      this.playVoice(ctx, dest, step.mel, def.melWave, noteDur, def.channel === 'battle' ? 0.14 : 0.22, def.channel === 'battle' ? 2400 : 3200);
+      this.playVoice(ctx, dest, step.mel, def.melWave, noteDur, def.channel === 'battle' ? 0.12 : 0.22, def.channel === 'battle' ? 1100 : 3200);
     }
     if (step.harm) {
-      this.playVoice(ctx, dest, step.harm, def.harmWave, noteDur * 1.1, def.channel === 'battle' ? 0.09 : 0.14, 1800);
+      this.playVoice(ctx, dest, step.harm, def.harmWave, noteDur * 1.15, def.channel === 'battle' ? 0.08 : 0.14, def.channel === 'battle' ? 950 : 1800);
     }
     if (step.bass) {
-      this.playVoice(ctx, dest, step.bass, def.bassWave, noteDur * 1.3, def.channel === 'battle' ? 0.16 : 0.20, 680);
+      this.playVoice(ctx, dest, step.bass, def.bassWave, noteDur * 1.35, def.channel === 'battle' ? 0.16 : 0.20, 560);
     }
     if (step.perc) {
       this.playPerc(ctx, dest, step.perc);

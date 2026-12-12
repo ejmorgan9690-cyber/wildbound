@@ -481,7 +481,7 @@ function buildSunmeadowVillage(): GameMapDef {
             'Step inside the Wildbound Guildhall to the northwest for your Bonding Rite with Guildmaster Aldric first!',
           ],
           initiate: [
-            'Freshly sworn Initiate, huh, {name}? Try not to trip over a Pipmouse on your first mile up Dewdrop Trail!',
+            'Freshly sworn Initiate, huh? Try not to trip over a Pipmouse on your first mile up Dewdrop Trail!',
             'Check out Blossom Orchard to the west and Brook Hollow to the east once you’re on Route 1—good hunting grounds for a new Initiate.',
           ],
           seeker: [
@@ -563,7 +563,7 @@ function buildSunmeadowVillage(): GameMapDef {
             'Pfft, still Unbound, {name}? Hurry up and get into the Guildhall already—Kael’s gonna beat you to Route 1!',
           ],
           initiate: [
-            'Ooh, big scary Initiate {name}! Don’t let a Cottontuft chase you back to the Sanctuary!',
+            'Ooh, look out everyone—a big scary Initiate! Don’t let a Cottontuft chase you back to the Sanctuary!',
             'Seriously though, check out Blossom Orchard west of Route 1 and Brook Hollow to the east—there are cabins you can walk right inside!',
           ],
           seeker: [
@@ -886,7 +886,7 @@ function buildOutfitterShop(): GameMapDef {
             'Browsing before your Bonding Rite, {name}? Feel free to look around—you’ll need Prisms and Tonics once you’re sworn in!',
           ],
           initiate: [
-            'Welcome, Initiate {name}! Stock up on Aether Prisms and Tonics—and bring me any mined Ore for quick Gold or a bigger Pack!',
+            'Welcome, young Initiate! Stock up on Aether Prisms and Tonics—and bring me any mined Ore for quick Gold or a bigger Pack!',
           ],
           seeker: [
             'Seeker {name}! Business is booming since you cleared Sunlit Clearing. Let’s get your Pack outfitted for Whispering Woods!',
@@ -1212,7 +1212,7 @@ function buildRoute1(): GameMapDef {
         ],
         dialogueByRank: {
           initiate: [
-            'Fresh off the Bonding Rite, {name}? Take the west fork to Blossom Orchard or the east fork to Dewdrop Brook Hollow before climbing north to Sunlit Clearing.',
+            'Fresh off the Bonding Rite? Take the west fork to Blossom Orchard or the east fork to Dewdrop Brook Hollow before climbing north to Sunlit Clearing.',
             'Careful out there—crimson-cloaked Syndicate scouts have been skulking around the side glades since sunrise.',
           ],
           seeker: [
