@@ -186,21 +186,43 @@ export function App() {
     }
   }, []);
 
-  // One-time test reset for Kael in Sunlit Clearing so the player can immediately replay his cutscene -> direct battle -> sprint north off-screen!
+  // One-time test reset (v2) for Kael in Sunlit Clearing: updates ALL save slots + live scene immediately!
   useEffect(() => {
-    if (!started) return;
     try {
-      if (window.localStorage.getItem('wildbound_reset_kael_clearing_once_v1')) return;
-      window.localStorage.setItem('wildbound_reset_kael_clearing_once_v1', '1');
+      if (window.localStorage.getItem('wildbound_reset_kael_clearing_once_v2')) return;
+      window.localStorage.setItem('wildbound_reset_kael_clearing_once_v2', '1');
+      // Strip from every persisted save slot so Continue ALWAYS sees Kael ready to battle!
+      for (const slot of [1, 2, 3] as SaveSlotId[]) {
+        const saved = loadSaveSlot(slot);
+        if (
+          saved &&
+          (saved.defeatedTrainers.includes('rival_kael_clearing') ||
+            saved.completedCutscenes.includes('chapter2_kael_clearing'))
+        ) {
+          saveProgressToSlot(slot, {
+            ...saved,
+            defeatedTrainers: saved.defeatedTrainers.filter((id) => id !== 'rival_kael_clearing'),
+            completedCutscenes: saved.completedCutscenes.filter((id) => id !== 'chapter2_kael_clearing'),
+          });
+        }
+      }
+      setSaveSlots(loadAllSaveSlots());
       if (
         progressRef.current.defeatedTrainers.includes('rival_kael_clearing') ||
         progressRef.current.completedCutscenes.includes('chapter2_kael_clearing')
       ) {
-        setProgress((prev) => ({
-          ...prev,
-          defeatedTrainers: prev.defeatedTrainers.filter((id) => id !== 'rival_kael_clearing'),
-          completedCutscenes: prev.completedCutscenes.filter((id) => id !== 'chapter2_kael_clearing'),
-        }));
+        const nextP: PlayerProgress = {
+          ...progressRef.current,
+          defeatedTrainers: progressRef.current.defeatedTrainers.filter((id) => id !== 'rival_kael_clearing'),
+          completedCutscenes: progressRef.current.completedCutscenes.filter((id) => id !== 'chapter2_kael_clearing'),
+        };
+        progressRef.current = nextP;
+        setProgress(nextP);
+        if (started && nextP.mapId === 'sunlit_clearing') {
+          window.setTimeout(() => {
+            sceneRef.current?.teleportTo('sunlit_clearing', nextP.tileX, nextP.tileY, nextP.facing);
+          }, 80);
+        }
       }
     } catch {
       // Ignore storage errors
@@ -2239,13 +2261,14 @@ export function App() {
     let loaded = loadSaveSlot(slot);
     if (!loaded) return;
     try {
-      if (!window.localStorage.getItem('wildbound_reset_kael_clearing_once_v1')) {
-        window.localStorage.setItem('wildbound_reset_kael_clearing_once_v1', '1');
+      if (!window.localStorage.getItem('wildbound_reset_kael_clearing_once_v2')) {
+        window.localStorage.setItem('wildbound_reset_kael_clearing_once_v2', '1');
         loaded = {
           ...loaded,
           defeatedTrainers: loaded.defeatedTrainers.filter((id) => id !== 'rival_kael_clearing'),
           completedCutscenes: loaded.completedCutscenes.filter((id) => id !== 'chapter2_kael_clearing'),
         };
+        saveProgressToSlot(slot, loaded);
       }
     } catch {
       // Ignore storage errors
