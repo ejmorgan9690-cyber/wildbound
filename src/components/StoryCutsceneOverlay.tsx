@@ -51,7 +51,12 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
     setShownChars(0);
     if (beat.musicCue) music.play(beat.musicCue);
     if (beat.sfxCue) sfx[beat.sfxCue]();
-    voice.play(`${cutscene.id}_${beatIdx}`);
+    const clipId = beat.voiceClipId !== undefined ? beat.voiceClipId : `${cutscene.id}_${beatIdx}`;
+    if (clipId) {
+      voice.play(clipId);
+    } else {
+      voice.stop();
+    }
     if (beat.shake) {
       setShaking(true);
       const t = setTimeout(() => setShaking(false), 480);

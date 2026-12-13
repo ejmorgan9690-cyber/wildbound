@@ -26,6 +26,8 @@ export interface CutsceneBeat {
   sfxCue?: 'blip' | 'confirm' | 'encounter' | 'heal' | 'evolve';
   /** Optional dynamic music switch when this beat begins (e.g. calm -> intense crisis -> calm) */
   musicCue?: MusicTrackId;
+  /** Optional explicit voice clip ID override (or empty string to skip audio when a beat has no clip yet) */
+  voiceClipId?: string;
   text: string;
 }
 
@@ -196,7 +198,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         accentColor: '#818cf8',
         leftPortrait: 'aldric',
         rightPortrait: 'kael',
-        leftMood: 'neutral',
+        leftMood: 'serious',
         rightMood: 'shocked',
         activeSide: 'right',
         sfxCue: 'blip',
@@ -208,11 +210,38 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Sunmeadow Wayfarer Guild',
         accentColor: '#34d399',
         leftPortrait: 'aldric',
+        rightPortrait: 'kael',
+        leftMood: 'serious',
+        rightMood: 'shocked',
+        activeSide: 'left',
+        sfxCue: 'blip',
+        voiceClipId: '',
+        text: 'That was Commander Vex—once a brilliant researcher of our own Order, now leader of the Syndicate of Cinders. If he can hijack the Guildhall’s Waystone relay from across Solara, their Siphon Array is already far further along than we feared.',
+      },
+      {
+        speaker: 'Guildmaster Aldric',
+        speakerTitle: 'Sunmeadow Wayfarer Guild',
+        accentColor: '#34d399',
+        leftPortrait: 'aldric',
+        rightPortrait: 'kael',
+        leftMood: 'thinking',
+        rightMood: 'neutral',
+        activeSide: 'left',
+        sfxCue: 'confirm',
+        voiceClipId: '',
+        text: 'You’re right, Kael—we can’t simply hide behind Sunmeadow’s walls. Every Warden across Solara will need help, and neither of you can face the Syndicate alone. That makes today’s Bonding Rite more vital than ever.',
+      },
+      {
+        speaker: 'Guildmaster Aldric',
+        speakerTitle: 'Sunmeadow Wayfarer Guild',
+        accentColor: '#34d399',
+        leftPortrait: 'aldric',
         rightPortrait: 'hero',
         leftMood: 'neutral',
         activeSide: 'left',
         sfxCue: 'heal',
         musicCue: 'mystic',
+        voiceClipId: 'chapter1_lab_bonding_7',
         showcaseSprites: ['blazeling', 'finspark', 'bramblet'],
         text: 'Kael, your Aether Prism is ready on the side pedestal for your Bonding Rite. And look—the Solara Heartshard in your hand is still pulsing, and the three young Wildkins on the pedestals are all answering its call!',
       },
@@ -223,6 +252,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         leftPortrait: 'aldric',
         rightPortrait: 'hero',
         activeSide: 'left',
+        voiceClipId: 'chapter1_lab_bonding_8',
         showcaseSprites: ['blazeling', 'finspark', 'bramblet'],
         text: 'Remarkable... Blazeling, Finspark, and Bramblet have never reacted like this for anyone before. Hold the Heartshard close—whichever Wildkin answers your call chooses you as its partner!',
       },
