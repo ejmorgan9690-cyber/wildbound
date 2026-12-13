@@ -1739,11 +1739,12 @@ function buildSunlitClearing(): GameMapDef {
     1.55,
     TILES.DIRT,
   );
-  // West fork to Ranger Outpost & Glimmerstone Cavern; East fork to Elder Moss Hollow
+  // West fork curves north straight into the south-facing Glimmerstone Cavern mouth; East fork leads to Elder Moss Hollow
   carveWindingPath(
     g,
     [
-      [1, 27],
+      [5, 25],
+      [5, 27],
       [11, 27],
       [18, 27],
       [27.5, 27],
@@ -1784,17 +1785,14 @@ function buildSunlitClearing(): GameMapDef {
     [43, 45],
   ]);
 
-  // Clean 4-tile N/S and 3-tile W/E exit mouths
+  // Clean 4-tile N/S and 3-tile E exit mouths (West side opens north into Glimmerstone Cavern's mountainside mouth!)
   fillRect(g, 26, h - 3, 4, 3, TILES.DIRT);
   fillRect(g, 26, 0, 4, 3, TILES.DIRT);
-  fillRect(g, 0, 26, 5, 3, TILES.DIRT);
   fillRect(g, w - 3, 26, 3, 3, TILES.DIRT);
 
-  // Rugged mountainside crag framing the west Glimmerstone Cavern entrance (matches Atlas cave mouth!)
-  fillRect(g, 0, 22, 4, 4, TILES.ROCK);
-  fillRect(g, 0, 29, 4, 3, TILES.ROCK);
-  g[25][4] = TILES.ROCK;
-  g[29][4] = TILES.ROCK;
+  // Clean grassy clearing & curved dirt apron walking straight UP into the south-facing Glimmerstone Cavern mouth (x=4..5, y=24!)
+  fillRect(g, 2, 22, 7, 4, TILES.GRASS);
+  fillRect(g, 4, 24, 2, 4, TILES.DIRT);
 
   // Sturdy wooden footbridge crossing the foothill brook
   for (let y = 36; y <= 41; y++) {
@@ -1833,7 +1831,7 @@ function buildSunlitClearing(): GameMapDef {
   g[34][25] = TILES.FLOWERS;
   g[43][25] = TILES.SIGN;
   g[25][50] = TILES.SIGN;
-  g[25][5] = TILES.SIGN;
+  g[26][8] = TILES.SIGN;
 
   return {
     id: 'sunlit_clearing',
@@ -1855,12 +1853,8 @@ function buildSunlitClearing(): GameMapDef {
       { x: 27, y: 0, targetMap: 'whispering_woods', targetX: 26, targetY: 42, targetFacing: 'up' },
       { x: 28, y: 0, targetMap: 'whispering_woods', targetX: 27, targetY: 42, targetFacing: 'up' },
       { x: 29, y: 0, targetMap: 'whispering_woods', targetX: 28, targetY: 42, targetFacing: 'up' },
-      { x: 0, y: 26, targetMap: 'glimmer_cavern', targetX: 43, targetY: 16, targetFacing: 'left' },
-      { x: 0, y: 27, targetMap: 'glimmer_cavern', targetX: 43, targetY: 17, targetFacing: 'left' },
-      { x: 0, y: 28, targetMap: 'glimmer_cavern', targetX: 43, targetY: 18, targetFacing: 'left' },
-      { x: 1, y: 26, targetMap: 'glimmer_cavern', targetX: 43, targetY: 16, targetFacing: 'left' },
-      { x: 1, y: 27, targetMap: 'glimmer_cavern', targetX: 43, targetY: 17, targetFacing: 'left' },
-      { x: 1, y: 28, targetMap: 'glimmer_cavern', targetX: 43, targetY: 18, targetFacing: 'left' },
+      { x: 4, y: 24, targetMap: 'glimmer_cavern', targetX: 43, targetY: 17, targetFacing: 'left' },
+      { x: 5, y: 24, targetMap: 'glimmer_cavern', targetX: 43, targetY: 17, targetFacing: 'left' },
       { x: 55, y: 26, targetMap: 'elder_grove', targetX: 2, targetY: 14, targetFacing: 'right' },
       { x: 55, y: 27, targetMap: 'elder_grove', targetX: 2, targetY: 15, targetFacing: 'right' },
       { x: 55, y: 28, targetMap: 'elder_grove', targetX: 2, targetY: 16, targetFacing: 'right' },
@@ -2064,7 +2058,7 @@ function buildSunlitClearing(): GameMapDef {
     signs: [
       { x: 25, y: 43, text: 'SUNLIT CLEARING — Foothill Trails, Ranger Outpost & the Elevated Waystone Sanctuary (Trial 1: Warden Apprentice Vance).' },
       { x: 50, y: 25, text: '▶ EAST: ELDER MOSS HOLLOW — Firefly-lit side grove with rare Silkpod, Sparkit & Duskimp!' },
-      { x: 5, y: 25, text: '◀ WEST: GLIMMERSTONE CAVERN — Underground crystal mine! Home to Flarebat, Cragmite, Glimwisp & rich Ore Veins!' },
+      { x: 8, y: 26, text: '▲ GLIMMERSTONE CAVERN — Step north into the mountainside cave mouth! Home to Flarebat, Cragmite, Glimwisp & rich Ore Veins!' },
     ],
     pickups: [
       { id: 'clearing_dusk_cores', x: 7, y: 14, itemId: 'dusk_core', quantity: 3 },
@@ -2073,7 +2067,7 @@ function buildSunlitClearing(): GameMapDef {
       { id: 'clearing_salve', x: 41, y: 7, itemId: 'purity_salve', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'clearing_ore_1', x: 7, y: 24, tier: 'surface' },
+      { id: 'clearing_ore_1', x: 9, y: 25, tier: 'surface' },
       { id: 'clearing_ore_2', x: 48, y: 18, tier: 'surface' },
     ],
     clueSpots: [
@@ -2226,9 +2220,9 @@ function buildGlimmerCavern(): GameMapDef {
     ambientTint: 0x070d1f,
     grid: g,
     warps: [
-      { x: 45, y: 16, targetMap: 'sunlit_clearing', targetX: 2, targetY: 26, targetFacing: 'right' },
-      { x: 45, y: 17, targetMap: 'sunlit_clearing', targetX: 2, targetY: 27, targetFacing: 'right' },
-      { x: 45, y: 18, targetMap: 'sunlit_clearing', targetX: 2, targetY: 28, targetFacing: 'right' },
+      { x: 45, y: 16, targetMap: 'sunlit_clearing', targetX: 4, targetY: 25, targetFacing: 'down' },
+      { x: 45, y: 17, targetMap: 'sunlit_clearing', targetX: 5, targetY: 25, targetFacing: 'down' },
+      { x: 45, y: 18, targetMap: 'sunlit_clearing', targetX: 5, targetY: 25, targetFacing: 'down' },
     ],
     npcs: [
       {

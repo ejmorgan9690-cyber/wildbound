@@ -1625,7 +1625,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v10_${mapId}`;
+        const texKey = `organic_ground_v11_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -2789,21 +2789,44 @@ export class OverworldScene extends Phaser.Scene {
           this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, sc, [[0, 0]]);
         }
       }
-      // Dramatic Rocky Mountainside Cave Entrance on the West Edge leading straight into Glimmerstone Cavern!
+      // Dramatic South-Facing Mountainside Cave Entrance nestled into the western cliffside (walk UP straight into x=4..5, y=24!)
       if (this.textures.exists('prop_cave_mouth')) {
         this.track(
           this.add
-            .image(1.8 * TILE_SIZE, 28.4 * TILE_SIZE, 'prop_cave_mouth')
+            .image(5.0 * TILE_SIZE, 25.35 * TILE_SIZE, 'prop_cave_mouth')
             .setOrigin(0.5, 0.86)
-            .setScale(0.92)
-            .setDepth(100 + 28 * 10 + 7),
+            .setScale(0.86)
+            .setDepth(100 + 24 * 10 + 1),
         );
-        // Subtle glowing cyan crystal shimmer at the cave mouth!
-        this.addLanternLightPool(2.4 * TILE_SIZE, 27.3 * TILE_SIZE, 72, 1.3);
+        // Solid rock wall flanks around the cave arch (leaving x=4..5, y=24 open to walk directly inside!)
+        for (const [rx, ry] of [
+          [2, 22], [3, 22], [4, 22], [5, 22], [6, 22], [7, 22],
+          [2, 23], [3, 23], [4, 23], [5, 23], [6, 23], [7, 23],
+          [2, 24], [3, 24], [6, 24], [7, 24],
+        ]) {
+          this.blockedPropTiles.add(`${rx},${ry}`);
+        }
+        // Subtle glowing cyan crystal shimmer emanating from the dark cave doorway!
+        this.addLanternLightPool(5.0 * TILE_SIZE, 24.4 * TILE_SIZE, 78, 1.3);
+        // Crisp floating cave sign plaque neatly above the mountainside arch
+        this.track(
+          this.add
+            .text(5.0 * TILE_SIZE, 20.5 * TILE_SIZE, '▲ Glimmerstone Cavern', {
+              fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+              fontSize: '11px',
+              fontStyle: 'bold',
+              color: '#fef08a',
+              backgroundColor: 'rgba(15, 23, 42, 0.86)',
+              padding: { x: 7, y: 3 },
+            })
+            .setOrigin(0.5)
+            .setResolution(2)
+            .setDepth(625),
+        );
       }
       if (this.textures.exists('prop_crystal_cluster')) {
-        this.placeSolidLandmarkProp('prop_crystal_cluster', 4.6, 25.4, 0.44, [[0, 0]]);
-        this.placeSolidLandmarkProp('prop_crystal_cluster', 4.6, 29.6, 0.42, [[0, 0]]);
+        this.placeSolidLandmarkProp('prop_crystal_cluster', 2.4, 25.3, 0.44, [[0, 0]]);
+        this.placeSolidLandmarkProp('prop_crystal_cluster', 7.6, 25.3, 0.42, [[0, 0]]);
       }
       // Mystical blossom trees framing the Elevated Waystone Sanctuary & foothills
       for (const [bx, by] of [
