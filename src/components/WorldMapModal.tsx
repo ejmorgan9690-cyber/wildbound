@@ -6,9 +6,11 @@ import {
   Lock,
   MapPin,
   Maximize2,
+  Minimize2,
   Minus,
   Navigation,
   Plus,
+  Scan,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -477,6 +479,7 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
 }) => {
   const activeId = resolveOverworldMapId(currentMap);
   const [selectedId, setSelectedId] = useState<MapId>(activeId);
+  const [isFullScreenMap, setIsFullScreenMap] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<number>(1.05);
@@ -524,11 +527,19 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
     [viewSize.w, viewSize.h],
   );
 
-  // Measure viewport & fit full organic continent cleanly whenever opened
+  // Reset selected node & fullscreen state when Atlas opens/closes
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setIsFullScreenMap(false);
+      return;
+    }
     ensureContinentImage();
     setSelectedId(activeId);
+  }, [open, activeId]);
+
+  // Measure viewport & fit full organic continent cleanly whenever opened or fullscreen toggled
+  useEffect(() => {
+    if (!open) return;
     const updateSize = (shouldFit: boolean) => {
       const el = viewportRef.current;
       if (!el) return;
@@ -542,20 +553,29 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
         setCamY(ATLAS_H / 2);
       }
     };
-    updateSize(true);
+    const raf = window.requestAnimationFrame(() => updateSize(true));
     const onResize = () => updateSize(false);
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [open, activeId]);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [open, isFullScreenMap]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (isFullScreenMap) {
+          setIsFullScreenMap(false);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, isFullScreenMap]);
 
   const visitedSet = useMemo(() => {
     const s = new Set(visitedMaps.map(resolveOverworldMapId));
@@ -696,39 +716,49 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex flex-col p-3 sm:p-5 overflow-hidden">
-      {/* Top Bar */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-3 mb-2.5 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center shrink-0">
-            <Compass className="w-5 h-5 text-cyan-300" />
+    <div
+      className={`fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex flex-col overflow-hidden ${
+        isFullScreenMap ? 'p-0' : 'p-3 sm:p-5'
+      }`}
+    >
+      {/* Top Bar (hidden in Full-Screen Atlas mode so the map owns 100% of the screen) */}
+      {!isFullScreenMap && (
+        <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-3 mb-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center shrink-0">
+              <Compass className="w-5 h-5 text-cyan-300" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display font-extrabold text-base sm:text-xl text-amber-200 tracking-wide truncate">
+                ATLAS OF SOLARA
+              </h2>
+              <p className="text-[11px] sm:text-xs text-slate-300 truncate">
+                Drag to pan · Scroll to zoom · Double-click map for Full Screen ·{' '}
+                <span className="text-cyan-300 font-bold">Waystones</span> ({attunedCount}/
+                {totalWaystones} attuned)
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="font-display font-extrabold text-base sm:text-xl text-amber-200 tracking-wide truncate">
-              ATLAS OF SOLARA
-            </h2>
-            <p className="text-[11px] sm:text-xs text-slate-300 truncate">
-              Drag to pan · Scroll or pinch to zoom · Tap any region or{' '}
-              <span className="text-cyan-300 font-bold">Waystone Obelisk</span> ({attunedCount}/
-              {totalWaystones} attuned)
-            </p>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            sfx.blip();
-            onClose();
-          }}
-          className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/90 border border-slate-600 hover:border-rose-400 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition cursor-pointer shrink-0"
-        >
-          <X className="w-4 h-4" /> Close Atlas
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => {
+              sfx.blip();
+              onClose();
+            }}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/90 border border-slate-600 hover:border-rose-400 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" /> Close Atlas
+          </button>
+        </div>
+      )}
 
       {/* Main Content */}
-      <div className="max-w-6xl w-full mx-auto flex-1 min-h-0 flex flex-col lg:flex-row gap-3">
+      <div
+        className={`w-full mx-auto flex-1 min-h-0 flex flex-col lg:flex-row ${
+          isFullScreenMap ? 'max-w-none gap-0' : 'max-w-6xl gap-3'
+        }`}
+      >
         {/* Interactive Painted Organic Continent Viewport */}
         <div
           ref={viewportRef}
@@ -736,14 +766,20 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
+          onDoubleClick={() => {
+            sfx.blip();
+            setIsFullScreenMap((fs) => !fs);
+          }}
           onWheel={handleWheel}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           style={{ touchAction: 'none' }}
-          className={`relative flex-1 min-h-[280px] rounded-2xl border-2 border-amber-300/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] overflow-hidden bg-[#143d59] select-none ${
-            isDragging ? 'cursor-grabbing' : 'cursor-grab'
-          }`}
+          className={`relative flex-1 overflow-hidden bg-[#143d59] select-none ${
+            isFullScreenMap
+              ? 'w-full h-full rounded-none border-0'
+              : 'min-h-[280px] rounded-2xl border-2 border-amber-300/60 shadow-[0_0_40px_rgba(0,0,0,0.8)]'
+          } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         >
           {/* Floating Legend */}
           <div className="absolute top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/82 border border-amber-300/35 text-[10px] font-bold text-slate-200 backdrop-blur-sm pointer-events-none">
@@ -759,12 +795,78 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
               <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-500 border border-white" />
               You
             </span>
+            {!isFullScreenMap && (
+              <span className="hidden sm:inline text-amber-300/85 border-l border-slate-700 pl-2">
+                Double-click map for Full Screen
+              </span>
+            )}
           </div>
 
-          {/* Floating Pan / Zoom Controls */}
+          {/* Full-Screen Floating Top-Right Bar */}
+          {isFullScreenMap && (
+            <div
+              className="absolute top-3 right-3 z-30 flex items-center gap-2"
+              onPointerDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.blip();
+                  setIsFullScreenMap(false);
+                }}
+                className="px-3 py-2 rounded-xl bg-slate-900/92 hover:bg-slate-800 border border-cyan-400/60 text-cyan-200 font-display font-bold text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
+              >
+                <Minimize2 className="w-4 h-4" /> Exit Full Screen
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.blip();
+                  onClose();
+                }}
+                className="px-3 py-2 rounded-xl bg-slate-900/92 hover:bg-rose-600/90 border border-slate-600 hover:border-rose-400 text-white font-display font-bold text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" /> Close
+              </button>
+            </div>
+          )}
+
+          {/* Full-Screen Floating Selected-Region Pill (bottom-left above zoom indicator) */}
+          {isFullScreenMap && (
+            <div
+              className="absolute bottom-12 left-3 z-30 max-w-sm rounded-xl bg-slate-950/90 border border-amber-300/50 px-3.5 py-2.5 shadow-2xl backdrop-blur-md flex items-center gap-3"
+              onPointerDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+            >
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  {selectedNode.levelRange}
+                </div>
+                <div className="font-display font-extrabold text-sm text-white truncate">
+                  {selectedNode.label}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.confirm();
+                  onTravel(selectedNode.id);
+                  onClose();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-gradient-to-b from-amber-300 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-950 font-display font-extrabold text-[11px] flex items-center gap-1 shadow cursor-pointer shrink-0"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                {selectedNode.id === activeId ? 'Center' : 'Jump Here'}
+              </button>
+            </div>
+          )}
+
+          {/* Floating Pan / Zoom / Full-Screen Controls */}
           <div
             className="absolute bottom-3 right-3 z-20 flex flex-col gap-1.5"
             onPointerDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
@@ -801,9 +903,20 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
                 fitWholeWorld();
               }}
               title="Fit Whole Continent"
-              className="w-9 h-9 rounded-xl bg-slate-900/92 hover:bg-slate-800 border border-cyan-400/50 text-cyan-300 flex items-center justify-center shadow-lg cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-slate-900/92 hover:bg-slate-800 border border-slate-500 text-slate-200 flex items-center justify-center shadow-lg cursor-pointer"
             >
-              <Maximize2 className="w-4 h-4" />
+              <Scan className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sfx.blip();
+                setIsFullScreenMap((fs) => !fs);
+              }}
+              title={isFullScreenMap ? 'Exit Full Screen Map' : 'Expand Map to Full Screen'}
+              className="w-9 h-9 rounded-xl bg-slate-900/92 hover:bg-slate-800 border border-cyan-400/70 text-cyan-300 flex items-center justify-center shadow-lg cursor-pointer"
+            >
+              {isFullScreenMap ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
           </div>
 
@@ -931,7 +1044,8 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
         </div>
 
         {/* Selected Region Inspector & Waystone Fast Travel Sidebar */}
-        <div className="lg:w-76 shrink-0 rounded-2xl bg-slate-900/95 border border-slate-700/90 p-4 flex flex-col justify-between gap-3">
+        {!isFullScreenMap && (
+          <div className="lg:w-76 shrink-0 rounded-2xl bg-slate-900/95 border border-slate-700/90 p-4 flex flex-col justify-between gap-3">
           <div className="space-y-3">
             <div>
               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
@@ -1079,46 +1193,49 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
               Back to Game
             </button>
           </div>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Playtest Quick-Jump Bar: 1-Click Teleport Button for Every Zone in Solara! */}
-      <div className="shrink-0 px-3 sm:px-5 pb-3 pt-1">
-        <div className="rounded-xl bg-slate-900/95 border border-amber-400/35 px-3 py-2">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 flex items-center gap-1.5">
-              <Navigation className="w-3 h-3" /> Quick-Warp to Any Zone (Playtest)
-            </span>
-            <span className="text-[10px] text-slate-400 hidden sm:inline">
-              Click any zone below to instantly teleport there for testing
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {SOLARA_WORLD_NODES.map((node) => {
-              const isHere = node.id === activeId;
-              return (
-                <button
-                  key={node.id}
-                  type="button"
-                  onClick={() => {
-                    sfx.confirm();
-                    onTravel(node.id);
-                    onClose();
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                    isHere
-                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow-[0_0_8px_rgba(52,211,153,0.3)]'
-                      : 'bg-slate-800/90 hover:bg-amber-400/20 border-slate-700 hover:border-amber-400/70 text-slate-200 hover:text-amber-100'
-                  }`}
-                >
-                  {isHere ? '● ' : ''}
-                  {node.shortName}
-                </button>
-              );
-            })}
+      {!isFullScreenMap && (
+        <div className="shrink-0 px-3 sm:px-5 pb-3 pt-1">
+          <div className="rounded-xl bg-slate-900/95 border border-amber-400/35 px-3 py-2">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 flex items-center gap-1.5">
+                <Navigation className="w-3 h-3" /> Quick-Warp to Any Zone (Playtest)
+              </span>
+              <span className="text-[10px] text-slate-400 hidden sm:inline">
+                Click any zone below to instantly teleport there for testing
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {SOLARA_WORLD_NODES.map((node) => {
+                const isHere = node.id === activeId;
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    onClick={() => {
+                      sfx.confirm();
+                      onTravel(node.id);
+                      onClose();
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                      isHere
+                        ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow-[0_0_8px_rgba(52,211,153,0.3)]'
+                        : 'bg-slate-800/90 hover:bg-amber-400/20 border-slate-700 hover:border-amber-400/70 text-slate-200 hover:text-amber-100'
+                    }`}
+                  >
+                    {isHere ? '● ' : ''}
+                    {node.shortName}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

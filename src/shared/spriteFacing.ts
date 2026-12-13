@@ -1,51 +1,39 @@
 // Sprites whose source PNG artwork naturally faces RIGHT.
 // All other species naturally face LEFT (or front-left).
+// Visually verified across all 140 species so player (left) always faces RIGHT and enemy (right) always faces LEFT.
 export const RIGHT_FACING_SPRITES = new Set<string>([
   'blazeling',
   'surgefang',
-  'canopyrex',
   'pebblit',
   'sparkit',
   'nibblefin',
   'fungaloo',
   'tinklet',
   'chirpuff',
-  'stinglet',
-  'mudhop',
-  'cragmite',
-  'flarebat',
   'rustling',
   'sandskink',
-  'glimwisp',
   'cactusk',
-  'boggart',
   'vialet',
   'reedstalk',
   'coralyn',
   'zapray',
   'anchorite',
-  'galekite',
-  'cubfrost',
   'rimeowl',
   'hailram',
   'shiverfin',
   'morphkin',
   'tidekin',
-  'magmite',
   'plasmaw',
   'grimveil',
-  'stardust',
   'relicore',
   'solarius',
   'thalassor',
-  'kindlekit',
-  'cinderam',
   'torrenter',
-  'sproutlyn',
   'briarclaw',
   'cindervulp',
   'runestag',
   'coralotl',
+  'heronblade',
   // Early-zone common species whose source art faces RIGHT:
   'pipmouse',
   'twigsprout',
@@ -55,6 +43,7 @@ export const RIGHT_FACING_SPRITES = new Set<string>([
   'bramblehare',
   'fieldlark',
   'mosshell',
+  'cobblebug',
 ]);
 
 // Species that have dedicated 3/4 over-the-shoulder battle back sprites (/sprites/<id>-back.png)
@@ -67,7 +56,7 @@ export const BACK_SPRITES = new Set<string>([
   'pebblit',
 ]);
 
-export const SPRITE_VERSION = 'hd2';
+export const SPRITE_VERSION = 'hd3';
 
 export function getWildkinSpriteUrl(spriteKey: string): string {
   return `/sprites/${spriteKey}.png?v=${SPRITE_VERSION}`;

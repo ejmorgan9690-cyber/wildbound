@@ -2305,13 +2305,7 @@ export class OverworldScene extends Phaser.Scene {
         [10.2, 16.4],
       ];
       for (const [bx, by] of blossoms) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.76)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.76);
       }
 
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
@@ -2646,13 +2640,7 @@ export class OverworldScene extends Phaser.Scene {
         [15.2, 39.2],
         [38.8, 39.2],
       ]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.8)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.8);
       }
       // Hand-painted mossy fallen hollow logs nestled along woodland rims (solid collision!)
       for (const [fx, fy, flip] of [
@@ -2688,13 +2676,7 @@ export class OverworldScene extends Phaser.Scene {
         [16.8, 19.6],
         [23.2, 16.4],
       ]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.84)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.84);
       }
       this.track(
         this.add
@@ -2730,13 +2712,7 @@ export class OverworldScene extends Phaser.Scene {
         [16.2, 4.6],
         [23.5, 11.4],
       ]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.76)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.76);
       }
       for (const [lx, ly] of [
         [11.2, 10.6],
@@ -2784,13 +2760,7 @@ export class OverworldScene extends Phaser.Scene {
         [9.8, 24.5],
         [45.5, 31.2],
       ]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.84)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.84);
       }
       for (const [lx, ly] of [
         [24.5, 22.8],
@@ -2863,14 +2833,7 @@ export class OverworldScene extends Phaser.Scene {
         [18.8, 9.2],
         [19.2, 16.2],
       ]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.8)
-            .setTint(0xd8b4fe)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.8, 0xd8b4fe);
       }
     } else if (mapId === 'whispering_woods') {
       // Master Wren's Canopy Hermit Cabin (x: 13..17, y: 15..17; 2-tile door at x=15..16 -> midpoint 16.0!)
@@ -2899,13 +2862,7 @@ export class OverworldScene extends Phaser.Scene {
         [10.8, 29.2],
         [42.8, 15.2],
       ]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.8)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.8);
       }
       for (const [lx, ly] of [
         [23.2, 21.2],
@@ -2972,13 +2929,7 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 17 * 10 + 1),
       );
       for (const [bx, by] of [[3.1, 8.8], [3.1, 13.8], [22.4, 13.8], [22.4, 8.2]]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.76)
-            .setDepth(100 + Math.floor(by) * 10),
-        );
+        this.placeSolidBlossomTree(bx, by, 0.76);
       }
       for (const [lx, ly] of [[10.3, 9.6], [15.7, 9.6], [9.2, 13.7], [16.8, 13.7]]) {
         this.track(
@@ -4449,6 +4400,26 @@ export class OverworldScene extends Phaser.Scene {
       duration: 160,
       ease: 'Sine.easeOut',
     });
+  }
+
+  private placeSolidBlossomTree(bx: number, by: number, scale = 0.8, tint?: number) {
+    const img = this.add
+      .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+      .setOrigin(0.5, 0.9)
+      .setScale(scale)
+      .setDepth(100 + Math.floor(by - 0.15) * 10 + 1);
+    if (tint !== undefined) img.setTint(tint);
+    this.track(img);
+
+    // Block the tree trunk tile so the player and follower can never walk through blossom trees
+    const trunkX = Math.floor(bx);
+    const trunkY = Math.floor(by - 0.25);
+    const isWarp = this.mapDef.warps.some((w) => w.x === trunkX && w.y === trunkY);
+    const isNpc = this.mapDef.npcs.some((n) => n.x === trunkX && n.y === trunkY);
+    const tile = this.mapDef.grid[trunkY]?.[trunkX];
+    if (!isWarp && !isNpc && tile !== TILES.DOOR) {
+      this.blockedPropTiles.add(`${trunkX},${trunkY}`);
+    }
   }
 
   private placeSolidFallenLog(fx: number, fy: number, flip: boolean, scale = 0.58) {
