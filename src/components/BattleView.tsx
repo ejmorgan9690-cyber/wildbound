@@ -252,6 +252,41 @@ export const BattleView: React.FC<BattleViewProps> = ({
     moveId: string;
     resolve: (slotIdx: number | null) => void;
   } | null>(null);
+  const [levelUpPopup, setLevelUpPopup] = useState<{
+    name: string;
+    spriteKey: string;
+    oldLevel: number;
+    newLevel: number;
+    gains: Array<{ label: string; prev: number; next: number; delta: number }>;
+    readyToDismiss: boolean;
+    resolve: () => void;
+  } | null>(null);
+
+  const showLevelUpCelebration = (before: WildkinInstance, after: WildkinInstance): Promise<void> =>
+    new Promise((resolve) => {
+      const sp = SPECIES[after.speciesId];
+      const gains = [
+        { label: 'HP', prev: before.maxHp, next: after.maxHp, delta: after.maxHp - before.maxHp },
+        { label: 'ATK', prev: before.stats.atk, next: after.stats.atk, delta: after.stats.atk - before.stats.atk },
+        { label: 'DEF', prev: before.stats.def, next: after.stats.def, delta: after.stats.def - before.stats.def },
+        { label: 'SPI', prev: before.stats.spi, next: after.stats.spi, delta: after.stats.spi - before.stats.spi },
+        { label: 'RES', prev: before.stats.res, next: after.stats.res, delta: after.stats.res - before.stats.res },
+        { label: 'SPD', prev: before.stats.spd, next: after.stats.spd, delta: after.stats.spd - before.stats.spd },
+      ];
+      setLevelUpPopup({
+        name: getDisplayName(after),
+        spriteKey: sp.spriteKey,
+        oldLevel: before.level,
+        newLevel: after.level,
+        gains,
+        readyToDismiss: false,
+        resolve,
+      });
+      // Brief 650ms lock so habitual fast-clicking never accidentally skips seeing the Level-Up!
+      window.setTimeout(() => {
+        setLevelUpPopup((curr) => (curr ? { ...curr, readyToDismiss: true } : null));
+      }, 650);
+    });
 
   const askToLearnMove = (wildkin: WildkinInstance, moveId: string): Promise<number | null> =>
     new Promise((resolve) => {
@@ -598,8 +633,10 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
     if (summary.leveledUp) {
       sfx.levelUp();
-      setLogText(`${getDisplayName(summary.updated)} grew to Level ${summary.newLevel}!`);
-      await sleep(900);
+      setVfxFlash({ target: 'player', color: '#f59e0b', label: `LV. ${summary.newLevel}!` });
+      setLogText(`★ ${getDisplayName(summary.updated)} grew to Level ${summary.newLevel}! HP & Move Uses restored!`);
+      await showLevelUpCelebration(active, summary.updated);
+      setVfxFlash(null);
       for (const moveName of summary.learnedMoveNames) {
         sfx.confirm();
         setLogText(`${getDisplayName(summary.updated)} learned ${moveName}!`);
@@ -1653,6 +1690,60 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
         </div>
       </div>
+
+      {levelUpPopup && (
+        <div
+          onClick={() => {
+            if (!levelUpPopup.readyToDismiss) return;
+            sfx.blip();
+            const done = levelUpPopup.resolve;
+            setLevelUpPopup(null);
+            done();
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4 cursor-pointer"
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border-2 border-amber-300/85 bg-gradient-to-b from-[#17233b] via-[#10182b] to-[#0a101d] p-4 shadow-[0_0_40px_rgba(251,191,36,0.38)] text-center space-y-3"
+          >
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-extrabold uppercase tracking-[0.2em]">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              Level Up!
+            </div>
+            <div className="flex items-center justify-center gap-3">
+              <img
+                src={getWildkinSpriteUrl(levelUpPopup.spriteKey)}
+                alt={levelUpPopup.name}
+                className="w-16 h-16 object-contain drop-shadow-[0_0_16px_rgba(251,191,36,0.65)]"
+              />
+              <div className="text-left">
+                <div className="font-display font-extrabold text-lg text-white leading-tight">
+                  {levelUpPopup.name}
+                </div>
+                <div className="font-mono-num text-sm font-bold text-amber-300">
+                  Lv.{levelUpPopup.oldLevel} → <span className="text-emerald-300">Lv.{levelUpPopup.newLevel}</span>
+                </div>
+                <div className="text-[11px] text-sky-300 mt-0.5">HP &amp; Move Uses Fully Restored!</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 bg-slate-950/75 rounded-xl p-2.5 border border-amber-400/25">
+              {levelUpPopup.gains.map((g) => (
+                <div key={g.label} className="rounded-lg bg-slate-900/90 px-2 py-1.5">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{g.label}</div>
+                  <div className="font-mono-num text-xs font-extrabold text-white">
+                    {g.next}
+                    {g.delta > 0 && (
+                      <span className="text-emerald-300 ml-1">+{g.delta}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="text-[11px] font-bold text-amber-200/90">
+              {levelUpPopup.readyToDismiss ? 'Tap anywhere to continue ▼' : 'Celebrating...'}
+            </div>
+          </div>
+        </div>
+      )}
 
       {movePrompt && (
         <MoveLearnModal

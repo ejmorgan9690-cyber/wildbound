@@ -1801,9 +1801,8 @@ function buildSunlitClearing(): GameMapDef {
   carveOrganicBlob(g, 27.5, 13.5, 7.2, 4.4, TILES.COBBLE, 5.1);
   carveOrganicBlob(g, 27.5, 13.5, 4.6, 2.8, TILES.MOSS_FLOOR, 5.2);
 
-  // Glowing Ancient Waystone Pillars flanking the Elevated Sanctuary Terrace!
-  g[11][23] = TILES.WAYSTONE;
-  g[11][32] = TILES.WAYSTONE;
+  // Single Iconic Ancient Waystone Obelisk centered dead-on the Elevated Sanctuary Platform!
+  g[13][27] = TILES.WAYSTONE;
 
   // Waystone Ranger Outpost Cabin nestled peacefully on its own mid-west grassy knoll (door at x=14..15, y=25!)
   fillRect(g, 11, 22, 7, 5, TILES.GRASS);
@@ -1891,22 +1890,24 @@ function buildSunlitClearing(): GameMapDef {
         spriteRow: 3,
         spriteId: 15,
         x: 27,
-        y: 13,
+        y: 15,
         facing: 'down',
         challengeChance: 0,
         dialogue: [
-          'So you climbed the cliff steps to the Elevated Waystone Sanctuary! I am Vance, guardian of the Sunmeadow Trial.',
-          'Show me the strength of the Wildkins you raised and bound—defeat my team to earn the Sunmeadow Gale Sigil!',
+          'Hold there, Wayfarer—this Waystone hasn’t surged like this since the old tremor, and Syndicate scouts were just spotted slipping north into Whispering Woods.',
+          'Before I can unlock the northern Waystone Barrier for you, I have to know you can survive what’s waiting past these pines. Show me your full strength for the Sunmeadow Gale Sigil!',
         ],
         afterDefeatDialogue: [
-          'Incredible battle! Stop by the green-roofed Ranger Outpost down on the western knoll—Archivist Soren needs your help decoding the Syndicate’s Siphon Array!',
+          'You actually brought down my entire Trial team... Guildmaster Aldric wasn’t exaggerating about you! The Waystones north of here are destabilizing fast, and Kael already ran ahead into Whispering Woods alone.',
+          'Head down to Archivist Soren inside the green-roofed Ranger Outpost on the western knoll right away—I’ll secure this Waystone and meet you inside. And once we push deeper north, I swear I’ll have your back against the Syndicate!',
         ],
         trainerTeam: [
-          { speciesId: 'zephyret', level: 5 },
-          { speciesId: 'duskimp', level: 5 },
-          { speciesId: 'fungaloo', level: 6 },
+          { speciesId: 'zephyret', level: 6 },
+          { speciesId: 'pebblit', level: 6 },
+          { speciesId: 'duskimp', level: 7 },
+          { speciesId: 'gustwing', level: 8 },
         ],
-        rewardGold: 650,
+        rewardGold: 750,
         sigilReward: 'Sunmeadow Gale Sigil',
       },
       {

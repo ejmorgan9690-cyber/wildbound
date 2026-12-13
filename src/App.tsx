@@ -1870,8 +1870,7 @@ export function App() {
 
         if (res.earnedSigil) {
           lines.push(
-            `★ Congratulations! You earned the ${res.earnedSigil}!`,
-            'Your bond with your Wildkins grows stronger with every Trial—press onward across Solara, uncover hidden quests and Treasure Maps, and track down the Syndicate of Cinders!',
+            `★ You earned the ${res.earnedSigil}! The northern Waystone Barrier now answers your Order crest.`,
           );
         }
 
@@ -1917,8 +1916,7 @@ export function App() {
       setDialogue({
         speaker: 'Trial Complete!',
         lines: [
-          `Congratulations! You earned the ${res.earnedSigil}!`,
-          'Your bond with your Wildkins grows stronger with every Trial—press onward across Solara, uncover hidden quests and Treasure Maps, and track down the Syndicate of Cinders!',
+          `★ You earned the ${res.earnedSigil}! The northern Waystone Barrier now answers your Order crest—press deeper into Solara before the Syndicate’s Siphon Array locks onto the shrines.`,
         ],
         index: 0,
       });

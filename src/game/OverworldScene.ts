@@ -142,6 +142,7 @@ export class OverworldScene extends Phaser.Scene {
   private playerLabel?: Phaser.GameObjects.Text;
   private followerSprite?: Phaser.GameObjects.Sprite;
   private followerShadow?: Phaser.GameObjects.Ellipse;
+  private followerTailGlow?: Phaser.GameObjects.Graphics;
   private followerDir: 'up' | 'down' | 'left' | 'right' = 'down';
   private nextFollowerIdleAt = 0;
   private activeMapPickupIds = new Set<string>();
@@ -1534,6 +1535,8 @@ export class OverworldScene extends Phaser.Scene {
     this.followerSprite = undefined;
     this.followerShadow?.destroy();
     this.followerShadow = undefined;
+    this.followerTailGlow?.destroy();
+    this.followerTailGlow = undefined;
   }
 
   private track<T extends Phaser.GameObjects.GameObject>(obj: T): T {
@@ -1920,20 +1923,20 @@ export class OverworldScene extends Phaser.Scene {
         }
 
         const label = this.add
-          .text(px, isPet ? py - 28 : py - 52, npc.name, {
+          .text(px, isPet ? py - 26 : py - 49, npc.name, {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
-            fontSize: '10px',
+            fontSize: '8.5px',
             fontStyle: 'bold',
             color: isPet ? '#a7f3d0' : npc.trainerTeam ? '#fde68a' : '#f1f5f9',
             backgroundColor: 'rgba(10, 16, 26, 0.78)',
-            padding: { x: 5, y: 2 },
+            padding: { x: 4, y: 1.5 },
             resolution: CRISP_TEXT_RES,
           })
           .setOrigin(0.5)
           .setDepth(600);
 
         const marker = this.add
-          .text(px, isPet ? py - 52 : py - 66, '!', {
+          .text(px, isPet ? py - 48 : py - 66, '!', {
             fontFamily: '"Press Start 2P", monospace',
             fontSize: '11px',
             color: '#facc15',
@@ -1981,13 +1984,13 @@ export class OverworldScene extends Phaser.Scene {
         .setDepth(100 + this.playerTileY * 10 + 5);
 
       this.playerLabel = this.add
-        .text(ppx, ppy - 52, this.bridgeState.playerName || 'Hero', {
+        .text(ppx, ppy - 49, this.bridgeState.playerName || 'Hero', {
           fontFamily: '"Plus Jakarta Sans", sans-serif',
-          fontSize: '10px',
+          fontSize: '8.5px',
           fontStyle: 'bold',
           color: '#7dd3fc',
           backgroundColor: 'rgba(10, 16, 26, 0.78)',
-          padding: { x: 5, y: 2 },
+          padding: { x: 4, y: 1.5 },
           resolution: CRISP_TEXT_RES,
         })
         .setOrigin(0.5)
@@ -2739,12 +2742,12 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 25 * 10 + 1),
       );
       this.addChimneySmoke(16.31, 22.36);
-      // Grand Ancient Plaza Sanctuary Medallion on Warden Vance's Elevated Cliffside Terrace!
+      // Grand Ancient Plaza Sanctuary Medallion centered dead-on the single Waystone Obelisk at (27, 13)!
       this.track(
         this.add
-          .image(28 * TILE_SIZE, 13.8 * TILE_SIZE, 'prop_plaza')
+          .image(27.5 * TILE_SIZE, 13.55 * TILE_SIZE, 'prop_plaza')
           .setScale(1.04)
-          .setAlpha(0.8)
+          .setAlpha(0.84)
           .setDepth(4),
       );
       // Mystical blossom trees framing the Elevated Waystone Sanctuary & foothills
@@ -2821,11 +2824,12 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'elder_grove') {
+      // Centered dead-on the Elder Moss Hollow Waystone Obelisk at (14, 9)!
       this.track(
         this.add
-          .image(14 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
+          .image(14.5 * TILE_SIZE, 9.55 * TILE_SIZE, 'prop_plaza')
           .setScale(0.78)
-          .setAlpha(0.7)
+          .setAlpha(0.72)
           .setTint(0x99f6e4)
           .setDepth(4),
       );
@@ -2961,10 +2965,11 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'rustcanyon_trail') {
+      // Centered dead-on the Rustcanyon Waystone Obelisk at (19, 7)!
       this.track(
         this.add
-          .image(19.5 * TILE_SIZE, 11 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.74)
+          .image(19.5 * TILE_SIZE, 7.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
           .setTint(0xfde68a)
           .setDepth(4),
       );
@@ -3394,15 +3399,15 @@ export class OverworldScene extends Phaser.Scene {
       const pick = waterBankCandidates[Math.floor((i * waterBankCandidates.length) / maxFrogs)];
       const fx = pick.x * TILE_SIZE + TILE_SIZE / 2;
       const fy = pick.y * TILE_SIZE + TILE_SIZE / 2 + 2;
-      const shadow = this.add.ellipse(0, 6, 15, 6, 0x0f172a, 0.3);
+      const shadow = this.add.ellipse(0, 3.2, 9.5, 3.6, 0x0f172a, 0.32);
       let frogVisual: Phaser.GameObjects.GameObject;
       if (this.textures.exists('prop_frog')) {
-        const img = this.add.image(0, 0, 'prop_frog').setDisplaySize(22, 22);
+        const img = this.add.image(0, 0, 'prop_frog').setDisplaySize(11.5, 11.5);
         // Flip horizontally if the adjacent water lies to the left so the frog angles naturally toward the pond
         if (pick.wx < pick.x) img.setFlipX(true);
         frogVisual = img;
       } else {
-        frogVisual = this.add.ellipse(0, 0, 11, 8, 0x22c55e, 0.96);
+        frogVisual = this.add.ellipse(0, 0, 8, 6, 0x22c55e, 0.96);
       }
       const container = this.track(
         this.add.container(fx, fy, [shadow, frogVisual]).setDepth(100 + pick.y * 10 + 4),
@@ -3727,54 +3732,78 @@ export class OverworldScene extends Phaser.Scene {
         f.bobber.setPosition(bx, by);
         f.bobberTop.setPosition(bx, by - 1.3);
 
-        // Natural one-handed arched bamboo/oak fishing rod extending cleanly from the angler's right hand out over the water!
-        const tipSway = Math.sin(time * 0.0028 + f.phase) * 1.1 + nibble * 0.45;
-        let buttX = sx + 9;
-        let buttY = sy + 2;
-        let handX = sx + 10;
-        let handY = sy + 0;
-        let midX = sx + 16;
-        let midY = sy - 8;
-        let tipX = sx + 22;
-        let tipY = sy + 12;
+        // Two-handed natural fishing stance: both hands grip the cork rod handle in front of the waist/chest,
+        // with a long slender fiberglass/bamboo rod arching gracefully upward & outward over the water!
+        const tipFlex = Math.sin(time * 0.0028 + f.phase) * 1.4 + nibble * 0.85;
+        let buttX = sx;
+        let buttY = sy;
+        let gripX = sx;
+        let gripY = sy;
+        let ctrlX = sx;
+        let ctrlY = sy;
+        let tipX = sx;
+        let tipY = sy;
+        let handLX = sx;
+        let handLY = sy;
+        let handRX = sx;
+        let handRY = sy;
 
         if (f.waterDir === 'down') {
-          buttX = sx + 8;
-          buttY = sy - 3;
-          handX = sx + 10;
-          handY = sy + 1;
-          midX = sx + 14;
-          midY = sy + 11;
-          tipX = sx + 12 + (bx - sx) * 0.12;
-          tipY = sy + 24 + tipSway;
-        } else if (f.waterDir === 'up') {
-          buttX = sx + 8;
+          // Facing water south: hold rod across center waist with both hands, arching smoothly diagonally up-right & out over the water!
+          buttX = sx - 5;
           buttY = sy + 2;
-          handX = sx + 10;
-          handY = sy - 3;
-          midX = sx + 14;
-          midY = sy - 16;
-          tipX = sx + 11 + (bx - sx) * 0.12;
-          tipY = sy - 29 + tipSway;
+          gripX = sx + 2;
+          gripY = sy + 0;
+          ctrlX = sx + 20;
+          ctrlY = sy - 11;
+          tipX = sx + 32;
+          tipY = sy + 3 + tipFlex;
+          handLX = sx - 2;
+          handLY = sy + 1;
+          handRX = sx + 3;
+          handRY = sy + 0;
+        } else if (f.waterDir === 'up') {
+          // Facing water north: hands forward holding rod arching gracefully up & right over the water
+          buttX = sx - 2;
+          buttY = sy - 2;
+          gripX = sx + 3;
+          gripY = sy - 6;
+          ctrlX = sx + 14;
+          ctrlY = sy - 25;
+          tipX = sx + 16;
+          tipY = sy - 42 + tipFlex;
+          handLX = sx + 0;
+          handLY = sy - 4;
+          handRX = sx + 4;
+          handRY = sy - 6;
         } else if (f.waterDir === 'right') {
-          buttX = sx + 4;
-          buttY = sy + 3;
-          handX = sx + 9;
-          handY = sy + 0;
-          midX = sx + 21;
-          midY = sy - 11;
-          tipX = sx + 34;
-          tipY = sy - 9 + tipSway;
+          // Facing water east: classic side-profile two-handed arch out over the water
+          buttX = sx + 1;
+          buttY = sy + 2;
+          gripX = sx + 7;
+          gripY = sy - 1;
+          ctrlX = sx + 26;
+          ctrlY = sy - 17;
+          tipX = sx + 44;
+          tipY = sy - 7 + tipFlex;
+          handLX = sx + 4;
+          handLY = sy + 1;
+          handRX = sx + 8;
+          handRY = sy - 1;
         } else {
-          // facing left
-          buttX = sx - 4;
-          buttY = sy + 3;
-          handX = sx - 9;
-          handY = sy + 0;
-          midX = sx - 21;
-          midY = sy - 11;
-          tipX = sx - 34;
-          tipY = sy - 9 + tipSway;
+          // Facing water west: mirrored side-profile two-handed arch
+          buttX = sx - 1;
+          buttY = sy + 2;
+          gripX = sx - 7;
+          gripY = sy - 1;
+          ctrlX = sx - 26;
+          ctrlY = sy - 17;
+          tipX = sx - 44;
+          tipY = sy - 7 + tipFlex;
+          handLX = sx - 4;
+          handLY = sy + 1;
+          handRX = sx - 8;
+          handRY = sy - 1;
         }
 
         const rodDepth =
@@ -3783,34 +3812,53 @@ export class OverworldScene extends Phaser.Scene {
             : 100 + Math.max(f.entry.tileY, f.waterY) * 10 + 7;
         f.rodGfx.setDepth(rodDepth);
 
-        // Cork grip & butt end held in one hand
-        f.rodGfx.lineStyle(3.2, 0x451a03, 0.98);
+        // Dark cork grip & butt end
+        f.rodGfx.lineStyle(3.0, 0x3b1d0a, 0.98);
         f.rodGfx.beginPath();
         f.rodGfx.moveTo(buttX, buttY);
-        f.rodGfx.lineTo(handX, handY);
+        f.rodGfx.lineTo(gripX, gripY);
         f.rodGfx.strokePath();
 
-        // Small brass reel spool beside the grip
-        f.rodGfx.fillStyle(0xd97706, 0.95);
-        f.rodGfx.fillCircle(handX + (f.waterDir === 'left' ? -2 : 2), handY + 1.5, 2.0);
+        // Both gripping hands wrapped neatly on the handle (visible when facing down/left/right)
+        if (f.waterDir !== 'up') {
+          f.rodGfx.fillStyle(0x472816, 0.9);
+          f.rodGfx.fillCircle(handLX, handLY, 2.7);
+          f.rodGfx.fillCircle(handRX, handRY, 2.7);
+          f.rodGfx.fillStyle(0xf1c29b, 0.98);
+          f.rodGfx.fillCircle(handLX, handLY, 1.9);
+          f.rodGfx.fillCircle(handRX, handRY, 1.9);
+        }
 
-        // Smooth tapered arched wooden/bamboo rod shaft (segmented quadratic curve)
-        f.rodGfx.lineStyle(2.4, 0x92400e, 0.96);
-        f.rodGfx.beginPath();
-        f.rodGfx.moveTo(handX, handY);
-        f.rodGfx.lineTo(midX, midY);
-        f.rodGfx.strokePath();
+        // Crisp metallic spinning reel beneath the grip
+        f.rodGfx.fillStyle(0x94a3b8, 0.98);
+        f.rodGfx.fillCircle(gripX + (f.waterDir === 'left' ? -2.5 : 2.5), gripY + 2.4, 2.2);
+        f.rodGfx.fillStyle(0xfef08a, 0.9);
+        f.rodGfx.fillCircle(gripX + (f.waterDir === 'left' ? -2.5 : 2.5), gripY + 2.4, 0.9);
 
-        f.rodGfx.lineStyle(1.6, 0xb45309, 0.95);
-        f.rodGfx.beginPath();
-        f.rodGfx.moveTo(midX, midY);
-        f.rodGfx.lineTo(tipX, tipY);
-        f.rodGfx.strokePath();
+        // Smooth 8-segment tapered gracefully bowed fishing rod (quadratic Bezier arch!)
+        const segs = 8;
+        let prevX = gripX;
+        let prevY = gripY;
+        for (let s = 1; s <= segs; s++) {
+          const t = s / segs;
+          const omt = 1 - t;
+          const nx = omt * omt * gripX + 2 * omt * t * ctrlX + t * t * tipX;
+          const ny = omt * omt * gripY + 2 * omt * t * ctrlY + t * t * tipY;
+          const width = 2.2 - t * 1.25;
+          const col = t < 0.45 ? 0x6b3a17 : t < 0.8 ? 0x9a5b25 : 0xd6b072;
+          f.rodGfx.lineStyle(width, col, 0.98);
+          f.rodGfx.beginPath();
+          f.rodGfx.moveTo(prevX, prevY);
+          f.rodGfx.lineTo(nx, ny);
+          f.rodGfx.strokePath();
+          prevX = nx;
+          prevY = ny;
+        }
 
-        // Fine silver-white taut catenary fishing line from rod tip down to bobber
+        // Fine silver-white taut fishing line arcing smoothly from bowed rod tip down to bobber
         const lineMidX = (tipX + bx) * 0.5;
-        const lineMidY = (tipY + by) * 0.5 + 3.5;
-        f.rodGfx.lineStyle(1.05, 0xf1f5f9, 0.78);
+        const lineMidY = (tipY + by) * 0.5 + 4;
+        f.rodGfx.lineStyle(1.0, 0xf8fafc, 0.8);
         f.rodGfx.beginPath();
         f.rodGfx.moveTo(tipX, tipY);
         f.rodGfx.lineTo(lineMidX, lineMidY);
@@ -3901,11 +3949,12 @@ export class OverworldScene extends Phaser.Scene {
         t.halo.setVisible(true);
 
         const f = t.entry.facing;
-        const handOffX = f === 'left' ? -11 : f === 'right' ? 11 : f === 'up' ? 10 : 10;
-        const handOffY = f === 'up' ? -15 : -13;
+        // Anchor directly onto the villager's actual hand/arm so they visibly HOLD the torch instead of it floating beside them!
+        const handOffX = f === 'left' ? -5 : f === 'right' ? 5 : f === 'up' ? 6 : 6;
+        const handOffY = f === 'up' ? -13 : -11;
         const hx = t.entry.sprite.x + handOffX;
         const hy = t.entry.sprite.y + handOffY;
-        const leanX = f === 'left' ? -3 : 3;
+        const leanX = f === 'left' ? -5 : 5;
         const tipX = hx + leanX;
         const tipY = hy - 14;
 
@@ -3913,12 +3962,22 @@ export class OverworldScene extends Phaser.Scene {
         const depthBase = 100 + Math.round(t.entry.sprite.y / TILE_SIZE) * 10;
         t.gfx.setDepth(f === 'up' ? depthBase + 2 : depthBase + 7);
 
-        // Dark carved timber torch handle + iron collar
+        // Dark carved timber torch handle extending down slightly past the gripping fist
         t.gfx.lineStyle(2.8, 0x5c3415, 0.98);
         t.gfx.beginPath();
-        t.gfx.moveTo(hx, hy + 2);
+        t.gfx.moveTo(hx - leanX * 0.18, hy + 4);
         t.gfx.lineTo(tipX, tipY);
         t.gfx.strokePath();
+
+        // Visible gripping hand wrapping around the torch handle!
+        if (f !== 'up') {
+          t.gfx.fillStyle(0x472816, 0.95);
+          t.gfx.fillCircle(hx, hy, 2.8);
+          t.gfx.fillStyle(0xf1c29b, 1);
+          t.gfx.fillCircle(hx, hy, 2.0);
+        }
+
+        // Iron torch collar
         t.gfx.fillStyle(0x334155, 1);
         t.gfx.fillRect(tipX - 2.6, tipY - 1, 5.2, 3.2);
 
@@ -3979,6 +4038,45 @@ export class OverworldScene extends Phaser.Scene {
           });
         }
       }
+    }
+
+    // 7. Fire-Type Follower Wildkin Tail-Diamond Night Glow (subtle warm ember aura after dark!)
+    const leadId = this.bridgeState.leadSpeciesId;
+    const leadSp = leadId ? SPECIES[leadId] : undefined;
+    const isFireFollower = Boolean(leadSp && leadSp.elements.includes('Fire'));
+    const { night, sunset } = this.getTimeOfDayBlend();
+    const darkWeight = Math.max(night, sunset * 0.35);
+
+    if (isFireFollower && this.followerSprite?.active && darkWeight > 0.12) {
+      if (!this.followerTailGlow || !this.followerTailGlow.active) {
+        this.followerTailGlow = this.track(
+          this.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(615),
+        );
+      }
+      this.followerTailGlow.clear();
+      this.followerTailGlow.setVisible(true);
+
+      // Position directly over Blazeling's / Fire Wildkin's tail-tip flame based on facing direction!
+      const dir = this.followerDir;
+      const offX = dir === 'right' ? -13 : dir === 'left' ? 13 : dir === 'down' ? 10 : 0;
+      const offY = dir === 'up' ? -9 : dir === 'down' ? -15 : -14;
+      const gx = this.followerSprite.x + offX;
+      const gy = this.followerSprite.y + offY;
+
+      const pulse = 1 + Math.sin(time * 0.011) * 0.1 + Math.cos(time * 0.019) * 0.06;
+      const strength = Math.min(1, (darkWeight - 0.1) / 0.55);
+
+      // Soft warm outer ember halo (noticeable cozy glow in the dark, not blinding)
+      this.followerTailGlow.fillStyle(0xea580c, 0.16 * strength * pulse);
+      this.followerTailGlow.fillCircle(gx, gy, 22 * pulse);
+      this.followerTailGlow.fillStyle(0xf97316, 0.24 * strength * pulse);
+      this.followerTailGlow.fillCircle(gx, gy, 13 * pulse);
+      // Bright diamond-flame inner heart
+      this.followerTailGlow.fillStyle(0xfde047, 0.42 * strength * pulse);
+      this.followerTailGlow.fillCircle(gx, gy, 5.5 * pulse);
+    } else if (this.followerTailGlow && this.followerTailGlow.active) {
+      this.followerTailGlow.clear();
+      this.followerTailGlow.setVisible(false);
     }
   }
 
@@ -5936,7 +6034,7 @@ export class OverworldScene extends Phaser.Scene {
       this.tweens.add({
         targets: this.playerLabel,
         x: destX,
-        y: destY - 52,
+        y: destY - 49,
         duration,
         ease: 'Linear',
       });
@@ -6121,7 +6219,7 @@ export class OverworldScene extends Phaser.Scene {
       this.tweens.add({ targets: entry.shadow, x: destX + 2, y: destY - 2, duration, ease: 'Linear' });
     }
     if (entry.label) {
-      this.tweens.add({ targets: entry.label, x: destX, y: destY - 52, duration, ease: 'Linear' });
+      this.tweens.add({ targets: entry.label, x: destX, y: destY - 49, duration, ease: 'Linear' });
     }
     if (entry.marker) {
       this.tweens.add({ targets: entry.marker, x: destX, y: destY - 66, duration, ease: 'Linear' });

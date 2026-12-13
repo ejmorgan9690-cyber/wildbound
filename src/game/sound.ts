@@ -267,8 +267,16 @@ class RetroSoundEngine {
   }
 
   levelUp() {
-    const notes = [440, 554.37, 659.25, 880];
-    notes.forEach((n, i) => this.tone(n, i === 3 ? 0.3 : 0.1, 'square', 0.07, i * 0.09));
+    // Rich, uplifting RPG Level-Up chord fanfare with bright sparkle harmonics!
+    const notes = [440, 554.37, 659.25, 880, 1108.73, 1318.51];
+    notes.forEach((n, i) => {
+      const dur = i === notes.length - 1 ? 0.44 : 0.11;
+      const vol = i === notes.length - 1 ? 0.13 : 0.1;
+      this.tone(n, dur, 'triangle', vol, i * 0.08);
+      if (i >= 3) {
+        this.tone(n * 1.5, dur * 0.85, 'sine', 0.045, i * 0.08 + 0.02);
+      }
+    });
   }
 
   evolve() {

@@ -1,6 +1,17 @@
 import type { MusicTrackId } from '../game/music';
 
-export type PortraitKey = 'aldric' | 'kael' | 'vex' | 'vance' | 'lyra' | 'maeve' | 'hero' | 'none';
+export type PortraitKey =
+  | 'aldric'
+  | 'kael'
+  | 'vex'
+  | 'vance'
+  | 'lyra'
+  | 'maeve'
+  | 'clara'
+  | 'soren'
+  | 'wren'
+  | 'hero'
+  | 'none';
 export type PortraitMood = 'neutral' | 'shocked' | 'thinking' | 'serious';
 export type CutsceneBgKey =
   | 'sunmeadow_peaceful'
@@ -368,7 +379,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Sunmeadow Homemaker',
         accentColor: '#f59e0b',
         leftPortrait: 'hero',
-        rightPortrait: 'lyra',
+        rightPortrait: 'clara',
         activeSide: 'right',
         sfxCue: 'heal',
         text: 'Look at you standing there with your very own Wildkin partner! I knew the Waystone’s hum meant your journey across Solara was finally beginning.',
@@ -378,7 +389,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Sunmeadow Homemaker',
         accentColor: '#f59e0b',
         leftPortrait: 'hero',
-        rightPortrait: 'lyra',
+        rightPortrait: 'clara',
         activeSide: 'right',
         text: 'Before you cross Dewdrop Trail, take your grandfather’s carved Wayfarer Charm—and be careful out there. Travelers saw red-cloaked strangers slipping off Route 1 into Blossom Orchard this morning.',
       },
@@ -387,7 +398,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Sunmeadow Homemaker',
         accentColor: '#f59e0b',
         leftPortrait: 'hero',
-        rightPortrait: 'lyra',
+        rightPortrait: 'clara',
         activeSide: 'right',
         sfxCue: 'confirm',
         text: 'Whenever your team needs rest, you’re always welcome right back at home. Go make Sunmeadow proud!',
@@ -461,10 +472,20 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Solara Leyline Cartographer',
         accentColor: '#38bdf8',
         leftPortrait: 'hero',
-        rightPortrait: 'aldric',
+        rightPortrait: 'soren',
         activeSide: 'right',
         sfxCue: 'confirm',
+        voiceClipId: 'chapter2_outpost_leyline_0',
         text: 'Step inside and look at these Waystone readings! Every resonance spike from Sunmeadow to Rustcanyon points straight toward Celestial Summit.',
+      },
+      {
+        speaker: 'Narrator',
+        activeSide: 'center',
+        leftPortrait: 'hero',
+        rightPortrait: 'soren',
+        sfxCue: 'blip',
+        voiceClipId: '',
+        text: 'The Outpost door swings open with a gust of clearing wind—Warden Apprentice Vance steps inside from the ridge, brushing mist from his blue cloak.',
       },
       {
         speaker: 'Warden Apprentice Vance',
@@ -474,16 +495,18 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         rightPortrait: 'vance',
         activeSide: 'right',
         sfxCue: 'blip',
-        text: 'Kael tore through here twenty minutes ago chasing a Syndicate courier into Whispering Woods. He’s brave, but Vex’s crew isn’t playing by Trial rules.',
+        voiceClipId: 'chapter2_outpost_leyline_1',
+        text: 'Sorry to barge in, Soren—I saw you head down from the Waystone terrace and followed right behind. Kael tore past the north gate twenty minutes ago chasing a Syndicate courier into Whispering Woods, and Vex’s crew isn’t playing by Trial rules.',
       },
       {
         speaker: 'Archivist Soren',
         speakerTitle: 'Solara Leyline Cartographer',
         accentColor: '#38bdf8',
         leftPortrait: 'hero',
-        rightPortrait: 'aldric',
+        rightPortrait: 'soren',
         activeSide: 'right',
-        text: 'There’s a humming Harmonic Stone hidden in Elder Moss Hollow just east of this clearing. Retrieve it for me—together we can decode Vex’s Siphon Array before he reaches the next shrine!',
+        voiceClipId: 'chapter2_outpost_leyline_2',
+        text: 'Then we have no time to waste! There’s a humming Harmonic Stone hidden in Elder Moss Hollow just east of this clearing. Retrieve it for me—together we can decode Vex’s Siphon Array before he reaches the next shrine!',
       },
     ],
   },
@@ -538,7 +561,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Retired Sanctum Keeper',
         accentColor: '#4ade80',
         leftPortrait: 'hero',
-        rightPortrait: 'aldric',
+        rightPortrait: 'wren',
         activeSide: 'right',
         sfxCue: 'heal',
         text: 'Come in out of the canopy mist, young Wayfarer. Your spiky-haired friend Kael hurried past my porch less than an hour ago—fired up, impatient, and chasing Syndicate footprints north toward Millbrook.',
@@ -548,18 +571,18 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Retired Sanctum Keeper',
         accentColor: '#4ade80',
         leftPortrait: 'hero',
-        rightPortrait: 'vex',
+        rightPortrait: 'wren',
         activeSide: 'right',
         shake: true,
         sfxCue: 'encounter',
-        text: 'Take a close look at the crimson emblem Commander Vex’s scouts wear. Most young Tamers don’t recognize it—but that fractured crest is a broken Sanctum Warden seal. Whatever drove Vex down this path began long before last night’s rift...',
+        text: 'Look closely at this crimson badge I pulled off a fallen Syndicate cloak in the woods. Most young Tamers don’t recognize it—but that fractured crest is a broken Sanctum Warden seal. Whatever drove Commander Vex down this path began long before last night’s rift...',
       },
       {
         speaker: 'Master Wren',
         speakerTitle: 'Retired Sanctum Keeper',
         accentColor: '#4ade80',
         leftPortrait: 'hero',
-        rightPortrait: 'aldric',
+        rightPortrait: 'wren',
         activeSide: 'right',
         sfxCue: 'confirm',
         text: 'You’ll learn the whole truth deeper into Solara—out toward Rustcanyon and beyond. First, earn Warden Lyra’s Millbrook Verdant Sigil and catch up to Kael before his temper lands him in trouble!',
