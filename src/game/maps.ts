@@ -3047,15 +3047,28 @@ function buildRustcanyonTrail(): GameMapDef {
   fillRect(g, 0, 10, 3, 3, TILES.DIRT);
   fillRect(g, w - 3, 10, 3, 3, TILES.DIRT);
 
-  // Canyon Cobblestone Outpost Plaza (East side)
-  fillRect(g, 16, 7, 7, 8, TILES.COBBLE);
-  g[7][19] = TILES.WAYSTONE;
+  // Redmesa Adobe Settlement Plaza & Waystone (East side matching Solara continent map!)
+  fillRect(g, 16, 6, 8, 8, TILES.COBBLE);
+  g[9][19] = TILES.WAYSTONE;
+
+  // Redmesa Adobe Sanctuary (NE plateau: door at x=19..20, y=5 -> warps to sanctuary_lodge!)
+  fillRect(g, 18, 2, 5, 3, TILES.ROOF_RED);
+  fillRect(g, 18, 5, 5, 1, TILES.WALL_WIN);
+  g[5][19] = TILES.DOOR;
+  g[5][20] = TILES.DOOR;
+
+  // Redmesa Adobe Outfitter (SE plateau: door at x=19..20, y=18 -> warps to outfitter_shop!)
+  fillRect(g, 18, 15, 5, 3, TILES.ROOF_RED);
+  fillRect(g, 18, 18, 5, 1, TILES.WALL_WIN);
+  g[18][19] = TILES.DOOR;
+  g[18][20] = TILES.DOOR;
+  fillRect(g, 17, 19, 6, 1, TILES.COBBLE);
+  fillRect(g, 18, 13, 3, 2, TILES.COBBLE);
 
   // Tall Canyon Brush Encounter Zones
   fillRect(g, 4, 3, 8, 5, TILES.TALL_GRASS_A);
   fillRect(g, 4, 14, 9, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 13, 3, 6, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 15, 16, 7, 3, TILES.TALL_GRASS_A);
+  fillRect(g, 13, 3, 4, 3, TILES.TALL_GRASS_A);
 
   // Canyon Boulders & Landmarks
   g[10][8] = TILES.ROCK; g[11][8] = TILES.ROCK;
@@ -3064,8 +3077,8 @@ function buildRustcanyonTrail(): GameMapDef {
 
   return {
     id: 'rustcanyon_trail',
-    name: 'Rustcanyon Trail',
-    subtitle: 'Zone 3 · Quartz Mesa & Outpost',
+    name: 'Rustcanyon Trail · Redmesa',
+    subtitle: 'Zone 3 · Redmesa Adobe Town & Quartz Mesa',
     width: w,
     height: h,
     battleBg: 'canyon',
@@ -3078,6 +3091,10 @@ function buildRustcanyonTrail(): GameMapDef {
       { x: 25, y: 10, targetMap: 'bogveil_marsh', targetX: 1, targetY: 10, targetFacing: 'right' },
       { x: 25, y: 11, targetMap: 'bogveil_marsh', targetX: 1, targetY: 11, targetFacing: 'right' },
       { x: 25, y: 12, targetMap: 'bogveil_marsh', targetX: 1, targetY: 12, targetFacing: 'right' },
+      { x: 19, y: 5, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 20, y: 5, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 18, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 20, y: 18, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3106,7 +3123,7 @@ function buildRustcanyonTrail(): GameMapDef {
         role: 'warden',
         spriteRow: 1,
         x: 19,
-        y: 10,
+        y: 11,
         facing: 'left',
         dialogue: [
           'Ha! You made it all the way to Rustcanyon Outpost! I’m Warden Brockton, Master of Solara’s Mesa.',
@@ -3129,13 +3146,13 @@ function buildRustcanyonTrail(): GameMapDef {
     ],
     pickups: [
       { id: 'canyon_volt_shard', x: 6, y: 4, itemId: 'volt_shard', quantity: 1 },
-      { id: 'canyon_terra_cores', x: 18, y: 17, itemId: 'terra_core', quantity: 3 },
+      { id: 'canyon_terra_cores', x: 15, y: 17, itemId: 'terra_core', quantity: 3 },
     ],
     oreNodes: [
       { id: 'canyon_ore_1', x: 7, y: 10, tier: 'deep' },
       { id: 'canyon_ore_2', x: 13, y: 8, tier: 'deep' },
       { id: 'canyon_ore_3', x: 14, y: 13, tier: 'deep' },
-      { id: 'canyon_ore_4', x: 22, y: 5, tier: 'deep' },
+      { id: 'canyon_ore_4', x: 22, y: 14, tier: 'deep' },
     ],
     encounters: [
       { speciesId: 'kindlekit', minLevel: 11, maxLevel: 14, weight: 12 },
@@ -3164,17 +3181,31 @@ function buildBogveilMarsh(): GameMapDef {
   fillRect(g, 0, 10, 3, 3, TILES.DIRT);
   fillRect(g, w - 3, 10, 3, 3, TILES.DIRT);
 
-  // Wooden marsh boardwalk & swamp waterways
+  // Mirehaven Stilt Village Boardwalks & Swamp Waterways (matching Solara continent map!)
   fillRect(g, 2, 10, 22, 3, TILES.COBBLE);
   fillRect(g, 11, 4, 4, 15, TILES.COBBLE);
-  fillRect(g, 3, 5, 7, 4, TILES.WATER_A);
+  fillRect(g, 3, 6, 7, 3, TILES.WATER_A);
   fillRect(g, 16, 14, 7, 5, TILES.WATER_A);
   fillRect(g, 18, 14, 2, 5, TILES.BRIDGE);
+  fillRect(g, 5, 5, 2, 5, TILES.BRIDGE); // Boardwalk dock up to Mirehaven Sanctuary Stilt Hut!
+  fillRect(g, 18, 8, 2, 2, TILES.BRIDGE); // Boardwalk dock up to Alchespire Supply Stilt Hut!
+
+  // Mirehaven Sanctuary Stilt Hut (NW dock: door at x=5..6, y=4 -> warps to sanctuary_lodge!)
+  fillRect(g, 4, 2, 4, 2, TILES.ROOF_GREEN);
+  fillRect(g, 4, 4, 4, 1, TILES.WALL_WIN);
+  g[4][5] = TILES.DOOR;
+  g[4][6] = TILES.DOOR;
+
+  // Mirehaven Supply Stilt Hut (NE dock: door at x=18..19, y=7 -> warps to outfitter_shop!)
+  fillRect(g, 17, 5, 4, 2, TILES.ROOF_GREEN);
+  fillRect(g, 17, 7, 4, 1, TILES.WALL_WIN);
+  g[7][18] = TILES.DOOR;
+  g[7][19] = TILES.DOOR;
 
   // Swamp Tall Grass Encounter Patches
   fillRect(g, 3, 14, 7, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 3, 7, 6, TILES.TALL_GRASS_A);
-  fillRect(g, 4, 3, 6, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 16, 2, 7, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 21, 5, 2, 4, TILES.TALL_GRASS_A);
 
   g[6][12] = TILES.WAYSTONE;
   g[6][13] = TILES.FOUNTAIN;
@@ -3182,8 +3213,8 @@ function buildBogveilMarsh(): GameMapDef {
 
   return {
     id: 'bogveil_marsh',
-    name: 'Bogveil Marsh',
-    subtitle: 'Zone 4 · Alchespire Mire (Lv. 16–22)',
+    name: 'Bogveil Marsh · Mirehaven',
+    subtitle: 'Zone 4 · Mirehaven Stilt Village (Lv. 16–22)',
     width: w,
     height: h,
     battleBg: 'marsh',
@@ -3197,6 +3228,10 @@ function buildBogveilMarsh(): GameMapDef {
       { x: 25, y: 10, targetMap: 'sunken_coast', targetX: 1, targetY: 10, targetFacing: 'right' },
       { x: 25, y: 11, targetMap: 'sunken_coast', targetX: 1, targetY: 11, targetFacing: 'right' },
       { x: 25, y: 12, targetMap: 'sunken_coast', targetX: 1, targetY: 12, targetFacing: 'right' },
+      { x: 5, y: 4, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 6, y: 4, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 18, y: 7, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 7, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3265,17 +3300,31 @@ function buildSunkenCoast(): GameMapDef {
   fillRect(g, 0, 10, 3, 3, TILES.BRIDGE);
   fillRect(g, 11, 0, 4, 3, TILES.BRIDGE);
 
-  // Boardwalk pier & coastal lagoons
+  // Tideport Harbor City Boardwalk, White-and-Blue Harbor Houses & Beacon Lighthouse (matching continent map!)
   fillRect(g, 3, 10, 18, 3, TILES.COBBLE);
   fillRect(g, 11, 3, 4, 15, TILES.COBBLE);
   fillRect(g, 17, 3, 6, 6, TILES.WATER_A);
   fillRect(g, 15, 5, 4, 2, TILES.BRIDGE); // Bridge leading to Mythic Thalassor's Abyssal Shrine!
   fillRect(g, 18, 4, 4, 4, TILES.COBBLE); // Shrine Island!
 
+  // Tideport Harbor Supply House (NW harborfront: door at x=6, y=7 -> warps to outfitter_shop!)
+  fillRect(g, 4, 5, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 4, 7, 5, 1, TILES.WALL_WIN);
+  g[7][6] = TILES.DOOR;
+  fillRect(g, 5, 8, 3, 2, TILES.COBBLE);
+
+  // Tideport Harbor Sanctuary Villa (SW harborfront: door at x=6, y=17 -> warps to sanctuary_lodge!)
+  fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
+  g[17][6] = TILES.DOOR;
+  fillRect(g, 5, 18, 6, 1, TILES.COBBLE);
+
+  // Tideport Beacon Lighthouse Headland (SE point overlooking the bay!)
+  fillRect(g, 21, 14, 2, 3, TILES.WALL_WIN);
+
   // Coastal tall reeds / tidepool encounter zones
-  fillRect(g, 3, 3, 7, 6, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 14, 7, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 14, 7, 5, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 3, 7, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 16, 14, 4, 5, TILES.TALL_GRASS_A);
 
   g[11][12] = TILES.WAYSTONE;
   g[11][13] = TILES.FOUNTAIN;
@@ -3283,8 +3332,8 @@ function buildSunkenCoast(): GameMapDef {
 
   return {
     id: 'sunken_coast',
-    name: 'Sunken Coast',
-    subtitle: 'Zone 5 · Port Tidewatch & Abyssal Shrine (Lv. 22–28)',
+    name: 'Sunken Coast · Tideport',
+    subtitle: 'Zone 5 · Tideport Harbor City & Abyssal Shrine (Lv. 22–28)',
     width: w,
     height: h,
     battleBg: 'coast',
@@ -3299,6 +3348,8 @@ function buildSunkenCoast(): GameMapDef {
       { x: 12, y: 0, targetMap: 'frostspire_pass', targetX: 12, targetY: 20, targetFacing: 'up' },
       { x: 13, y: 0, targetMap: 'frostspire_pass', targetX: 13, targetY: 20, targetFacing: 'up' },
       { x: 14, y: 0, targetMap: 'frostspire_pass', targetX: 13, targetY: 20, targetFacing: 'up' },
+      { x: 6, y: 7, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 6, y: 17, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3349,8 +3400,8 @@ function buildSunkenCoast(): GameMapDef {
       { x: 4, y: 9, text: 'SUNKEN COAST (Lv. 22–28) — Coralyn, Zapray, Anchorite, Galekite & Nibblefin! Northeast Shrine: Mythic Thalassor.' },
     ],
     pickups: [
-      { id: 'coast_tide_cores', x: 5, y: 5, itemId: 'tide_core', quantity: 4 },
-      { id: 'coast_apex_cores', x: 21, y: 17, itemId: 'apex_core', quantity: 2 },
+      { id: 'coast_tide_cores', x: 9, y: 4, itemId: 'tide_core', quantity: 4 },
+      { id: 'coast_apex_cores', x: 19, y: 17, itemId: 'apex_core', quantity: 2 },
     ],
     clueSpots: [
       {
@@ -3398,14 +3449,35 @@ function buildFrostspirePass(): GameMapDef {
   fillRect(g, 11, h - 2, 4, 2, TILES.COBBLE);
   fillRect(g, 11, 0, 4, 2, TILES.COBBLE);
 
-  // Shimmering frozen lake & snow paths (like PokeNexus Image 8!)
+  // Shimmering frozen lake & Frosthearth Alpine Log Village (matching Solara continent map!)
   fillRect(g, 11, 2, 4, 18, TILES.COBBLE);
   fillRect(g, 5, 9, 16, 4, TILES.ICE_FLOOR);
 
+  // Frosthearth Refuge Lodge (NW snow cabin: door at x=5..6, y=5 -> sanctuary_lodge!)
+  fillRect(g, 4, 3, 4, 2, TILES.ROOF_BLUE);
+  fillRect(g, 4, 5, 4, 1, TILES.WALL_WIN);
+  g[5][5] = TILES.DOOR;
+  g[5][6] = TILES.DOOR;
+  fillRect(g, 5, 6, 6, 1, TILES.COBBLE);
+
+  // Frosthearth Outfitter Cabin (SW snow cabin: door at x=5..6, y=17 -> outfitter_shop!)
+  fillRect(g, 4, 15, 4, 2, TILES.ROOF_BLUE);
+  fillRect(g, 4, 17, 4, 1, TILES.WALL_WIN);
+  g[17][5] = TILES.DOOR;
+  g[17][6] = TILES.DOOR;
+  fillRect(g, 5, 18, 6, 1, TILES.COBBLE);
+
+  // Excavator Garrick's Expedition Cabin (SE snow cabin: door at x=18..19, y=17 -> sanctuary_lodge!)
+  fillRect(g, 17, 15, 4, 2, TILES.ROOF_BLUE);
+  fillRect(g, 17, 17, 4, 1, TILES.WALL_WIN);
+  g[17][18] = TILES.DOOR;
+  g[17][19] = TILES.DOOR;
+  fillRect(g, 15, 18, 6, 1, TILES.COBBLE);
+
   // Snowy tall brush patches
-  fillRect(g, 3, 14, 7, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 14, 7, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 3, 7, 5, TILES.TALL_GRASS_A);
+  fillRect(g, 8, 13, 3, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 15, 13, 2, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 8, 3, 3, 3, TILES.TALL_GRASS_A);
 
   g[10][12] = TILES.WAYSTONE;
   g[10][13] = TILES.FOUNTAIN;
@@ -3413,8 +3485,8 @@ function buildFrostspirePass(): GameMapDef {
 
   return {
     id: 'frostspire_pass',
-    name: 'Frostspire Pass',
-    subtitle: 'Zone 6 · Aurora Glacier & Heartwood Shrine (Lv. 28–35)',
+    name: 'Frostspire Pass · Frosthearth',
+    subtitle: 'Zone 6 · Frosthearth Log Village & Glacier (Lv. 28–35)',
     width: w,
     height: h,
     battleBg: 'frost',
@@ -3430,6 +3502,12 @@ function buildFrostspirePass(): GameMapDef {
       { x: 12, y: 0, targetMap: 'cinderpeak_wastes', targetX: 12, targetY: 20, targetFacing: 'up' },
       { x: 13, y: 0, targetMap: 'cinderpeak_wastes', targetX: 13, targetY: 20, targetFacing: 'up' },
       { x: 14, y: 0, targetMap: 'cinderpeak_wastes', targetX: 13, targetY: 20, targetFacing: 'up' },
+      { x: 5, y: 5, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 6, y: 5, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 5, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 18, y: 17, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 17, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3495,8 +3573,8 @@ function buildFrostspirePass(): GameMapDef {
       { x: 10, y: 18, text: 'FROSTSPIRE PASS (Lv. 28–35) — Cubfrost, Rimeowl, Hailram & Shiverfin! Northeast Glade: Mythic Verdanox.' },
     ],
     pickups: [
-      { id: 'frost_apex_cores', x: 5, y: 16, itemId: 'apex_core', quantity: 3 },
-      { id: 'frost_revival', x: 20, y: 16, itemId: 'revival_dew', quantity: 2 },
+      { id: 'frost_apex_cores', x: 9, y: 17, itemId: 'apex_core', quantity: 3 },
+      { id: 'frost_revival', x: 22, y: 17, itemId: 'revival_dew', quantity: 2 },
     ],
     oreNodes: [
       { id: 'frost_ore_1', x: 6, y: 8, tier: 'deep' },
@@ -3538,13 +3616,25 @@ function buildCinderpeakWastes(): GameMapDef {
   fillRect(g, 11, h - 2, 4, 2, TILES.COBBLE);
   fillRect(g, 11, 0, 4, 2, TILES.COBBLE);
 
-  // Obsidian volcanic bridgeways
+  // Obsidian volcanic bridgeways & Emberforge Citadel Bastions (matching Solara continent map!)
   fillRect(g, 11, 2, 4, 18, TILES.COBBLE);
   fillRect(g, 4, 9, 18, 3, TILES.COBBLE);
 
+  // Emberforge West Bastion (Sanctuary: door at x=6, y=15 -> sanctuary_lodge!)
+  fillRect(g, 4, 13, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 4, 15, 5, 1, TILES.WALL_WIN);
+  g[15][6] = TILES.DOOR;
+  fillRect(g, 5, 16, 6, 1, TILES.COBBLE);
+
+  // Emberforge East Armory (Outfitter: door at x=19, y=15 -> outfitter_shop!)
+  fillRect(g, 17, 13, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 17, 15, 5, 1, TILES.WALL_WIN);
+  g[15][19] = TILES.DOOR;
+  fillRect(g, 15, 16, 6, 1, TILES.COBBLE);
+
   // Volcanic encounter zones
-  fillRect(g, 3, 13, 7, 6, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 13, 7, 6, TILES.TALL_GRASS_A);
+  fillRect(g, 3, 17, 7, 2, TILES.TALL_GRASS_A);
+  fillRect(g, 16, 17, 7, 2, TILES.TALL_GRASS_A);
 
   g[10][12] = TILES.WAYSTONE;
   g[10][13] = TILES.FOUNTAIN;
@@ -3552,8 +3642,8 @@ function buildCinderpeakWastes(): GameMapDef {
 
   return {
     id: 'cinderpeak_wastes',
-    name: 'Cinderpeak & Eclipse Wastes',
-    subtitle: 'Zone 7 · Trials 7 & 8 + 3 Mythic Shrines (Lv. 36–46)',
+    name: 'Cinderpeak · Emberforge',
+    subtitle: 'Zone 7 · Emberforge Citadel & 3 Mythic Shrines (Lv. 36–46)',
     width: w,
     height: h,
     battleBg: 'volcano',
@@ -3569,6 +3659,8 @@ function buildCinderpeakWastes(): GameMapDef {
       { x: 12, y: 0, targetMap: 'astral_summit', targetX: 12, targetY: 20, targetFacing: 'up' },
       { x: 13, y: 0, targetMap: 'astral_summit', targetX: 13, targetY: 20, targetFacing: 'up' },
       { x: 14, y: 0, targetMap: 'astral_summit', targetX: 13, targetY: 20, targetFacing: 'up' },
+      { x: 6, y: 15, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 15, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3646,8 +3738,8 @@ function buildCinderpeakWastes(): GameMapDef {
       { x: 10, y: 18, text: 'CINDERPEAK & ECLIPSE WASTES (Lv. 36–46) — Trials 7 & 8 + Shrines of Solarius, Vortexia & Umbrath!' },
     ],
     pickups: [
-      { id: 'volcano_apex_cores', x: 5, y: 16, itemId: 'apex_core', quantity: 4 },
-      { id: 'volcano_hyper_elixirs', x: 20, y: 16, itemId: 'hyper_tonic', quantity: 3 },
+      { id: 'volcano_apex_cores', x: 5, y: 18, itemId: 'apex_core', quantity: 4 },
+      { id: 'volcano_hyper_elixirs', x: 20, y: 18, itemId: 'hyper_tonic', quantity: 3 },
     ],
     oreNodes: [
       { id: 'volcano_ore_1', x: 7, y: 8, tier: 'apex' },
@@ -4422,9 +4514,9 @@ export const WAYSTONE_HUBS: Partial<
   Record<MapId, { x: number; y: number; spawnX: number; spawnY: number }>
 > = {
   sunmeadow_village: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
-  sunlit_clearing: { x: 23, y: 11, spawnX: 23, spawnY: 12 },
+  sunlit_clearing: { x: 27, y: 13, spawnX: 27, spawnY: 14 },
   millbrook_town: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
-  rustcanyon_trail: { x: 19, y: 7, spawnX: 19, spawnY: 8 },
+  rustcanyon_trail: { x: 19, y: 9, spawnX: 19, spawnY: 10 },
   bogveil_marsh: { x: 12, y: 6, spawnX: 12, spawnY: 7 },
   sunken_coast: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
   frostspire_pass: { x: 12, y: 10, spawnX: 12, spawnY: 11 },

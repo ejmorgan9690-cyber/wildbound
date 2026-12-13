@@ -48,10 +48,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Sunmeadow Village',
     levelRange: 'Start · Lv. 1',
     biome: 'town',
-    ax: 0.195,
-    ay: 0.615,
-    waystoneAx: 0.195,
-    waystoneAy: 0.585,
+    ax: 0.186,
+    ay: 0.622,
+    waystoneAx: 0.186,
+    waystoneAy: 0.592,
     hasWaystone: true,
     hasHealing: true,
     hasLab: true,
@@ -64,7 +64,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Blossom Orchard',
     levelRange: 'Lv. 2–4',
     biome: 'meadow',
-    ax: 0.115,
+    ax: 0.106,
     ay: 0.635,
     landmarks: ['Orchard Cottage', 'Sakura Groves'],
     connections: [{ dir: 'E', to: 'route_1' }],
@@ -75,7 +75,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Route 1: Dewdrop Trail',
     levelRange: 'Lv. 1–3',
     biome: 'meadow',
-    ax: 0.285,
+    ax: 0.268,
     ay: 0.635,
     landmarks: ['Dewdrop Stone Bridge', 'Sunlit Meadows'],
     connections: [
@@ -91,7 +91,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Dewdrop Brook Hollow',
     levelRange: 'Lv. 2–4',
     biome: 'meadow',
-    ax: 0.255,
+    ax: 0.248,
     ay: 0.555,
     landmarks: ['Angler Finn’s Cabin', 'River Crossing'],
     connections: [{ dir: 'W', to: 'route_1' }],
@@ -103,9 +103,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     levelRange: 'Lv. 2–5',
     biome: 'meadow',
     ax: 0.445,
-    ay: 0.765,
+    ay: 0.772,
     waystoneAx: 0.445,
-    waystoneAy: 0.735,
+    waystoneAy: 0.742,
     hasWaystone: true,
     landmarks: ['Ancient Waystone Ruins', 'Ranger Outpost'],
     connections: [
@@ -122,7 +122,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     levelRange: 'Lv. 3–6 · Mine',
     biome: 'canyon',
     ax: 0.345,
-    ay: 0.745,
+    ay: 0.752,
     landmarks: ['Crystal Ore Veins', 'Miner’s Camp'],
     connections: [{ dir: 'E', to: 'sunlit_clearing' }],
   },
@@ -132,8 +132,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Elder Moss Hollow',
     levelRange: 'Lv. 4–7',
     biome: 'forest',
-    ax: 0.275,
-    ay: 0.405,
+    ax: 0.525,
+    ay: 0.705,
     landmarks: ['Ancient Moss Shrine', 'Deep Thicket'],
     connections: [{ dir: 'W', to: 'sunlit_clearing' }],
   },
@@ -143,8 +143,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     label: 'Whispering Woods',
     levelRange: 'Lv. 4–8',
     biome: 'forest',
-    ax: 0.465,
-    ay: 0.635,
+    ax: 0.455,
+    ay: 0.648,
     landmarks: ['Master Wren’s Cabin', 'Spirit Glade'],
     connections: [
       { dir: 'S', to: 'sunlit_clearing' },
@@ -1055,28 +1055,17 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
           <div className="space-y-2">
             <button
               type="button"
-              disabled={!canFastTravel}
               onClick={() => {
                 sfx.confirm();
                 onTravel(selectedNode.id);
                 onClose();
               }}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-cyan-300 via-sky-400 to-blue-500 hover:from-cyan-200 hover:to-blue-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-display font-extrabold text-xs tracking-wider flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-amber-200 hover:to-orange-400 text-slate-950 font-display font-extrabold text-xs tracking-wider flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
             >
-              {isWaystoneAttuned || selectedNode.id === activeId ? (
-                <Navigation className="w-3.5 h-3.5" />
-              ) : (
-                <Lock className="w-3.5 h-3.5" />
-              )}
+              <Navigation className="w-3.5 h-3.5" />
               {selectedNode.id === activeId
-                ? 'YOU ARE HERE'
-                : !starterChosen
-                  ? 'CHOOSE STARTER FIRST'
-                  : isWaystoneAttuned
-                    ? `FAST TRAVEL TO ${selectedNode.shortName.toUpperCase()}`
-                    : hasWaystoneHere
-                      ? 'DISCOVER OBELISK TO UNLOCK'
-                      : 'NO WAYSTONE — TRAVEL ON FOOT'}
+                ? 'RE-CENTER IN THIS ZONE'
+                : `JUMP TO ${selectedNode.shortName.toUpperCase()}`}
             </button>
 
             <button
@@ -1089,6 +1078,44 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
             >
               Back to Game
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Playtest Quick-Jump Bar: 1-Click Teleport Button for Every Zone in Solara! */}
+      <div className="shrink-0 px-3 sm:px-5 pb-3 pt-1">
+        <div className="rounded-xl bg-slate-900/95 border border-amber-400/35 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 flex items-center gap-1.5">
+              <Navigation className="w-3 h-3" /> Quick-Warp to Any Zone (Playtest)
+            </span>
+            <span className="text-[10px] text-slate-400 hidden sm:inline">
+              Click any zone below to instantly teleport there for testing
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {SOLARA_WORLD_NODES.map((node) => {
+              const isHere = node.id === activeId;
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  onClick={() => {
+                    sfx.confirm();
+                    onTravel(node.id);
+                    onClose();
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    isHere
+                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow-[0_0_8px_rgba(52,211,153,0.3)]'
+                      : 'bg-slate-800/90 hover:bg-amber-400/20 border-slate-700 hover:border-amber-400/70 text-slate-200 hover:text-amber-100'
+                  }`}
+                >
+                  {isHere ? '● ' : ''}
+                  {node.shortName}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

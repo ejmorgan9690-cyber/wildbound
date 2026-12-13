@@ -314,6 +314,13 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_ore_vein', '/sprites/prop-ore-vein.png?v=hd3');
     this.load.image('prop_waystone', '/sprites/prop-waystone.png?v=hd1');
     this.load.image('prop_frog', '/sprites/prop-frog.png?v=hd1');
+    // Biome Settlement Buildings matching Solara Continent Atlas!
+    this.load.image('prop_adobe_house', '/sprites/prop-adobe-house.png?v=hd1');
+    this.load.image('prop_marsh_hut', '/sprites/prop-marsh-hut.png?v=hd1');
+    this.load.image('prop_harbor_house', '/sprites/prop-harbor-house.png?v=hd1');
+    this.load.image('prop_lighthouse', '/sprites/prop-lighthouse.png?v=hd1');
+    this.load.image('prop_snow_cabin', '/sprites/prop-snow-cabin.png?v=hd1');
+    this.load.image('prop_forge_keep', '/sprites/prop-forge-keep.png?v=hd1');
 
     // Hand-Painted Seamless Terrain Textures & Organic Nature Prop Kit (Phase 2/3)
     this.load.image('tex_meadow_grass', '/terrain/tex-meadow-grass.jpg?v=p3');
@@ -2968,17 +2975,120 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
     } else if (mapId === 'rustcanyon_trail') {
-      // Centered dead-on the Rustcanyon Waystone Obelisk at (19, 7)!
+      // Redmesa Adobe Settlement — centered dead-on the Rustcanyon Waystone Obelisk at (19, 9)!
       this.track(
         this.add
-          .image(19.5 * TILE_SIZE, 7.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
+          .image(19.5 * TILE_SIZE, 9.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.78)
           .setTint(0xfde68a)
           .setDepth(4),
       );
+      // Redmesa Adobe Sanctuary (NE plateau, door at x=19..20, y=5)
+      if (this.textures.exists('prop_adobe_house')) {
+        this.track(
+          this.add
+            .image(20 * TILE_SIZE, 6.15 * TILE_SIZE, 'prop_adobe_house')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 5 * 10 + 1),
+        );
+        // Redmesa Adobe Outfitter (SE plateau, door at x=19..20, y=18)
+        this.track(
+          this.add
+            .image(20 * TILE_SIZE, 19.15 * TILE_SIZE, 'prop_adobe_house')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 18 * 10 + 1),
+        );
+      }
+      for (const [lx, ly] of [[16.4, 7.6], [22.6, 7.6], [16.4, 12.6], [22.6, 12.6]]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx);
+      }
+    } else if (mapId === 'bogveil_marsh') {
+      // Mirehaven Stilt Village — centered Waystone Plaza + mossy stilt huts with glowing marsh lanterns!
+      this.track(
+        this.add
+          .image(12.5 * TILE_SIZE, 6.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
+          .setTint(0x6ee7b7)
+          .setAlpha(0.78)
+          .setDepth(4),
+      );
+      if (this.textures.exists('prop_marsh_hut')) {
+        // Mirehaven Sanctuary Stilt Hut (NW dock, door at x=5..6, y=4)
+        this.track(
+          this.add
+            .image(6 * TILE_SIZE, 5.2 * TILE_SIZE, 'prop_marsh_hut')
+            .setOrigin(0.5, 0.94)
+            .setDepth(100 + 4 * 10 + 1),
+        );
+        this.addChimneySmoke(6.6, 0.95);
+        this.addLanternLightPool(6 * TILE_SIZE, 4.4 * TILE_SIZE, 56, 1.2);
+        // Mirehaven Alchespire Supply Stilt Hut (NE dock, door at x=18..19, y=7)
+        this.track(
+          this.add
+            .image(19 * TILE_SIZE, 8.2 * TILE_SIZE, 'prop_marsh_hut')
+            .setOrigin(0.5, 0.94)
+            .setDepth(100 + 7 * 10 + 1),
+        );
+        this.addChimneySmoke(19.6, 3.95);
+        this.addLanternLightPool(19 * TILE_SIZE, 7.4 * TILE_SIZE, 56, 2.7);
+      }
+      for (const [lx, ly] of [[10.4, 9.6], [15.4, 9.6], [10.4, 13.4], [15.4, 13.4]]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx * 0.6);
+      }
     } else if (mapId === 'sunken_coast') {
+      // Tideport Harbor City — centered Waystone Plaza, white/blue Harbor Houses & iconic Beacon Lighthouse!
+      this.track(
+        this.add
+          .image(12.5 * TILE_SIZE, 11.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
+          .setTint(0xbae6fd)
+          .setAlpha(0.84)
+          .setDepth(4),
+      );
+      if (this.textures.exists('prop_harbor_house')) {
+        // Tideport Supply Harbor House (NW harborfront, door at x=6, y=7)
+        this.track(
+          this.add
+            .image(6.5 * TILE_SIZE, 8.15 * TILE_SIZE, 'prop_harbor_house')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 7 * 10 + 1),
+        );
+        this.addChimneySmoke(5.55, 4.15);
+        // Tideport Sanctuary Villa (SW harborfront, door at x=6, y=17)
+        this.track(
+          this.add
+            .image(6.5 * TILE_SIZE, 18.15 * TILE_SIZE, 'prop_harbor_house')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 17 * 10 + 1),
+        );
+        this.addChimneySmoke(5.55, 14.15);
+      }
+      if (this.textures.exists('prop_lighthouse')) {
+        // Iconic Tideport Beacon Lighthouse overlooking the SE bay!
+        this.track(
+          this.add
+            .image(22 * TILE_SIZE, 17.2 * TILE_SIZE, 'prop_lighthouse')
+            .setOrigin(0.5, 0.95)
+            .setDepth(100 + 16 * 10 + 2),
+        );
+        this.addLanternLightPool(22 * TILE_SIZE, 12.8 * TILE_SIZE, 95, 0.5);
+      }
       // Coastal Tropical Palms framing the sandy beaches
-      for (const [px, py] of [[4.2, 9.2], [9.4, 3.6], [15.4, 14.5], [22.2, 13.4]]) {
+      for (const [px, py] of [[3.1, 8.6], [10.2, 4.2], [15.4, 14.5], [20.4, 13.6]]) {
         this.track(
           this.add
             .image(px * TILE_SIZE, py * TILE_SIZE, 'prop_palm')
@@ -2986,6 +3096,85 @@ export class OverworldScene extends Phaser.Scene {
             .setScale(0.84)
             .setDepth(100 + Math.floor(py) * 10),
         );
+      }
+    } else if (mapId === 'frostspire_pass') {
+      // Frosthearth Alpine Log Village — centered Waystone Plaza & snow-blanketed pine cabins with chimney smoke!
+      this.track(
+        this.add
+          .image(12.5 * TILE_SIZE, 10.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
+          .setTint(0xe0f2fe)
+          .setAlpha(0.82)
+          .setDepth(4),
+      );
+      if (this.textures.exists('prop_snow_cabin')) {
+        // Frosthearth Refuge Lodge (NW, door at x=5..6, y=5)
+        this.track(
+          this.add
+            .image(6 * TILE_SIZE, 6.15 * TILE_SIZE, 'prop_snow_cabin')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 5 * 10 + 1),
+        );
+        this.addChimneySmoke(6.85, 2.05);
+        this.addLanternLightPool(6 * TILE_SIZE, 5.4 * TILE_SIZE, 52, 1.1);
+        // Frosthearth Outfitter Cabin (SW, door at x=5..6, y=17)
+        this.track(
+          this.add
+            .image(6 * TILE_SIZE, 18.15 * TILE_SIZE, 'prop_snow_cabin')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 17 * 10 + 1),
+        );
+        this.addChimneySmoke(6.85, 14.05);
+        this.addLanternLightPool(6 * TILE_SIZE, 17.4 * TILE_SIZE, 52, 2.3);
+        // Excavator Garrick's Expedition Cabin (SE, door at x=18..19, y=17)
+        this.track(
+          this.add
+            .image(19 * TILE_SIZE, 18.15 * TILE_SIZE, 'prop_snow_cabin')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 17 * 10 + 1),
+        );
+        this.addChimneySmoke(19.85, 14.05);
+        this.addLanternLightPool(19 * TILE_SIZE, 17.4 * TILE_SIZE, 52, 3.7);
+      }
+      for (const [lx, ly] of [[10.4, 8.6], [15.4, 8.6], [10.4, 14.6], [15.4, 14.6]]) {
+        this.track(
+          this.add
+            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.72)
+            .setDepth(100 + Math.floor(ly) * 10 + 2),
+        );
+        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx * 0.5);
+      }
+    } else if (mapId === 'cinderpeak_wastes') {
+      // Emberforge Citadel — centered Waystone Plaza & twin volcanic basalt forge keeps with glowing braziers!
+      this.track(
+        this.add
+          .image(12.5 * TILE_SIZE, 10.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.78)
+          .setTint(0xfdba74)
+          .setAlpha(0.76)
+          .setDepth(4),
+      );
+      if (this.textures.exists('prop_forge_keep')) {
+        // Emberforge West Bastion (Sanctuary, door at x=6, y=15)
+        this.track(
+          this.add
+            .image(6.5 * TILE_SIZE, 16.15 * TILE_SIZE, 'prop_forge_keep')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 15 * 10 + 1),
+        );
+        this.addChimneySmoke(7.65, 12.2);
+        this.addLanternLightPool(6.5 * TILE_SIZE, 15.5 * TILE_SIZE, 64, 1.4);
+        // Emberforge East Armory (Outfitter, door at x=19, y=15)
+        this.track(
+          this.add
+            .image(19.5 * TILE_SIZE, 16.15 * TILE_SIZE, 'prop_forge_keep')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 15 * 10 + 1),
+        );
+        this.addChimneySmoke(20.65, 12.2);
+        this.addLanternLightPool(19.5 * TILE_SIZE, 15.5 * TILE_SIZE, 64, 2.9);
       }
     } else if (mapId === 'astral_summit') {
       this.track(

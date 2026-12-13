@@ -2164,8 +2164,25 @@ export function App() {
 
   const handleWorldMapTravel = (mapId: MapId) => {
     const hub = WAYSTONE_HUBS[mapId];
-    if (!hub) return;
-    handleWaystoneTravel(mapId, hub.spawnX, hub.spawnY);
+    if (hub) {
+      handleWaystoneTravel(mapId, hub.spawnX, hub.spawnY);
+      return;
+    }
+    // Playtest Quick-Warp fallback for non-Waystone wilderness & side zones!
+    const fallbackSpawns: Partial<Record<MapId, { x: number; y: number }>> = {
+      route_1: { x: 26, y: 21 },
+      sunmeadow_orchard: { x: 13, y: 12 },
+      dewdrop_brook: { x: 12, y: 11 },
+      glimmer_cavern: { x: 17, y: 14 },
+      elder_grove: { x: 14, y: 12 },
+      whispering_woods: { x: 27, y: 20 },
+    };
+    const m = MAPS[mapId];
+    const sp = fallbackSpawns[mapId] ?? {
+      x: Math.floor((m?.width ?? 24) / 2),
+      y: Math.floor((m?.height ?? 20) / 2),
+    };
+    handleWaystoneTravel(mapId, sp.x, sp.y);
   };
 
   const handleReturnToTitle = () => {
