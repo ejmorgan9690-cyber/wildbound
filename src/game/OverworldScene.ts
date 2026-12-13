@@ -543,7 +543,7 @@ export class OverworldScene extends Phaser.Scene {
     const dx = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
     const dy = dir === 'down' ? 1 : dir === 'up' ? -1 : 0;
 
-    let stepsLeft = 11;
+    let stepsLeft = 14;
     const sprintStep = () => {
       if (!entry.sprite.active) {
         this.isApproachingTrainer = false;
@@ -555,7 +555,9 @@ export class OverworldScene extends Phaser.Scene {
         entry.sprite.x < vw.x - 40 ||
         entry.sprite.x > vw.right + 40 ||
         entry.sprite.y < vw.y - 40 ||
-        entry.sprite.y > vw.bottom + 56;
+        entry.sprite.y > vw.bottom + 56 ||
+        entry.tileY < 0 ||
+        entry.tileY >= this.mapDef.height;
 
       if (offScreen || stepsLeft <= 0) {
         const targets = [entry.sprite, entry.shadow, entry.label, entry.marker].filter(Boolean);
@@ -575,7 +577,7 @@ export class OverworldScene extends Phaser.Scene {
         return;
       }
 
-      // Kick up tiny running dust puffs behind the fleeing scout's boots!
+      // Kick up tiny running dust puffs behind the departing character's boots!
       for (let i = 0; i < 2; i++) {
         const puff = this.add
           .circle(
@@ -585,7 +587,7 @@ export class OverworldScene extends Phaser.Scene {
             0xd6c29f,
             0.6,
           )
-          .setDepth(100 + entry.tileY * 10 + 4);
+          .setDepth(100 + Math.max(0, entry.tileY) * 10 + 4);
         this.tweens.add({
           targets: puff,
           y: puff.y - 7,
@@ -597,9 +599,22 @@ export class OverworldScene extends Phaser.Scene {
       }
 
       stepsLeft--;
-      const nx = entry.tileX + dx;
-      const ny = entry.tileY + dy;
-      this.moveNpcOneTile(entry, nx, ny, dir, 102, () => {
+      let nx = entry.tileX + dx;
+      let ny = entry.tileY + dy;
+      let stepDir: 'up' | 'down' | 'left' | 'right' = dir;
+      // If the player is standing directly in the escape path, sidestep cleanly around them first!
+      if (nx === this.playerTileX && ny === this.playerTileY) {
+        if (dy !== 0) {
+          nx = entry.tileX + 1;
+          ny = entry.tileY;
+          stepDir = 'right';
+        } else {
+          nx = entry.tileX;
+          ny = entry.tileY + 1;
+          stepDir = 'down';
+        }
+      }
+      this.moveNpcOneTile(entry, nx, ny, stepDir, 108, () => {
         sprintStep();
       });
     };
@@ -1881,9 +1896,9 @@ export class OverworldScene extends Phaser.Scene {
       this.isApproachingTrainer = false;
       const nowEpoch = Date.now();
       for (const npc of this.mapDef.npcs) {
-        // Kael leaves Wayfarer Lab permanently once you've had your first battle!
+        // Kael leaves Wayfarer Lab & Sunlit Clearing permanently (and Syndicate scouts flee) once defeated!
         if (
-          (npc.id === 'rival_kael' || npc.id.startsWith('syndicate_')) &&
+          (npc.id === 'rival_kael' || npc.id === 'rival_kael_clearing' || npc.id.startsWith('syndicate_')) &&
           this.bridgeState.defeatedTrainers.includes(npc.id)
         ) {
           continue;

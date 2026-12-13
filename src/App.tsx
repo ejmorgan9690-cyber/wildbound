@@ -185,6 +185,27 @@ export function App() {
       // Ignore storage errors
     }
   }, []);
+
+  // One-time test reset for Kael in Sunlit Clearing so the player can immediately replay his cutscene -> direct battle -> sprint north off-screen!
+  useEffect(() => {
+    if (!started) return;
+    try {
+      if (window.localStorage.getItem('wildbound_reset_kael_clearing_once_v1')) return;
+      window.localStorage.setItem('wildbound_reset_kael_clearing_once_v1', '1');
+      if (
+        progressRef.current.defeatedTrainers.includes('rival_kael_clearing') ||
+        progressRef.current.completedCutscenes.includes('chapter2_kael_clearing')
+      ) {
+        setProgress((prev) => ({
+          ...prev,
+          defeatedTrainers: prev.defeatedTrainers.filter((id) => id !== 'rival_kael_clearing'),
+          completedCutscenes: prev.completedCutscenes.filter((id) => id !== 'chapter2_kael_clearing'),
+        }));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [started]);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [battle, setBattle] = useState<BattleConfig | null>(null);
   const [activeCutscene, setActiveCutscene] = useState<{ scene: StoryCutscene; onDone?: () => void } | null>(null);
@@ -1181,7 +1202,7 @@ export function App() {
     sfx.blip();
     const p = progressRef.current;
 
-    const runQuestOrRegular = () => {
+    const runQuestOrRegular = (justPlayedCutscene = false) => {
       const curr = progressRef.current;
 
       // Grant any one-time story key item tied directly to this NPC
@@ -1585,6 +1606,13 @@ export function App() {
           return;
         }
 
+        // If a pre-battle story cutscene JUST played (e.g. Kael in Sunlit Clearing), launch straight into battle
+        // with zero redundant overworld dialogue box!
+        if (justPlayedCutscene) {
+          startTrainerBattle();
+          return;
+        }
+
         const introLines =
           isRematch
             ? npc.rematchDialogue ?? [
@@ -1613,7 +1641,7 @@ export function App() {
       });
     };
 
-    // If this story character has an unplayed cottage/outpost cutscene (and starter is chosen), play it first!
+    // If this story character has an unplayed cottage/outpost/rival cutscene (and starter is chosen), play it first!
     if (
       !isRematch &&
       npc.cutsceneId &&
@@ -1621,11 +1649,11 @@ export function App() {
       !p.completedCutscenes.includes(npc.cutsceneId) &&
       STORY_CUTSCENES[npc.cutsceneId]
     ) {
-      playStoryCutscene(npc.cutsceneId, runQuestOrRegular);
+      playStoryCutscene(npc.cutsceneId, () => runQuestOrRegular(true));
       return;
     }
 
-    runQuestOrRegular();
+    runQuestOrRegular(false);
   };
 
   // Advance dialogue with Space / Enter / E
@@ -1874,9 +1902,13 @@ export function App() {
           );
         }
 
+        const isKaelClearingFirstWin =
+          res.defeatedTrainerId === 'rival_kael_clearing' && !wasAlreadyDefeated;
         const shouldFlee =
-          isSyndicate && !wasAlreadyDefeated && !!res.defeatedTrainerId?.startsWith('syndicate_');
+          (!wasAlreadyDefeated && isSyndicate && !!res.defeatedTrainerId?.startsWith('syndicate_')) ||
+          isKaelClearingFirstWin;
         const fleeId = res.defeatedTrainerId;
+        const fleeDir: 'up' | 'down' = isKaelClearingFirstWin ? 'up' : 'down';
 
         setDialogue({
           speaker: speakerName,
@@ -1898,7 +1930,7 @@ export function App() {
               );
             }
             if (shouldFlee && fleeId) {
-              sceneRef.current?.fleeNpcOffscreen(fleeId, 'down');
+              sceneRef.current?.fleeNpcOffscreen(fleeId, fleeDir);
             }
           },
         });
@@ -2204,8 +2236,20 @@ export function App() {
 
   const handleContinueSlot = (slot: SaveSlotId) => {
     enterPcFullscreen();
-    const loaded = loadSaveSlot(slot);
+    let loaded = loadSaveSlot(slot);
     if (!loaded) return;
+    try {
+      if (!window.localStorage.getItem('wildbound_reset_kael_clearing_once_v1')) {
+        window.localStorage.setItem('wildbound_reset_kael_clearing_once_v1', '1');
+        loaded = {
+          ...loaded,
+          defeatedTrainers: loaded.defeatedTrainers.filter((id) => id !== 'rival_kael_clearing'),
+          completedCutscenes: loaded.completedCutscenes.filter((id) => id !== 'chapter2_kael_clearing'),
+        };
+      }
+    } catch {
+      // Ignore storage errors
+    }
     progressRef.current = loaded;
     prevRankTierRef.current = getPlayerRank(loaded).tier;
     setRankUpBanner(null);

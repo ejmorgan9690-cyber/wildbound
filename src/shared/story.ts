@@ -545,7 +545,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         activeSide: 'right',
         shake: true,
         sfxCue: 'encounter',
-        text: 'Before I push ahead into Whispering Woods, show me how much stronger your partner’s gotten since the Lab! Let’s battle!',
+        text: 'Before I push ahead into Whispering Woods, show me how much stronger your partner’s gotten since the Lab! Don’t hold back—let’s see who’s stronger!',
       },
     ],
   },
