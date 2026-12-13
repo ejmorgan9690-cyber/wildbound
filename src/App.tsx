@@ -2227,8 +2227,8 @@ export function App() {
       route_1: { x: 26, y: 21 },
       sunmeadow_orchard: { x: 13, y: 12 },
       dewdrop_brook: { x: 12, y: 11 },
-      glimmer_cavern: { x: 17, y: 14 },
-      elder_grove: { x: 14, y: 12 },
+      glimmer_cavern: { x: 23, y: 18 },
+      elder_grove: { x: 20, y: 15 },
       whispering_woods: { x: 27, y: 20 },
     };
     const m = MAPS[mapId];

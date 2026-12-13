@@ -321,6 +321,17 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_lighthouse', '/sprites/prop-lighthouse.png?v=hd1');
     this.load.image('prop_snow_cabin', '/sprites/prop-snow-cabin.png?v=hd1');
     this.load.image('prop_forge_keep', '/sprites/prop-forge-keep.png?v=hd1');
+    // Atlas-Matched Signature World Landmarks (Ruins, Cave Mouth, Crystals, Mine Beams, Waterwheels, Mesa Arches, Bazaar, Boats, Braziers!)
+    this.load.image('prop_ruin_arch', '/sprites/prop-ruin-arch.png?v=hd1');
+    this.load.image('prop_ruin_pillar', '/sprites/prop-ruin-pillar.png?v=hd1');
+    this.load.image('prop_cave_mouth', '/sprites/prop-cave-mouth.png?v=hd1');
+    this.load.image('prop_crystal_cluster', '/sprites/prop-crystal-cluster.png?v=hd1');
+    this.load.image('prop_mine_beam', '/sprites/prop-mine-beam.png?v=hd1');
+    this.load.image('prop_waterwheel', '/sprites/prop-waterwheel.png?v=hd1');
+    this.load.image('prop_mesa_arch', '/sprites/prop-mesa-arch.png?v=hd1');
+    this.load.image('prop_market_stall', '/sprites/prop-market-stall.png?v=hd1');
+    this.load.image('prop_boat', '/sprites/prop-boat.png?v=hd1');
+    this.load.image('prop_brazier', '/sprites/prop-brazier.png?v=hd1');
 
     // Hand-Painted Seamless Terrain Textures & Organic Nature Prop Kit (Phase 2/3)
     this.load.image('tex_meadow_grass', '/terrain/tex-meadow-grass.jpg?v=p3');
@@ -1614,7 +1625,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v9_${mapId}`;
+        const texKey = `organic_ground_v10_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -1629,6 +1640,7 @@ export class OverworldScene extends Phaser.Scene {
             forestMoss: getSrc('tex_forest_moss'),
             tallGrassProp: getSrc('prop_tall_grass'),
             boulderProp: getSrc('prop_boulder'),
+            canyonRockProp: getSrc('prop_canyon_rock'),
             flowerBushProp: getSrc('prop_flower_bush'),
             signpostProp: getSrc('prop_signpost'),
             fenceProp: getSrc('prop_fence'),
@@ -2751,6 +2763,48 @@ export class OverworldScene extends Phaser.Scene {
           .setAlpha(0.84)
           .setDepth(4),
       );
+      // Iconic Ancient Mossy Stone Ruin Arches & Crumbled Columns surrounding the Waystone Sanctuary (matches Solara Atlas!)
+      if (this.textures.exists('prop_ruin_arch')) {
+        // Grand Southern Sanctuary Ruin Archway (open beneath so players walk straight through the ruins!)
+        this.track(
+          this.add
+            .image(27.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_ruin_arch')
+            .setOrigin(0.5, 0.88)
+            .setScale(0.76)
+            .setDepth(100 + 18 * 10 + 7),
+        );
+        // Twin Northwest & Northeast Ruin Arches framing the Elevated Waystone Plaza!
+        this.placeSolidLandmarkProp('prop_ruin_arch', 22.8, 11.6, 0.68, [[-1, 0], [1, 0]]);
+        this.placeSolidLandmarkProp('prop_ruin_arch', 32.2, 11.6, 0.68, [[-1, 0], [1, 0]]);
+      }
+      if (this.textures.exists('prop_ruin_pillar')) {
+        for (const [px, py, sc] of [
+          [21.4, 15.8, 0.74],
+          [33.6, 15.8, 0.74],
+          [23.8, 9.6, 0.66],
+          [31.2, 9.6, 0.66],
+          [24.4, 17.6, 0.62],
+          [30.6, 17.6, 0.62],
+        ]) {
+          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, sc, [[0, 0]]);
+        }
+      }
+      // Dramatic Rocky Mountainside Cave Entrance on the West Edge leading straight into Glimmerstone Cavern!
+      if (this.textures.exists('prop_cave_mouth')) {
+        this.track(
+          this.add
+            .image(1.8 * TILE_SIZE, 28.4 * TILE_SIZE, 'prop_cave_mouth')
+            .setOrigin(0.5, 0.86)
+            .setScale(0.92)
+            .setDepth(100 + 28 * 10 + 7),
+        );
+        // Subtle glowing cyan crystal shimmer at the cave mouth!
+        this.addLanternLightPool(2.4 * TILE_SIZE, 27.3 * TILE_SIZE, 72, 1.3);
+      }
+      if (this.textures.exists('prop_crystal_cluster')) {
+        this.placeSolidLandmarkProp('prop_crystal_cluster', 4.6, 25.4, 0.44, [[0, 0]]);
+        this.placeSolidLandmarkProp('prop_crystal_cluster', 4.6, 29.6, 0.42, [[0, 0]]);
+      }
       // Mystical blossom trees framing the Elevated Waystone Sanctuary & foothills
       for (const [bx, by] of [
         [20.2, 12.2],
@@ -2793,47 +2847,101 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 2 * 10 + 6),
       );
     } else if (mapId === 'glimmer_cavern') {
-      // Glowing lantern posts framing the central crystal cavern chamber
+      // TRUE DARK UNDERGROUND CRYSTAL CAVERN!
+      // Deep atmospheric subterranean shadow layer lit dramatically by glowing crystals & mine timber lanterns!
       this.track(
         this.add
-          .image(17 * TILE_SIZE, 14 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
-          .setAlpha(0.55)
-          .setTint(0x67e8f9)
+          .rectangle(-1000, -1000, 4400, 3200, 0x050918, 0.44)
+          .setOrigin(0, 0)
+          .setScrollFactor(0)
+          .setDepth(610),
+      );
+      // Glowing Crystal Rotunda Floor Medallion centered at (23, 18)
+      this.track(
+        this.add
+          .image(23.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.95)
+          .setAlpha(0.38)
+          .setTint(0x38bdf8)
           .setDepth(4),
       );
-      for (const [lx, ly] of [
-        [27.2, 13.2],
-        [14.5, 11.5],
-        [19.5, 11.5],
-        [14.5, 16.5],
-        [19.5, 16.5],
-        [7.5, 13.2],
-      ]) {
-        this.track(
-          this.add
-            .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
-            .setOrigin(0.5, 0.92)
-            .setScale(0.72)
-            .setDepth(100 + Math.floor(ly) * 10 + 2),
-        );
+      // Glowing Cyan & Amethyst Crystal Formations scattered throughout chambers & beside underground crystal pools!
+      if (this.textures.exists('prop_crystal_cluster')) {
+        for (const [cx, cy, sc] of [
+          [18.8, 15.2, 0.62],
+          [28.2, 15.2, 0.62],
+          [18.8, 21.0, 0.58],
+          [28.2, 21.0, 0.58],
+          [9.5, 11.2, 0.64],
+          [8.8, 15.6, 0.54],
+          [38.5, 20.8, 0.64],
+          [36.8, 25.5, 0.56],
+          [18.5, 6.2, 0.58],
+          [27.8, 6.2, 0.58],
+          [15.2, 27.2, 0.56],
+          [30.5, 27.2, 0.56],
+          [42.2, 15.2, 0.52],
+          [42.2, 19.6, 0.52],
+        ]) {
+          this.placeSolidLandmarkProp('prop_crystal_cluster', cx, cy, sc, [[0, 0]]);
+          this.addCavernCrystalGlow(cx * TILE_SIZE, cy * TILE_SIZE - 12, 92, cx * 0.4 + cy * 0.2, 0x38bdf8);
+        }
+      }
+      // Rustic Oak Mine Timber Support Beams with Hanging Warm Amber Miner's Lanterns!
+      if (this.textures.exists('prop_mine_beam')) {
+        for (const [mx, my] of [
+          [40.5, 15.8],
+          [35.5, 15.8],
+          [30.5, 15.8],
+          [20.2, 14.5],
+          [26.8, 14.5],
+          [14.5, 16.2],
+          [20.5, 8.8],
+          [26.5, 8.8],
+          [18.5, 26.8],
+          [28.5, 26.8],
+        ]) {
+          this.placeSolidLandmarkProp('prop_mine_beam', mx, my, 0.68, [[0, 0]]);
+          this.addCavernCrystalGlow(mx * TILE_SIZE + 8, my * TILE_SIZE - 18, 110, mx * 0.7, 0xfbbf24);
+        }
       }
     } else if (mapId === 'elder_grove') {
-      // Centered dead-on the Elder Moss Hollow Waystone Obelisk at (14, 9)!
+      // Centered dead-on the Elder Moss Hollow Waystone Obelisk at (20, 14)!
       this.track(
         this.add
-          .image(14.5 * TILE_SIZE, 9.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.78)
+          .image(20.5 * TILE_SIZE, 14.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.92)
           .setAlpha(0.72)
           .setTint(0x99f6e4)
           .setDepth(4),
       );
+      // Mystical Moss-Draped Ruin Arch & Pillars framing the Firefly Shrine (matches Atlas hollow beside Sunlit Clearing!)
+      if (this.textures.exists('prop_ruin_arch')) {
+        this.placeSolidLandmarkProp('prop_ruin_arch', 20.5, 11.4, 0.72, [[-1, 0], [1, 0]], 0x99f6e4);
+      }
+      if (this.textures.exists('prop_ruin_pillar')) {
+        for (const [px, py] of [
+          [16.2, 13.5],
+          [24.8, 13.5],
+          [16.6, 17.5],
+          [24.4, 17.5],
+        ]) {
+          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, 0.68, [[0, 0]], 0x99f6e4);
+        }
+      }
       for (const [bx, by] of [
-        [9.8, 9.2],
-        [18.8, 9.2],
-        [19.2, 16.2],
+        [13.2, 10.2],
+        [27.2, 10.2],
+        [27.4, 20.4],
+        [12.5, 20.6],
       ]) {
-        this.placeSolidBlossomTree(bx, by, 0.8, 0xd8b4fe);
+        this.placeSolidBlossomTree(bx, by, 0.82, 0xd8b4fe);
+      }
+      for (const [fx, fy, flip] of [
+        [8.2, 18.4, false],
+        [26.5, 25.4, true],
+      ] as Array<[number, number, boolean]>) {
+        this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'whispering_woods') {
       // Master Wren's Canopy Hermit Cabin (x: 13..17, y: 15..17; 2-tile door at x=15..16 -> midpoint 16.0!)
@@ -2856,6 +2964,20 @@ export class OverworldScene extends Phaser.Scene {
           .setAlpha(0.7)
           .setDepth(4),
       );
+      // Glowing Spirit Glade Ancient Ruin Monoliths matching the mystical forest heart painted on the Atlas!
+      if (this.textures.exists('prop_ruin_arch')) {
+        this.placeSolidLandmarkProp('prop_ruin_arch', 27.0, 15.8, 0.68, [[-1, 0], [1, 0]], 0xa7f3d0);
+      }
+      if (this.textures.exists('prop_ruin_pillar')) {
+        for (const [px, py] of [
+          [22.4, 18.8],
+          [31.6, 18.8],
+          [23.2, 23.2],
+          [30.8, 23.2],
+        ]) {
+          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, 0.66, [[0, 0]], 0xa7f3d0);
+        }
+      }
       for (const [bx, by] of [
         [21.2, 16.4],
         [32.8, 16.4],
@@ -2893,45 +3015,97 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 17 * 10 + 1),
       );
     } else if (mapId === 'millbrook_town') {
-      // Millbrook Circular Plaza Medallion centered dead-on the Waystone Obelisk at (12, 11)!
+      // Millbrook River City — Grand Plaza Medallion centered dead-on Waystone Obelisk at (22, 14)!
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 11.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
+          .image(22.5 * TILE_SIZE, 14.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.95)
           .setDepth(4),
       );
-      // Millbrook Verdant Trial Sanctum (NW, door at x=6, y=7!)
+      // Domed Green-Roof Verdant Trial Sanctum (NW terrace: door at x=10..11, y=10)
       this.track(
         this.add
-          .image(7 * TILE_SIZE, 8 * TILE_SIZE, 'prop_sanctum')
+          .image(11 * TILE_SIZE, 11.1 * TILE_SIZE, 'prop_sanctum')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 7 * 10 + 1),
+          .setDepth(100 + 10 * 10 + 1),
       );
-      // Millbrook Emergency Clinic (ER-style medical center, NE, door at x=18, y=7!)
+      // Collector's Cottage (North-Center: door at x=21..22, y=9)
       this.track(
         this.add
-          .image(19 * TILE_SIZE, 8 * TILE_SIZE, 'prop_clinic')
+          .image(21.5 * TILE_SIZE, 10.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 7 * 10 + 1),
+          .setDepth(100 + 9 * 10 + 1),
       );
-      // Millbrook Collector's Cottage (North-Center between Sanctum & Clinic, 2-tile door at x=12..13 -> midpoint 13.0!)
+      this.addChimneySmoke(22.8, 6.3);
+      // Millbrook Emergency Clinic (NE terrace: door at x=30..31, y=10)
       this.track(
         this.add
-          .image(13 * TILE_SIZE, 8.1 * TILE_SIZE, 'prop_cottage')
+          .image(31 * TILE_SIZE, 11.1 * TILE_SIZE, 'prop_clinic')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 7 * 10 + 1),
+          .setDepth(100 + 10 * 10 + 1),
       );
-      // Millbrook Outfitter Supply Shop (SW, door at x=6, y=17!)
+      // Millbrook Outfitter Supply Shop (SW riverbank: door at x=9, y=29)
       this.track(
         this.add
-          .image(6.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_shop')
+          .image(9.5 * TILE_SIZE, 30.2 * TILE_SIZE, 'prop_shop')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 17 * 10 + 1),
+          .setDepth(100 + 29 * 10 + 1),
       );
-      for (const [bx, by] of [[3.1, 8.8], [3.1, 13.8], [22.4, 13.8], [22.4, 8.2]]) {
-        this.placeSolidBlossomTree(bx, by, 0.76);
+      // Riverside Millhouse Cottage (SE riverbank: door at x=34..35, y=29)
+      this.track(
+        this.add
+          .image(34.5 * TILE_SIZE, 30.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setTint(0xfef3c7)
+          .setDepth(100 + 29 * 10 + 1),
+      );
+      this.addChimneySmoke(35.8, 26.3);
+      // ICONIC TWIN MILLBROOK WATERWHEELS mounted right along the stone riverbank between the twin bridges!
+      if (this.textures.exists('prop_waterwheel')) {
+        for (const [wx, wy] of [
+          [19.2, 22.0],
+          [24.8, 22.0],
+        ]) {
+          this.placeSolidLandmarkProp('prop_waterwheel', wx, wy, 0.72, [[0, -1]]);
+          // Gentle continuous whitewater foam ripples churning right below each turning waterwheel!
+          const foam = this.track(
+            this.add
+              .ellipse(wx * TILE_SIZE - 4, (wy + 0.55) * TILE_SIZE, 34, 12, 0xe0f2fe, 0.45)
+              .setDepth(6),
+          );
+          this.tweens.add({
+            targets: foam,
+            scaleX: { from: 0.85, to: 1.22 },
+            alpha: { from: 0.28, to: 0.58 },
+            duration: 950,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
       }
-      for (const [lx, ly] of [[10.3, 9.6], [15.7, 9.6], [9.2, 13.7], [16.8, 13.7]]) {
+      // Riverside Market Bazaar Stalls flanking Millbrook's South Quay!
+      if (this.textures.exists('prop_market_stall')) {
+        this.placeSolidLandmarkProp('prop_market_stall', 17.5, 28.2, 0.62, [[-1, 0], [0, 0]]);
+        this.placeSolidLandmarkProp('prop_market_stall', 26.5, 28.2, 0.62, [[0, 0], [1, 0]]);
+      }
+      for (const [bx, by] of [
+        [5.2, 11.4],
+        [5.2, 17.6],
+        [38.2, 11.4],
+        [39.2, 27.4],
+        [5.2, 27.6],
+      ]) {
+        this.placeSolidBlossomTree(bx, by, 0.8);
+      }
+      for (const [lx, ly] of [
+        [18.2, 12.6],
+        [26.2, 12.6],
+        [12.2, 19.2],
+        [31.4, 19.2],
+        [17.2, 26.2],
+        [27.2, 26.2],
+      ]) {
         this.track(
           this.add
             .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
@@ -2939,33 +3113,82 @@ export class OverworldScene extends Phaser.Scene {
             .setScale(0.72)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
+        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx * 0.4);
       }
     } else if (mapId === 'rustcanyon_trail') {
-      // Redmesa Adobe Settlement — centered dead-on the Rustcanyon Waystone Obelisk at (19, 9)!
+      // Redmesa Adobe Pueblo Town & Sandstone Arches — Waystone Plaza at (33, 15)!
       this.track(
         this.add
-          .image(19.5 * TILE_SIZE, 9.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.78)
+          .image(33.5 * TILE_SIZE, 15.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.95)
           .setTint(0xfde68a)
           .setDepth(4),
       );
-      // Redmesa Adobe Sanctuary (NE plateau, door at x=19..20, y=5)
-      if (this.textures.exists('prop_adobe_house')) {
+      // Iconic Towering Red Sandstone Natural Mesa Arches spanning the canyon trails (matches Solara Atlas!)
+      if (this.textures.exists('prop_mesa_arch')) {
+        // West Canyon Entrance Arch (walk right underneath!)
         this.track(
           this.add
-            .image(20 * TILE_SIZE, 6.15 * TILE_SIZE, 'prop_adobe_house')
-            .setOrigin(0.5, 0.96)
-            .setDepth(100 + 5 * 10 + 1),
+            .image(11.0 * TILE_SIZE, 18.8 * TILE_SIZE, 'prop_mesa_arch')
+            .setOrigin(0.5, 0.88)
+            .setScale(0.84)
+            .setDepth(100 + 18 * 10 + 7),
         );
-        // Redmesa Adobe Outfitter (SE plateau, door at x=19..20, y=18)
+        // Upper North Canyon Rim Arch!
         this.track(
           this.add
-            .image(20 * TILE_SIZE, 19.15 * TILE_SIZE, 'prop_adobe_house')
-            .setOrigin(0.5, 0.96)
-            .setDepth(100 + 18 * 10 + 1),
+            .image(21.0 * TILE_SIZE, 9.6 * TILE_SIZE, 'prop_mesa_arch')
+            .setOrigin(0.5, 0.88)
+            .setScale(0.8)
+            .setDepth(100 + 9 * 10 + 7),
+        );
+        // Southern Mesa Arch framing the south canyon loop!
+        this.track(
+          this.add
+            .image(21.5 * TILE_SIZE, 27.6 * TILE_SIZE, 'prop_mesa_arch')
+            .setOrigin(0.5, 0.88)
+            .setScale(0.78)
+            .setDepth(100 + 27 * 10 + 7),
         );
       }
-      for (const [lx, ly] of [[16.4, 7.6], [22.6, 7.6], [16.4, 12.6], [22.6, 12.6]]) {
+      // 3 Redmesa Adobe Pueblo Buildings!
+      if (this.textures.exists('prop_adobe_house')) {
+        // NE Adobe Sanctuary (door at x=33..34, y=8)
+        this.track(
+          this.add
+            .image(34 * TILE_SIZE, 9.15 * TILE_SIZE, 'prop_adobe_house')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 8 * 10 + 1),
+        );
+        // SE Adobe Outfitter (door at x=33..34, y=26)
+        this.track(
+          this.add
+            .image(34 * TILE_SIZE, 27.15 * TILE_SIZE, 'prop_adobe_house')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 26 * 10 + 1),
+        );
+        // NW Redmesa Pueblo Villa (door at x=26..27, y=10)
+        this.track(
+          this.add
+            .image(26.5 * TILE_SIZE, 11.15 * TILE_SIZE, 'prop_adobe_house')
+            .setOrigin(0.5, 0.96)
+            .setScale(0.92)
+            .setDepth(100 + 10 * 10 + 1),
+        );
+      }
+      // Colorful Redmesa Sandstone Bazaar Market Stalls (matches painted pink/red bazaar awnings on Atlas!)
+      if (this.textures.exists('prop_market_stall')) {
+        this.placeSolidLandmarkProp('prop_market_stall', 28.5, 14.2, 0.64, [[-1, 0], [0, 0]]);
+        this.placeSolidLandmarkProp('prop_market_stall', 38.0, 14.2, 0.64, [[0, 0], [1, 0]]);
+        this.placeSolidLandmarkProp('prop_market_stall', 28.5, 20.5, 0.62, [[-1, 0], [0, 0]]);
+      }
+      for (const [lx, ly] of [
+        [29.5, 12.2],
+        [37.2, 12.2],
+        [29.5, 19.2],
+        [37.2, 19.2],
+        [22.5, 15.2],
+      ]) {
         this.track(
           this.add
             .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
@@ -2976,36 +3199,93 @@ export class OverworldScene extends Phaser.Scene {
         this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx);
       }
     } else if (mapId === 'bogveil_marsh') {
-      // Mirehaven Stilt Village — centered Waystone Plaza + mossy stilt huts with glowing marsh lanterns!
+      // Mirehaven Stilt Village — centered Waystone Plaza at (22, 13) + 3 mossy stilt huts over lotus lagoons!
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 6.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
+          .image(22.5 * TILE_SIZE, 13.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.88)
           .setTint(0x6ee7b7)
           .setAlpha(0.78)
           .setDepth(4),
       );
       if (this.textures.exists('prop_marsh_hut')) {
-        // Mirehaven Sanctuary Stilt Hut (NW dock, door at x=5..6, y=4)
+        // 1) NW Lagoon Sanctuary Stilt Hut (door at x=11..12, y=8)
         this.track(
           this.add
-            .image(6 * TILE_SIZE, 5.2 * TILE_SIZE, 'prop_marsh_hut')
+            .image(12.2 * TILE_SIZE, 9.25 * TILE_SIZE, 'prop_marsh_hut')
             .setOrigin(0.5, 0.94)
-            .setDepth(100 + 4 * 10 + 1),
+            .setDepth(100 + 8 * 10 + 1),
         );
-        this.addChimneySmoke(6.6, 0.95);
-        this.addLanternLightPool(6 * TILE_SIZE, 4.4 * TILE_SIZE, 56, 1.2);
-        // Mirehaven Alchespire Supply Stilt Hut (NE dock, door at x=18..19, y=7)
+        this.addChimneySmoke(12.8, 4.95);
+        this.addLanternLightPool(12.2 * TILE_SIZE, 8.4 * TILE_SIZE, 64, 1.2);
+        // 2) NE Lagoon Alchespire Supply Stilt Hut (door at x=32..33, y=8)
         this.track(
           this.add
-            .image(19 * TILE_SIZE, 8.2 * TILE_SIZE, 'prop_marsh_hut')
+            .image(33.2 * TILE_SIZE, 9.25 * TILE_SIZE, 'prop_marsh_hut')
             .setOrigin(0.5, 0.94)
-            .setDepth(100 + 7 * 10 + 1),
+            .setDepth(100 + 8 * 10 + 1),
         );
-        this.addChimneySmoke(19.6, 3.95);
-        this.addLanternLightPool(19 * TILE_SIZE, 7.4 * TILE_SIZE, 56, 2.7);
+        this.addChimneySmoke(33.8, 4.95);
+        this.addLanternLightPool(33.2 * TILE_SIZE, 8.4 * TILE_SIZE, 64, 2.7);
+        // 3) SE Lagoon Bayou Herb Stilt Hut (door at x=32..33, y=26)
+        this.track(
+          this.add
+            .image(33.2 * TILE_SIZE, 27.25 * TILE_SIZE, 'prop_marsh_hut')
+            .setOrigin(0.5, 0.94)
+            .setDepth(100 + 26 * 10 + 1),
+        );
+        this.addChimneySmoke(33.8, 22.95);
+        this.addLanternLightPool(33.2 * TILE_SIZE, 26.4 * TILE_SIZE, 64, 4.1);
       }
-      for (const [lx, ly] of [[10.4, 9.6], [15.4, 9.6], [10.4, 13.4], [15.4, 13.4]]) {
+      // Moored Bayou Wooden Skiff Boats gently bobbing beside the stilt boardwalks (matches Atlas!)
+      if (this.textures.exists('prop_boat')) {
+        for (const [bx, by, flip] of [
+          [16.2, 13.0, false],
+          [28.0, 22.5, true],
+        ] as Array<[number, number, boolean]>) {
+          const boat = this.track(
+            this.add
+              .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_boat')
+              .setOrigin(0.5, 0.65)
+              .setScale(0.58)
+              .setFlipX(flip)
+              .setTint(0xd9f99d)
+              .setDepth(100 + Math.floor(by) * 10),
+          );
+          this.tweens.add({
+            targets: boat,
+            y: boat.y + 2.6,
+            angle: { from: -1.8, to: 1.8 },
+            duration: 2100,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      }
+      // Weeping Marsh Willow Trees framing the misty bayou lagoons!
+      if (this.textures.exists('prop_marsh')) {
+        for (const [tx, ty] of [
+          [7.2, 13.5],
+          [17.5, 7.2],
+          [27.5, 7.2],
+          [38.5, 13.8],
+          [17.2, 23.2],
+          [39.2, 26.5],
+        ]) {
+          this.placeSolidLandmarkProp('prop_marsh', tx, ty, 0.88, [[0, 0]]);
+        }
+      }
+      for (const [lx, ly] of [
+        [10.2, 15.6],
+        [18.8, 15.6],
+        [26.2, 15.6],
+        [34.5, 15.6],
+        [20.2, 10.6],
+        [25.2, 10.6],
+        [20.2, 21.6],
+        [25.2, 21.6],
+      ]) {
         this.track(
           this.add
             .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
@@ -3013,96 +3293,187 @@ export class OverworldScene extends Phaser.Scene {
             .setScale(0.72)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
-        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx * 0.6);
+        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 62, lx * 0.6);
       }
     } else if (mapId === 'sunken_coast') {
-      // Tideport Harbor City — centered Waystone Plaza, white/blue Harbor Houses & iconic Beacon Lighthouse!
+      // Tideport Whitewashed Harbor City — Waystone Plaza at (22, 17), 4 Blue-Roof Harbor Houses, Piers, Sailboats & Beacon Lighthouse!
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 11.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
+          .image(22.5 * TILE_SIZE, 17.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.92)
           .setTint(0xbae6fd)
           .setAlpha(0.84)
           .setDepth(4),
       );
       if (this.textures.exists('prop_harbor_house')) {
-        // Tideport Supply Harbor House (NW harborfront, door at x=6, y=7)
+        // 1) NW Harbor Outfitter (door at x=10..11, y=13)
         this.track(
           this.add
-            .image(6.5 * TILE_SIZE, 8.15 * TILE_SIZE, 'prop_harbor_house')
+            .image(11 * TILE_SIZE, 14.15 * TILE_SIZE, 'prop_harbor_house')
             .setOrigin(0.5, 0.96)
-            .setDepth(100 + 7 * 10 + 1),
+            .setDepth(100 + 13 * 10 + 1),
         );
-        this.addChimneySmoke(5.55, 4.15);
-        // Tideport Sanctuary Villa (SW harborfront, door at x=6, y=17)
+        this.addChimneySmoke(10.05, 10.15);
+        // 2) SW Harbor Sanctuary Villa (door at x=9..10, y=25)
         this.track(
           this.add
-            .image(6.5 * TILE_SIZE, 18.15 * TILE_SIZE, 'prop_harbor_house')
+            .image(10 * TILE_SIZE, 26.15 * TILE_SIZE, 'prop_harbor_house')
             .setOrigin(0.5, 0.96)
-            .setDepth(100 + 17 * 10 + 1),
+            .setDepth(100 + 25 * 10 + 1),
         );
-        this.addChimneySmoke(5.55, 14.15);
+        this.addChimneySmoke(9.05, 22.15);
+        // 3) North-Center Sea-Captain Villa (door at x=15..16, y=11)
+        this.track(
+          this.add
+            .image(16.2 * TILE_SIZE, 12.15 * TILE_SIZE, 'prop_harbor_house')
+            .setOrigin(0.5, 0.96)
+            .setScale(0.92)
+            .setDepth(100 + 11 * 10 + 1),
+        );
+        // 4) East Harborfront Trading House (door at x=31..32, y=15)
+        this.track(
+          this.add
+            .image(32 * TILE_SIZE, 16.15 * TILE_SIZE, 'prop_harbor_house')
+            .setOrigin(0.5, 0.96)
+            .setDepth(100 + 15 * 10 + 1),
+        );
+        this.addChimneySmoke(31.05, 12.15);
       }
+      // Iconic Tideport Beacon Lighthouse crowning the SE Harbor Headland (matches Atlas!)
       if (this.textures.exists('prop_lighthouse')) {
-        // Iconic Tideport Beacon Lighthouse overlooking the SE bay!
         this.track(
           this.add
-            .image(22 * TILE_SIZE, 17.2 * TILE_SIZE, 'prop_lighthouse')
+            .image(40.5 * TILE_SIZE, 28.4 * TILE_SIZE, 'prop_lighthouse')
             .setOrigin(0.5, 0.95)
-            .setDepth(100 + 16 * 10 + 2),
+            .setScale(1.08)
+            .setDepth(100 + 28 * 10 + 2),
         );
-        this.addLanternLightPool(22 * TILE_SIZE, 12.8 * TILE_SIZE, 95, 0.5);
+        this.addLanternLightPool(40.5 * TILE_SIZE, 23.0 * TILE_SIZE, 120, 0.5);
       }
-      // Coastal Tropical Palms framing the sandy beaches
-      for (const [px, py] of [[3.1, 8.6], [10.2, 4.2], [15.4, 14.5], [20.4, 13.6]]) {
-        this.track(
-          this.add
-            .image(px * TILE_SIZE, py * TILE_SIZE, 'prop_palm')
-            .setOrigin(0.5, 0.9)
-            .setScale(0.84)
-            .setDepth(100 + Math.floor(py) * 10),
-        );
+      // Moored Coastal Sailboats gently rocking alongside Tideport's wooden harbor piers!
+      if (this.textures.exists('prop_boat')) {
+        for (const [bx, by, flip] of [
+          [19.2, 26.5, false],
+          [26.5, 27.2, true],
+          [32.5, 26.2, false],
+        ] as Array<[number, number, boolean]>) {
+          const boat = this.track(
+            this.add
+              .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_boat')
+              .setOrigin(0.5, 0.65)
+              .setScale(0.66)
+              .setFlipX(flip)
+              .setDepth(100 + Math.floor(by) * 10),
+          );
+          this.tweens.add({
+            targets: boat,
+            y: boat.y + 3,
+            angle: { from: -2.2, to: 2.2 },
+            duration: 2300,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      }
+      // Harborfront Spice & Fish Market Stalls along Tideport's quay!
+      if (this.textures.exists('prop_market_stall')) {
+        this.placeSolidLandmarkProp('prop_market_stall', 26.5, 16.0, 0.62, [[0, 0], [1, 0]]);
+        this.placeSolidLandmarkProp('prop_market_stall', 14.5, 19.8, 0.6, [[-1, 0], [0, 0]]);
+      }
+      // Coastal Tropical Palms framing Tideport's sandy beaches & piers
+      for (const [px, py] of [
+        [5.2, 13.5],
+        [12.2, 8.2],
+        [27.2, 11.4],
+        [35.2, 19.6],
+        [36.4, 29.2],
+        [12.4, 28.6],
+      ]) {
+        this.placeSolidLandmarkProp('prop_palm', px, py, 0.86, [[0, 0]]);
       }
     } else if (mapId === 'frostspire_pass') {
-      // Frosthearth Alpine Log Village — centered Waystone Plaza & snow-blanketed pine cabins with chimney smoke!
+      // Frosthearth Alpine Log Village — Waystone Plaza at (22, 15), 4 Snow-Blanketed Log Cabins & Glowing Glacial Crystals!
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 10.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
+          .image(22.5 * TILE_SIZE, 15.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.92)
           .setTint(0xe0f2fe)
-          .setAlpha(0.82)
+          .setAlpha(0.84)
           .setDepth(4),
       );
       if (this.textures.exists('prop_snow_cabin')) {
-        // Frosthearth Refuge Lodge (NW, door at x=5..6, y=5)
+        // 1) NW Refuge Lodge (door at x=10..11, y=8)
         this.track(
           this.add
-            .image(6 * TILE_SIZE, 6.15 * TILE_SIZE, 'prop_snow_cabin')
+            .image(11 * TILE_SIZE, 9.15 * TILE_SIZE, 'prop_snow_cabin')
             .setOrigin(0.5, 0.96)
-            .setDepth(100 + 5 * 10 + 1),
+            .setDepth(100 + 8 * 10 + 1),
         );
-        this.addChimneySmoke(6.85, 2.05);
-        this.addLanternLightPool(6 * TILE_SIZE, 5.4 * TILE_SIZE, 52, 1.1);
-        // Frosthearth Outfitter Cabin (SW, door at x=5..6, y=17)
+        this.addChimneySmoke(11.85, 5.05);
+        this.addLanternLightPool(11 * TILE_SIZE, 8.4 * TILE_SIZE, 56, 1.1);
+        // 2) SW Outfitter Cabin (door at x=10..11, y=26)
         this.track(
           this.add
-            .image(6 * TILE_SIZE, 18.15 * TILE_SIZE, 'prop_snow_cabin')
+            .image(11 * TILE_SIZE, 27.15 * TILE_SIZE, 'prop_snow_cabin')
             .setOrigin(0.5, 0.96)
-            .setDepth(100 + 17 * 10 + 1),
+            .setDepth(100 + 26 * 10 + 1),
         );
-        this.addChimneySmoke(6.85, 14.05);
-        this.addLanternLightPool(6 * TILE_SIZE, 17.4 * TILE_SIZE, 52, 2.3);
-        // Excavator Garrick's Expedition Cabin (SE, door at x=18..19, y=17)
+        this.addChimneySmoke(11.85, 23.05);
+        this.addLanternLightPool(11 * TILE_SIZE, 26.4 * TILE_SIZE, 56, 2.3);
+        // 3) SE Garrick's Expedition Cabin (door at x=33..34, y=26)
         this.track(
           this.add
-            .image(19 * TILE_SIZE, 18.15 * TILE_SIZE, 'prop_snow_cabin')
+            .image(34 * TILE_SIZE, 27.15 * TILE_SIZE, 'prop_snow_cabin')
             .setOrigin(0.5, 0.96)
-            .setDepth(100 + 17 * 10 + 1),
+            .setDepth(100 + 26 * 10 + 1),
         );
-        this.addChimneySmoke(19.85, 14.05);
-        this.addLanternLightPool(19 * TILE_SIZE, 17.4 * TILE_SIZE, 52, 3.7);
+        this.addChimneySmoke(34.85, 23.05);
+        this.addLanternLightPool(34 * TILE_SIZE, 26.4 * TILE_SIZE, 56, 3.7);
+        // 4) North-Center Hearthside Alpine Inn (door at x=16..17, y=8)
+        this.track(
+          this.add
+            .image(17.2 * TILE_SIZE, 9.15 * TILE_SIZE, 'prop_snow_cabin')
+            .setOrigin(0.5, 0.96)
+            .setScale(0.92)
+            .setDepth(100 + 8 * 10 + 1),
+        );
+        this.addChimneySmoke(18.0, 5.2);
+        this.addLanternLightPool(17.2 * TILE_SIZE, 8.4 * TILE_SIZE, 56, 4.9);
       }
-      for (const [lx, ly] of [[10.4, 8.6], [15.4, 8.6], [10.4, 14.6], [15.4, 14.6]]) {
+      // Shimmering Ice-Tinted Glacier Crystals lining the frozen lake shore!
+      if (this.textures.exists('prop_crystal_cluster')) {
+        for (const [cx, cy, sc] of [
+          [11.2, 16.5, 0.56],
+          [34.2, 16.5, 0.56],
+          [15.5, 19.6, 0.5],
+          [29.5, 19.6, 0.5],
+          [26.5, 7.2, 0.52],
+        ]) {
+          this.placeSolidLandmarkProp('prop_crystal_cluster', cx, cy, sc, [[0, 0]], 0xe0f2fe);
+          this.addCavernCrystalGlow(cx * TILE_SIZE, cy * TILE_SIZE - 10, 74, cx * 0.4, 0x7dd3fc);
+        }
+      }
+      // Frosted Snow Pines nestled around Frosthearth!
+      if (this.textures.exists('prop_snow')) {
+        for (const [px, py] of [
+          [6.5, 11.5],
+          [38.5, 11.5],
+          [6.5, 28.5],
+          [40.2, 28.5],
+          [27.2, 23.2],
+        ]) {
+          this.placeSolidLandmarkProp('prop_snow', px, py, 0.88, [[0, 0]]);
+        }
+      }
+      for (const [lx, ly] of [
+        [19.2, 13.6],
+        [26.2, 13.6],
+        [19.2, 22.8],
+        [26.2, 22.8],
+        [13.4, 22.8],
+        [31.6, 22.8],
+      ]) {
         this.track(
           this.add
             .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_lamp')
@@ -3110,47 +3481,124 @@ export class OverworldScene extends Phaser.Scene {
             .setScale(0.72)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
-        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx * 0.5);
+        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 58, lx * 0.5);
       }
     } else if (mapId === 'cinderpeak_wastes') {
-      // Emberforge Citadel — centered Waystone Plaza & twin volcanic basalt forge keeps with glowing braziers!
+      // Emberforge Volcanic Citadel — Waystone Plaza at (22, 17), Basalt Forge Keeps & Roaring Forged-Iron Braziers!
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 10.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.78)
+          .image(22.5 * TILE_SIZE, 17.55 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.95)
           .setTint(0xfdba74)
-          .setAlpha(0.76)
+          .setAlpha(0.78)
           .setDepth(4),
       );
       if (this.textures.exists('prop_forge_keep')) {
-        // Emberforge West Bastion (Sanctuary, door at x=6, y=15)
+        // West Sanctuary Bastion (door at x=12..13, y=24)
         this.track(
           this.add
-            .image(6.5 * TILE_SIZE, 16.15 * TILE_SIZE, 'prop_forge_keep')
+            .image(13 * TILE_SIZE, 25.15 * TILE_SIZE, 'prop_forge_keep')
             .setOrigin(0.5, 0.96)
-            .setDepth(100 + 15 * 10 + 1),
+            .setDepth(100 + 24 * 10 + 1),
         );
-        this.addChimneySmoke(7.65, 12.2);
-        this.addLanternLightPool(6.5 * TILE_SIZE, 15.5 * TILE_SIZE, 64, 1.4);
-        // Emberforge East Armory (Outfitter, door at x=19, y=15)
+        this.addChimneySmoke(14.15, 21.2);
+        this.addLanternLightPool(13 * TILE_SIZE, 24.5 * TILE_SIZE, 72, 1.4);
+        // East Forge Armory (door at x=31..32, y=24)
         this.track(
           this.add
-            .image(19.5 * TILE_SIZE, 16.15 * TILE_SIZE, 'prop_forge_keep')
+            .image(32 * TILE_SIZE, 25.15 * TILE_SIZE, 'prop_forge_keep')
             .setOrigin(0.5, 0.96)
-            .setDepth(100 + 15 * 10 + 1),
+            .setDepth(100 + 24 * 10 + 1),
         );
-        this.addChimneySmoke(20.65, 12.2);
-        this.addLanternLightPool(19.5 * TILE_SIZE, 15.5 * TILE_SIZE, 64, 2.9);
+        this.addChimneySmoke(33.15, 21.2);
+        this.addLanternLightPool(32 * TILE_SIZE, 24.5 * TILE_SIZE, 72, 2.9);
+      }
+      // Roaring Volcanic Forged-Iron Fire Braziers lighting Emberforge's obsidian ramparts & Mythic Altars!
+      if (this.textures.exists('prop_brazier')) {
+        for (const [bx, by] of [
+          [18.5, 15.2],
+          [26.5, 15.2],
+          [18.5, 20.2],
+          [26.5, 20.2],
+          [8.2, 15.2],
+          [37.2, 15.2],
+          [10.5, 9.2],
+          [35.5, 9.2],
+        ]) {
+          this.placeSolidLandmarkProp('prop_brazier', bx, by, 0.56, [[0, 0]]);
+          this.addCavernCrystalGlow(bx * TILE_SIZE, by * TILE_SIZE - 10, 96, bx * 0.5, 0xf97316);
+        }
       }
     } else if (mapId === 'astral_summit') {
+      // Floating Celestial Sky-Island — Starlight Ruin Arches, Pillars & Twin Shimmering Sky-Waterfalls!
       this.track(
         this.add
-          .image(12 * TILE_SIZE, 9.5 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.95)
+          .image(19.5 * TILE_SIZE, 13.5 * TILE_SIZE, 'prop_plaza')
+          .setScale(1.12)
           .setTint(0xc4b5fd)
-          .setAlpha(0.75)
+          .setAlpha(0.8)
           .setDepth(4),
       );
+      this.track(
+        this.add
+          .image(19.5 * TILE_SIZE, 22.5 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.88)
+          .setTint(0xa5b4fc)
+          .setAlpha(0.74)
+          .setDepth(4),
+      );
+      // Starlight-Tinted Celestial Temple Arches lining the ascent to Grand Champion Aurelia & #100 Aetherion!
+      if (this.textures.exists('prop_ruin_arch')) {
+        for (const [ax, ay, sc] of [
+          [19.5, 28.5, 0.78],
+          [19.5, 18.2, 0.78],
+          [19.5, 9.6, 0.84],
+        ]) {
+          this.track(
+            this.add
+              .image(ax * TILE_SIZE, ay * TILE_SIZE, 'prop_ruin_arch')
+              .setOrigin(0.5, 0.88)
+              .setScale(sc)
+              .setTint(0xc4b5fd)
+              .setDepth(100 + Math.floor(ay) * 10 + 7),
+          );
+          this.addCavernCrystalGlow(ax * TILE_SIZE, (ay - 1) * TILE_SIZE, 105, ay * 0.3, 0xa78bfa);
+        }
+      }
+      if (this.textures.exists('prop_ruin_pillar')) {
+        for (const [px, py] of [
+          [15.2, 25.4],
+          [24.2, 25.4],
+          [14.2, 15.8],
+          [25.2, 15.8],
+          [14.5, 10.6],
+          [24.8, 10.6],
+          [16.2, 6.2],
+          [23.2, 6.2],
+        ]) {
+          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, 0.72, [[0, 0]], 0xd8b4fe);
+        }
+      }
+      // Animated shimmering sky-waterfall mist clouds pouring off the Twin Sky-Falls!
+      for (const wx of [9.5, 30.5]) {
+        for (let m = 0; m < 3; m++) {
+          const mist = this.track(
+            this.add
+              .ellipse(wx * TILE_SIZE, (30.5 + m * 0.9) * TILE_SIZE, 54 + m * 14, 22, 0xe0f2fe, 0.38)
+              .setDepth(12),
+          );
+          this.tweens.add({
+            targets: mist,
+            scaleX: { from: 0.86, to: 1.24 },
+            alpha: { from: 0.2, to: 0.52 },
+            y: mist.y + 8,
+            duration: 1600 + m * 380,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      }
     } else if (this.mapDef?.isInterior) {
       this.decorateInteriorProps(mapId);
     }
@@ -3174,26 +3622,28 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(612),
       );
 
-      // Slow drifting cloud shadows gliding lazily across the grass & rooftops during daylight!
+      // Slow drifting cloud shadows gliding lazily across sunlit outdoor zones (NEVER inside underground Glimmerstone Cavern!)
       const mapWpx = this.mapDef.width * TILE_SIZE;
       const mapHpx = this.mapDef.height * TILE_SIZE;
-      for (let c = 0; c < 4; c++) {
-        const cx = ((c * 310) % Math.max(400, mapWpx));
-        const cy = 90 + ((c * 210) % Math.max(260, mapHpx - 140));
-        const cloud = this.track(
-          this.add
-            .ellipse(cx, cy, 220 + (c % 2) * 80, 95 + (c % 3) * 28, 0x0f172a, 0.055)
-            .setDepth(605),
-        );
-        this.dayAtmosphereObjs.push({ obj: cloud, baseAlpha: 0.055 });
-        this.tweens.add({
-          targets: cloud,
-          x: { from: -180, to: mapWpx + 200 },
-          duration: 28_000 + c * 5500,
-          delay: c * 6200,
-          repeat: -1,
-          ease: 'Linear',
-        });
+      if (mapId !== 'glimmer_cavern') {
+        for (let c = 0; c < 4; c++) {
+          const cx = ((c * 310) % Math.max(400, mapWpx));
+          const cy = 90 + ((c * 210) % Math.max(260, mapHpx - 140));
+          const cloud = this.track(
+            this.add
+              .ellipse(cx, cy, 220 + (c % 2) * 80, 95 + (c % 3) * 28, 0x0f172a, 0.055)
+              .setDepth(605),
+          );
+          this.dayAtmosphereObjs.push({ obj: cloud, baseAlpha: 0.055 });
+          this.tweens.add({
+            targets: cloud,
+            x: { from: -180, to: mapWpx + 200 },
+            duration: 28_000 + c * 5500,
+            delay: c * 6200,
+            repeat: -1,
+            ease: 'Linear',
+          });
+        }
       }
 
       // Biome-specific living ambient particles!
@@ -3523,7 +3973,12 @@ export class OverworldScene extends Phaser.Scene {
       { body: 0xef4444, wing: 0xb91c1c }, // Cardinal
       { body: 0xf59e0b, wing: 0xb45309 }, // Goldfinch
     ];
-    const maxBirds = Math.min(4, birdCandidates.length);
+    const isHarshOrCave =
+      mapId === 'glimmer_cavern' ||
+      mapId === 'cinderpeak_wastes' ||
+      mapId === 'frostspire_pass' ||
+      mapId === 'astral_summit';
+    const maxBirds = isHarshOrCave ? 0 : Math.min(4, birdCandidates.length);
     for (let i = 0; i < maxBirds; i++) {
       const pick = birdCandidates[Math.floor((i * birdCandidates.length) / maxBirds)];
       const bx = pick.x * TILE_SIZE + TILE_SIZE / 2;
@@ -3552,7 +4007,7 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     // 6. Reactive Pond-Bank Frogs (HD painted mottled emerald frogs that leap into water on approach!)
-    const maxFrogs = Math.min(3, waterBankCandidates.length);
+    const maxFrogs = isHarshOrCave || mapId === 'sunken_coast' ? 0 : Math.min(3, waterBankCandidates.length);
     for (let i = 0; i < maxFrogs; i++) {
       const pick = waterBankCandidates[Math.floor((i * waterBankCandidates.length) / maxFrogs)];
       const fx = pick.x * TILE_SIZE + TILE_SIZE / 2;
@@ -4399,6 +4854,58 @@ export class OverworldScene extends Phaser.Scene {
       alpha: 1,
       duration: 160,
       ease: 'Sine.easeOut',
+    });
+  }
+
+  private placeSolidLandmarkProp(
+    texKey: string,
+    tx: number,
+    ty: number,
+    scale = 0.8,
+    blockOffsets: Array<[number, number]> = [[0, 0]],
+    tint?: number,
+  ) {
+    if (!this.textures.exists(texKey)) return;
+    const img = this.add
+      .image(tx * TILE_SIZE, ty * TILE_SIZE, texKey)
+      .setOrigin(0.5, 0.9)
+      .setScale(scale)
+      .setDepth(100 + Math.floor(ty - 0.15) * 10 + 1);
+    if (tint !== undefined) img.setTint(tint);
+    this.track(img);
+
+    const baseX = Math.floor(tx);
+    const baseY = Math.floor(ty - 0.25);
+    for (const [dx, dy] of blockOffsets) {
+      const bx = baseX + dx;
+      const by = baseY + dy;
+      const isWarp = this.mapDef.warps.some((w) => w.x === bx && w.y === by);
+      const isNpc = this.mapDef.npcs.some((n) => n.x === bx && n.y === by);
+      const tile = this.mapDef.grid[by]?.[bx];
+      if (!isWarp && !isNpc && tile !== TILES.DOOR && tile !== TILES.WAYSTONE) {
+        this.blockedPropTiles.add(`${bx},${by}`);
+      }
+    }
+  }
+
+  private addCavernCrystalGlow(x: number, y: number, radius: number, phase: number, tintColor: number) {
+    this.ensureSoftLightTexture();
+    const glow = this.track(
+      this.add
+        .image(x, y, 'fx_soft_light')
+        .setDisplaySize(radius * 2, radius * 2)
+        .setTint(tintColor)
+        .setAlpha(0.32)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(614),
+    );
+    this.tweens.add({
+      targets: glow,
+      alpha: { from: 0.22, to: 0.44 },
+      duration: 2100 + Math.floor((phase * 430) % 900),
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
     });
   }
 

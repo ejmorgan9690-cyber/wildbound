@@ -821,8 +821,8 @@ function buildHealingClinic(): GameMapDef {
     isInterior: true,
     grid: g,
     warps: [
-      { x: 6, y: 11, targetMap: 'millbrook_town', targetX: 18, targetY: 8, targetFacing: 'down' },
-      { x: 7, y: 11, targetMap: 'millbrook_town', targetX: 18, targetY: 8, targetFacing: 'down' },
+      { x: 6, y: 11, targetMap: 'millbrook_town', targetX: 30, targetY: 11, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: 'millbrook_town', targetX: 31, targetY: 11, targetFacing: 'down' },
     ],
     npcs: [
       {
@@ -1787,8 +1787,14 @@ function buildSunlitClearing(): GameMapDef {
   // Clean 4-tile N/S and 3-tile W/E exit mouths
   fillRect(g, 26, h - 3, 4, 3, TILES.DIRT);
   fillRect(g, 26, 0, 4, 3, TILES.DIRT);
-  fillRect(g, 0, 26, 3, 3, TILES.DIRT);
+  fillRect(g, 0, 26, 5, 3, TILES.DIRT);
   fillRect(g, w - 3, 26, 3, 3, TILES.DIRT);
+
+  // Rugged mountainside crag framing the west Glimmerstone Cavern entrance (matches Atlas cave mouth!)
+  fillRect(g, 0, 22, 4, 4, TILES.ROCK);
+  fillRect(g, 0, 29, 4, 3, TILES.ROCK);
+  g[25][4] = TILES.ROCK;
+  g[29][4] = TILES.ROCK;
 
   // Sturdy wooden footbridge crossing the foothill brook
   for (let y = 36; y <= 41; y++) {
@@ -1849,12 +1855,15 @@ function buildSunlitClearing(): GameMapDef {
       { x: 27, y: 0, targetMap: 'whispering_woods', targetX: 26, targetY: 42, targetFacing: 'up' },
       { x: 28, y: 0, targetMap: 'whispering_woods', targetX: 27, targetY: 42, targetFacing: 'up' },
       { x: 29, y: 0, targetMap: 'whispering_woods', targetX: 28, targetY: 42, targetFacing: 'up' },
-      { x: 0, y: 26, targetMap: 'glimmer_cavern', targetX: 31, targetY: 13, targetFacing: 'left' },
-      { x: 0, y: 27, targetMap: 'glimmer_cavern', targetX: 31, targetY: 14, targetFacing: 'left' },
-      { x: 0, y: 28, targetMap: 'glimmer_cavern', targetX: 31, targetY: 15, targetFacing: 'left' },
-      { x: 55, y: 26, targetMap: 'elder_grove', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 55, y: 27, targetMap: 'elder_grove', targetX: 1, targetY: 12, targetFacing: 'right' },
-      { x: 55, y: 28, targetMap: 'elder_grove', targetX: 1, targetY: 13, targetFacing: 'right' },
+      { x: 0, y: 26, targetMap: 'glimmer_cavern', targetX: 43, targetY: 16, targetFacing: 'left' },
+      { x: 0, y: 27, targetMap: 'glimmer_cavern', targetX: 43, targetY: 17, targetFacing: 'left' },
+      { x: 0, y: 28, targetMap: 'glimmer_cavern', targetX: 43, targetY: 18, targetFacing: 'left' },
+      { x: 1, y: 26, targetMap: 'glimmer_cavern', targetX: 43, targetY: 16, targetFacing: 'left' },
+      { x: 1, y: 27, targetMap: 'glimmer_cavern', targetX: 43, targetY: 17, targetFacing: 'left' },
+      { x: 1, y: 28, targetMap: 'glimmer_cavern', targetX: 43, targetY: 18, targetFacing: 'left' },
+      { x: 55, y: 26, targetMap: 'elder_grove', targetX: 2, targetY: 14, targetFacing: 'right' },
+      { x: 55, y: 27, targetMap: 'elder_grove', targetX: 2, targetY: 15, targetFacing: 'right' },
+      { x: 55, y: 28, targetMap: 'elder_grove', targetX: 2, targetY: 16, targetFacing: 'right' },
       { x: 14, y: 25, targetMap: 'clearing_outpost', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 15, y: 25, targetMap: 'clearing_outpost', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
@@ -2107,63 +2116,119 @@ function buildSunlitClearing(): GameMapDef {
 }
 
 function buildGlimmerCavern(): GameMapDef {
-  const w = 34, h = 28;
-  const g = makeGrid(w, h, TILES.DIRT);
+  const w = 46, h = 36;
+  // Solid carved underground rock mass, with winding subterranean mine tunnels & glowing crystal chambers carved inside!
+  const g = makeGrid(w, h, TILES.ROCK);
 
-  // Solid rocky cavern walls perimeter
+  // Main winding east-west mining drift from the Sunlit Clearing cave mouth (east) into the deep western crystal grotto!
+  carveWindingPath(
+    g,
+    [
+      [44, 17],
+      [35, 17],
+      [23, 18],
+      [13, 18],
+      [7, 17],
+    ],
+    2.4,
+    TILES.DIRT,
+  );
+  // Central Grand Crystal Rotunda Chamber
+  carveOrganicBlob(g, 23, 18, 6.2, 5.0, TILES.COBBLE, 8.1);
+  // Northern Syndicate Crystal Shaft loop
+  carveWindingPath(
+    g,
+    [
+      [23, 14],
+      [23, 8],
+      [14, 7],
+      [8, 9],
+      [8, 17],
+    ],
+    2.1,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [23, 8],
+      [33, 7],
+      [37, 10],
+      [37, 17],
+    ],
+    1.9,
+    TILES.DIRT,
+  );
+  // Southern Deep Crystal Gallery & dead-end rich ore alcoves
+  carveWindingPath(
+    g,
+    [
+      [23, 22],
+      [23, 28],
+      [13, 29],
+      [8, 26],
+      [8, 19],
+    ],
+    2.1,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [23, 28],
+      [34, 29],
+      [38, 25],
+      [37, 19],
+    ],
+    1.9,
+    TILES.DIRT,
+  );
+  // Cavernous chamber alcoves
+  carveOrganicBlob(g, 11, 8, 4.4, 3.2, TILES.DIRT, 8.2);
+  carveOrganicBlob(g, 35, 9, 4.0, 3.0, TILES.DIRT, 8.3);
+  carveOrganicBlob(g, 11, 28, 4.5, 3.4, TILES.DIRT, 8.4);
+  carveOrganicBlob(g, 35, 27, 4.4, 3.2, TILES.DIRT, 8.5);
+  carveOrganicBlob(g, 23, 7, 4.8, 2.8, TILES.COBBLE, 8.6);
+
+  // Reinforce outer 2-tile solid cavern rock perimeter
   fillRect(g, 0, 0, w, 2, TILES.ROCK);
   fillRect(g, 0, h - 2, w, 2, TILES.ROCK);
   fillRect(g, 0, 0, 2, h, TILES.ROCK);
   fillRect(g, w - 2, 0, 2, h, TILES.ROCK);
 
-  // East cavern mouth exit back to Sunlit Clearing
-  fillRect(g, w - 2, 13, 2, 3, TILES.COBBLE);
+  // Clean East cave mouth exit back out to Sunlit Clearing (enter & exit through the same mountainside mouth!)
+  fillRect(g, w - 5, 16, 5, 3, TILES.DIRT);
 
-  // Inner rocky pillars carving winding mining tunnels & chambers
-  fillRect(g, 10, 7, 4, 5, TILES.ROCK);
-  fillRect(g, 20, 7, 4, 5, TILES.ROCK);
-  fillRect(g, 10, 17, 4, 5, TILES.ROCK);
-  fillRect(g, 20, 17, 4, 4, TILES.ROCK);
+  // Shimmering underground crystal pools (fishable!)
+  carveOrganicBlob(g, 6.2, 12.5, 2.8, 2.6, TILES.WATER_A, 8.7);
+  carveOrganicBlob(g, 39.2, 23.5, 2.8, 2.5, TILES.WATER_A, 8.8);
 
-  // Main cobblestone mine paths & central lantern chamber
-  fillRect(g, 14, 11, 6, 6, TILES.COBBLE);
-  fillRect(g, 4, 13, 28, 3, TILES.COBBLE);
-  fillRect(g, 15, 4, 4, 20, TILES.COBBLE);
-  fillRect(g, 5, 4, 24, 3, TILES.COBBLE);
-  fillRect(g, 5, 22, 24, 3, TILES.COBBLE);
-  fillRect(g, 5, 4, 3, 21, TILES.COBBLE);
-  fillRect(g, 26, 4, 3, 21, TILES.COBBLE);
+  // Bioluminescent subterranean crystal-lichen encounter beds (Cave Wildkins!)
+  const dirtSet = new Set<number>([TILES.DIRT]);
+  carveOrganicBlob(g, 10, 6.5, 3.0, 2.0, TILES.TALL_GRASS_A, 8.9, dirtSet);
+  carveOrganicBlob(g, 35, 6.8, 3.2, 1.9, TILES.TALL_GRASS_A, 9.0, dirtSet);
+  carveOrganicBlob(g, 7, 23.5, 2.5, 3.0, TILES.TALL_GRASS_A, 9.1, dirtSet);
+  carveOrganicBlob(g, 13, 30.2, 3.6, 2.0, TILES.TALL_GRASS_A, 9.2, dirtSet);
+  carveOrganicBlob(g, 33, 30.0, 3.8, 2.0, TILES.TALL_GRASS_A, 9.3, dirtSet);
+  carveOrganicBlob(g, 39, 12.5, 2.4, 2.4, TILES.TALL_GRASS_A, 9.4, dirtSet);
 
-  // Underground crystal lake (fishable!) in northwest chamber
-  fillRect(g, 2, 7, 3, 5, TILES.WATER_A);
-  fillRect(g, 29, 17, 3, 5, TILES.WATER_A);
-
-  // Dusty cavern encounter pockets (Cave Wildkins: Flarebat, Cragmite, Pebblite, Glimwisp, Duskimp!)
-  fillRect(g, 2, 2, 3, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 9, 2, 5, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 20, 2, 9, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 2, 18, 3, 7, TILES.TALL_GRASS_A);
-  fillRect(g, 8, 25, 6, 1, TILES.TALL_GRASS_A);
-  fillRect(g, 20, 25, 9, 1, TILES.TALL_GRASS_A);
-  fillRect(g, 29, 4, 3, 8, TILES.TALL_GRASS_A);
-
-  g[12][29] = TILES.SIGN;
+  g[15][40] = TILES.SIGN;
 
   return {
     id: 'glimmer_cavern',
     name: 'Glimmerstone Cavern',
-    subtitle: 'Underground Crystal Mine · Ore & Cave Wildkins',
+    subtitle: 'Underground Crystal Mine · Glowing Shafts & Ore Veins',
     width: w,
     height: h,
     battleBg: 'cave',
     weather: 'fireflies',
     isInterior: false,
-    ambientTint: 0x0b1628,
+    ambientTint: 0x070d1f,
     grid: g,
     warps: [
-      { x: 33, y: 13, targetMap: 'sunlit_clearing', targetX: 2, targetY: 26, targetFacing: 'right' },
-      { x: 33, y: 14, targetMap: 'sunlit_clearing', targetX: 2, targetY: 27, targetFacing: 'right' },
-      { x: 33, y: 15, targetMap: 'sunlit_clearing', targetX: 2, targetY: 28, targetFacing: 'right' },
+      { x: 45, y: 16, targetMap: 'sunlit_clearing', targetX: 2, targetY: 26, targetFacing: 'right' },
+      { x: 45, y: 17, targetMap: 'sunlit_clearing', targetX: 2, targetY: 27, targetFacing: 'right' },
+      { x: 45, y: 18, targetMap: 'sunlit_clearing', targetX: 2, targetY: 28, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -2172,8 +2237,8 @@ function buildGlimmerCavern(): GameMapDef {
         role: 'villager',
         spriteRow: 5,
         spriteId: 5,
-        x: 27,
-        y: 12,
+        x: 37,
+        y: 15,
         facing: 'down',
         lookAround: true,
         dialogue: [
@@ -2186,8 +2251,8 @@ function buildGlimmerCavern(): GameMapDef {
         role: 'villager',
         spriteRow: 5,
         spriteId: 9,
-        x: 17,
-        y: 12,
+        x: 23,
+        y: 16,
         facing: 'down',
         wanderRadius: 1,
         dialogue: [
@@ -2211,12 +2276,12 @@ function buildGlimmerCavern(): GameMapDef {
         role: 'trainer',
         spriteRow: 4,
         spriteId: 4,
-        x: 15,
-        y: 23,
+        x: 23,
+        y: 28,
         facing: 'right',
         patrolPath: [
-          { x: 12, y: 23 },
-          { x: 18, y: 23 },
+          { x: 19, y: 28 },
+          { x: 26, y: 28 },
         ],
         sightRange: 4,
         challengeChance: 0.75,
@@ -2241,8 +2306,8 @@ function buildGlimmerCavern(): GameMapDef {
         role: 'trainer',
         spriteRow: 2,
         spriteId: 11,
-        x: 7,
-        y: 14,
+        x: 11,
+        y: 17,
         facing: 'right',
         lookAround: true,
         sightRange: 4,
@@ -2268,12 +2333,12 @@ function buildGlimmerCavern(): GameMapDef {
         role: 'trainer',
         spriteRow: 3,
         spriteId: 12,
-        x: 16,
-        y: 5,
+        x: 23,
+        y: 7,
         facing: 'down',
         patrolPath: [
-          { x: 14, y: 5 },
-          { x: 19, y: 5 },
+          { x: 20, y: 7 },
+          { x: 26, y: 7 },
         ],
         sightRange: 4,
         challengeChance: 0.85,
@@ -2295,26 +2360,26 @@ function buildGlimmerCavern(): GameMapDef {
       },
     ],
     signs: [
-      { x: 29, y: 12, text: 'GLIMMERSTONE CAVERN — Home to Flarebat, Cragmite, Pebblite & Glimwisp. Talk to Foreman Borin for a Pickaxe!' },
+      { x: 40, y: 15, text: 'GLIMMERSTONE CAVERN — Home to Flarebat, Cragmite, Pebblite & Glimwisp. Talk to Foreman Borin for a Pickaxe! ▶ EAST: Sunlit Clearing.' },
     ],
     pickups: [
-      { id: 'cavern_terra_cores', x: 3, y: 3, itemId: 'terra_core', quantity: 3 },
-      { id: 'cavern_super_tonic', x: 30, y: 5, itemId: 'super_tonic', quantity: 2 },
-      { id: 'cavern_revival_dew', x: 3, y: 24, itemId: 'revival_dew', quantity: 1 },
+      { id: 'cavern_terra_cores', x: 11, y: 8, itemId: 'terra_core', quantity: 3 },
+      { id: 'cavern_super_tonic', x: 35, y: 9, itemId: 'super_tonic', quantity: 2 },
+      { id: 'cavern_revival_dew', x: 11, y: 28, itemId: 'revival_dew', quantity: 1 },
     ],
     oreNodes: [
-      { id: 'cavern_ore_1', x: 25, y: 8, tier: 'cavern' },
-      { id: 'cavern_ore_2', x: 9, y: 5, tier: 'cavern' },
-      { id: 'cavern_ore_3', x: 23, y: 5, tier: 'cavern' },
-      { id: 'cavern_ore_4', x: 8, y: 19, tier: 'cavern' },
-      { id: 'cavern_ore_5', x: 24, y: 19, tier: 'cavern' },
-      { id: 'cavern_ore_6', x: 15, y: 14, tier: 'cavern' },
+      { id: 'cavern_ore_1', x: 33, y: 15, tier: 'cavern' },
+      { id: 'cavern_ore_2', x: 14, y: 7, tier: 'cavern' },
+      { id: 'cavern_ore_3', x: 32, y: 7, tier: 'cavern' },
+      { id: 'cavern_ore_4', x: 11, y: 26, tier: 'cavern' },
+      { id: 'cavern_ore_5', x: 34, y: 27, tier: 'cavern' },
+      { id: 'cavern_ore_6', x: 21, y: 19, tier: 'cavern' },
     ],
     clueSpots: [
       {
         id: 'clue_cavern_plinth',
-        x: 3,
-        y: 12,
+        x: 9,
+        y: 14,
         name: 'Cracked Crystal Plinth',
         style: 'plinth',
         dormantText:
@@ -2345,44 +2410,90 @@ function buildGlimmerCavern(): GameMapDef {
 }
 
 function buildElderGrove(): GameMapDef {
-  const w = 28, h = 24;
+  const w = 40, h = 30;
   const g = makeGrid(w, h, TILES.MOSS_FLOOR);
+  const mossOnly = new Set<number>([TILES.MOSS_FLOOR]);
 
+  // Organic deep ancient pine perimeter
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const wobble = Math.sin(x * 0.4 + y * 0.3) * 0.8 + Math.cos(x * 0.22 - y * 0.45) * 0.7;
+      if (x < 2.2 + wobble || x > w - 3.2 + wobble || y < 2.2 + wobble || y > h - 3.2 + wobble) {
+        g[y][x] = TILES.PINE;
+      }
+    }
+  }
   fillRect(g, 0, 0, w, 2, TILES.PINE);
   fillRect(g, 0, h - 2, w, 2, TILES.PINE);
   fillRect(g, 0, 0, 2, h, TILES.PINE);
   fillRect(g, w - 2, 0, 2, h, TILES.PINE);
 
-  // West entrance from Sunlit Clearing
-  fillRect(g, 0, 11, 2, 3, TILES.DIRT);
+  // Winding forest hollow trail looping around the central Ancient Moss Shrine
+  carveWindingPath(
+    g,
+    [
+      [0, 15],
+      [10, 15],
+      [20, 15],
+      [28, 15],
+    ],
+    1.5,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [10, 15],
+      [10, 8],
+      [20, 7],
+      [29, 8],
+      [29, 15],
+    ],
+    1.35,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [10, 15],
+      [10, 22],
+      [20, 23],
+      [29, 22],
+      [29, 15],
+    ],
+    1.35,
+    TILES.DIRT,
+  );
 
-  // Winding forest hollow trail & central moss shrine
-  fillRect(g, 2, 11, 10, 3, TILES.DIRT);
-  fillRect(g, 6, 5, 3, 14, TILES.DIRT);
-  fillRect(g, 6, 5, 13, 2, TILES.DIRT);
-  fillRect(g, 6, 17, 13, 2, TILES.DIRT);
-  fillRect(g, 17, 5, 2, 14, TILES.DIRT);
+  // Clean west exit back to Sunlit Clearing
+  fillRect(g, 0, 14, 3, 3, TILES.DIRT);
 
-  fillRect(g, 11, 9, 6, 6, TILES.COBBLE);
-  fillRect(g, 12, 10, 4, 4, TILES.MOSS_FLOOR);
-  g[9][14] = TILES.WAYSTONE;
+  // Central Ancient Moss Shrine circular platform & single Waystone Obelisk
+  carveOrganicBlob(g, 20, 14.5, 5.2, 4.0, TILES.COBBLE, 6.1);
+  carveOrganicBlob(g, 20, 14.5, 3.2, 2.4, TILES.MOSS_FLOOR, 6.2);
+  g[14][20] = TILES.WAYSTONE;
 
-  // Forest spring pond in eastern alcove
-  fillRect(g, 21, 9, 4, 6, TILES.WATER_A);
-  g[10][4] = TILES.SIGN;
-  g[8][10] = TILES.ROCK; g[16][10] = TILES.ROCK;
+  // Lush curving emerald forest spring pond on the eastern side
+  carveOrganicBlob(g, 33.5, 15.5, 3.6, 4.8, TILES.WATER_A, 6.3);
 
-  // Deep mossy tall grass pockets
-  fillRect(g, 3, 3, 7, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 12, 2, 13, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 15, 2, 6, TILES.TALL_GRASS_A);
-  fillRect(g, 9, 19, 15, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 20, 5, 5, 3, TILES.TALL_GRASS_A);
+  // Organic mossy tall grass groves
+  carveOrganicBlob(g, 6.5, 6.5, 3.6, 2.8, TILES.TALL_GRASS_A, 6.4, mossOnly);
+  carveOrganicBlob(g, 20, 3.8, 6.5, 1.8, TILES.TALL_GRASS_A, 6.5, mossOnly);
+  carveOrganicBlob(g, 6.5, 23.5, 3.6, 3.0, TILES.TALL_GRASS_A, 6.6, mossOnly);
+  carveOrganicBlob(g, 20, 26.2, 7.2, 2.0, TILES.TALL_GRASS_A, 6.7, mossOnly);
+  carveOrganicBlob(g, 33, 6.5, 3.6, 2.6, TILES.TALL_GRASS_A, 6.8, mossOnly);
+  carveOrganicBlob(g, 33, 24.0, 3.6, 2.6, TILES.TALL_GRASS_A, 6.9, mossOnly);
+
+  g[13][5] = TILES.SIGN;
+  g[11][14] = TILES.ROCK;
+  g[18][14] = TILES.ROCK;
+  g[11][26] = TILES.FLOWERS;
+  g[18][26] = TILES.FLOWERS;
 
   return {
     id: 'elder_grove',
     name: 'Elder Moss Hollow',
-    subtitle: 'Clearing East · Firefly Sanctuary',
+    subtitle: 'Clearing East · Ancient Firefly Shrine',
     width: w,
     height: h,
     battleBg: 'woods',
@@ -2391,9 +2502,9 @@ function buildElderGrove(): GameMapDef {
     ambientTint: 0x09242a,
     grid: g,
     warps: [
-      { x: 0, y: 11, targetMap: 'sunlit_clearing', targetX: 53, targetY: 26, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'sunlit_clearing', targetX: 53, targetY: 27, targetFacing: 'left' },
-      { x: 0, y: 13, targetMap: 'sunlit_clearing', targetX: 53, targetY: 28, targetFacing: 'left' },
+      { x: 0, y: 14, targetMap: 'sunlit_clearing', targetX: 53, targetY: 26, targetFacing: 'left' },
+      { x: 0, y: 15, targetMap: 'sunlit_clearing', targetX: 53, targetY: 27, targetFacing: 'left' },
+      { x: 0, y: 16, targetMap: 'sunlit_clearing', targetX: 53, targetY: 28, targetFacing: 'left' },
     ],
     npcs: [
       {
@@ -2402,8 +2513,8 @@ function buildElderGrove(): GameMapDef {
         role: 'villager',
         spriteRow: 1,
         spriteId: 5,
-        x: 13,
-        y: 12,
+        x: 19,
+        y: 16,
         facing: 'left',
         lookAround: true,
         dialogue: [
@@ -2417,12 +2528,12 @@ function buildElderGrove(): GameMapDef {
         role: 'trainer',
         spriteRow: 3,
         spriteId: 12,
-        x: 16,
-        y: 17,
+        x: 22,
+        y: 23,
         facing: 'up',
         patrolPath: [
-          { x: 13, y: 17 },
-          { x: 17, y: 17 },
+          { x: 17, y: 23 },
+          { x: 24, y: 23 },
         ],
         sightRange: 4,
         challengeChance: 0.75,
@@ -2447,8 +2558,8 @@ function buildElderGrove(): GameMapDef {
         role: 'trainer',
         spriteRow: 2,
         spriteId: 8,
-        x: 10,
-        y: 6,
+        x: 15,
+        y: 8,
         facing: 'right',
         lookAround: true,
         sightRange: 4,
@@ -2470,21 +2581,22 @@ function buildElderGrove(): GameMapDef {
       },
     ],
     signs: [
-      { x: 4, y: 10, text: 'ELDER MOSS HOLLOW — Ancient side grove where clearing and deep-woods Wildkins mingle. ◀ WEST: Sunlit Clearing.' },
+      { x: 5, y: 13, text: 'ELDER MOSS HOLLOW — Ancient side grove where clearing and deep-woods Wildkins mingle. ◀ WEST: Sunlit Clearing.' },
     ],
     pickups: [
-      { id: 'grove_dusk_cores', x: 22, y: 4, itemId: 'dusk_core', quantity: 3 },
-      { id: 'grove_revival_dew', x: 22, y: 20, itemId: 'revival_dew', quantity: 1 },
-      { id: 'grove_harmonic_stone', x: 14, y: 13, itemId: 'dusk_core', quantity: 2 },
+      { id: 'grove_dusk_cores', x: 33, y: 5, itemId: 'dusk_core', quantity: 3 },
+      { id: 'grove_revival_dew', x: 33, y: 25, itemId: 'revival_dew', quantity: 1 },
+      { id: 'grove_harmonic_stone', x: 20, y: 17, itemId: 'dusk_core', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'grove_ore_1', x: 10, y: 15, tier: 'cavern' },
+      { id: 'grove_ore_1', x: 13, y: 20, tier: 'cavern' },
+      { id: 'grove_ore_2', x: 28, y: 10, tier: 'cavern' },
     ],
     clueSpots: [
       {
         id: 'clue_elder_relay',
-        x: 10,
-        y: 10,
+        x: 15,
+        y: 12,
         name: 'Syndicate Listening Relay',
         style: 'relay',
         dormantText:
@@ -2494,8 +2606,8 @@ function buildElderGrove(): GameMapDef {
       },
       {
         id: 'clue_elder_vault',
-        x: 22,
-        y: 8,
+        x: 33,
+        y: 9,
         name: 'Sealed Surveyor’s Vault',
         style: 'lockbox',
         dormantText:
@@ -2661,10 +2773,10 @@ function buildWhisperingWoods(): GameMapDef {
       { x: 26, y: 43, targetMap: 'sunlit_clearing', targetX: 27, targetY: 2, targetFacing: 'down' },
       { x: 27, y: 43, targetMap: 'sunlit_clearing', targetX: 28, targetY: 2, targetFacing: 'down' },
       { x: 28, y: 43, targetMap: 'sunlit_clearing', targetX: 29, targetY: 2, targetFacing: 'down' },
-      { x: 25, y: 0, targetMap: 'millbrook_town', targetX: 11, targetY: 20, targetFacing: 'up' },
-      { x: 26, y: 0, targetMap: 'millbrook_town', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 27, y: 0, targetMap: 'millbrook_town', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 28, y: 0, targetMap: 'millbrook_town', targetX: 14, targetY: 20, targetFacing: 'up' },
+      { x: 25, y: 0, targetMap: 'millbrook_town', targetX: 20, targetY: 32, targetFacing: 'up' },
+      { x: 26, y: 0, targetMap: 'millbrook_town', targetX: 21, targetY: 32, targetFacing: 'up' },
+      { x: 27, y: 0, targetMap: 'millbrook_town', targetX: 22, targetY: 32, targetFacing: 'up' },
+      { x: 28, y: 0, targetMap: 'millbrook_town', targetX: 23, targetY: 32, targetFacing: 'up' },
       { x: 15, y: 17, targetMap: 'woods_hermit_cabin', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 16, y: 17, targetMap: 'woods_hermit_cabin', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
@@ -2848,82 +2960,136 @@ function buildWhisperingWoods(): GameMapDef {
 }
 
 function buildMillbrookTown(): GameMapDef {
-  const w = 26, h = 22;
+  const w = 44, h = 34;
   const g = makeGrid(w, h, TILES.GRASS);
 
+  // Organic lush woodland perimeter hugging Millbrook's river valley
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const wobble = Math.sin(x * 0.35 + y * 0.28) * 0.7;
+      if (x < 2 + wobble || x > w - 3 + wobble || y < 2 + wobble || y > h - 3 + wobble) {
+        g[y][x] = TILES.TREE;
+      }
+    }
+  }
   fillRect(g, 0, 0, w, 2, TILES.TREE);
   fillRect(g, 0, h - 2, w, 2, TILES.TREE);
   fillRect(g, 0, 0, 2, h, TILES.TREE);
   fillRect(g, w - 2, 0, 2, h, TILES.TREE);
 
-  // South entrance from Whispering Woods & East exit to Rustcanyon Trail!
-  fillRect(g, 11, h - 2, 4, 2, TILES.DIRT);
-  fillRect(g, w - 2, 10, 2, 3, TILES.DIRT);
+  // Iconic Winding Millbrook River splitting the city cleanly east-to-west (matches Atlas twin-waterwheel river city!)
+  carveWindingPath(
+    g,
+    [
+      [0, 22],
+      [9, 23],
+      [18, 22],
+      [27, 23],
+      [36, 22],
+      [43, 21],
+    ],
+    2.1,
+    TILES.WATER_A,
+  );
 
-  // Sandstone Millbrook town square
-  fillRect(g, 11, 8, 4, 12, TILES.COBBLE);
-  fillRect(g, 5, 10, 19, 3, TILES.COBBLE);
-  fillRect(g, 6, 8, 2, 2, TILES.COBBLE);
-  fillRect(g, 18, 8, 2, 2, TILES.COBBLE);
+  // South entrance from Whispering Woods & East road to Rustcanyon Trail
+  fillRect(g, 20, h - 4, 4, 4, TILES.DIRT);
+  fillRect(g, w - 4, 15, 4, 3, TILES.DIRT);
 
-  // Verdant Trial Sanctum (Northwest: centered 2-tile door at x=6..7, y=7)
-  fillRect(g, 4, 4, 6, 2, TILES.ROOF_GREEN);
-  fillRect(g, 4, 6, 6, 2, TILES.WALL_WIN);
-  g[7][6] = TILES.DOOR;
-  g[7][7] = TILES.DOOR;
+  // Grand Millbrook Cobblestone Town Square (North Riverfront) & South Market Quay
+  carveOrganicBlob(g, 22, 14.5, 13.5, 5.2, TILES.COBBLE, 7.1);
+  fillRect(g, 8, 12, 28, 6, TILES.COBBLE);
+  fillRect(g, 28, 15, 14, 3, TILES.COBBLE);
+  fillRect(g, 11, 26, 22, 4, TILES.COBBLE);
+  fillRect(g, 20, 26, 4, 6, TILES.COBBLE);
 
-  // Millbrook Emergency Clinic (Northeast: ER-style healing center, centered 2-tile door at x=18..19, y=7!)
-  fillRect(g, 16, 4, 6, 2, TILES.ROOF_RED);
-  fillRect(g, 16, 6, 6, 2, TILES.WALL_WIN);
-  g[7][18] = TILES.DOOR;
-  g[7][19] = TILES.DOOR;
+  // Twin Wide Wooden & Stone Bridges spanning the Millbrook River (flanking the Twin Waterwheels!)
+  for (let y = 19; y <= 26; y++) {
+    for (let x = 13; x <= 15; x++) {
+      if (g[y]?.[x] === TILES.WATER_A) g[y][x] = TILES.BRIDGE;
+      else if (y === 19 || y === 26) g[y][x] = TILES.COBBLE;
+    }
+    for (let x = 28; x <= 30; x++) {
+      if (g[y]?.[x] === TILES.WATER_A) g[y][x] = TILES.BRIDGE;
+      else if (y === 19 || y === 26) g[y][x] = TILES.COBBLE;
+    }
+  }
+  // Connect both bridges cleanly to the north & south cobblestone boulevards
+  fillRect(g, 13, 17, 3, 3, TILES.COBBLE);
+  fillRect(g, 28, 17, 3, 3, TILES.COBBLE);
+  fillRect(g, 13, 25, 3, 3, TILES.COBBLE);
+  fillRect(g, 28, 25, 3, 3, TILES.COBBLE);
 
-  // Millbrook Collector's Cottage (North-Center: cozy enterable home between Sanctum & Clinic, door at x=12..13, y=7!)
-  fillRect(g, 10, 5, 5, 2, TILES.ROOF_GREEN);
-  fillRect(g, 10, 7, 5, 1, TILES.WALL_WIN);
-  g[7][12] = TILES.DOOR;
-  g[7][13] = TILES.DOOR;
+  // Verdant Trial Sanctum (Grand domed green-roofed Sanctum on NW terrace: door at x=10..11, y=10)
+  fillRect(g, 8, 6, 6, 3, TILES.ROOF_GREEN);
+  fillRect(g, 8, 9, 6, 2, TILES.WALL_WIN);
+  g[10][10] = TILES.DOOR;
+  g[10][11] = TILES.DOOR;
+  fillRect(g, 9, 11, 4, 2, TILES.COBBLE);
 
-  // Millbrook Outfitter Supply Shop (Southwest: door at x=6, y=17!)
-  fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
-  fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
-  g[17][6] = TILES.DOOR;
-  fillRect(g, 6, 18, 6, 1, TILES.COBBLE);
+  // Millbrook Collector's Cottage (North-Center between Sanctum & Clinic: door at x=21..22, y=9)
+  fillRect(g, 19, 6, 5, 3, TILES.ROOF_GREEN);
+  fillRect(g, 19, 9, 5, 1, TILES.WALL_WIN);
+  g[9][21] = TILES.DOOR;
+  g[9][22] = TILES.DOOR;
+  fillRect(g, 20, 10, 4, 2, TILES.COBBLE);
 
-  // Millbrook Canal & Bridge (South-East)
-  fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
-  fillRect(g, 18, 15, 2, 4, TILES.BRIDGE);
+  // Millbrook Emergency Clinic (Northeast terrace: door at x=30..31, y=10)
+  fillRect(g, 28, 6, 6, 3, TILES.ROOF_RED);
+  fillRect(g, 28, 9, 6, 2, TILES.WALL_WIN);
+  g[10][30] = TILES.DOOR;
+  g[10][31] = TILES.DOOR;
+  fillRect(g, 29, 11, 4, 2, TILES.COBBLE);
 
-  // Plaza Waystone & Vault Terminal right outdoors for fast MMO convenience!
-  g[11][12] = TILES.WAYSTONE;
-  g[9][15] = TILES.VAULT_PC;
-  g[8][9] = TILES.SIGN;
-  g[9][22] = TILES.SIGN;
+  // Millbrook Outfitter Supply Shop (South-West river bank: door at x=9, y=29)
+  fillRect(g, 7, 26, 5, 3, TILES.ROOF_BLUE);
+  fillRect(g, 7, 29, 5, 1, TILES.WALL_WIN);
+  g[29][9] = TILES.DOOR;
+  fillRect(g, 8, 30, 6, 1, TILES.COBBLE);
+
+  // Millbrook Riverside Millhouse Cottage (South-East river bank: door at x=34..35, y=29)
+  fillRect(g, 32, 26, 5, 3, TILES.ROOF_GREEN);
+  fillRect(g, 32, 29, 5, 1, TILES.WALL_WIN);
+  g[29][34] = TILES.DOOR;
+  g[29][35] = TILES.DOOR;
+  fillRect(g, 31, 30, 6, 1, TILES.COBBLE);
+
+  // Plaza Waystone Obelisk & Vault Terminal right in the grand central river square!
+  g[14][22] = TILES.WAYSTONE;
+  g[13][26] = TILES.VAULT_PC;
+  g[12][15] = TILES.SIGN;
+  g[14][38] = TILES.SIGN;
+  g[26][18] = TILES.FLOWERS;
+  g[26][25] = TILES.FLOWERS;
+  g[18][9] = TILES.FLOWERS;
+  g[18][34] = TILES.FLOWERS;
 
   return {
     id: 'millbrook_town',
     name: 'Millbrook Town',
-    subtitle: 'Zone 2 Hub · Verdant Sanctum',
+    subtitle: 'Zone 2 River City · Twin Waterwheels & Verdant Sanctum',
     width: w,
     height: h,
     battleBg: 'meadow',
     isInterior: false,
     grid: g,
     warps: [
-      { x: 11, y: 21, targetMap: 'whispering_woods', targetX: 25, targetY: 2, targetFacing: 'down' },
-      { x: 12, y: 21, targetMap: 'whispering_woods', targetX: 26, targetY: 2, targetFacing: 'down' },
-      { x: 13, y: 21, targetMap: 'whispering_woods', targetX: 27, targetY: 2, targetFacing: 'down' },
-      { x: 14, y: 21, targetMap: 'whispering_woods', targetX: 28, targetY: 2, targetFacing: 'down' },
-      { x: 6, y: 7, targetMap: 'millbrook_sanctum', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 7, y: 7, targetMap: 'millbrook_sanctum', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 18, y: 7, targetMap: 'healing_clinic', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 19, y: 7, targetMap: 'healing_clinic', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 12, y: 7, targetMap: 'millbrook_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 13, y: 7, targetMap: 'millbrook_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 25, y: 10, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 10, targetFacing: 'right' },
-      { x: 25, y: 11, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 25, y: 12, targetMap: 'rustcanyon_trail', targetX: 1, targetY: 12, targetFacing: 'right' },
+      { x: 20, y: 33, targetMap: 'whispering_woods', targetX: 25, targetY: 2, targetFacing: 'down' },
+      { x: 21, y: 33, targetMap: 'whispering_woods', targetX: 26, targetY: 2, targetFacing: 'down' },
+      { x: 22, y: 33, targetMap: 'whispering_woods', targetX: 27, targetY: 2, targetFacing: 'down' },
+      { x: 23, y: 33, targetMap: 'whispering_woods', targetX: 28, targetY: 2, targetFacing: 'down' },
+      { x: 10, y: 10, targetMap: 'millbrook_sanctum', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 11, y: 10, targetMap: 'millbrook_sanctum', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 30, y: 10, targetMap: 'healing_clinic', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 31, y: 10, targetMap: 'healing_clinic', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 21, y: 9, targetMap: 'millbrook_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 22, y: 9, targetMap: 'millbrook_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 9, y: 29, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 34, y: 29, targetMap: 'millbrook_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 35, y: 29, targetMap: 'millbrook_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 43, y: 15, targetMap: 'rustcanyon_trail', targetX: 2, targetY: 16, targetFacing: 'right' },
+      { x: 43, y: 16, targetMap: 'rustcanyon_trail', targetX: 2, targetY: 17, targetFacing: 'right' },
+      { x: 43, y: 17, targetMap: 'rustcanyon_trail', targetX: 2, targetY: 18, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -2931,37 +3097,64 @@ function buildMillbrookTown(): GameMapDef {
         name: 'Scout Tessa',
         role: 'villager',
         spriteRow: 4,
-        x: 10,
-        y: 13,
+        x: 19,
+        y: 16,
         facing: 'right',
         dialogue: [
-          'Welcome to Millbrook Town! Heal up at the Emergency Clinic to the northeast, or stock up on Prisms and Shards at the Supply Shop to the southwest!',
+          'Welcome to Millbrook Town! Heal up at the Emergency Clinic to the northeast, cross the twin waterwheel bridges to the South Market Outfitter, or challenge Warden Lyra in the Verdant Sanctum!',
         ],
         dialogueByRank: {
           seeker: [
-            'Welcome to Millbrook, Seeker {name}! Challenge Warden Lyra inside the green-roofed Verdant Sanctum to earn Binder rank and open the eastern road to Rustcanyon!',
+            'Welcome to Millbrook, Seeker {name}! Challenge Warden Lyra inside the domed Verdant Sanctum to the northwest to earn Binder rank and open the eastern road to Redmesa & Rustcanyon!',
           ],
           binder: [
-            'Binder {name}! Millbrook is buzzing over your duel with Warden Lyra—the eastern canyon pass to Rustcanyon is open for you now!',
+            'Binder {name}! Millbrook is buzzing over your duel with Warden Lyra—the eastern canyon pass to Redmesa & Rustcanyon is open for you now!',
           ],
           vanguard: [
-            'Vanguard {name}! You’re already a household name from Millbrook all the way to Sunken Coast!',
+            'Vanguard {name}! You’re already a household name from Millbrook all the way to Tideport!',
           ],
           warden: [
             'Warden {name}—Millbrook salutes you! Warden Lyra herself says you’ve surpassed every expectation.',
           ],
           grand_warden: [
-            'Grand Warden {name}!! Millbrook’s waterwheels practically spin faster when a legend walks through the square!',
+            'Grand Warden {name}!! Millbrook’s twin waterwheels practically spin faster when a legend walks through the square!',
           ],
         },
       },
+      {
+        id: 'millbrook_miller',
+        name: 'Miller Owen',
+        role: 'villager',
+        spriteRow: 5,
+        spriteId: 6,
+        x: 22,
+        y: 19,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Hear those twin waterwheels turning? Millbrook’s river runs straight down from the Frostspire snowmelt all the way out to the western sea!',
+        ],
+      },
+      {
+        id: 'millbrook_angler',
+        name: 'Riverfolk Mae',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 7,
+        x: 34,
+        y: 19,
+        facing: 'down',
+        dialogue: [
+          'Cast a line right off Millbrook’s stone riverbank! Big River Bass and even rare Ripjaw swim beneath the waterwheel current.',
+        ],
+      },
     ],
     signs: [
-      { x: 9, y: 8, text: 'MILLBROOK VERDANT SANCTUM — Challenge Warden Lyra for the Millbrook Verdant Sigil!' },
-      { x: 22, y: 9, text: 'EAST: RUSTCANYON TRAIL — Home to Cragmite, Flarebat, Burrowmaw, Gearhound & Warden Brockton!' },
+      { x: 15, y: 12, text: 'MILLBROOK VERDANT SANCTUM — Challenge Warden Lyra for the Millbrook Verdant Sigil!' },
+      { x: 38, y: 14, text: 'EAST: REDMESA & RUSTCANYON TRAIL — Home to Cragmite, Flarebat, Burrowmaw, Gearhound & Warden Brockton!' },
     ],
     pickups: [
-      { id: 'millbrook_tide_shard', x: 22, y: 14, itemId: 'tide_shard', quantity: 1 },
+      { id: 'millbrook_tide_shard', x: 38, y: 28, itemId: 'tide_shard', quantity: 1 },
     ],
     encounters: [],
     waterEncounters: [
@@ -2998,8 +3191,8 @@ function buildMillbrookSanctum(): GameMapDef {
     isInterior: true,
     grid: g,
     warps: [
-      { x: 6, y: 11, targetMap: 'millbrook_town', targetX: 6, targetY: 8, targetFacing: 'down' },
-      { x: 7, y: 11, targetMap: 'millbrook_town', targetX: 6, targetY: 8, targetFacing: 'down' },
+      { x: 6, y: 11, targetMap: 'millbrook_town', targetX: 10, targetY: 11, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: 'millbrook_town', targetX: 11, targetY: 11, targetFacing: 'down' },
     ],
     npcs: [
       {
@@ -3016,7 +3209,7 @@ function buildMillbrookSanctum(): GameMapDef {
           'Fire and Wind strike deep against my woodland guardians—show me your mastery to earn the Millbrook Verdant Sigil!',
         ],
         afterDefeatDialogue: [
-          'Magnificent! Your bond with your Wildkins shines like sunlight through ancient oaks. Next, head east into Rustcanyon Trail!',
+          'Magnificent! Your bond with your Wildkins shines like sunlight through ancient oaks. Next, head east into Redmesa & Rustcanyon Trail!',
         ],
         trainerTeam: [
           { speciesId: 'fungaloo', level: 11 },
@@ -3034,67 +3227,126 @@ function buildMillbrookSanctum(): GameMapDef {
 }
 
 function buildRustcanyonTrail(): GameMapDef {
-  const w = 26, h = 22;
-  const g = makeGrid(w, h, TILES.DIRT);
+  const w = 46, h = 34;
+  const g = makeGrid(w, h, TILES.GRASS);
+  const mesaOnly = new Set<number>([TILES.GRASS]);
 
-  // Canyon Red-Rock Spires & Cliffs Perimeter
+  // Organic terracotta red-rock mesa cliffs surrounding the canyon basin
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const wobble = Math.sin(x * 0.32 + y * 0.25) * 0.9;
+      if (x < 2.2 + wobble || x > w - 3.2 + wobble || y < 2.2 + wobble || y > h - 3.2 + wobble) {
+        g[y][x] = TILES.ROCK;
+      }
+    }
+  }
   fillRect(g, 0, 0, w, 2, TILES.ROCK);
   fillRect(g, 0, h - 2, w, 2, TILES.ROCK);
   fillRect(g, 0, 0, 2, h, TILES.ROCK);
   fillRect(g, w - 2, 0, 2, h, TILES.ROCK);
 
-  // West entrance from Millbrook Town & East exit to Bogveil Marsh!
-  fillRect(g, 0, 10, 3, 3, TILES.DIRT);
-  fillRect(g, w - 3, 10, 3, 3, TILES.DIRT);
+  // Winding red-sand canyon roads passing beneath natural sandstone arches into Redmesa Adobe Town!
+  carveWindingPath(
+    g,
+    [
+      [0, 17],
+      [11, 17],
+      [21, 16],
+      [33, 16],
+      [45, 17],
+    ],
+    1.8,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [11, 17],
+      [11, 9],
+      [21, 8],
+      [28, 12],
+    ],
+    1.5,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [11, 17],
+      [11, 26],
+      [22, 26],
+      [31, 22],
+    ],
+    1.5,
+    TILES.DIRT,
+  );
 
-  // Redmesa Adobe Settlement Plaza & Waystone (East side matching Solara continent map!)
-  fillRect(g, 16, 6, 8, 8, TILES.COBBLE);
-  g[9][19] = TILES.WAYSTONE;
+  // Clean West & East Canyon Passes
+  fillRect(g, 0, 16, 4, 3, TILES.DIRT);
+  fillRect(g, w - 4, 16, 4, 3, TILES.DIRT);
 
-  // Redmesa Adobe Sanctuary (NE plateau: door at x=19..20, y=5 -> warps to sanctuary_lodge!)
-  fillRect(g, 18, 2, 5, 3, TILES.ROOF_RED);
-  fillRect(g, 18, 5, 5, 1, TILES.WALL_WIN);
-  g[5][19] = TILES.DOOR;
-  g[5][20] = TILES.DOOR;
+  // Redmesa Adobe Pueblo Town & Sandstone Bazaar Plaza (East Plateau matching Atlas!)
+  carveOrganicBlob(g, 33, 16, 8.8, 7.6, TILES.COBBLE, 9.1);
+  g[15][33] = TILES.WAYSTONE;
 
-  // Redmesa Adobe Outfitter (SE plateau: door at x=19..20, y=18 -> warps to outfitter_shop!)
-  fillRect(g, 18, 15, 5, 3, TILES.ROOF_RED);
-  fillRect(g, 18, 18, 5, 1, TILES.WALL_WIN);
-  g[18][19] = TILES.DOOR;
-  g[18][20] = TILES.DOOR;
-  fillRect(g, 17, 19, 6, 1, TILES.COBBLE);
-  fillRect(g, 18, 13, 3, 2, TILES.COBBLE);
+  // Redmesa Adobe Sanctuary (NE Pueblo: door at x=33..34, y=8 -> sanctuary_lodge)
+  fillRect(g, 31, 5, 6, 3, TILES.ROOF_RED);
+  fillRect(g, 31, 8, 6, 1, TILES.WALL_WIN);
+  g[8][33] = TILES.DOOR;
+  g[8][34] = TILES.DOOR;
+  fillRect(g, 32, 9, 4, 2, TILES.COBBLE);
 
-  // Tall Canyon Brush Encounter Zones
-  fillRect(g, 4, 3, 8, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 4, 14, 9, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 13, 3, 4, 3, TILES.TALL_GRASS_A);
+  // Redmesa Adobe Outfitter (SE Pueblo: door at x=33..34, y=26 -> outfitter_shop)
+  fillRect(g, 31, 23, 6, 3, TILES.ROOF_RED);
+  fillRect(g, 31, 26, 6, 1, TILES.WALL_WIN);
+  g[26][33] = TILES.DOOR;
+  g[26][34] = TILES.DOOR;
+  fillRect(g, 32, 22, 4, 2, TILES.COBBLE);
+  fillRect(g, 31, 27, 6, 2, TILES.COBBLE);
 
-  // Canyon Boulders & Landmarks
-  g[10][8] = TILES.ROCK; g[11][8] = TILES.ROCK;
-  g[8][12] = TILES.ROCK; g[13][13] = TILES.ROCK;
-  g[9][4] = TILES.SIGN;
+  // Redmesa West Pueblo Villa (NW Bazaar edge: door at x=25..26, y=10 -> sanctuary_lodge)
+  fillRect(g, 24, 7, 5, 3, TILES.ROOF_RED);
+  fillRect(g, 24, 10, 5, 1, TILES.WALL_WIN);
+  g[10][25] = TILES.DOOR;
+  g[10][26] = TILES.DOOR;
+  fillRect(g, 24, 11, 5, 2, TILES.COBBLE);
+
+  // Golden dry canyon brush encounter patches
+  carveOrganicBlob(g, 7, 6.5, 4.2, 3.0, TILES.TALL_GRASS_A, 9.2, mesaOnly);
+  carveOrganicBlob(g, 16, 4.8, 5.2, 2.2, TILES.TALL_GRASS_A, 9.3, mesaOnly);
+  carveOrganicBlob(g, 7, 27.5, 4.4, 3.0, TILES.TALL_GRASS_A, 9.4, mesaOnly);
+  carveOrganicBlob(g, 17, 29.2, 5.8, 2.2, TILES.TALL_GRASS_A, 9.5, mesaOnly);
+  carveOrganicBlob(g, 18, 19.5, 3.4, 2.8, TILES.TALL_GRASS_A, 9.6, mesaOnly);
+
+  // Scattered canyon boulders & trail signpost
+  g[13][14] = TILES.ROCK;
+  g[21][14] = TILES.ROCK;
+  g[12][20] = TILES.ROCK;
+  g[22][23] = TILES.ROCK;
+  g[15][6] = TILES.SIGN;
 
   return {
     id: 'rustcanyon_trail',
     name: 'Rustcanyon Trail · Redmesa',
-    subtitle: 'Zone 3 · Redmesa Adobe Town & Quartz Mesa',
+    subtitle: 'Zone 3 · Redmesa Adobe Town, Sandstone Arches & Bazaar',
     width: w,
     height: h,
     battleBg: 'canyon',
     isInterior: false,
     grid: g,
     warps: [
-      { x: 0, y: 10, targetMap: 'millbrook_town', targetX: 24, targetY: 10, targetFacing: 'left' },
-      { x: 0, y: 11, targetMap: 'millbrook_town', targetX: 24, targetY: 11, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'millbrook_town', targetX: 24, targetY: 12, targetFacing: 'left' },
-      { x: 25, y: 10, targetMap: 'bogveil_marsh', targetX: 1, targetY: 10, targetFacing: 'right' },
-      { x: 25, y: 11, targetMap: 'bogveil_marsh', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 25, y: 12, targetMap: 'bogveil_marsh', targetX: 1, targetY: 12, targetFacing: 'right' },
-      { x: 19, y: 5, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 20, y: 5, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 19, y: 18, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 20, y: 18, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 0, y: 16, targetMap: 'millbrook_town', targetX: 41, targetY: 15, targetFacing: 'left' },
+      { x: 0, y: 17, targetMap: 'millbrook_town', targetX: 41, targetY: 16, targetFacing: 'left' },
+      { x: 0, y: 18, targetMap: 'millbrook_town', targetX: 41, targetY: 17, targetFacing: 'left' },
+      { x: 45, y: 16, targetMap: 'bogveil_marsh', targetX: 2, targetY: 16, targetFacing: 'right' },
+      { x: 45, y: 17, targetMap: 'bogveil_marsh', targetX: 2, targetY: 17, targetFacing: 'right' },
+      { x: 45, y: 18, targetMap: 'bogveil_marsh', targetX: 2, targetY: 18, targetFacing: 'right' },
+      { x: 33, y: 8, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 34, y: 8, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 33, y: 26, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 34, y: 26, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 25, y: 10, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 26, y: 10, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3102,14 +3354,16 @@ function buildRustcanyonTrail(): GameMapDef {
         name: 'Miner Cole',
         role: 'trainer',
         spriteRow: 5,
-        x: 11,
-        y: 11,
+        x: 15,
+        y: 17,
         facing: 'left',
+        sightRange: 4,
+        challengeChance: 0.75,
         dialogue: [
-          'Rustcanyon’s quartz air makes our Earth and Metal Wildkins tough as bedrock! Ready to rumble?',
+          'Rustcanyon’s quartz air makes our Earth and Metal Wildkins tough as bedrock! Ready to rumble beneath the sandstone arches?',
         ],
         afterDefeatDialogue: [
-          'Whew, you cracked my armor wide open! Warden Brockton is waiting over at the eastern Canyon Outpost.',
+          'Whew, you cracked my armor wide open! Warden Brockton is waiting ahead in Redmesa’s Sandstone Bazaar.',
         ],
         trainerTeam: [
           { speciesId: 'cragmite', level: 13 },
@@ -3118,19 +3372,46 @@ function buildRustcanyonTrail(): GameMapDef {
         rewardGold: 540,
       },
       {
+        id: 'trainer_diego',
+        name: 'Mesa Ranger Diego',
+        role: 'trainer',
+        spriteRow: 4,
+        spriteId: 10,
+        x: 17,
+        y: 8,
+        facing: 'down',
+        patrolPath: [
+          { x: 14, y: 8 },
+          { x: 20, y: 8 },
+        ],
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'The upper red-rock arch overlooks the whole Redmesa valley! Let’s see if your team can handle mesa heat!',
+        ],
+        afterDefeatDialogue: [
+          'Solid clash! Check the canyon rim rocks around here—they’re packed with deep quartz veins.',
+        ],
+        trainerTeam: [
+          { speciesId: 'sandskink', level: 13 },
+          { speciesId: 'cactusk', level: 14 },
+        ],
+        rewardGold: 580,
+      },
+      {
         id: 'warden_brockton',
         name: 'Warden Brockton',
         role: 'warden',
         spriteRow: 1,
-        x: 19,
-        y: 11,
+        x: 33,
+        y: 18,
         facing: 'left',
         dialogue: [
-          'Ha! You made it all the way to Rustcanyon Outpost! I’m Warden Brockton, Master of Solara’s Mesa.',
+          'Ha! You made it all the way to Redmesa Pueblo! I’m Warden Brockton, Master of Solara’s Mesa.',
           'Bring Water, Grass, or Fighting power—defeat my Canyon team to claim the Rustcanyon Terra Sigil!',
         ],
         afterDefeatDialogue: [
-          'Outstanding! You’ve earned the Rustcanyon Terra Sigil! Head east into the mist of Bogveil Marsh to challenge Warden Vespera next!',
+          'Outstanding! You’ve earned the Rustcanyon Terra Sigil! Head east into the mist of Mirehaven & Bogveil Marsh to challenge Warden Vespera next!',
         ],
         trainerTeam: [
           { speciesId: 'flarebat', level: 15 },
@@ -3142,17 +3423,19 @@ function buildRustcanyonTrail(): GameMapDef {
       },
     ],
     signs: [
-      { x: 4, y: 9, text: 'RUSTCANYON TRAIL (Lv. 11–16) — Watch out for Cragmite, Flarebat, Burrowmaw, Volthare, Gearhound & rare Basaltitan!' },
+      { x: 6, y: 15, text: 'REDMESA & RUSTCANYON TRAIL (Lv. 11–16) — Natural Sandstone Arches, Adobe Bazaar & Deep Quartz Veins!' },
     ],
     pickups: [
-      { id: 'canyon_volt_shard', x: 6, y: 4, itemId: 'volt_shard', quantity: 1 },
-      { id: 'canyon_terra_cores', x: 15, y: 17, itemId: 'terra_core', quantity: 3 },
+      { id: 'canyon_volt_shard', x: 7, y: 7, itemId: 'volt_shard', quantity: 1 },
+      { id: 'canyon_terra_cores', x: 22, y: 26, itemId: 'terra_core', quantity: 3 },
     ],
     oreNodes: [
-      { id: 'canyon_ore_1', x: 7, y: 10, tier: 'deep' },
-      { id: 'canyon_ore_2', x: 13, y: 8, tier: 'deep' },
-      { id: 'canyon_ore_3', x: 14, y: 13, tier: 'deep' },
-      { id: 'canyon_ore_4', x: 22, y: 14, tier: 'deep' },
+      { id: 'canyon_ore_1', x: 11, y: 13, tier: 'deep' },
+      { id: 'canyon_ore_2', x: 19, y: 12, tier: 'deep' },
+      { id: 'canyon_ore_3', x: 14, y: 24, tier: 'deep' },
+      { id: 'canyon_ore_4', x: 26, y: 22, tier: 'deep' },
+      { id: 'canyon_ore_5', x: 39, y: 12, tier: 'deep' },
+      { id: 'canyon_ore_6', x: 39, y: 22, tier: 'deep' },
     ],
     encounters: [
       { speciesId: 'kindlekit', minLevel: 11, maxLevel: 14, weight: 12 },
@@ -3170,51 +3453,78 @@ function buildRustcanyonTrail(): GameMapDef {
 }
 
 function buildBogveilMarsh(): GameMapDef {
-  const w = 26, h = 22;
+  const w = 46, h = 34;
   const g = makeGrid(w, h, TILES.MARSH_FLOOR);
+  const marshOnly = new Set<number>([TILES.MARSH_FLOOR]);
+
+  // Lush weeping-marsh tree perimeter
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const wobble = Math.sin(x * 0.34 + y * 0.27) * 0.8;
+      if (x < 2 + wobble || x > w - 3 + wobble || y < 2 + wobble || y > h - 3 + wobble) {
+        g[y][x] = TILES.PINE;
+      }
+    }
+  }
   fillRect(g, 0, 0, w, 2, TILES.PINE);
   fillRect(g, 0, h - 2, w, 2, TILES.PINE);
   fillRect(g, 0, 0, 2, h, TILES.PINE);
   fillRect(g, w - 2, 0, 2, h, TILES.PINE);
 
-  // West entrance from Rustcanyon & East exit to Sunken Coast
-  fillRect(g, 0, 10, 3, 3, TILES.DIRT);
-  fillRect(g, w - 3, 10, 3, 3, TILES.DIRT);
+  // Sweeping emerald lotus-pad bayou lagoons (matches Mirehaven Stilt Village painted on the Atlas!)
+  carveOrganicBlob(g, 13, 11, 7.2, 5.2, TILES.WATER_A, 10.1);
+  carveOrganicBlob(g, 33, 11, 7.0, 5.0, TILES.WATER_A, 10.2);
+  carveOrganicBlob(g, 32, 24, 7.6, 5.0, TILES.WATER_A, 10.3);
+  carveOrganicBlob(g, 14, 24, 6.0, 4.4, TILES.WATER_A, 10.4);
 
-  // Mirehaven Stilt Village Boardwalks & Swamp Waterways (matching Solara continent map!)
-  fillRect(g, 2, 10, 22, 3, TILES.COBBLE);
-  fillRect(g, 11, 4, 4, 15, TILES.COBBLE);
-  fillRect(g, 3, 6, 7, 3, TILES.WATER_A);
-  fillRect(g, 16, 14, 7, 5, TILES.WATER_A);
-  fillRect(g, 18, 14, 2, 5, TILES.BRIDGE);
-  fillRect(g, 5, 5, 2, 5, TILES.BRIDGE); // Boardwalk dock up to Mirehaven Sanctuary Stilt Hut!
-  fillRect(g, 18, 8, 2, 2, TILES.BRIDGE); // Boardwalk dock up to Alchespire Supply Stilt Hut!
+  // Interconnecting raised wooden boardwalk network across the bayou!
+  fillRect(g, 2, 16, 42, 3, TILES.BRIDGE);
+  fillRect(g, 21, 7, 4, 21, TILES.BRIDGE);
+  fillRect(g, 11, 9, 3, 8, TILES.BRIDGE); // NW Boardwalk to Sanctuary Stilt Hut!
+  fillRect(g, 32, 9, 3, 8, TILES.BRIDGE); // NE Boardwalk to Alchespire Supply Stilt Hut!
+  fillRect(g, 32, 18, 3, 9, TILES.BRIDGE); // SE Boardwalk to Bayou Herb Stilt Hut!
 
-  // Mirehaven Sanctuary Stilt Hut (NW dock: door at x=5..6, y=4 -> warps to sanctuary_lodge!)
-  fillRect(g, 4, 2, 4, 2, TILES.ROOF_GREEN);
-  fillRect(g, 4, 4, 4, 1, TILES.WALL_WIN);
-  g[4][5] = TILES.DOOR;
-  g[4][6] = TILES.DOOR;
+  // Clean West & East trails
+  fillRect(g, 0, 16, 4, 3, TILES.DIRT);
+  fillRect(g, w - 4, 16, 4, 3, TILES.DIRT);
 
-  // Mirehaven Supply Stilt Hut (NE dock: door at x=18..19, y=7 -> warps to outfitter_shop!)
-  fillRect(g, 17, 5, 4, 2, TILES.ROOF_GREEN);
-  fillRect(g, 17, 7, 4, 1, TILES.WALL_WIN);
-  g[7][18] = TILES.DOOR;
-  g[7][19] = TILES.DOOR;
+  // Central Mirehaven Stilt Plaza & Waystone Obelisk
+  carveOrganicBlob(g, 22.5, 13.5, 4.4, 3.5, TILES.COBBLE, 10.5);
+  g[13][22] = TILES.WAYSTONE;
+  g[13][23] = TILES.FOUNTAIN;
 
-  // Swamp Tall Grass Encounter Patches
-  fillRect(g, 3, 14, 7, 5, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 2, 7, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 21, 5, 2, 4, TILES.TALL_GRASS_A);
+  // Mirehaven Sanctuary Stilt Hut (NW Lagoon: door at x=11..12, y=8 -> sanctuary_lodge)
+  fillRect(g, 10, 5, 5, 3, TILES.ROOF_GREEN);
+  fillRect(g, 10, 8, 5, 1, TILES.WALL_WIN);
+  g[8][11] = TILES.DOOR;
+  g[8][12] = TILES.DOOR;
 
-  g[6][12] = TILES.WAYSTONE;
-  g[6][13] = TILES.FOUNTAIN;
-  g[9][4] = TILES.SIGN;
+  // Mirehaven Alchespire Supply Stilt Hut (NE Lagoon: door at x=32..33, y=8 -> outfitter_shop)
+  fillRect(g, 31, 5, 5, 3, TILES.ROOF_GREEN);
+  fillRect(g, 31, 8, 5, 1, TILES.WALL_WIN);
+  g[8][32] = TILES.DOOR;
+  g[8][33] = TILES.DOOR;
+
+  // Mirehaven Bayou Herb Stilt Hut (SE Lagoon: door at x=32..33, y=26 -> sanctuary_lodge)
+  fillRect(g, 31, 23, 5, 3, TILES.ROOF_GREEN);
+  fillRect(g, 31, 26, 5, 1, TILES.WALL_WIN);
+  g[26][32] = TILES.DOOR;
+  g[26][33] = TILES.DOOR;
+  fillRect(g, 31, 27, 5, 2, TILES.BRIDGE);
+
+  // Moody marsh reed encounter islands
+  carveOrganicBlob(g, 6.5, 25, 3.6, 3.8, TILES.TALL_GRASS_A, 10.6, marshOnly);
+  carveOrganicBlob(g, 18, 28.5, 4.6, 2.2, TILES.TALL_GRASS_A, 10.7, marshOnly);
+  carveOrganicBlob(g, 6.5, 6.5, 3.4, 3.2, TILES.TALL_GRASS_A, 10.8, marshOnly);
+  carveOrganicBlob(g, 23, 4.2, 5.0, 2.0, TILES.TALL_GRASS_A, 10.9, marshOnly);
+  carveOrganicBlob(g, 40.5, 6.5, 3.2, 3.6, TILES.TALL_GRASS_A, 11.0, marshOnly);
+
+  g[15][6] = TILES.SIGN;
 
   return {
     id: 'bogveil_marsh',
     name: 'Bogveil Marsh · Mirehaven',
-    subtitle: 'Zone 4 · Mirehaven Stilt Village (Lv. 16–22)',
+    subtitle: 'Zone 4 · Mirehaven Stilt Village & Lantern Boardwalks (Lv. 16–22)',
     width: w,
     height: h,
     battleBg: 'marsh',
@@ -3222,16 +3532,18 @@ function buildBogveilMarsh(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 0, y: 10, targetMap: 'rustcanyon_trail', targetX: 24, targetY: 10, targetFacing: 'left' },
-      { x: 0, y: 11, targetMap: 'rustcanyon_trail', targetX: 24, targetY: 11, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'rustcanyon_trail', targetX: 24, targetY: 12, targetFacing: 'left' },
-      { x: 25, y: 10, targetMap: 'sunken_coast', targetX: 1, targetY: 10, targetFacing: 'right' },
-      { x: 25, y: 11, targetMap: 'sunken_coast', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 25, y: 12, targetMap: 'sunken_coast', targetX: 1, targetY: 12, targetFacing: 'right' },
-      { x: 5, y: 4, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 6, y: 4, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 18, y: 7, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 19, y: 7, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 0, y: 16, targetMap: 'rustcanyon_trail', targetX: 43, targetY: 16, targetFacing: 'left' },
+      { x: 0, y: 17, targetMap: 'rustcanyon_trail', targetX: 43, targetY: 17, targetFacing: 'left' },
+      { x: 0, y: 18, targetMap: 'rustcanyon_trail', targetX: 43, targetY: 18, targetFacing: 'left' },
+      { x: 45, y: 16, targetMap: 'sunken_coast', targetX: 2, targetY: 17, targetFacing: 'right' },
+      { x: 45, y: 17, targetMap: 'sunken_coast', targetX: 2, targetY: 18, targetFacing: 'right' },
+      { x: 45, y: 18, targetMap: 'sunken_coast', targetX: 2, targetY: 19, targetFacing: 'right' },
+      { x: 11, y: 8, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 12, y: 8, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 32, y: 8, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 33, y: 8, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 32, y: 26, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 33, y: 26, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3239,25 +3551,48 @@ function buildBogveilMarsh(): GameMapDef {
         name: 'Alchemist Faye',
         role: 'healer',
         spriteRow: 2,
-        x: 10,
-        y: 9,
+        x: 20,
+        y: 15,
         facing: 'down',
-        dialogue: ['The bog air is thick with spores—let my herbal mist heal your whole party!'],
+        dialogue: ['The bog air is thick with spores—let my herbal mist heal your whole party right here on Mirehaven’s boardwalk!'],
+      },
+      {
+        id: 'trainer_corin',
+        name: 'Bayou Herbalist Corin',
+        role: 'trainer',
+        spriteRow: 4,
+        spriteId: 8,
+        x: 15,
+        y: 17,
+        facing: 'left',
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'Watch your step on the lotus boardwalks! Mirehaven’s marsh Wildkins thrive in the lantern mist—care to duel?',
+        ],
+        afterDefeatDialogue: [
+          'Sharp tactics! You can fish straight off any Mirehaven boardwalk for rare marsh species.',
+        ],
+        trainerTeam: [
+          { speciesId: 'vialet', level: 18 },
+          { speciesId: 'reedstalk', level: 19 },
+        ],
+        rewardGold: 640,
       },
       {
         id: 'warden_vespera',
         name: 'Warden Vespera',
         role: 'warden',
         spriteRow: 3,
-        x: 12,
-        y: 4,
+        x: 22,
+        y: 9,
         facing: 'down',
         dialogue: [
-          'Welcome to Bogveil Marsh, Wayfarer! I am Warden Vespera, mistress of alchemy and venom.',
+          'Welcome to Mirehaven & Bogveil Marsh, Wayfarer! I am Warden Vespera, mistress of alchemy and venom.',
           'Survive my toxic symphony and claim the Bogveil Venom Sigil!',
         ],
         afterDefeatDialogue: [
-          'Masterful! You neutralized my marsh concoctions. Head east to Sunken Coast next!',
+          'Masterful! You neutralized my marsh concoctions. Head east to Tideport & Sunken Coast next!',
         ],
         trainerTeam: [
           { speciesId: 'alchemix', level: 20 },
@@ -3269,11 +3604,17 @@ function buildBogveilMarsh(): GameMapDef {
       },
     ],
     signs: [
-      { x: 4, y: 9, text: 'BOGVEIL MARSH (Lv. 16–22) — Wild Boggart, Vialet, Reedstalk, Wickermoth, Mudhop, Stinglet & Sporecap dwell here!' },
+      { x: 6, y: 15, text: 'MIREHAVEN & BOGVEIL MARSH (Lv. 16–22) — Stilt Huts, Lantern Boardwalks & Spirit Pools!' },
     ],
     pickups: [
-      { id: 'marsh_dusk_cores', x: 5, y: 17, itemId: 'dusk_core', quantity: 4 },
-      { id: 'marsh_hyper_tonic', x: 21, y: 4, itemId: 'hyper_tonic', quantity: 2 },
+      { id: 'marsh_dusk_cores', x: 7, y: 26, itemId: 'dusk_core', quantity: 4 },
+      { id: 'marsh_hyper_tonic', x: 40, y: 7, itemId: 'hyper_tonic', quantity: 2 },
+    ],
+    waterEncounters: [
+      { speciesId: 'mudhop', minLevel: 16, maxLevel: 20, weight: 30, minFishingLevel: 1 },
+      { speciesId: 'creeknewt', minLevel: 17, maxLevel: 20, weight: 25, minFishingLevel: 2 },
+      { speciesId: 'reedstalk', minLevel: 18, maxLevel: 21, weight: 25, minFishingLevel: 3 },
+      { speciesId: 'croakmire', minLevel: 19, maxLevel: 22, weight: 20, minFishingLevel: 4 },
     ],
     encounters: [
       { speciesId: 'boggart', minLevel: 16, maxLevel: 20, weight: 16 },
@@ -3289,51 +3630,84 @@ function buildBogveilMarsh(): GameMapDef {
 }
 
 function buildSunkenCoast(): GameMapDef {
-  const w = 26, h = 22;
+  const w = 48, h = 36;
   const g = makeGrid(w, h, TILES.BEACH_SAND);
+  const sandOnly = new Set<number>([TILES.BEACH_SAND]);
+
+  // Open turquoise ocean border around Tideport's crescent harbor peninsula
   fillRect(g, 0, 0, w, 2, TILES.WATER_A);
-  fillRect(g, 0, h - 2, w, 2, TILES.WATER_A);
+  fillRect(g, 0, h - 3, w, 3, TILES.WATER_A);
   fillRect(g, 0, 0, 2, h, TILES.WATER_A);
-  fillRect(g, w - 2, 0, 2, h, TILES.WATER_A);
+  fillRect(g, w - 3, 0, 3, h, TILES.WATER_A);
 
-  // West entrance from Bogveil Marsh & North bridge exit to Frostspire Pass!
-  fillRect(g, 0, 10, 3, 3, TILES.BRIDGE);
-  fillRect(g, 11, 0, 4, 3, TILES.BRIDGE);
+  // Sweeping central-south Tideport Harbor Bay (matches the crescent harbor painted on the Atlas!)
+  carveOrganicBlob(g, 24, 28, 12.5, 5.5, TILES.WATER_A, 11.1);
+  // Northeast Abyssal Lagoon isolating Mythic Thalassor's Shrine Island
+  carveOrganicBlob(g, 38, 8.5, 7.6, 5.4, TILES.WATER_A, 11.2);
+  // Scenic wooden harbor piers jutting straight out into the turquoise harbor bay (for moored sailboats!)
+  fillRect(g, 16, 22, 2, 7, TILES.BRIDGE);
+  fillRect(g, 29, 22, 2, 7, TILES.BRIDGE);
+  // Bridge out to Mythic Thalassor's Abyssal Shrine Island!
+  fillRect(g, 28, 8, 7, 2, TILES.BRIDGE);
+  carveOrganicBlob(g, 38, 8.5, 3.8, 3.2, TILES.COBBLE, 11.3);
 
-  // Tideport Harbor City Boardwalk, White-and-Blue Harbor Houses & Beacon Lighthouse (matching continent map!)
-  fillRect(g, 3, 10, 18, 3, TILES.COBBLE);
-  fillRect(g, 11, 3, 4, 15, TILES.COBBLE);
-  fillRect(g, 17, 3, 6, 6, TILES.WATER_A);
-  fillRect(g, 15, 5, 4, 2, TILES.BRIDGE); // Bridge leading to Mythic Thalassor's Abyssal Shrine!
-  fillRect(g, 18, 4, 4, 4, TILES.COBBLE); // Shrine Island!
+  // West entrance bridge from Bogveil Marsh & North causeway bridge to Frostspire Pass
+  fillRect(g, 0, 17, 4, 3, TILES.BRIDGE);
+  fillRect(g, 21, 0, 4, 4, TILES.BRIDGE);
 
-  // Tideport Harbor Supply House (NW harborfront: door at x=6, y=7 -> warps to outfitter_shop!)
-  fillRect(g, 4, 5, 5, 2, TILES.ROOF_BLUE);
-  fillRect(g, 4, 7, 5, 1, TILES.WALL_WIN);
-  g[7][6] = TILES.DOOR;
-  fillRect(g, 5, 8, 3, 2, TILES.COBBLE);
+  // Whitewashed Limestone Tideport Harbor Promenade curving around the bay
+  carveOrganicBlob(g, 22, 16.5, 13.5, 5.6, TILES.COBBLE, 11.4);
+  fillRect(g, 4, 17, 36, 3, TILES.COBBLE);
+  fillRect(g, 21, 4, 4, 18, TILES.COBBLE);
+  fillRect(g, 36, 17, 5, 11, TILES.COBBLE); // Promontory road out to the Beacon Lighthouse headland!
 
-  // Tideport Harbor Sanctuary Villa (SW harborfront: door at x=6, y=17 -> warps to sanctuary_lodge!)
-  fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
-  fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
-  g[17][6] = TILES.DOOR;
-  fillRect(g, 5, 18, 6, 1, TILES.COBBLE);
+  // 4 Whitewashed Blue-Roof Harbor Houses curving along Tideport's crescent waterfront!
+  // 1) NW Harbor Outfitter House (door at x=10..11, y=13 -> outfitter_shop)
+  fillRect(g, 8, 10, 6, 3, TILES.ROOF_BLUE);
+  fillRect(g, 8, 13, 6, 1, TILES.WALL_WIN);
+  g[13][10] = TILES.DOOR;
+  g[13][11] = TILES.DOOR;
+  fillRect(g, 9, 14, 4, 3, TILES.COBBLE);
 
-  // Tideport Beacon Lighthouse Headland (SE point overlooking the bay!)
-  fillRect(g, 21, 14, 2, 3, TILES.WALL_WIN);
+  // 2) SW Harbor Sanctuary Villa (door at x=9..10, y=25 -> sanctuary_lodge)
+  fillRect(g, 7, 22, 6, 3, TILES.ROOF_BLUE);
+  fillRect(g, 7, 25, 6, 1, TILES.WALL_WIN);
+  g[25][9] = TILES.DOOR;
+  g[25][10] = TILES.DOOR;
+  fillRect(g, 8, 26, 5, 2, TILES.COBBLE);
+  fillRect(g, 9, 20, 3, 2, TILES.COBBLE);
 
-  // Coastal tall reeds / tidepool encounter zones
-  fillRect(g, 3, 3, 7, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 14, 4, 5, TILES.TALL_GRASS_A);
+  // 3) North-Center Sea-Captain Villa (door at x=15..16, y=11 -> sanctuary_lodge)
+  fillRect(g, 14, 8, 5, 3, TILES.ROOF_BLUE);
+  fillRect(g, 14, 11, 5, 1, TILES.WALL_WIN);
+  g[11][15] = TILES.DOOR;
+  g[11][16] = TILES.DOOR;
+  fillRect(g, 14, 12, 5, 2, TILES.COBBLE);
 
-  g[11][12] = TILES.WAYSTONE;
-  g[11][13] = TILES.FOUNTAIN;
-  g[9][4] = TILES.SIGN;
+  // 4) East Harborfront Trading House (door at x=31..32, y=15 -> outfitter_shop)
+  fillRect(g, 29, 12, 6, 3, TILES.ROOF_BLUE);
+  fillRect(g, 29, 15, 6, 1, TILES.WALL_WIN);
+  g[15][31] = TILES.DOOR;
+  g[15][32] = TILES.DOOR;
+  fillRect(g, 30, 16, 4, 2, TILES.COBBLE);
+
+  // SE Beacon Lighthouse Headland (overlooking the entire harbor & sailboats!)
+  fillRect(g, 39, 25, 3, 3, TILES.WALL_WIN);
+
+  // Coastal dune grass & tidepool encounter patches
+  carveOrganicBlob(g, 7.5, 5.5, 4.4, 2.6, TILES.TALL_GRASS_A, 11.5, sandOnly);
+  carveOrganicBlob(g, 16.5, 4.8, 3.6, 2.0, TILES.TALL_GRASS_A, 11.6, sandOnly);
+  carveOrganicBlob(g, 7.5, 30.2, 4.0, 2.2, TILES.TALL_GRASS_A, 11.7, sandOnly);
+  carveOrganicBlob(g, 41.5, 18.5, 3.0, 3.6, TILES.TALL_GRASS_A, 11.8, sandOnly);
+
+  g[17][22] = TILES.WAYSTONE;
+  g[17][23] = TILES.FOUNTAIN;
+  g[16][6] = TILES.SIGN;
 
   return {
     id: 'sunken_coast',
     name: 'Sunken Coast · Tideport',
-    subtitle: 'Zone 5 · Tideport Harbor City & Abyssal Shrine (Lv. 22–28)',
+    subtitle: 'Zone 5 · Tideport Harbor City, Lighthouse & Abyssal Shrine (Lv. 22–28)',
     width: w,
     height: h,
     battleBg: 'coast',
@@ -3341,15 +3715,21 @@ function buildSunkenCoast(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 0, y: 10, targetMap: 'bogveil_marsh', targetX: 24, targetY: 10, targetFacing: 'left' },
-      { x: 0, y: 11, targetMap: 'bogveil_marsh', targetX: 24, targetY: 11, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'bogveil_marsh', targetX: 24, targetY: 12, targetFacing: 'left' },
-      { x: 11, y: 0, targetMap: 'frostspire_pass', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'frostspire_pass', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'frostspire_pass', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'frostspire_pass', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 6, y: 7, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 6, y: 17, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 0, y: 17, targetMap: 'bogveil_marsh', targetX: 43, targetY: 16, targetFacing: 'left' },
+      { x: 0, y: 18, targetMap: 'bogveil_marsh', targetX: 43, targetY: 17, targetFacing: 'left' },
+      { x: 0, y: 19, targetMap: 'bogveil_marsh', targetX: 43, targetY: 18, targetFacing: 'left' },
+      { x: 21, y: 0, targetMap: 'frostspire_pass', targetX: 21, targetY: 32, targetFacing: 'up' },
+      { x: 22, y: 0, targetMap: 'frostspire_pass', targetX: 22, targetY: 32, targetFacing: 'up' },
+      { x: 23, y: 0, targetMap: 'frostspire_pass', targetX: 23, targetY: 32, targetFacing: 'up' },
+      { x: 24, y: 0, targetMap: 'frostspire_pass', targetX: 24, targetY: 32, targetFacing: 'up' },
+      { x: 10, y: 13, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 11, y: 13, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 9, y: 25, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 10, y: 25, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 15, y: 11, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 16, y: 11, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 31, y: 15, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 32, y: 15, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3357,25 +3737,48 @@ function buildSunkenCoast(): GameMapDef {
         name: 'Quartermaster Jin',
         role: 'merchant',
         spriteRow: 5,
-        x: 10,
-        y: 13,
+        x: 19,
+        y: 19,
         facing: 'up',
-        dialogue: ['Need Tide Cores or Apex Cores before approaching the Abyssal Shrine? Step right up!'],
+        dialogue: ['Need Tide Cores or Apex Cores before approaching the Abyssal Shrine? Step right up to Tideport’s Harbor Market!'],
+      },
+      {
+        id: 'trainer_orso',
+        name: 'Harbor Captain Orso',
+        role: 'trainer',
+        spriteRow: 5,
+        spriteId: 7,
+        x: 37,
+        y: 23,
+        facing: 'left',
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'The Tideport Beacon Lighthouse guides every vessel home! Think your squad can weather a true harbor squall?',
+        ],
+        afterDefeatDialogue: [
+          'Fair winds to you, Wayfarer! That’s the sharpest battling I’ve seen on this quay all season.',
+        ],
+        trainerTeam: [
+          { speciesId: 'anchorite', level: 24 },
+          { speciesId: 'galekite', level: 25 },
+        ],
+        rewardGold: 820,
       },
       {
         id: 'warden_marina',
         name: 'Warden Marina',
         role: 'warden',
         spriteRow: 2,
-        x: 12,
-        y: 16,
+        x: 22,
+        y: 21,
         facing: 'up',
         dialogue: [
-          'Ahoy, Wayfarer! I’m Warden Marina of Port Tidewatch!',
+          'Ahoy, Wayfarer! I’m Warden Marina of Tideport Harbor!',
           'Ride the surf against my coral and storm crew to win the Tidewatch Coast Sigil!',
         ],
         afterDefeatDialogue: [
-          'Smooth sailing! You’ve earned the Tidewatch Coast Sigil. North across the bridge lies Frostspire Pass!',
+          'Smooth sailing! You’ve earned the Tidewatch Coast Sigil. North across the bridge lies Frosthearth & Frostspire Pass!',
         ],
         trainerTeam: [
           { speciesId: 'tempestray', level: 26 },
@@ -3391,27 +3794,27 @@ function buildSunkenCoast(): GameMapDef {
         id: 'mythic_thalassor',
         speciesId: 'thalassor',
         level: 32,
-        x: 20,
-        y: 5,
+        x: 38,
+        y: 8,
         introLine: 'The ocean swells with ancient serenity! Mythic Guardian THALASSOR rises from the Abyssal Shrine!',
       },
     ],
     signs: [
-      { x: 4, y: 9, text: 'SUNKEN COAST (Lv. 22–28) — Coralyn, Zapray, Anchorite, Galekite & Nibblefin! Northeast Shrine: Mythic Thalassor.' },
+      { x: 6, y: 16, text: 'TIDEPORT & SUNKEN COAST (Lv. 22–28) — Harbor Piers, Beacon Lighthouse & Northeast Abyssal Shrine of Mythic Thalassor!' },
     ],
     pickups: [
-      { id: 'coast_tide_cores', x: 9, y: 4, itemId: 'tide_core', quantity: 4 },
-      { id: 'coast_apex_cores', x: 19, y: 17, itemId: 'apex_core', quantity: 2 },
+      { id: 'coast_tide_cores', x: 16, y: 5, itemId: 'tide_core', quantity: 4 },
+      { id: 'coast_apex_cores', x: 37, y: 29, itemId: 'apex_core', quantity: 2 },
     ],
     clueSpots: [
       {
         id: 'coast_clue_crate',
-        x: 4,
-        y: 13,
+        x: 6,
+        y: 20,
         name: 'Buried Survey Crate',
         style: 'lockbox',
         dormantText:
-          'The corner of a salt-crusted expedition crate pokes out of the beach sand south of the western boardwalk. It’s locked tight with a Frostspire survey seal.',
+          'The corner of a salt-crusted expedition crate pokes out of the beach sand south of the western harbor boardwalk. It’s locked tight with a Frostspire survey seal.',
         completedText:
           'The unlatched expedition crate rests half-buried in the sand—you already recovered Garrick’s Obsidian Survey Key from inside.',
       },
@@ -3438,55 +3841,113 @@ function buildSunkenCoast(): GameMapDef {
 }
 
 function buildFrostspirePass(): GameMapDef {
-  const w = 26, h = 22;
+  const w = 46, h = 34;
   const g = makeGrid(w, h, TILES.SNOW_FLOOR);
+  const snowOnly = new Set<number>([TILES.SNOW_FLOOR]);
+
+  // Organic frosted evergreen forest perimeter
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const wobble = Math.sin(x * 0.36 + y * 0.28) * 0.85;
+      if (x < 2.2 + wobble || x > w - 3.2 + wobble || y < 2.2 + wobble || y > h - 3.2 + wobble) {
+        g[y][x] = TILES.PINE;
+      }
+    }
+  }
   fillRect(g, 0, 0, w, 2, TILES.PINE);
   fillRect(g, 0, h - 2, w, 2, TILES.PINE);
   fillRect(g, 0, 0, 2, h, TILES.PINE);
   fillRect(g, w - 2, 0, 2, h, TILES.PINE);
 
+  // Winding snow-packed mountain pass & Frosthearth village avenues
+  carveWindingPath(
+    g,
+    [
+      [22.5, 33],
+      [22.5, 24],
+      [22.5, 16],
+      [22.5, 8],
+      [22.5, 0],
+    ],
+    2.0,
+    TILES.COBBLE,
+  );
+  carveWindingPath(
+    g,
+    [
+      [9, 24],
+      [22.5, 24],
+      [35, 24],
+    ],
+    1.6,
+    TILES.COBBLE,
+  );
+  carveWindingPath(
+    g,
+    [
+      [9, 10],
+      [22.5, 10],
+      [35, 10],
+    ],
+    1.6,
+    TILES.COBBLE,
+  );
+
+  // Shimmering Frozen Glacier Lake flanking Frosthearth's central Waystone Plaza!
+  carveOrganicBlob(g, 22.5, 16.5, 12.5, 3.6, TILES.ICE_FLOOR, 12.1);
+  carveOrganicBlob(g, 22.5, 15.5, 4.4, 3.2, TILES.COBBLE, 12.2);
+
   // South from Sunken Coast & North to Cinderpeak Wastes
-  fillRect(g, 11, h - 2, 4, 2, TILES.COBBLE);
-  fillRect(g, 11, 0, 4, 2, TILES.COBBLE);
+  fillRect(g, 21, h - 3, 4, 3, TILES.COBBLE);
+  fillRect(g, 21, 0, 4, 3, TILES.COBBLE);
 
-  // Shimmering frozen lake & Frosthearth Alpine Log Village (matching Solara continent map!)
-  fillRect(g, 11, 2, 4, 18, TILES.COBBLE);
-  fillRect(g, 5, 9, 16, 4, TILES.ICE_FLOOR);
+  // 4 Frosthearth Alpine Log Cabins (matching the snow-roofed alpine log village on the Atlas!)
+  // 1) NW Refuge Lodge (door at x=10..11, y=8 -> sanctuary_lodge)
+  fillRect(g, 8, 5, 6, 3, TILES.ROOF_BLUE);
+  fillRect(g, 8, 8, 6, 1, TILES.WALL_WIN);
+  g[8][10] = TILES.DOOR;
+  g[8][11] = TILES.DOOR;
+  fillRect(g, 9, 9, 4, 2, TILES.COBBLE);
 
-  // Frosthearth Refuge Lodge (NW snow cabin: door at x=5..6, y=5 -> sanctuary_lodge!)
-  fillRect(g, 4, 3, 4, 2, TILES.ROOF_BLUE);
-  fillRect(g, 4, 5, 4, 1, TILES.WALL_WIN);
-  g[5][5] = TILES.DOOR;
-  g[5][6] = TILES.DOOR;
-  fillRect(g, 5, 6, 6, 1, TILES.COBBLE);
+  // 2) SW Outfitter Cabin (door at x=10..11, y=26 -> outfitter_shop)
+  fillRect(g, 8, 23, 6, 3, TILES.ROOF_BLUE);
+  fillRect(g, 8, 26, 6, 1, TILES.WALL_WIN);
+  g[26][10] = TILES.DOOR;
+  g[26][11] = TILES.DOOR;
+  fillRect(g, 9, 27, 4, 2, TILES.COBBLE);
 
-  // Frosthearth Outfitter Cabin (SW snow cabin: door at x=5..6, y=17 -> outfitter_shop!)
-  fillRect(g, 4, 15, 4, 2, TILES.ROOF_BLUE);
-  fillRect(g, 4, 17, 4, 1, TILES.WALL_WIN);
-  g[17][5] = TILES.DOOR;
-  g[17][6] = TILES.DOOR;
-  fillRect(g, 5, 18, 6, 1, TILES.COBBLE);
+  // 3) SE Excavator Garrick's Expedition Cabin (door at x=33..34, y=26 -> sanctuary_lodge)
+  fillRect(g, 31, 23, 6, 3, TILES.ROOF_BLUE);
+  fillRect(g, 31, 26, 6, 1, TILES.WALL_WIN);
+  g[26][33] = TILES.DOOR;
+  g[26][34] = TILES.DOOR;
+  fillRect(g, 32, 27, 4, 2, TILES.COBBLE);
 
-  // Excavator Garrick's Expedition Cabin (SE snow cabin: door at x=18..19, y=17 -> sanctuary_lodge!)
-  fillRect(g, 17, 15, 4, 2, TILES.ROOF_BLUE);
-  fillRect(g, 17, 17, 4, 1, TILES.WALL_WIN);
-  g[17][18] = TILES.DOOR;
-  g[17][19] = TILES.DOOR;
-  fillRect(g, 15, 18, 6, 1, TILES.COBBLE);
+  // 4) North-Center Hearthside Alpine Inn (door at x=16..17, y=8 -> sanctuary_lodge)
+  fillRect(g, 15, 5, 5, 3, TILES.ROOF_BLUE);
+  fillRect(g, 15, 8, 5, 1, TILES.WALL_WIN);
+  g[8][16] = TILES.DOOR;
+  g[8][17] = TILES.DOOR;
+  fillRect(g, 15, 9, 5, 2, TILES.COBBLE);
 
-  // Snowy tall brush patches
-  fillRect(g, 8, 13, 3, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 15, 13, 2, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 8, 3, 3, 3, TILES.TALL_GRASS_A);
+  // Frosted alpine brush encounter drifts
+  carveOrganicBlob(g, 15.5, 29, 4.4, 2.2, TILES.TALL_GRASS_A, 12.3, snowOnly);
+  carveOrganicBlob(g, 29.5, 29, 4.4, 2.2, TILES.TALL_GRASS_A, 12.4, snowOnly);
+  carveOrganicBlob(g, 7, 17, 3.2, 3.6, TILES.TALL_GRASS_A, 12.5, snowOnly);
+  carveOrganicBlob(g, 39, 17, 3.2, 3.6, TILES.TALL_GRASS_A, 12.6, snowOnly);
+  carveOrganicBlob(g, 30, 5.5, 3.6, 2.2, TILES.TALL_GRASS_A, 12.7, snowOnly);
 
-  g[10][12] = TILES.WAYSTONE;
-  g[10][13] = TILES.FOUNTAIN;
-  g[18][10] = TILES.SIGN;
+  // Emerald blooming snow-glade for Mythic Verdanox (NE plateau!)
+  carveOrganicBlob(g, 37, 8, 3.8, 3.2, TILES.MOSS_FLOOR, 12.8);
+
+  g[15][22] = TILES.WAYSTONE;
+  g[15][23] = TILES.FOUNTAIN;
+  g[29][20] = TILES.SIGN;
 
   return {
     id: 'frostspire_pass',
     name: 'Frostspire Pass · Frosthearth',
-    subtitle: 'Zone 6 · Frosthearth Log Village & Glacier (Lv. 28–35)',
+    subtitle: 'Zone 6 · Frosthearth Log Village & Frozen Glacier (Lv. 28–35)',
     width: w,
     height: h,
     battleBg: 'frost',
@@ -3494,20 +3955,22 @@ function buildFrostspirePass(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 11, y: 21, targetMap: 'sunken_coast', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 12, y: 21, targetMap: 'sunken_coast', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 13, y: 21, targetMap: 'sunken_coast', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 14, y: 21, targetMap: 'sunken_coast', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 11, y: 0, targetMap: 'cinderpeak_wastes', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'cinderpeak_wastes', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'cinderpeak_wastes', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'cinderpeak_wastes', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 5, y: 5, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 6, y: 5, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 5, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 18, y: 17, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 19, y: 17, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 21, y: 33, targetMap: 'sunken_coast', targetX: 21, targetY: 2, targetFacing: 'down' },
+      { x: 22, y: 33, targetMap: 'sunken_coast', targetX: 22, targetY: 2, targetFacing: 'down' },
+      { x: 23, y: 33, targetMap: 'sunken_coast', targetX: 23, targetY: 2, targetFacing: 'down' },
+      { x: 24, y: 33, targetMap: 'sunken_coast', targetX: 24, targetY: 2, targetFacing: 'down' },
+      { x: 21, y: 0, targetMap: 'cinderpeak_wastes', targetX: 21, targetY: 32, targetFacing: 'up' },
+      { x: 22, y: 0, targetMap: 'cinderpeak_wastes', targetX: 22, targetY: 32, targetFacing: 'up' },
+      { x: 23, y: 0, targetMap: 'cinderpeak_wastes', targetX: 23, targetY: 32, targetFacing: 'up' },
+      { x: 24, y: 0, targetMap: 'cinderpeak_wastes', targetX: 24, targetY: 32, targetFacing: 'up' },
+      { x: 10, y: 8, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 11, y: 8, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 10, y: 26, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 11, y: 26, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 33, y: 26, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 34, y: 26, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 16, y: 8, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 17, y: 8, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3515,15 +3978,15 @@ function buildFrostspirePass(): GameMapDef {
         name: 'Warden Boreas',
         role: 'warden',
         spriteRow: 1,
-        x: 12,
-        y: 5,
+        x: 22,
+        y: 7,
         facing: 'down',
         dialogue: [
-          'Only Wayfarers with burning spirit endure Frostspire’s aurora winds! I am Warden Boreas.',
+          'Only Wayfarers with burning spirit endure Frostspire’s aurora winds! I am Warden Boreas of Frosthearth.',
           'Break through my glacier fortress to claim the Frostspire Glacier Sigil!',
         ],
         afterDefeatDialogue: [
-          'A blaze of courage! Carry the Frostspire Glacier Sigil north into Cinderpeak & Eclipse Wastes!',
+          'A blaze of courage! Carry the Frostspire Glacier Sigil north into Emberforge & Cinderpeak Wastes!',
         ],
         trainerTeam: [
           { speciesId: 'borealis', level: 33 },
@@ -3534,13 +3997,36 @@ function buildFrostspirePass(): GameMapDef {
         sigilReward: 'Frostspire Glacier Sigil',
       },
       {
+        id: 'trainer_astrid',
+        name: 'Alpine Guide Astrid',
+        role: 'trainer',
+        spriteRow: 2,
+        spriteId: 9,
+        x: 16,
+        y: 24,
+        facing: 'right',
+        sightRange: 4,
+        challengeChance: 0.72,
+        dialogue: [
+          'Frosthearth’s hearth-fires stay warm even in the fiercest blizzard! Care to warm up with an alpine battle?',
+        ],
+        afterDefeatDialogue: [
+          'Fiery spirit! Watch for glittering glacial crystals along the frozen lake.',
+        ],
+        trainerTeam: [
+          { speciesId: 'rimeowl', level: 30 },
+          { speciesId: 'hailram', level: 31 },
+        ],
+        rewardGold: 980,
+      },
+      {
         id: 'frost_excavator',
         name: 'Excavator Garrick',
         role: 'villager',
         spriteRow: 5,
         spriteId: 5,
-        x: 15,
-        y: 11,
+        x: 26,
+        y: 16,
         facing: 'left',
         lookAround: true,
         dialogue: [
@@ -3564,31 +4050,32 @@ function buildFrostspirePass(): GameMapDef {
         id: 'mythic_verdanox',
         speciesId: 'verdanox',
         level: 38,
-        x: 20,
-        y: 5,
+        x: 37,
+        y: 8,
         introLine: 'Emerald blossoms burst straight through the snow! Mythic Guardian VERDANOX steps forward!',
       },
     ],
     signs: [
-      { x: 10, y: 18, text: 'FROSTSPIRE PASS (Lv. 28–35) — Cubfrost, Rimeowl, Hailram & Shiverfin! Northeast Glade: Mythic Verdanox.' },
+      { x: 20, y: 29, text: 'FROSTHEARTH & FROSTSPIRE PASS (Lv. 28–35) — Alpine Log Village, Frozen Glacier Lake & Northeast Glade of Mythic Verdanox!' },
     ],
     pickups: [
-      { id: 'frost_apex_cores', x: 9, y: 17, itemId: 'apex_core', quantity: 3 },
-      { id: 'frost_revival', x: 22, y: 17, itemId: 'revival_dew', quantity: 2 },
+      { id: 'frost_apex_cores', x: 14, y: 28, itemId: 'apex_core', quantity: 3 },
+      { id: 'frost_revival', x: 38, y: 28, itemId: 'revival_dew', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'frost_ore_1', x: 6, y: 8, tier: 'deep' },
-      { id: 'frost_ore_2', x: 21, y: 11, tier: 'apex' },
+      { id: 'frost_ore_1', x: 12, y: 14, tier: 'deep' },
+      { id: 'frost_ore_2', x: 34, y: 15, tier: 'apex' },
+      { id: 'frost_ore_3', x: 29, y: 21, tier: 'apex' },
     ],
     clueSpots: [
       {
         id: 'frost_clue_marker',
-        x: 18,
-        y: 8,
+        x: 31,
+        y: 12,
         name: 'Icebound Survey Stone',
         style: 'plinth',
         dormantText:
-          'A frost-encrusted survey stone stands north of the frozen lake’s eastern rim. Its etched compass plate is glazed over with snow.',
+          'A frost-encrusted survey stone stands north of the frozen glacier lake’s eastern rim. Its etched compass plate is glazed over with snow.',
         completedText:
           'The cleared Icebound Survey Stone where you traced Garrick’s expedition ledger south to Quartermaster Jin at Sunken Coast.',
       },
@@ -3605,45 +4092,74 @@ function buildFrostspirePass(): GameMapDef {
 }
 
 function buildCinderpeakWastes(): GameMapDef {
-  const w = 26, h = 22;
+  const w = 46, h = 34;
   const g = makeGrid(w, h, TILES.VOLCANO_FLOOR);
+  const volcOnly = new Set<number>([TILES.VOLCANO_FLOOR]);
+
+  // Molten Caldera Lava Rim encircling Emberforge & Cinderpeak!
   fillRect(g, 0, 0, w, 2, TILES.LAVA_A);
   fillRect(g, 0, h - 2, w, 2, TILES.LAVA_A);
   fillRect(g, 0, 0, 2, h, TILES.LAVA_A);
   fillRect(g, w - 2, 0, 2, h, TILES.LAVA_A);
 
-  // South from Frostspire & North to Astral Summit!
-  fillRect(g, 11, h - 2, 4, 2, TILES.COBBLE);
-  fillRect(g, 11, 0, 4, 2, TILES.COBBLE);
+  // Winding Glowing Molten Lava Rivers splitting the obsidian caldera (matches Atlas volcano & lava river!)
+  carveWindingPath(
+    g,
+    [
+      [2, 13],
+      [11, 12],
+      [22.5, 13],
+      [34, 12],
+      [43, 13],
+    ],
+    1.5,
+    TILES.LAVA_A,
+  );
+  carveOrganicBlob(g, 38, 25, 4.4, 3.6, TILES.LAVA_A, 13.1);
+  carveOrganicBlob(g, 7, 25, 4.0, 3.4, TILES.LAVA_A, 13.2);
 
-  // Obsidian volcanic bridgeways & Emberforge Citadel Bastions (matching Solara continent map!)
-  fillRect(g, 11, 2, 4, 18, TILES.COBBLE);
-  fillRect(g, 4, 9, 18, 3, TILES.COBBLE);
+  // Grand Obsidian Flagstone Citadel Causeways & Emberforge Central Forge Courtyard!
+  fillRect(g, 21, 0, 4, h, TILES.COBBLE);
+  fillRect(g, 8, 16, 30, 4, TILES.COBBLE);
+  carveOrganicBlob(g, 22.5, 17.5, 6.2, 4.2, TILES.COBBLE, 13.3);
+  // Twin Obsidian Causeways crossing the northern lava river to the Three Mythic Caldera Altars!
+  fillRect(g, 9, 6, 3, 12, TILES.COBBLE);
+  fillRect(g, 34, 6, 3, 12, TILES.COBBLE);
+  carveOrganicBlob(g, 10.5, 6.5, 3.4, 2.8, TILES.COBBLE, 13.4);
+  carveOrganicBlob(g, 22.5, 5.5, 3.8, 2.8, TILES.COBBLE, 13.5);
+  carveOrganicBlob(g, 35.5, 6.5, 3.4, 2.8, TILES.COBBLE, 13.6);
 
-  // Emberforge West Bastion (Sanctuary: door at x=6, y=15 -> sanctuary_lodge!)
-  fillRect(g, 4, 13, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 4, 15, 5, 1, TILES.WALL_WIN);
-  g[15][6] = TILES.DOOR;
-  fillRect(g, 5, 16, 6, 1, TILES.COBBLE);
+  // Emberforge Citadel Basalt Forge Keeps (matching the burning volcanic fortress painted on the Atlas!)
+  // 1) West Sanctuary Bastion (door at x=12..13, y=24 -> sanctuary_lodge)
+  fillRect(g, 10, 21, 6, 3, TILES.ROOF_RED);
+  fillRect(g, 10, 24, 6, 1, TILES.WALL_WIN);
+  g[24][12] = TILES.DOOR;
+  g[24][13] = TILES.DOOR;
+  fillRect(g, 11, 20, 4, 2, TILES.COBBLE);
+  fillRect(g, 11, 25, 11, 2, TILES.COBBLE);
 
-  // Emberforge East Armory (Outfitter: door at x=19, y=15 -> outfitter_shop!)
-  fillRect(g, 17, 13, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 17, 15, 5, 1, TILES.WALL_WIN);
-  g[15][19] = TILES.DOOR;
-  fillRect(g, 15, 16, 6, 1, TILES.COBBLE);
+  // 2) East Forge Armory Outfitter (door at x=31..32, y=24 -> outfitter_shop)
+  fillRect(g, 29, 21, 6, 3, TILES.ROOF_RED);
+  fillRect(g, 29, 24, 6, 1, TILES.WALL_WIN);
+  g[24][31] = TILES.DOOR;
+  g[24][32] = TILES.DOOR;
+  fillRect(g, 30, 20, 4, 2, TILES.COBBLE);
+  fillRect(g, 24, 25, 11, 2, TILES.COBBLE);
 
-  // Volcanic encounter zones
-  fillRect(g, 3, 17, 7, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 17, 7, 2, TILES.TALL_GRASS_A);
+  // Charred Volcanic Ash-Brush encounter pockets
+  carveOrganicBlob(g, 14, 29.5, 4.6, 2.0, TILES.TALL_GRASS_A, 13.7, volcOnly);
+  carveOrganicBlob(g, 31, 29.5, 4.6, 2.0, TILES.TALL_GRASS_A, 13.8, volcOnly);
+  carveOrganicBlob(g, 16, 8.2, 3.2, 2.4, TILES.TALL_GRASS_A, 13.9, volcOnly);
+  carveOrganicBlob(g, 29, 8.2, 3.2, 2.4, TILES.TALL_GRASS_A, 14.0, volcOnly);
 
-  g[10][12] = TILES.WAYSTONE;
-  g[10][13] = TILES.FOUNTAIN;
-  g[18][10] = TILES.SIGN;
+  g[17][22] = TILES.WAYSTONE;
+  g[17][23] = TILES.FOUNTAIN;
+  g[29][20] = TILES.SIGN;
 
   return {
     id: 'cinderpeak_wastes',
     name: 'Cinderpeak · Emberforge',
-    subtitle: 'Zone 7 · Emberforge Citadel & 3 Mythic Shrines (Lv. 36–46)',
+    subtitle: 'Zone 7 · Emberforge Volcanic Citadel & 3 Mythic Altars (Lv. 36–46)',
     width: w,
     height: h,
     battleBg: 'volcano',
@@ -3651,16 +4167,18 @@ function buildCinderpeakWastes(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 11, y: 21, targetMap: 'frostspire_pass', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 12, y: 21, targetMap: 'frostspire_pass', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 13, y: 21, targetMap: 'frostspire_pass', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 14, y: 21, targetMap: 'frostspire_pass', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 11, y: 0, targetMap: 'astral_summit', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'astral_summit', targetX: 12, targetY: 20, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'astral_summit', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'astral_summit', targetX: 13, targetY: 20, targetFacing: 'up' },
-      { x: 6, y: 15, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 19, y: 15, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 21, y: 33, targetMap: 'frostspire_pass', targetX: 21, targetY: 2, targetFacing: 'down' },
+      { x: 22, y: 33, targetMap: 'frostspire_pass', targetX: 22, targetY: 2, targetFacing: 'down' },
+      { x: 23, y: 33, targetMap: 'frostspire_pass', targetX: 23, targetY: 2, targetFacing: 'down' },
+      { x: 24, y: 33, targetMap: 'frostspire_pass', targetX: 24, targetY: 2, targetFacing: 'down' },
+      { x: 21, y: 0, targetMap: 'astral_summit', targetX: 18, targetY: 31, targetFacing: 'up' },
+      { x: 22, y: 0, targetMap: 'astral_summit', targetX: 19, targetY: 31, targetFacing: 'up' },
+      { x: 23, y: 0, targetMap: 'astral_summit', targetX: 20, targetY: 31, targetFacing: 'up' },
+      { x: 24, y: 0, targetMap: 'astral_summit', targetX: 21, targetY: 31, targetFacing: 'up' },
+      { x: 12, y: 24, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 13, y: 24, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 31, y: 24, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 32, y: 24, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3668,11 +4186,11 @@ function buildCinderpeakWastes(): GameMapDef {
         name: 'Warden Ignis',
         role: 'warden',
         spriteRow: 5,
-        x: 6,
-        y: 10,
+        x: 13,
+        y: 17,
         facing: 'right',
         dialogue: [
-          'Feel the heat of Solara’s forge! I am Warden Ignis—defeat my caldera titans for the Cinderpeak Ember Sigil!',
+          'Feel the heat of Emberforge’s caldera! I am Warden Ignis—defeat my forge titans for the Cinderpeak Ember Sigil!',
         ],
         afterDefeatDialogue: [
           'Unstoppable! Now test your spirit against Warden Moros on the eastern Eclipse ridge!',
@@ -3690,14 +4208,14 @@ function buildCinderpeakWastes(): GameMapDef {
         name: 'Warden Moros',
         role: 'warden',
         spriteRow: 3,
-        x: 19,
-        y: 10,
+        x: 32,
+        y: 17,
         facing: 'left',
         dialogue: [
-          'I guard the eighth and final Trial before the Celestial Summit. Face my eclipse shadows for the Eclipse Gloom Sigil!',
+          'I guard the eighth and final Trial before the floating Celestial Summit. Face my eclipse shadows for the Eclipse Gloom Sigil!',
         ],
         afterDefeatDialogue: [
-          'All eight Sigils stand within your grasp! Ascend north to the Astral Summit and challenge Grand Champion Aurelia!',
+          'All eight Sigils stand within your grasp! Ascend north to the floating Astral Summit and challenge Grand Champion Aurelia!',
         ],
         trainerTeam: [
           { speciesId: 'soulhearth', level: 43 },
@@ -3713,37 +4231,39 @@ function buildCinderpeakWastes(): GameMapDef {
         id: 'mythic_solarius',
         speciesId: 'solarius',
         level: 48,
-        x: 5,
-        y: 5,
+        x: 10,
+        y: 6,
         introLine: 'A blazing solar corona splits the ash! Mythic Guardian SOLARIUS descends upon the Sun Shrine!',
       },
       {
         id: 'mythic_vortexia',
         speciesId: 'vortexia',
         level: 48,
-        x: 12,
-        y: 4,
+        x: 22,
+        y: 5,
         introLine: 'Thunder cracks overhead! Mythic Sky Serpent VORTEXIA coils down from the Storm Spire!',
       },
       {
         id: 'mythic_umbrath',
         speciesId: 'umbrath',
         level: 48,
-        x: 20,
-        y: 5,
+        x: 35,
+        y: 6,
         introLine: 'A violet eclipse dims the caldera! Mythic Guardian UMBRATH materializes at the Eclipse Altar!',
       },
     ],
     signs: [
-      { x: 10, y: 18, text: 'CINDERPEAK & ECLIPSE WASTES (Lv. 36–46) — Trials 7 & 8 + Shrines of Solarius, Vortexia & Umbrath!' },
+      { x: 20, y: 29, text: 'EMBERFORGE CITADEL & CINDERPEAK WASTES (Lv. 36–46) — Trials 7 & 8 + Caldera Altars of Solarius, Vortexia & Umbrath!' },
     ],
     pickups: [
-      { id: 'volcano_apex_cores', x: 5, y: 18, itemId: 'apex_core', quantity: 4 },
-      { id: 'volcano_hyper_elixirs', x: 20, y: 18, itemId: 'hyper_tonic', quantity: 3 },
+      { id: 'volcano_apex_cores', x: 14, y: 29, itemId: 'apex_core', quantity: 4 },
+      { id: 'volcano_hyper_elixirs', x: 31, y: 29, itemId: 'hyper_tonic', quantity: 3 },
     ],
     oreNodes: [
-      { id: 'volcano_ore_1', x: 7, y: 8, tier: 'apex' },
-      { id: 'volcano_ore_2', x: 19, y: 8, tier: 'apex' },
+      { id: 'volcano_ore_1', x: 15, y: 15, tier: 'apex' },
+      { id: 'volcano_ore_2', x: 30, y: 15, tier: 'apex' },
+      { id: 'volcano_ore_3', x: 17, y: 21, tier: 'apex' },
+      { id: 'volcano_ore_4', x: 27, y: 21, tier: 'apex' },
     ],
     encounters: [
       { speciesId: 'magmite', minLevel: 36, maxLevel: 42, weight: 20 },
@@ -3757,29 +4277,54 @@ function buildCinderpeakWastes(): GameMapDef {
 }
 
 function buildAstralSummit(): GameMapDef {
-  const w = 24, h = 22;
-  const g = makeGrid(w, h, TILES.ASTRAL_FLOOR);
-  fillRect(g, 0, 0, w, 2, TILES.ROCK);
-  fillRect(g, 0, h - 2, w, 2, TILES.ROCK);
-  fillRect(g, 0, 0, 2, h, TILES.ROCK);
-  fillRect(g, w - 2, 0, 2, h, TILES.ROCK);
+  const w = 40, h = 34;
+  // Floating Starlit Sky-Island suspended in starry cloud-void (TILES.ROCK renders as starry sky abyss!)
+  const g = makeGrid(w, h, TILES.ROCK);
 
-  fillRect(g, 10, h - 2, 4, 2, TILES.COBBLE);
-  fillRect(g, 10, 4, 4, 16, TILES.COBBLE);
-  fillRect(g, 6, 6, 12, 6, TILES.COBBLE);
+  // Sculpt the floating diamond-organic sky-island landmass in the center!
+  carveOrganicBlob(g, 19.5, 17, 15.2, 13.2, TILES.ASTRAL_FLOOR, 15.1);
+
+  // Twin Shimmering Sky-Waterfalls streaming off the western & eastern cliff edges (matches Atlas floating island!)
+  carveWindingPath(
+    g,
+    [
+      [9, 13],
+      [9, 22],
+      [9, 32],
+    ],
+    1.4,
+    TILES.WATER_A,
+  );
+  carveWindingPath(
+    g,
+    [
+      [30, 13],
+      [30, 22],
+      [30, 32],
+    ],
+    1.4,
+    TILES.WATER_A,
+  );
+
+  // South Ascent Sky-Bridge from Cinderpeak Wastes & Grand Celestial Moonstone Promenade
+  fillRect(g, 18, h - 5, 4, 5, TILES.COBBLE);
+  fillRect(g, 18, 6, 4, 24, TILES.COBBLE);
+  carveOrganicBlob(g, 19.5, 13, 7.6, 4.8, TILES.COBBLE, 15.2);
+  carveOrganicBlob(g, 19.5, 6.5, 4.8, 3.2, TILES.COBBLE, 15.3);
 
   // Starlit Ruin Grass (Pseudo-Apex Stardust, Relicore & Mimicrest!)
-  fillRect(g, 3, 13, 6, 6, TILES.TALL_GRASS_A);
-  fillRect(g, 15, 13, 6, 6, TILES.TALL_GRASS_A);
+  const astralOnly = new Set<number>([TILES.ASTRAL_FLOOR]);
+  carveOrganicBlob(g, 13.5, 22, 3.2, 4.2, TILES.TALL_GRASS_A, 15.4, astralOnly);
+  carveOrganicBlob(g, 25.5, 22, 3.2, 4.2, TILES.TALL_GRASS_A, 15.5, astralOnly);
 
-  g[14][10] = TILES.WAYSTONE;
-  g[14][13] = TILES.FOUNTAIN;
-  g[14][9] = TILES.VAULT_PC;
+  g[22][19] = TILES.WAYSTONE;
+  g[22][20] = TILES.FOUNTAIN;
+  g[22][17] = TILES.VAULT_PC;
 
   return {
     id: 'astral_summit',
     name: 'Astral Ruins & Celestial Summit',
-    subtitle: 'Zone 8 · Endgame Champion & #100 Aetherion (Lv. 46–60)',
+    subtitle: 'Zone 8 · Floating Sky-Island, Twin Sky-Falls & #100 Aetherion (Lv. 46–60)',
     width: w,
     height: h,
     battleBg: 'astral',
@@ -3787,10 +4332,10 @@ function buildAstralSummit(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 10, y: 21, targetMap: 'cinderpeak_wastes', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 11, y: 21, targetMap: 'cinderpeak_wastes', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 12, y: 21, targetMap: 'cinderpeak_wastes', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 13, y: 21, targetMap: 'cinderpeak_wastes', targetX: 13, targetY: 1, targetFacing: 'down' },
+      { x: 18, y: 33, targetMap: 'cinderpeak_wastes', targetX: 21, targetY: 2, targetFacing: 'down' },
+      { x: 19, y: 33, targetMap: 'cinderpeak_wastes', targetX: 22, targetY: 2, targetFacing: 'down' },
+      { x: 20, y: 33, targetMap: 'cinderpeak_wastes', targetX: 23, targetY: 2, targetFacing: 'down' },
+      { x: 21, y: 33, targetMap: 'cinderpeak_wastes', targetX: 24, targetY: 2, targetFacing: 'down' },
     ],
     npcs: [
       {
@@ -3798,25 +4343,25 @@ function buildAstralSummit(): GameMapDef {
         name: 'Astral Keeper',
         role: 'merchant',
         spriteRow: 1,
-        x: 15,
-        y: 11,
+        x: 24,
+        y: 16,
         facing: 'left',
-        dialogue: ['You stand atop the Celestial Summit! Stock up on Apex Cores, Hyper Elixirs, or a legendary Relic Core before facing the Champion!'],
+        dialogue: ['You stand atop Solara’s floating Celestial Summit! Stock up on Apex Cores, Hyper Elixirs, or a legendary Relic Core before facing the Champion!'],
       },
       {
         id: 'champion_aurelia',
         name: 'Grand Champion Aurelia',
         role: 'warden',
         spriteRow: 2,
-        x: 11,
-        y: 9,
+        x: 19,
+        y: 13,
         facing: 'down',
         dialogue: [
-          'At last, a Wayfarer worthy of the Celestial Summit! I am Grand Champion Aurelia.',
+          'At last, a Wayfarer worthy of the floating Celestial Summit! I am Grand Champion Aurelia.',
           'Show me everything you and your Wildkins learned across all eight biomes of Solara!',
         ],
         afterDefeatDialogue: [
-          'Unbelievable! You are Solara’s new Grand Champion! Step north to the Prime Sanctum — #100 Aetherion awaits your challenge!',
+          'Unbelievable! You are Solara’s new Grand Champion! Step north across the Starlit Arch to the Prime Sanctum — #100 Aetherion awaits your challenge!',
         ],
         trainerTeam: [
           { speciesId: 'pyrehorn', level: 52 },
@@ -3833,15 +4378,15 @@ function buildAstralSummit(): GameMapDef {
         id: 'mythic_aetherion',
         speciesId: 'aetherion',
         level: 58,
-        x: 11,
-        y: 4,
+        x: 19,
+        y: 6,
         introLine: 'Starlight converges into radiant rings of alloy and crystal! #100 Prime Architect AETHERION awakens!',
       },
     ],
     signs: [],
     pickups: [
-      { id: 'summit_relic_core', x: 7, y: 8, itemId: 'relic_core', quantity: 1 },
-      { id: 'summit_hyper_elixir', x: 16, y: 8, itemId: 'hyper_tonic', quantity: 3 },
+      { id: 'summit_relic_core', x: 14, y: 13, itemId: 'relic_core', quantity: 1 },
+      { id: 'summit_hyper_elixir', x: 25, y: 13, itemId: 'hyper_tonic', quantity: 3 },
     ],
     encounters: [
       { speciesId: 'stardust', minLevel: 44, maxLevel: 48, weight: 22 },
@@ -4430,8 +4975,8 @@ function buildMillbrookCottage(): GameMapDef {
     subtitle: 'Dorian & Linnea’s Home',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'millbrook_town',
-    returnX: 12,
-    returnY: 8,
+    returnX: 21,
+    returnY: 10,
     hasFountain: true,
     npcs: [
       {
@@ -4515,13 +5060,13 @@ export const WAYSTONE_HUBS: Partial<
 > = {
   sunmeadow_village: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
   sunlit_clearing: { x: 27, y: 13, spawnX: 27, spawnY: 14 },
-  millbrook_town: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
-  rustcanyon_trail: { x: 19, y: 9, spawnX: 19, spawnY: 10 },
-  bogveil_marsh: { x: 12, y: 6, spawnX: 12, spawnY: 7 },
-  sunken_coast: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
-  frostspire_pass: { x: 12, y: 10, spawnX: 12, spawnY: 11 },
-  cinderpeak_wastes: { x: 12, y: 10, spawnX: 12, spawnY: 11 },
-  astral_summit: { x: 10, y: 14, spawnX: 10, spawnY: 15 },
+  millbrook_town: { x: 22, y: 14, spawnX: 22, spawnY: 15 },
+  rustcanyon_trail: { x: 33, y: 15, spawnX: 33, spawnY: 16 },
+  bogveil_marsh: { x: 22, y: 13, spawnX: 22, spawnY: 14 },
+  sunken_coast: { x: 22, y: 17, spawnX: 22, spawnY: 18 },
+  frostspire_pass: { x: 22, y: 15, spawnX: 22, spawnY: 16 },
+  cinderpeak_wastes: { x: 22, y: 17, spawnX: 22, spawnY: 18 },
+  astral_summit: { x: 19, y: 22, spawnX: 19, spawnY: 23 },
 };
 
 export const MAPS: Record<MapId, GameMapDef> = {

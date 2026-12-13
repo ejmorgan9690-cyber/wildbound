@@ -13,6 +13,7 @@ export interface PaintedTerrainPack {
   forestMoss?: HTMLImageElement | HTMLCanvasElement;
   tallGrassProp?: HTMLImageElement | HTMLCanvasElement;
   boulderProp?: HTMLImageElement | HTMLCanvasElement;
+  canyonRockProp?: HTMLImageElement | HTMLCanvasElement;
   flowerBushProp?: HTMLImageElement | HTMLCanvasElement;
   signpostProp?: HTMLImageElement | HTMLCanvasElement;
   fenceProp?: HTMLImageElement | HTMLCanvasElement;
@@ -35,8 +36,11 @@ interface BiomePalette {
   dirtBase: string;
   dirtEdge: string;
   dirtTint?: string;
+  cobbleTint?: string;
+  cobbleTintAlpha?: number;
   tallBed: string;
   tallTint?: string;
+  tallTintAlpha?: number;
   waterDeep: string;
   waterShallow: string;
   waterTint?: string;
@@ -67,20 +71,25 @@ function getBiomePalette(map: GameMapDef): BiomePalette {
   }
   if (id === 'glimmer_cavern') {
     return {
-      grassBase: '#504b59',
-      grassTint: '#363042',
-      grassTintAlpha: 0.72,
-      dirtBase: '#786e7d',
-      dirtEdge: '#473e4d',
-      dirtTint: '#595163',
-      tallBed: '#334157',
-      waterDeep: '#1d587a',
-      waterShallow: '#55a8c9',
-      bankEarth: '#3d3545',
-      cliffMain: '#474252',
-      cliffDark: '#2c2836',
-      cliffHighlight: '#6b647a',
-      cliffTop: '#5b5566',
+      grassBase: '#1e2233',
+      grassTint: '#161926',
+      grassTintAlpha: 0.9,
+      dirtBase: '#2d3247',
+      dirtEdge: '#1a1d2b',
+      dirtTint: '#252a3d',
+      cobbleTint: '#2a3045',
+      cobbleTintAlpha: 0.78,
+      tallBed: '#133240',
+      tallTint: '#0e7490',
+      tallTintAlpha: 0.55,
+      waterDeep: '#0d4f6e',
+      waterShallow: '#38bdf8',
+      waterTint: '#0284c7',
+      bankEarth: '#232738',
+      cliffMain: '#2d3145',
+      cliffDark: '#171926',
+      cliffHighlight: '#474e6b',
+      cliffTop: '#383e57',
     };
   }
   if (id === 'rustcanyon_trail') {
@@ -90,7 +99,11 @@ function getBiomePalette(map: GameMapDef): BiomePalette {
       grassTintAlpha: 0.68,
       dirtBase: '#deb27a',
       dirtEdge: '#9e6836',
-      tallBed: '#73622d',
+      cobbleTint: '#c98855',
+      cobbleTintAlpha: 0.42,
+      tallBed: '#7d6229',
+      tallTint: '#b4782d',
+      tallTintAlpha: 0.54,
       waterDeep: '#25799e',
       waterShallow: '#6cc0cf',
       bankEarth: '#7d4523',
@@ -108,7 +121,11 @@ function getBiomePalette(map: GameMapDef): BiomePalette {
       grassTintAlpha: 0.45,
       dirtBase: '#8a7a5c',
       dirtEdge: '#594b34',
+      cobbleTint: '#4f5e52',
+      cobbleTintAlpha: 0.44,
       tallBed: '#1c473b',
+      tallTint: '#115e59',
+      tallTintAlpha: 0.36,
       waterDeep: '#135752',
       waterShallow: '#399e94',
       waterTint: '#0f766e',
@@ -124,6 +141,8 @@ function getBiomePalette(map: GameMapDef): BiomePalette {
       grassBase: '#6ba04f',
       dirtBase: '#e8ce92',
       dirtEdge: '#bd9d5e',
+      cobbleTint: '#e2e8f0',
+      cobbleTintAlpha: 0.34,
       tallBed: '#336e42',
       waterDeep: '#0c82b8',
       waterShallow: '#63d2e6',
@@ -138,11 +157,15 @@ function getBiomePalette(map: GameMapDef): BiomePalette {
     return {
       grassBase: '#dce8f2',
       grassTint: '#e2effa',
-      grassTintAlpha: 0.82,
+      grassTintAlpha: 0.84,
       dirtBase: '#b8c8d6',
       dirtEdge: '#8399b0',
       dirtTint: '#cbd8e6',
+      cobbleTint: '#cbd5e1',
+      cobbleTintAlpha: 0.56,
       tallBed: '#648da3',
+      tallTint: '#bae6fd',
+      tallTintAlpha: 0.58,
       waterDeep: '#266996',
       waterShallow: '#8ecae6',
       bankEarth: '#6e8499',
@@ -154,13 +177,17 @@ function getBiomePalette(map: GameMapDef): BiomePalette {
   }
   if (id === 'cinderpeak_wastes') {
     return {
-      grassBase: '#453d40',
-      grassTint: '#362d30',
-      grassTintAlpha: 0.78,
-      dirtBase: '#6b554d',
-      dirtEdge: '#42312c',
-      dirtTint: '#59453e',
-      tallBed: '#542f22',
+      grassBase: '#332b2e',
+      grassTint: '#261e21',
+      grassTintAlpha: 0.86,
+      dirtBase: '#57433c',
+      dirtEdge: '#362723',
+      dirtTint: '#47342e',
+      cobbleTint: '#3d3033',
+      cobbleTintAlpha: 0.68,
+      tallBed: '#4a251b',
+      tallTint: '#7c2d12',
+      tallTintAlpha: 0.64,
       waterDeep: '#b91c1c',
       waterShallow: '#fbbf24',
       bankEarth: '#2e201e',
@@ -172,13 +199,17 @@ function getBiomePalette(map: GameMapDef): BiomePalette {
   }
   if (id === 'astral_summit') {
     return {
-      grassBase: '#363763',
-      grassTint: '#2b2a5c',
-      grassTintAlpha: 0.78,
-      dirtBase: '#5d5b8f',
-      dirtEdge: '#3b3963',
-      dirtTint: '#4f4d82',
-      tallBed: '#2a3669',
+      grassBase: '#2d2d5c',
+      grassTint: '#252452',
+      grassTintAlpha: 0.84,
+      dirtBase: '#56548a',
+      dirtEdge: '#34325e',
+      dirtTint: '#48457a',
+      cobbleTint: '#a5b4fc',
+      cobbleTintAlpha: 0.45,
+      tallBed: '#252e66',
+      tallTint: '#6366f1',
+      tallTintAlpha: 0.52,
       waterDeep: '#312e81',
       waterShallow: '#818cf8',
       bankEarth: '#2a274d',
@@ -455,8 +486,40 @@ export function renderOrganicGroundCanvas(
   };
 
   // 1. CONTINUOUS HAND-PAINTED BASE GROUND (zero tile seams!)
+  const isCavern = map.id === 'glimmer_cavern';
+  const isAstral = map.id === 'astral_summit';
   const basePat = pal.useForestTex ? patForest ?? patMeadow : patMeadow;
-  if (basePat) {
+  if (isCavern) {
+    // Deep hand-painted subterranean slate floor with subtle mineral mottling & crystal dust
+    ctx.fillStyle = pal.grassBase;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (patCobble) {
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = patCobble;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
+    for (let ty = 0; ty < map.height; ty++) {
+      for (let tx = 0; tx < map.width; tx++) {
+        const h = hash2(tx, ty, 511);
+        if (h > 0.55) {
+          ctx.fillStyle = h > 0.8 ? 'rgba(56, 189, 248, 0.08)' : 'rgba(15, 18, 30, 0.24)';
+          ctx.beginPath();
+          ctx.ellipse(
+            tx * S + S * hash2(tx, ty, 512),
+            ty * S + S * hash2(tx, ty, 513),
+            12 + h * 18,
+            8 + h * 12,
+            h * Math.PI,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+      }
+    }
+  } else if (basePat) {
     ctx.fillStyle = basePat;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (pal.grassTint && pal.grassTintAlpha) {
@@ -522,26 +585,28 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 1B. SUBTLE DAPPLED SUNLIGHT & COOL CANOPY SHADE POOLS (2026 atmospheric meadow depth!)
-  for (let ty = 1; ty < map.height - 1; ty += 3) {
-    for (let tx = 1; tx < map.width - 1; tx += 3) {
-      const h = hash2(tx, ty, 311);
-      if (h > 0.62) {
-        const cx = (tx + hash2(tx, ty, 312)) * S;
-        const cy = (ty + hash2(tx, ty, 313)) * S;
-        const rad = S * (1.4 + hash2(tx, ty, 314) * 1.4);
-        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
-        if (h > 0.8) {
-          grad.addColorStop(0, 'rgba(254, 249, 195, 0.14)');
-          grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
-        } else {
-          grad.addColorStop(0, 'rgba(15, 42, 24, 0.10)');
-          grad.addColorStop(1, 'rgba(15, 42, 24, 0)');
+  // 1B. SUBTLE DAPPLED SUNLIGHT & COOL CANOPY SHADE POOLS (skipped inside dark underground cavern!)
+  if (!isCavern) {
+    for (let ty = 1; ty < map.height - 1; ty += 3) {
+      for (let tx = 1; tx < map.width - 1; tx += 3) {
+        const h = hash2(tx, ty, 311);
+        if (h > 0.62) {
+          const cx = (tx + hash2(tx, ty, 312)) * S;
+          const cy = (ty + hash2(tx, ty, 313)) * S;
+          const rad = S * (1.4 + hash2(tx, ty, 314) * 1.4);
+          const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+          if (h > 0.8) {
+            grad.addColorStop(0, 'rgba(254, 249, 195, 0.14)');
+            grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+          } else {
+            grad.addColorStop(0, 'rgba(15, 42, 24, 0.10)');
+            grad.addColorStop(1, 'rgba(15, 42, 24, 0)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
   }
@@ -615,26 +680,34 @@ export function renderOrganicGroundCanvas(
     ctx.clip();
     ctx.fillStyle = patCobble ?? '#c4b89f';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = 'rgba(65, 58, 44, 0.32)';
+    if (pal.cobbleTint && pal.cobbleTintAlpha) {
+      ctx.fillStyle = pal.cobbleTint;
+      ctx.globalAlpha = pal.cobbleTintAlpha;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = isCavern ? 'rgba(15, 23, 42, 0.55)' : 'rgba(65, 58, 44, 0.32)';
     ctx.lineWidth = 5;
     ctx.stroke();
     ctx.restore();
 
-    // Scattered natural weathered edging stones tucked organically along the curved perimeter
-    for (const loop of cobbleLoops) {
-      for (let i = 0; i < loop.length; i += 2) {
-        const pt = loop[i];
-        if (hash2(Math.round(pt.x), Math.round(pt.y), 81) > 0.45) {
-          const rx = 5 + hash2(i, 1, 82) * 4;
-          const ry = 3.5 + hash2(i, 2, 83) * 3;
-          ctx.fillStyle = 'rgba(45, 40, 30, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(pt.x + 1, pt.y + 1.5, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = hash2(i, 3, 84) > 0.5 ? '#c6baa2' : '#b2a68d';
-          ctx.beginPath();
-          ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
+    // Scattered natural weathered edging stones tucked organically along the curved perimeter (skipped inside dark cavern)
+    if (!isCavern) {
+      for (const loop of cobbleLoops) {
+        for (let i = 0; i < loop.length; i += 2) {
+          const pt = loop[i];
+          if (hash2(Math.round(pt.x), Math.round(pt.y), 81) > 0.45) {
+            const rx = 5 + hash2(i, 1, 82) * 4;
+            const ry = 3.5 + hash2(i, 2, 83) * 3;
+            ctx.fillStyle = 'rgba(45, 40, 30, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(pt.x + 1, pt.y + 1.5, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = pal.cobbleTint ?? (hash2(i, 3, 84) > 0.5 ? '#c6baa2' : '#b2a68d');
+            ctx.beginPath();
+            ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
     }
@@ -694,29 +767,30 @@ export function renderOrganicGroundCanvas(
     ctx.stroke();
     ctx.restore();
 
-    // Scattered natural shoreline pebbles & floating lilypads near quiet curved banks
+    // Scattered natural shoreline pebbles & floating lilypads near quiet curved banks (extra lush in Bogveil Marsh, none in Frost/Cavern)
+    const lilyThreshold = map.id === 'bogveil_marsh' ? 0.52 : 0.78;
     for (let ty = 0; ty < map.height; ty++) {
       for (let tx = 0; tx < map.width; tx++) {
         const t = getTile(tx, ty);
-        if (!isWaterTile(t) || t === TILES.BRIDGE || map.id === 'frostspire_pass') continue;
+        if (!isWaterTile(t) || t === TILES.BRIDGE || map.id === 'frostspire_pass' || isCavern || map.id === 'sunken_coast') continue;
         const nearBank =
           !isWaterTile(getTile(tx, ty - 1)) ||
           !isWaterTile(getTile(tx, ty + 1)) ||
           !isWaterTile(getTile(tx - 1, ty)) ||
           !isWaterTile(getTile(tx + 1, ty));
-        if (nearBank && hash2(tx, ty, 118) > 0.78) {
+        if ((nearBank || map.id === 'bogveil_marsh') && hash2(tx, ty, 118) > lilyThreshold) {
           const lx = tx * S + S * 0.5;
           const ly = ty * S + S * 0.54;
-          ctx.fillStyle = '#3c8c42';
+          ctx.fillStyle = map.id === 'bogveil_marsh' ? '#2d7a47' : '#3c8c42';
           ctx.beginPath();
-          ctx.arc(lx, ly, 8.5, 0.25, Math.PI * 2 - 0.25);
+          ctx.arc(lx, ly, map.id === 'bogveil_marsh' ? 11.5 : 8.5, 0.25, Math.PI * 2 - 0.25);
           ctx.lineTo(lx, ly);
           ctx.closePath();
           ctx.fill();
           if (hash2(tx, ty, 119) > 0.45) {
-            ctx.fillStyle = '#fbcfe8';
+            ctx.fillStyle = map.id === 'bogveil_marsh' ? '#f9a8d4' : '#fbcfe8';
             ctx.beginPath();
-            ctx.arc(lx - 1, ly - 1, 3, 0, Math.PI * 2);
+            ctx.arc(lx - 1, ly - 1, 3.6, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -724,7 +798,7 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // Organic glowing magma/lava pools (for Cinderpeak Wastes)
+  // Organic glowing magma/lava pools (for Cinderpeak Wastes — rich glowing molten veins!)
   const lavaLoops = traceOrganicLoops(
     map.width,
     map.height,
@@ -738,11 +812,31 @@ export function renderOrganicGroundCanvas(
   if (lavaLoops.length > 0) {
     ctx.save();
     traceLoopsOnContext(ctx, lavaLoops);
-    ctx.strokeStyle = '#7c2d12';
-    ctx.lineWidth = 12;
+    ctx.shadowColor = 'rgba(249, 115, 22, 0.6)';
+    ctx.shadowBlur = 18;
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 14;
     ctx.stroke();
-    ctx.fillStyle = '#dc2626';
+    ctx.fillStyle = '#b91c1c';
     ctx.fill();
+    ctx.clip();
+    // Molten orange-gold magma rivers & glowing hot cracks inside the lava!
+    for (let ty = 0; ty < map.height; ty++) {
+      for (let tx = 0; tx < map.width; tx++) {
+        if (!isLavaTile(getTile(tx, ty))) continue;
+        const cx = tx * S + S * (0.25 + hash2(tx, ty, 601) * 0.5);
+        const cy = ty * S + S * (0.25 + hash2(tx, ty, 602) * 0.5);
+        const r = 16 + hash2(tx, ty, 603) * 18;
+        const lg = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+        lg.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+        lg.addColorStop(0.5, 'rgba(251, 146, 60, 0.6)');
+        lg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 5;
     ctx.stroke();
@@ -951,8 +1045,40 @@ export function renderOrganicGroundCanvas(
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
 
-    // Pass 7b: Dense, seamless interlocking grass carpet bridging EVERY tile & boundary (top-to-bottom depth!)
-    if (pack.tallGrassProp) {
+    // Pass 7b: Dense, seamless interlocking grass carpet — OR glowing bioluminescent crystal-lichen inside Glimmerstone Cavern!
+    if (isCavern) {
+      // Underground glowing cyan & amethyst crystal-moss encounter beds (NO sunlit meadow grass!)
+      for (let ty = 0; ty < map.height; ty++) {
+        for (let tx = 0; tx < map.width; tx++) {
+          if (!isTallGrassTile(getTile(tx, ty))) continue;
+          const px = tx * S;
+          const py = ty * S;
+          for (let b = 0; b < 9; b++) {
+            const bx = px + hash2(tx, ty, 460 + b) * S;
+            const by = py + hash2(tx, ty, 480 + b) * S;
+            const rad = 5 + hash2(tx, ty, 490 + b) * 7;
+            ctx.fillStyle = b % 3 === 0 ? 'rgba(34, 211, 238, 0.24)' : 'rgba(15, 76, 92, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(bx, by, rad * 1.2, rad * 0.85, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Glowing tiny crystal shards & bioluminescent cave spores
+          for (let c = 0; c < 4; c++) {
+            const cx = px + S * (0.15 + hash2(tx, ty, 500 + c) * 0.7);
+            const cy = py + S * (0.15 + hash2(tx, ty, 510 + c) * 0.7);
+            const isCyan = hash2(tx, ty, 520 + c) > 0.38;
+            ctx.fillStyle = isCyan ? 'rgba(103, 232, 249, 0.85)' : 'rgba(196, 181, 253, 0.82)';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 7);
+            ctx.lineTo(cx + 3.2, cy);
+            ctx.lineTo(cx, cy + 2.5);
+            ctx.lineTo(cx - 3.2, cy);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+    } else if (pack.tallGrassProp) {
       for (let ty = 0; ty < map.height; ty++) {
         for (let tx = 0; tx < map.width; tx++) {
           if (!isTallGrassTile(getTile(tx, ty))) continue;
@@ -995,6 +1121,13 @@ export function renderOrganicGroundCanvas(
           }
         }
       }
+      // Apply biome color harmony over tall brush (golden canyon scrub, frosted snow brush, volcanic ember ash, starlit astral reeds)
+      if (pal.tallTint && pal.tallTintAlpha) {
+        ctx.fillStyle = pal.tallTint;
+        ctx.globalAlpha = pal.tallTintAlpha;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+      }
     } else {
       // Procedural continuous waving blade fallback if texture unavailable
       for (let ty = 0; ty < map.height; ty++) {
@@ -1018,8 +1151,8 @@ export function renderOrganicGroundCanvas(
     }
     ctx.restore();
 
-    // Pass 7c: Soft overhanging grass-tuft fringe along the curved outer meadow edge (no hard outline!)
-    if (pack.tallGrassProp) {
+    // Pass 7c: Soft overhanging grass-tuft fringe along the curved outer meadow edge (no hard outline; skipped in cavern)
+    if (pack.tallGrassProp && !isCavern && !pal.tallTint) {
       for (const loop of tallGrassLoops) {
         for (let i = 0; i < loop.length; i += 2) {
           const pt = loop[i];
@@ -1036,7 +1169,107 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 8. PAINTED WILDFLOWER BUSHES, MOSSY BOULDERS, RUSTIC FENCES & CARVED SIGNPOSTS
+  // 7D. CONTINUOUS UNDERGROUND CAVERN ROCK WALLS (Glimmerstone Cavern) OR FLOATING SKY-ISLAND VOID (Astral Summit)
+  if (isCavern || isAstral) {
+    const rockLoops = traceOrganicLoops(
+      map.width,
+      map.height,
+      S,
+      (tx, ty) => {
+        if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return true;
+        return map.grid[ty][tx] === TILES.ROCK;
+      },
+      { wobblePx: 7.5, chaikinPasses: 2, seed: 277 },
+    );
+    if (rockLoops.length > 0) {
+      ctx.save();
+      traceLoopsOnContext(ctx, rockLoops);
+      if (isCavern) {
+        // Deep shadowed subterranean cavern wall mass with rugged slate strata & crystal seams!
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.85)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = '#0e111d';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.clip();
+        // Layered rocky facets & subtle slate highlights inside the cave walls
+        for (let ty = 0; ty < map.height; ty++) {
+          for (let tx = 0; tx < map.width; tx++) {
+            if (getTile(tx, ty) !== TILES.ROCK) continue;
+            const px = tx * S;
+            const py = ty * S;
+            const southOpen = getTile(tx, ty + 1) !== TILES.ROCK;
+            if (southOpen) {
+              // Sculpted rocky cliff wall face along the south rim of every cave wall!
+              ctx.fillStyle = '#252a40';
+              ctx.fillRect(px, py + S * 0.28, S, S * 0.72);
+              ctx.fillStyle = '#384161';
+              drawRoundedMask(ctx, px + 6, py + S * 0.34, S - 12, S * 0.36, 6, 6, 4, 4);
+              ctx.fill();
+              // Sparkling crystal mineral vein embedded in cave wall face!
+              if (hash2(tx, ty, 701) > 0.56) {
+                ctx.fillStyle = hash2(tx, ty, 702) > 0.4 ? '#38bdf8' : '#c084fc';
+                ctx.beginPath();
+                ctx.moveTo(px + 20, py + S * 0.62);
+                ctx.lineTo(px + 28, py + S * 0.44);
+                ctx.lineTo(px + 34, py + S * 0.64);
+                ctx.closePath();
+                ctx.fill();
+              }
+            } else {
+              // Dark rugged ceiling stone rock mass
+              ctx.fillStyle = (tx + ty) % 2 === 0 ? '#141826' : '#101420';
+              ctx.beginPath();
+              ctx.ellipse(px + S * 0.5, py + S * 0.5, S * 0.48, S * 0.42, hash2(tx, ty, 703), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.strokeStyle = '#3f4766';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+      } else {
+        // Astral Summit: Floating Starry Sky-Void & Drifting Clouds surrounding the floating island!
+        ctx.fillStyle = '#090d24';
+        ctx.fill();
+        ctx.clip();
+        for (let ty = 0; ty < map.height; ty++) {
+          for (let tx = 0; tx < map.width; tx++) {
+            if (getTile(tx, ty) !== TILES.ROCK) continue;
+            const px = tx * S;
+            const py = ty * S;
+            // Soft drifting celestial clouds
+            if (hash2(tx, ty, 720) > 0.52) {
+              ctx.fillStyle = 'rgba(165, 180, 252, 0.14)';
+              ctx.beginPath();
+              ctx.ellipse(px + S * 0.5, py + S * 0.55, S * 0.72, S * 0.34, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // Crisp twinkling stars in the sky abyss
+            for (let st = 0; st < 3; st++) {
+              const sx = px + hash2(tx, ty, 730 + st) * S;
+              const sy = py + hash2(tx, ty, 740 + st) * S;
+              ctx.fillStyle = st === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(224, 231, 255, 0.72)';
+              ctx.beginPath();
+              ctx.arc(sx, sy, st === 0 ? 2.2 : 1.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        // Radiant crystalline cliff-rim border around the floating sky-island!
+        ctx.strokeStyle = 'rgba(165, 180, 252, 0.72)';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 8. PAINTED WILDFLOWER BUSHES, BIOME BOULDERS, RUSTIC FENCES & CARVED SIGNPOSTS
+  const rockPropImg =
+    map.id === 'rustcanyon_trail' && pack.canyonRockProp ? pack.canyonRockProp : pack.boulderProp;
   for (let ty = 0; ty < map.height; ty++) {
     for (let tx = 0; tx < map.width; tx++) {
       const t = getTile(tx, ty);
@@ -1057,8 +1290,8 @@ export function renderOrganicGroundCanvas(
           ctx.drawImage(pack.flowerBushProp, -sz / 2, -sz / 2, sz, sz);
           ctx.restore();
         }
-      } else if (t === TILES.ROCK) {
-        if (pack.boulderProp) {
+      } else if (t === TILES.ROCK && !isCavern && !isAstral) {
+        if (rockPropImg) {
           const flip = hash2(tx, ty, 341) > 0.5 ? -1 : 1;
           const sz = S * (0.98 + hash2(tx, ty, 342) * 0.14);
           ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
@@ -1068,7 +1301,7 @@ export function renderOrganicGroundCanvas(
           ctx.save();
           ctx.translate(px + S * 0.5, py + S * 0.48);
           ctx.scale(flip, 1);
-          ctx.drawImage(pack.boulderProp, -sz / 2, -sz / 2, sz, sz);
+          ctx.drawImage(rockPropImg, -sz / 2, -sz / 2, sz, sz);
           ctx.restore();
         }
       } else if (t === TILES.FENCE) {
