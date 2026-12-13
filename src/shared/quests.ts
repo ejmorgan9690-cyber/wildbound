@@ -72,6 +72,7 @@ export type QuestObjective =
   | { type: 'defeat_trainer'; trainerId: string; label: string }
   | { type: 'collect_pickup'; pickupId: string; label: string }
   | { type: 'deliver_item'; itemId: string; quantity: number; label: string }
+  | { type: 'deliver_fish'; fishSpeciesIds?: string[]; minWeightLb?: number; label: string }
   | { type: 'earn_sigil'; sigilName: string; label: string }
   | { type: 'visit_map'; mapId: MapId; label: string }
   | { type: 'inspect_spot'; spotId: string; label: string }
@@ -316,6 +317,40 @@ export const QUESTS: Record<string, QuestDef> = {
       'By the brook—look at the shine on that Nibblefin!! You’re already a better angler than half the village! Take this Gold and these Super Tonics!',
     ],
     rewardGold: 380,
+    rewardItems: [
+      { itemId: 'super_tonic', quantity: 3 },
+      { itemId: 'tide_core', quantity: 2 },
+    ],
+  },
+
+  side_talia_fish_stew: {
+    id: 'side_talia_fish_stew',
+    category: 'side',
+    chapterLabel: 'SIDE QUEST · COOKING',
+    title: 'Hearthside Fish Chowder',
+    giverNpcId: 'village_baker_talia',
+    giverName: 'Baker Talia',
+    locationLabel: 'Sunmeadow Village · East Lane',
+    summary:
+      'Baker Talia is simmering a big pot of village chowder and needs a fresh caught Silver Trout or Largemouth Bass weighing at least 2.0 lb! Cast your rod in any pond or brook and bring her the catch.',
+    objective: {
+      type: 'deliver_fish',
+      fishSpeciesIds: ['silver_trout', 'largemouth_bass'],
+      minWeightLb: 2.0,
+      label: 'Catch & deliver a Silver Trout or Largemouth Bass (2.0+ lb) to Baker Talia',
+    },
+    offerDialogue: [
+      'Oh, perfect timing, Wayfarer! I’ve got sweet onions and meadow herbs simmering on the hearth for tonight’s village fish chowder—but I’m short one hearty catch!',
+      'Once you get your hands on a Fishing Rod, could you reel in a fresh Silver Trout or Largemouth Bass—at least 2 pounds—and bring it straight to me? I’ll pay you well and pack some trail supplies!',
+    ],
+    inProgressDialogue: [
+      'Still fishing for that 2-pound Silver Trout or Largemouth Bass? Cast your line in Sunmeadow Pond or Dewdrop Brook—the big ones bite when you least expect it!',
+    ],
+    completeDialogue: [
+      'Oh my goodness—look at the size of that fresh catch!! That’ll make the richest, creamiest fish chowder Sunmeadow has tasted all year!',
+      'Thank you so much, dear! Take this Gold and these fresh supplies for the road!',
+    ],
+    rewardGold: 260,
     rewardItems: [
       { itemId: 'super_tonic', quantity: 3 },
       { itemId: 'tide_core', quantity: 2 },
@@ -882,6 +917,14 @@ export function isObjectiveSatisfied(obj: QuestObjective, progress: PlayerProgre
     case 'deliver_item': {
       const owned = progress.inventory.find((s) => s.itemId === obj.itemId)?.quantity ?? 0;
       return owned >= obj.quantity;
+    }
+    case 'deliver_fish': {
+      const fishList = progress.caughtFish ?? [];
+      return fishList.some((f) => {
+        const matchSpecies = !obj.fishSpeciesIds || obj.fishSpeciesIds.includes(f.speciesId);
+        const matchWeight = !obj.minWeightLb || f.weightLb >= obj.minWeightLb;
+        return matchSpecies && matchWeight;
+      });
     }
     case 'earn_sigil':
       return progress.sigils.includes(obj.sigilName);

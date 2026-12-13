@@ -136,6 +136,19 @@ export interface WildkinInstance {
   isRadiant: boolean;
   bond: number;
   caughtZone: string;
+  /** Individual physical height (inches) & weight (pounds) rolled per specimen */
+  heightIn?: number;
+  weightLb?: number;
+  sizeClass?: 'XS' | 'S' | 'M' | 'L' | 'XL';
+}
+
+export interface CaughtFish {
+  uid: string;
+  speciesId: string;
+  weightLb: number;
+  lengthIn: number;
+  caughtZone: string;
+  isTrophy: boolean;
 }
 
 export interface ItemDef {
@@ -280,4 +293,6 @@ export interface PlayerProgress {
   diggingXp: number;
   treasureMaps: OwnedTreasureMap[];
   treasuresDug: number;
+  /** Individually sized caught fish (non-stacking because each fish has its own weight & length!) */
+  caughtFish: CaughtFish[];
 }

@@ -61,6 +61,12 @@ import {
   type SaveSlotId,
 } from './shared/engine';
 import {
+  FISH_SPECIES,
+  formatFishWeight,
+  getFishSellPrice,
+  rollCaughtFish,
+} from './shared/fish';
+import {
   BAG_TIERS,
   ITEMS,
   canAddToBag,
@@ -146,11 +152,17 @@ export function App() {
     quantity?: number;
   } | null>(null);
   const itemPopupTimerRef = useRef<number | null>(null);
-  const showItemReward = (name: string, subtitle: string, quantity = 1) => {
-    sfx.itemReceived();
+  const showItemReward = (
+    name: string,
+    subtitle: string,
+    quantity = 1,
+    soundMode: 'item' | 'chest' | 'none' = 'item',
+  ) => {
+    if (soundMode === 'chest') sfx.chestOpen();
+    else if (soundMode === 'item') sfx.itemReceived();
     setItemRewardPopup({ name, subtitle, quantity });
     if (itemPopupTimerRef.current) window.clearTimeout(itemPopupTimerRef.current);
-    itemPopupTimerRef.current = window.setTimeout(() => setItemRewardPopup(null), 3200);
+    itemPopupTimerRef.current = window.setTimeout(() => setItemRewardPopup(null), 3400);
   };
   const prevRankTierRef = useRef<number>(getPlayerRank(progress).tier);
 
@@ -707,7 +719,6 @@ export function App() {
           });
           return;
         }
-        sfx.pickup();
         const item = ITEMS[pickup.itemId];
         setProgress((prev) => {
           const existing = prev.inventory.find((s) => s.itemId === pickup.itemId);
@@ -722,9 +733,15 @@ export function App() {
             inventory: nextInv,
           };
         });
+        showItemReward(
+          item?.name ?? pickup.itemId,
+          'Opened Treasure Chest',
+          pickup.quantity,
+          'chest',
+        );
         setDialogue({
-          speaker: 'Found Item!',
-          lines: [`You opened the Prism Capsule and found ${pickup.quantity}× ${item?.name ?? pickup.itemId}!`],
+          speaker: 'Treasure Chest Opened!',
+          lines: [`You opened the chest and found ${pickup.quantity}× ${item?.name ?? pickup.itemId}!`],
           index: 0,
         });
       }),
@@ -864,6 +881,7 @@ export function App() {
       });
 
       setTimeout(() => {
+        sfx.itemReceived();
         setChestReward({
           ...loot,
           newDiggingLevel: nextDig.level,
@@ -950,11 +968,15 @@ export function App() {
     const hasPick = p.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0);
     if (!hasPick) {
       sfx.blip();
+      const desc =
+        vein.tier === 'surface'
+          ? 'A jagged seam of raw copper and iron glints inside this stone ridge. You’ll need a sturdy mining pickaxe to break it free.'
+          : vein.tier === 'cavern'
+            ? 'Crystalline veins of silver and raw quartz shimmer inside this rock wall. A mining pickaxe could pry these minerals loose.'
+            : 'Dense veins of rare metallic ore run deep through this dark bedrock. Only a proper mining pickaxe could fracture it.';
       setDialogue({
         speaker: 'Mineral Ore Vein',
-        lines: [
-          'This rocky outcrop gleams with veins of raw mineral ore! Visit Foreman Borin inside Glimmerstone Cavern (west of Sunlit Clearing) to earn a Wayfarer Pickaxe.',
-        ],
+        lines: [desc],
         index: 0,
       });
       return;
@@ -1037,16 +1059,68 @@ export function App() {
     const p = progressRef.current;
     const map = MAPS[mapId];
     const pool = (map?.waterEncounters ?? []).filter((e) => (e.minFishingLevel ?? 1) <= p.fishingLevel);
-    if (!map || pool.length === 0) {
+    if (!map) {
       showToast('Nothing nibbled on the line...');
       return;
     }
-    if (!p.starterChosen) {
-      showToast('Complete your Bonding Rite at the Wayfarer Guildhall before battling wild fish!');
+
+    const hasWaterWildkins = pool.length > 0 && p.starterChosen;
+    // 55% chance to reel in one of 10 realistic fish species (unique weight & length!), 45% chance to hook a Water Wildkin!
+    const catchRealFish = !hasWaterWildkins || Math.random() < 0.55;
+
+    if (catchRealFish) {
+      const fish = rollCaughtFish(mapId, p.fishingLevel, map.name);
+      const fishDef = FISH_SPECIES[fish.speciesId];
+      const fXpGain = 22 + Math.min(24, p.fishingLevel * 2) + (fish.isTrophy ? 18 : 0);
+      const nextFishSkill = grantSkillXp(p.fishingLevel, p.fishingXp, fXpGain);
+      const fishedMap =
+        Math.random() < 0.045
+          ? createRandomTreasureMap({
+              contextLevel: Math.max(4, p.fishingLevel * 4),
+              diggingLevel: p.diggingLevel,
+              foundIn: `${map.name} (Bottled Map)`,
+              visitedMaps: p.visitedMaps,
+              existingSpotIds: p.treasureMaps.map((m) => m.spotId),
+            })
+          : null;
+
+      sfx.fishCatch(fish.isTrophy);
+      setProgress((prev) => ({
+        ...prev,
+        fishingLevel: nextFishSkill.level,
+        fishingXp: nextFishSkill.xp,
+        caughtFish: [fish, ...(prev.caughtFish ?? [])],
+        treasureMaps: fishedMap ? [...prev.treasureMaps, fishedMap] : prev.treasureMaps,
+      }));
+
+      const weightText = formatFishWeight(fish.weightLb);
+      const valueText = `~${getFishSellPrice(fish)}G`;
+      const trophyTag = fish.isTrophy ? ' ★ TROPHY!' : '';
+      showItemReward(
+        `${fishDef.name} (${weightText})`,
+        `${fish.lengthIn}" long · ${valueText}${trophyTag}`,
+        1,
+        'none',
+      );
+
+      if (fishedMap) {
+        showToast(
+          `Caught a ${weightText} ${fishDef.name}${trophyTag} + ★ Bottled ${TREASURE_TIER_META[fishedMap.tier].name}!`,
+        );
+      } else if (nextFishSkill.leveledUp) {
+        sfx.levelUp();
+        showToast(
+          `Caught a ${weightText} ${fishDef.name}${trophyTag} · ★ Fishing Lv.${nextFishSkill.level}!`,
+        );
+      } else {
+        showToast(
+          `Reeled in a ${weightText} (${fish.lengthIn}") ${fishDef.name}${trophyTag}! (+${fXpGain} Fishing XP)`,
+        );
+      }
       return;
     }
 
-    // Grant Fishing Skill XP on every reel-in (unlocks rarer aquatic Wildkins & treasure!)
+    // Grant Fishing Skill XP on every Wildkin reel-in (unlocks rarer aquatic Wildkins & fish!)
     const fXpGain = 28 + Math.min(24, p.fishingLevel * 3);
     const nextFish = grantSkillXp(p.fishingLevel, p.fishingXp, fXpGain);
 
@@ -1212,6 +1286,22 @@ export function App() {
                     .map((s) => (s.itemId === delId ? { ...s, quantity: s.quantity - delQty } : s))
                     .filter((s) => s.quantity > 0);
                 }
+                // Consume a single qualifying caught fish (smallest matching so player keeps biggest trophies!)
+                let nextFishList = prev.caughtFish ?? [];
+                if (quest.objective.type === 'deliver_fish') {
+                  const fishObj = quest.objective;
+                  const matching = nextFishList
+                    .filter((f) => {
+                      const spOk = !fishObj.fishSpeciesIds || fishObj.fishSpeciesIds.includes(f.speciesId);
+                      const wtOk = !fishObj.minWeightLb || f.weightLb >= fishObj.minWeightLb;
+                      return spOk && wtOk;
+                    })
+                    .sort((a, b) => a.weightLb - b.weightLb);
+                  if (matching.length > 0) {
+                    const chosenUid = matching[0].uid;
+                    nextFishList = nextFishList.filter((f) => f.uid !== chosenUid);
+                  }
+                }
                 for (const rewardIt of quest.rewardItems ?? []) {
                   const ex = nextInv.find((s) => s.itemId === rewardIt.itemId);
                   nextInv = ex
@@ -1240,6 +1330,7 @@ export function App() {
                   ...prev,
                   gold: prev.gold + quest.rewardGold,
                   inventory: nextInv,
+                  caughtFish: nextFishList,
                   keyItems: nextKeyItems,
                   treasureMaps: bonusQuestMap
                     ? [...prev.treasureMaps, bonusQuestMap]
@@ -1997,6 +2088,33 @@ export function App() {
     showToast(`Sold ${sellQty}× ${ITEMS[itemId]?.name ?? itemId} for +${earned}G!`);
   };
 
+  const handleSellFish = (fishUid: string) => {
+    const fish = (progress.caughtFish ?? []).find((f) => f.uid === fishUid);
+    if (!fish) return;
+    const price = getFishSellPrice(fish);
+    const def = FISH_SPECIES[fish.speciesId];
+    sfx.confirm();
+    setProgress((prev) => ({
+      ...prev,
+      gold: prev.gold + price,
+      caughtFish: (prev.caughtFish ?? []).filter((f) => f.uid !== fishUid),
+    }));
+    showToast(`Sold ${formatFishWeight(fish.weightLb)} ${def?.name ?? 'Fish'} for +${price}G!`);
+  };
+
+  const handleSellAllFish = () => {
+    const list = progress.caughtFish ?? [];
+    if (list.length === 0) return;
+    const totalGold = list.reduce((sum, f) => sum + getFishSellPrice(f), 0);
+    sfx.confirm();
+    setProgress((prev) => ({
+      ...prev,
+      gold: prev.gold + totalGold,
+      caughtFish: [],
+    }));
+    showToast(`Sold ${list.length} fresh fish for +${totalGold}G!`);
+  };
+
   const handleUpgradeBag = (nextTier: 2 | 3 | 4) => {
     const tier = BAG_TIERS[nextTier];
     if (!tier || progress.bagTier !== nextTier - 1 || progress.gold < tier.price) return;
@@ -2667,9 +2785,12 @@ export function App() {
         diggingLevel={progress.diggingLevel}
         diggingXp={progress.diggingXp}
         treasureMaps={progress.treasureMaps}
+        caughtFish={progress.caughtFish ?? []}
         party={progress.party}
         onBuy={handleBuyItem}
         onSell={handleSellItem}
+        onSellFish={handleSellFish}
+        onSellAllFish={handleSellAllFish}
         onUpgradeBag={handleUpgradeBag}
         onUseTool={handleUseTool}
         onOpenTreasureMap={(tm) => {

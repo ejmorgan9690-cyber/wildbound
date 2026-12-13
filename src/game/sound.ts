@@ -304,9 +304,35 @@ class RetroSoundEngine {
   }
 
   chestOpen() {
-    // Triumphant sparkling buried treasure chest fanfare
+    // Crisp wooden chest latch pop + triumphant sparkling RPG treasure fanfare!
+    this.tone(190, 0.06, 'triangle', 0.14, 0, 120);
+    this.noiseBurst(0.05, 'bandpass', 1200, 0.11, 0, 1.4);
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
-    notes.forEach((n, i) => this.tone(n, i === 5 ? 0.42 : 0.11, 'triangle', 0.11, i * 0.085));
+    notes.forEach((n, i) => {
+      this.tone(n, i === 5 ? 0.48 : 0.12, 'triangle', i === 5 ? 0.13 : 0.11, 0.06 + i * 0.08);
+      if (i >= 3) {
+        this.tone(n * 1.5, 0.22, 'sine', 0.045, 0.08 + i * 0.08);
+      }
+    });
+  }
+
+  faint() {
+    // Distinct RPG Wildkin defeat/collapse sound: downward power-drop slide + soft thud
+    this.tone(420, 0.24, 'triangle', 0.16, 0, 140);
+    this.tone(280, 0.34, 'sine', 0.14, 0.09, 72);
+    this.noiseBurst(0.14, 'lowpass', 520, 0.16, 0.26, 0.9);
+    this.tone(110, 0.16, 'sine', 0.18, 0.28, 44);
+  }
+
+  fishCatch(isTrophy = false) {
+    // Crisp splash + buoyant angler reel-in chime (extra fanfare for trophy lunkers!)
+    this.noiseBurst(0.16, 'bandpass', 1100, 0.16, 0, 1.3);
+    const notes = isTrophy
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
+      : [493.88, 659.25, 783.99];
+    notes.forEach((n, i) =>
+      this.tone(n, i === notes.length - 1 ? 0.36 : 0.1, 'triangle', 0.11, 0.06 + i * 0.085),
+    );
   }
 
   doorCreak() {

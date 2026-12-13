@@ -1,239 +1,426 @@
 import React, { useEffect, useState } from 'react';
 import { Compass, Eye, EyeOff, ScrollText, X } from 'lucide-react';
 import { CLUE_SCROLLS, type ClueMapSceneId } from '../shared/clues';
+import { MAPS, TILES } from '../game/maps';
+import type { MapId } from '../shared/types';
 
 interface ClueParchmentModalProps {
   clueId: string | null;
   onClose: () => void;
 }
 
-const ParchmentMapSvg: React.FC<{ scene: ClueMapSceneId }> = ({ scene }) => {
-  return (
-    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-amber-900/70 shadow-[0_10px_28px_rgba(0,0,0,0.65)] select-none">
-      <img
-        src="/sprites/treasure-parchment.jpg?v=hd1"
-        alt="Crinkled antique clue parchment"
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-      />
-      <div className="absolute inset-[12%] flex items-center justify-center">
-        <svg
-          viewBox="0 0 360 220"
-          className="w-full h-full mix-blend-multiply"
-        >
-      <defs>
-        <pattern id="parchmentGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#8a6a3f" strokeOpacity="0.11" strokeWidth="0.7" />
-        </pattern>
-      </defs>
-      <rect x="0" y="0" width="360" height="220" fill="url(#parchmentGrid)" />
+interface ClueMapTarget {
+  mapId: MapId;
+  targetX: number;
+  targetY: number;
+  regionStamp: string;
+  landmarkCallouts?: Array<{ dx: number; dy: number; text: string }>;
+}
 
-      {/* Aged ink border */}
-      <rect x="8" y="8" width="344" height="204" fill="none" stroke="#6b4c28" strokeWidth="1.5" strokeDasharray="6 3" opacity="0.65" />
+const CLUE_MAP_TARGETS: Record<ClueMapSceneId, ClueMapTarget> = {
+  village_pond: {
+    mapId: 'sunmeadow_village',
+    targetX: 22,
+    targetY: 19,
+    regionStamp: 'Sunmeadow Pond',
+    landmarkCallouts: [
+      { dx: -4, dy: -3, text: 'Timber Bridge' },
+      { dx: -9, dy: -2, text: 'Cottage Row' },
+    ],
+  },
+  orchard_pond: {
+    mapId: 'sunmeadow_orchard',
+    targetX: 4,
+    targetY: 15,
+    regionStamp: 'Blossom Orchard',
+    landmarkCallouts: [
+      { dx: 0, dy: -3, text: 'Garden Pond' },
+      { dx: 7, dy: -3, text: 'Petal Court' },
+    ],
+  },
+  cavern_lake: {
+    mapId: 'glimmer_cavern',
+    targetX: 3,
+    targetY: 12,
+    regionStamp: 'Glimmerstone Cavern',
+    landmarkCallouts: [
+      { dx: 2, dy: -4, text: 'Crystal Lake' },
+    ],
+  },
+  elder_vault: {
+    mapId: 'elder_grove',
+    targetX: 22,
+    targetY: 8,
+    regionStamp: 'Elder Moss Hollow',
+    landmarkCallouts: [
+      { dx: -6, dy: 2, text: 'Moss Shrine' },
+      { dx: 0, dy: 4, text: 'Spring Pond' },
+    ],
+  },
+  elder_relay: {
+    mapId: 'elder_grove',
+    targetX: 10,
+    targetY: 10,
+    regionStamp: 'Elder Moss Hollow',
+    landmarkCallouts: [
+      { dx: 4, dy: 1, text: 'Waystone Shrine' },
+    ],
+  },
+  coast_crate: {
+    mapId: 'sunken_coast',
+    targetX: 4,
+    targetY: 13,
+    regionStamp: 'Sunken Coast',
+    landmarkCallouts: [
+      { dx: 3, dy: -2, text: 'West Pier' },
+      { dx: 1, dy: 4, text: 'Tide Shallows' },
+    ],
+  },
+};
 
-      {/* Compass Rose (Top-Right) */}
-      <g transform="translate(322, 36)" opacity="0.82">
-        <circle cx="0" cy="0" r="15" fill="none" stroke="#5b3d1e" strokeWidth="1" />
-        <polygon points="0,-13 3,-3 0,-5 -3,-3" fill="#8b261d" />
-        <polygon points="0,13 3,3 0,5 -3,3" fill="#5b3d1e" />
-        <polygon points="-13,0 -3,-3 -5,0 -3,3" fill="#5b3d1e" />
-        <polygon points="13,0 3,-3 5,0 3,3" fill="#5b3d1e" />
-        <text x="0" y="-17" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#5b3d1e" fontFamily="serif">
-          N
-        </text>
-      </g>
+const VIEW_W = 19;
+const VIEW_H = 13;
+const CELL = 21;
 
-      {scene === 'village_pond' && (
-        <g>
-          {/* Cobblestone road west & north */}
-          <path d="M 24 148 L 175 148" stroke="#9e825a" strokeWidth="16" strokeLinecap="round" opacity="0.55" />
-          <path d="M 105 26 L 105 148" stroke="#9e825a" strokeWidth="14" opacity="0.45" />
-          {/* Red-roofed cottage west of pond */}
-          <g transform="translate(76, 86)">
-            <rect x="0" y="16" width="54" height="32" fill="#d9be90" stroke="#5b3d1e" strokeWidth="1.8" />
-            <polygon points="-5,18 27,-4 59,18" fill="#a84332" stroke="#5b3d1e" strokeWidth="1.8" />
-            <rect x="21" y="29" width="12" height="19" fill="#6b4226" stroke="#452813" strokeWidth="1.2" />
-            <text x="27" y="61" textAnchor="middle" fontSize="9" fill="#5b3d1e" fontStyle="italic" fontFamily="serif">
-              Cottage
-            </text>
-          </g>
-          {/* Wooden fences north of pond */}
-          <line x1="168" y1="68" x2="292" y2="68" stroke="#6b4c28" strokeWidth="2.5" strokeDasharray="8 5" />
-          {/* Southeast Village Pond */}
-          <rect x="168" y="88" width="130" height="72" rx="14" fill="#6ca0b8" fillOpacity="0.62" stroke="#3c667a" strokeWidth="2" />
-          {/* Water ripples */}
-          <path d="M 182 110 Q 192 106 202 110 M 252 122 Q 262 118 272 122 M 248 144 Q 258 140 268 144" stroke="#f0f9ff" strokeWidth="1.3" fill="none" opacity="0.8" />
-          {/* Wooden Bridge crossing pond */}
-          <rect x="212" y="84" width="32" height="80" fill="#a97848" stroke="#5b3d1e" strokeWidth="1.8" />
-          {[96, 108, 120, 132, 144, 156].map((py) => (
-            <line key={py} x1="212" y1={py} x2="244" y2={py} stroke="#5b3d1e" strokeWidth="1.1" />
-          ))}
-          {/* Trees along southern & eastern edge */}
-          {[
-            [316, 98],
-            [322, 146],
-            [314, 186],
-            [260, 196],
-            [184, 196],
-          ].map(([tx, ty], i) => (
-            <g key={i} transform={`translate(${tx}, ${ty})`}>
-              <circle cx="0" cy="0" r="11" fill="#6d8c52" fillOpacity="0.72" stroke="#3f572c" strokeWidth="1.4" />
+function renderCartographyTile(tile: number | undefined, px: number, py: number, key: string, tx: number, ty: number) {
+  if (tile === undefined) {
+    return <rect key={key} x={px} y={py} width={CELL} height={CELL} fill="#c2a372" opacity={0.42} />;
+  }
+  const hash = (tx * 73 + ty * 37) % 7;
+  switch (tile) {
+    case TILES.WATER_A:
+    case TILES.WATER_B:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#4d8da6" fillOpacity={0.62} />
+          <path
+            d={`M ${px + 3} ${py + 7 + (hash % 3)} Q ${px + 10} ${py + 4 + (hash % 3)} ${px + 18} ${py + 7 + (hash % 3)} M ${px + 4} ${py + 15} Q ${px + 11} ${py + 12} ${px + 17} ${py + 15}`}
+            stroke="#e0f2fe"
+            strokeWidth={1.05}
+            fill="none"
+            opacity={0.76}
+          />
+        </g>
+      );
+    case TILES.LAVA_A:
+    case TILES.LAVA_B:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#b91c1c" fillOpacity={0.78} />
+          <path
+            d={`M ${px + 3} ${py + 11} Q ${px + 10} ${py + 7} ${px + 18} ${py + 11}`}
+            stroke="#fde047"
+            strokeWidth={1.3}
+            fill="none"
+          />
+        </g>
+      );
+    case TILES.TREE:
+    case TILES.PINE:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#bba073" fillOpacity={0.22} />
+          {tile === TILES.PINE ? (
+            <g>
+              <polygon
+                points={`${px + 10.5},${py + 2} ${px + 18.5},${py + 18} ${px + 2.5},${py + 18}`}
+                fill="#3b5d34"
+                fillOpacity={0.86}
+                stroke="#1f341b"
+                strokeWidth={1.1}
+              />
+              <line x1={px + 10.5} y1={py + 4} x2={px + 10.5} y2={py + 16} stroke="#1f341b" strokeWidth={0.75} opacity={0.55} />
             </g>
-          ))}
-          {/* Hand-drawn crimson X at southeast shore */}
-          <g transform="translate(290, 174)">
-            <circle cx="0" cy="0" r="13" fill="none" stroke="#b91c1c" strokeWidth="1.5" strokeDasharray="3 2" opacity="0.75" />
-            <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#b91c1c" strokeWidth="3.2" strokeLinecap="round" />
-          </g>
+          ) : (
+            <g>
+              <ellipse cx={px + 11} cy={py + 12.5} rx={8.2} ry={6.8} fill="#3d5729" fillOpacity={0.35} />
+              <circle
+                cx={px + 10.5}
+                cy={py + 10}
+                r={7.5}
+                fill={hash === 0 ? '#a86578' : '#52733a'}
+                fillOpacity={0.84}
+                stroke="#293d1c"
+                strokeWidth={1.15}
+              />
+              <path
+                d={`M ${px + 6} ${py + 8} Q ${px + 10} ${py + 5} ${px + 14} ${py + 8}`}
+                stroke="#d9e8c5"
+                strokeWidth={0.85}
+                fill="none"
+                opacity={0.45}
+              />
+            </g>
+          )}
         </g>
-      )}
+      );
+    case TILES.ROCK:
+    case TILES.CLIFF:
+      return (
+        <g key={key}>
+          <path
+            d={`M ${px + 3} ${py + 16} L ${px + 6} ${py + 6} L ${px + 14} ${py + 5} L ${px + 18} ${py + 15} Z`}
+            fill="#665e54"
+            fillOpacity={0.85}
+            stroke="#2c2620"
+            strokeWidth={1.15}
+          />
+          <line x1={px + 7} y1={py + 8} x2={px + 12} y2={py + 13} stroke="#2c2620" strokeWidth={0.8} opacity={0.6} />
+        </g>
+      );
+    case TILES.DIRT:
+    case TILES.BEACH_SAND:
+      return (
+        <g key={key}>
+          <rect
+            x={px}
+            y={py}
+            width={CELL}
+            height={CELL}
+            fill={tile === TILES.BEACH_SAND ? '#ebd59f' : '#c6a26d'}
+            fillOpacity={0.62}
+          />
+          {hash % 3 === 0 && (
+            <circle cx={px + 6 + hash} cy={py + 10} r={1} fill="#78512a" opacity={0.4} />
+          )}
+        </g>
+      );
+    case TILES.COBBLE:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#b59b73" fillOpacity={0.68} />
+          <rect x={px + 2.5} y={py + 3} width={7.5} height={6.5} rx={1.5} fill="none" stroke="#5d4224" strokeOpacity={0.42} strokeWidth={0.85} />
+          <rect x={px + 11.5} y={py + 11} width={7} height={6.5} rx={1.5} fill="none" stroke="#5d4224" strokeOpacity={0.42} strokeWidth={0.85} />
+        </g>
+      );
+    case TILES.BRIDGE:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#966838" fillOpacity={0.88} stroke="#4a2e13" strokeWidth={0.95} />
+          <line x1={px} y1={py + 7} x2={px + CELL} y2={py + 7} stroke="#4a2e13" strokeWidth={0.9} />
+          <line x1={px} y1={py + 14} x2={px + CELL} y2={py + 14} stroke="#4a2e13" strokeWidth={0.9} />
+        </g>
+      );
+    case TILES.TALL_GRASS_A:
+    case TILES.TALL_GRASS_B:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#91a862" fillOpacity={0.34} />
+          <path
+            d={`M ${px + 4} ${py + 17} l 2.5 -7 l 2.5 7 M ${px + 11} ${py + 17} l 2.5 -8 l 2.5 8 M ${px + 8} ${py + 10} l 2 -5.5 l 2 5.5`}
+            stroke="#435d22"
+            strokeWidth={1.1}
+            fill="none"
+            opacity={0.78}
+          />
+        </g>
+      );
+    case TILES.FENCE:
+      return (
+        <g key={key}>
+          <line x1={px + 1} y1={py + 11} x2={px + CELL - 1} y2={py + 11} stroke="#5a3819" strokeWidth={2.2} />
+          <rect x={px + 4} y={py + 6} width={3} height={11} fill="#764b22" />
+          <rect x={px + 14} y={py + 6} width={3} height={11} fill="#764b22" />
+        </g>
+      );
+    case TILES.ROOF_RED:
+    case TILES.ROOF_BLUE:
+    case TILES.ROOF_GREEN:
+    case TILES.WALL_WIN:
+    case TILES.DOOR:
+      return (
+        <g key={key}>
+          <rect
+            x={px + 0.5}
+            y={py + 0.5}
+            width={CELL - 1}
+            height={CELL - 1}
+            fill={
+              tile === TILES.ROOF_RED
+                ? '#9e3e2f'
+                : tile === TILES.ROOF_BLUE
+                  ? '#38638a'
+                  : tile === TILES.ROOF_GREEN
+                    ? '#3c754f'
+                    : tile === TILES.DOOR
+                      ? '#5a3518'
+                      : '#d6bc8f'
+            }
+            fillOpacity={0.86}
+            stroke="#442910"
+            strokeWidth={1.0}
+          />
+          {(tile === TILES.ROOF_RED || tile === TILES.ROOF_BLUE || tile === TILES.ROOF_GREEN) && (
+            <line x1={px + 2} y1={py + 10} x2={px + CELL - 2} y2={py + 10} stroke="#2b1808" strokeOpacity={0.32} strokeWidth={0.8} />
+          )}
+        </g>
+      );
+    case TILES.WAYSTONE:
+      return (
+        <g key={key}>
+          <polygon
+            points={`${px + 10.5},${py + 2} ${px + 16},${py + 18} ${px + 5},${py + 18}`}
+            fill="#0284c7"
+            stroke="#0f172a"
+            strokeWidth={1.3}
+          />
+        </g>
+      );
+    case TILES.FLOWERS:
+      return (
+        <g key={key}>
+          <circle cx={px + 6} cy={py + 8} r={2} fill="#e11d48" opacity={0.78} />
+          <circle cx={px + 15} cy={py + 14} r={2} fill="#d97706" opacity={0.78} />
+          <circle cx={px + 9} cy={py + 16} r={1.8} fill="#7c3aed" opacity={0.75} />
+        </g>
+      );
+    case TILES.MOSS_FLOOR:
+    case TILES.MARSH_FLOOR:
+      return <rect key={key} x={px} y={py} width={CELL} height={CELL} fill="#6b7f4b" fillOpacity={0.32} />;
+    case TILES.SNOW_FLOOR:
+    case TILES.ICE_FLOOR:
+      return (
+        <rect
+          key={key}
+          x={px}
+          y={py}
+          width={CELL}
+          height={CELL}
+          fill={tile === TILES.ICE_FLOOR ? '#bae6fd' : '#f1f5f9'}
+          fillOpacity={0.45}
+        />
+      );
+    case TILES.VOLCANO_FLOOR:
+    case TILES.ASTRAL_FLOOR:
+      return <rect key={key} x={px} y={py} width={CELL} height={CELL} fill="#6b5248" fillOpacity={0.34} />;
+    case TILES.WALL_INT:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#44403c" fillOpacity={0.82} />
+          <path d={`M ${px + 3} ${py + 15} L ${px + 10} ${py + 5} L ${px + 18} ${py + 14}`} stroke="#292524" strokeWidth={1.1} fill="none" />
+        </g>
+      );
+    case TILES.STAIRS:
+      return (
+        <g key={key}>
+          <rect x={px} y={py} width={CELL} height={CELL} fill="#b59b73" fillOpacity={0.65} />
+          <line x1={px + 2} y1={py + 6} x2={px + CELL - 2} y2={py + 6} stroke="#5d4224" strokeWidth={1.1} />
+          <line x1={px + 2} y1={py + 12} x2={px + CELL - 2} y2={py + 12} stroke="#5d4224" strokeWidth={1.1} />
+          <line x1={px + 2} y1={py + 18} x2={px + CELL - 2} y2={py + 18} stroke="#5d4224" strokeWidth={1.1} />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
 
-      {scene === 'orchard_pond' && (
-        <g>
-          {/* Orchard dirt paths */}
-          <path d="M 122 30 L 122 192 M 122 114 L 315 114" stroke="#a68a5e" strokeWidth="14" opacity="0.5" />
-          {/* Cobble petal court in center */}
-          <rect x="172" y="84" width="66" height="60" rx="6" fill="#bda57b" fillOpacity="0.65" stroke="#6b4c28" strokeWidth="1.5" />
-          <text x="205" y="118" textAnchor="middle" fontSize="9.5" fill="#4f3518" fontStyle="italic" fontFamily="serif">
-            Petal Court
-          </text>
-          {/* North Red Cottage */}
-          <g transform="translate(184, 22)">
-            <rect x="0" y="12" width="44" height="24" fill="#d9be90" stroke="#5b3d1e" strokeWidth="1.6" />
-            <polygon points="-4,14 22,-2 48,14" fill="#a84332" stroke="#5b3d1e" strokeWidth="1.6" />
-            <text x="22" y="48" textAnchor="middle" fontSize="8.5" fill="#5b3d1e" fontStyle="italic" fontFamily="serif">
-              Orchard Cottage
-            </text>
-          </g>
-          {/* Wooden fence between path & petal court */}
-          <line x1="138" y1="112" x2="168" y2="112" stroke="#5b3d1e" strokeWidth="3" strokeDasharray="6 3" />
-          {/* Western Garden Pond */}
-          <rect x="44" y="84" width="44" height="66" rx="10" fill="#6ca0b8" fillOpacity="0.68" stroke="#3c667a" strokeWidth="2" />
-          <path d="M 52 106 Q 66 101 78 106 M 54 128 Q 66 124 76 128" stroke="#f0f9ff" strokeWidth="1.3" fill="none" />
-          {/* Blossom trees along west border */}
-          {[
-            [24, 56],
-            [24, 118],
-            [24, 178],
-          ].map(([tx, ty], i) => (
-            <circle key={i} cx={tx} cy={ty} r="12" fill="#d68fa1" fillOpacity="0.62" stroke="#854556" strokeWidth="1.3" />
-          ))}
-          {/* Crimson X tucked just south of the western pond */}
-          <g transform="translate(68, 172)">
-            <circle cx="0" cy="0" r="13" fill="none" stroke="#b91c1c" strokeWidth="1.5" strokeDasharray="3 2" opacity="0.8" />
-            <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#b91c1c" strokeWidth="3.2" strokeLinecap="round" />
-          </g>
-        </g>
-      )}
+const RealMapParchmentSketch: React.FC<{ scene: ClueMapSceneId; waxColor: string }> = ({ scene, waxColor }) => {
+  const cfg = CLUE_MAP_TARGETS[scene];
+  const mapDef = MAPS[cfg.mapId];
+  if (!mapDef) return null;
 
-      {scene === 'cavern_lake' && (
-        <g>
-          {/* Dark slate tint for underground parchment */}
-          <rect x="10" y="10" width="340" height="200" fill="#2c241b" fillOpacity="0.12" />
-          {/* Cobblestone mine tunnels */}
-          <path d="M 86 38 L 288 38 M 86 154 L 320 154 M 96 38 L 96 196 M 214 38 L 214 196" stroke="#8f7858" strokeWidth="16" opacity="0.55" />
-          {/* Rocky cavern pillars */}
-          <rect x="134" y="68" width="52" height="58" rx="8" fill="#6d6255" fillOpacity="0.72" stroke="#3e362c" strokeWidth="2" />
-          <rect x="242" y="68" width="52" height="58" rx="8" fill="#6d6255" fillOpacity="0.72" stroke="#3e362c" strokeWidth="2" />
-          <text x="160" y="101" textAnchor="middle" fontSize="8.5" fill="#f5ecd6" fontFamily="serif">
-            Pillar
-          </text>
-          {/* Northwest underground crystal lake */}
-          <rect x="28" y="64" width="54" height="72" rx="12" fill="#38bdf8" fillOpacity="0.52" stroke="#0c4a6e" strokeWidth="2" />
-          <path d="M 38 92 Q 55 86 70 92 M 40 116 Q 55 111 68 116" stroke="#e0f2fe" strokeWidth="1.4" fill="none" />
-          <text x="55" y="56" textAnchor="middle" fontSize="8.5" fill="#3e362c" fontStyle="italic" fontFamily="serif">
-            Crystal Lake
-          </text>
-          {/* East Cavern Mouth arrow */}
-          <text x="312" y="142" textAnchor="middle" fontSize="8.5" fill="#5b3d1e" fontWeight="bold" fontFamily="serif">
-            Exit ▶
-          </text>
-          {/* Crimson X right on southern bank of northwest lake */}
-          <g transform="translate(55, 152)">
-            <circle cx="0" cy="0" r="13" fill="none" stroke="#b91c1c" strokeWidth="1.6" strokeDasharray="3 2" />
-            <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#b91c1c" strokeWidth="3.2" strokeLinecap="round" />
-          </g>
-        </g>
-      )}
+  const halfW = Math.floor(VIEW_W / 2);
+  const halfH = Math.floor(VIEW_H / 2);
+  const startX = Math.max(0, Math.min(mapDef.width - VIEW_W, cfg.targetX - halfW));
+  const startY = Math.max(0, Math.min(mapDef.height - VIEW_H, cfg.targetY - halfH));
 
-      {scene === 'elder_vault' && (
-        <g>
-          {/* Forest hollow trail loop */}
-          <path d="M 24 126 L 120 126 M 90 62 L 210 62 L 210 176 L 90 176 Z" fill="none" stroke="#9e825a" strokeWidth="12" opacity="0.52" />
-          {/* Central Moss Shrine & Waystone */}
-          <rect x="116" y="88" width="70" height="68" rx="6" fill="#bda57b" fillOpacity="0.62" stroke="#5b3d1e" strokeWidth="1.6" />
-          <polygon points="151,78 158,98 144,98" fill="#38bdf8" stroke="#1e3a5f" strokeWidth="1.5" />
-          <text x="151" y="132" textAnchor="middle" fontSize="8.5" fill="#4f3518" fontStyle="italic" fontFamily="serif">
-            Moss Shrine
-          </text>
-          {/* Northern tall grass strokes */}
-          <path d="M 238 48 l 4 -10 l 4 10 M 254 48 l 4 -10 l 4 10 M 270 48 l 4 -10 l 4 10 M 286 48 l 4 -10 l 4 10" stroke="#3f6212" strokeWidth="1.6" fill="none" />
-          {/* Eastern Spring Pond */}
-          <rect x="246" y="96" width="66" height="72" rx="14" fill="#6ca0b8" fillOpacity="0.65" stroke="#3c667a" strokeWidth="2" />
-          <path d="M 258 122 Q 278 117 298 122 M 262 146 Q 280 142 296 146" stroke="#f0f9ff" strokeWidth="1.4" fill="none" />
-          <text x="279" y="182" textAnchor="middle" fontSize="8.5" fill="#3c667a" fontStyle="italic" fontFamily="serif">
-            Spring Pond
-          </text>
-          {/* Crimson X tucked north of Eastern Spring Pond */}
-          <g transform="translate(274, 76)">
-            <circle cx="0" cy="0" r="13" fill="none" stroke="#b91c1c" strokeWidth="1.6" strokeDasharray="3 2" />
-            <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#b91c1c" strokeWidth="3.2" strokeLinecap="round" />
-          </g>
-        </g>
-      )}
+  const svgW = VIEW_W * CELL;
+  const svgH = VIEW_H * CELL;
+  const xPx = (cfg.targetX - startX) * CELL + CELL / 2;
+  const yPx = (cfg.targetY - startY) * CELL + CELL / 2;
 
-      {scene === 'elder_relay' && (
-        <g>
-          {/* West entrance trail into Elder Moss Hollow */}
-          <path d="M 20 124 L 154 124" stroke="#9e825a" strokeWidth="14" opacity="0.52" />
-          <text x="48" y="112" fontSize="8.5" fill="#5b3d1e" fontWeight="bold" fontFamily="serif">
-            ◀ Clearing
-          </text>
-          {/* Central Moss Shrine & Waystone */}
-          <rect x="154" y="84" width="84" height="78" rx="6" fill="#bda57b" fillOpacity="0.62" stroke="#5b3d1e" strokeWidth="1.6" />
-          <polygon points="196,72 204,96 188,96" fill="#7c3aed" stroke="#3b0764" strokeWidth="1.5" />
-          <text x="196" y="130" textAnchor="middle" fontSize="9" fill="#4f3518" fontStyle="italic" fontFamily="serif">
-            Waystone Shrine
-          </text>
-          {/* Twin Boulders west of shrine */}
-          <ellipse cx="132" cy="76" rx="12" ry="9" fill="#78716c" stroke="#44403c" strokeWidth="1.5" />
-          <ellipse cx="132" cy="172" rx="12" ry="9" fill="#78716c" stroke="#44403c" strokeWidth="1.5" />
-          {/* Crimson X tucked just south of the northern boulder, northwest of the shrine */}
-          <g transform="translate(132, 102)">
-            <circle cx="0" cy="0" r="13" fill="none" stroke="#b91c1c" strokeWidth="1.6" strokeDasharray="3 2" />
-            <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#b91c1c" strokeWidth="3.2" strokeLinecap="round" />
-          </g>
-        </g>
-      )}
+  return (
+    <div className="relative rounded-2xl overflow-hidden border-[3px] border-[#7b5830] shadow-[inset_0_0_28px_rgba(68,42,16,0.38),0_12px_28px_rgba(0,0,0,0.45)] bg-[#e8d3a8]">
+      <svg
+        viewBox={`0 0 ${svgW} ${svgH}`}
+        className="w-full h-auto block select-none"
+        style={{ background: 'radial-gradient(circle at 48% 45%, #f5e6c5 0%, #e4ca98 70%, #cfa970 100%)' }}
+      >
+        <defs>
+          <pattern id="cluePaperGrain" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="5" cy="7" r="0.8" fill="#8b6233" opacity="0.12" />
+            <circle cx="17" cy="19" r="0.9" fill="#6b451f" opacity="0.1" />
+            <path d="M 0 12 Q 12 10 24 12" stroke="#7c5326" strokeWidth="0.4" opacity="0.08" fill="none" />
+          </pattern>
+        </defs>
 
-      {scene === 'coast_crate' && (
-        <g>
-          {/* Coastal ocean water west & south */}
-          <rect x="10" y="10" width="42" height="200" fill="#5c9ab5" fillOpacity="0.6" />
-          {/* Wooden west bridge from Bogveil Marsh */}
-          <rect x="12" y="92" width="52" height="34" fill="#9c6f3e" stroke="#5b3d1e" strokeWidth="1.6" />
-          {[24, 36, 48].map((px) => (
-            <line key={px} x1={px} y1="92" x2={px} y2="126" stroke="#5b3d1e" strokeWidth="1.2" />
-          ))}
-          <text x="38" y="84" textAnchor="middle" fontSize="8.5" fill="#3b2610" fontWeight="bold" fontFamily="serif">
-            ◀ Marsh
+        <rect width={svgW} height={svgH} fill="url(#cluePaperGrain)" />
+
+        {/* Live terrain rendered straight from our real upgraded Solara zone grid! */}
+        {Array.from({ length: VIEW_H }).map((_, dy) =>
+          Array.from({ length: VIEW_W }).map((__, dx) => {
+            const tx = startX + dx;
+            const ty = startY + dy;
+            const tile = mapDef.grid[ty]?.[tx];
+            return renderCartographyTile(tile, dx * CELL, dy * CELL, `${tx}_${ty}`, tx, ty);
+          }),
+        )}
+
+        {/* Double-inked medieval cartographer frame */}
+        <rect x={6} y={6} width={svgW - 12} height={svgH - 12} fill="none" stroke="#5b3b18" strokeWidth={1.6} opacity={0.72} />
+        <rect x={10} y={10} width={svgW - 20} height={svgH - 20} fill="none" stroke="#5b3b18" strokeWidth={0.8} strokeDasharray="5 3" opacity={0.55} />
+
+        {/* Handwritten cartographer landmark labels */}
+        {cfg.landmarkCallouts?.map((c, idx) => {
+          const lx = Math.max(46, Math.min(svgW - 46, (cfg.targetX + c.dx - startX) * CELL + CELL / 2));
+          const ly = Math.max(24, Math.min(svgH - 18, (cfg.targetY + c.dy - startY) * CELL + CELL / 2));
+          return (
+            <g key={idx}>
+              <rect
+                x={lx - 34}
+                y={ly - 9}
+                width={68}
+                height={15}
+                rx={4}
+                fill="#f6e7c5"
+                fillOpacity={0.84}
+                stroke="#7a562d"
+                strokeWidth={0.8}
+              />
+              <text
+                x={lx}
+                y={ly + 2}
+                textAnchor="middle"
+                fontSize={8.5}
+                fontStyle="italic"
+                fontWeight="700"
+                fill="#4a2e11"
+                fontFamily="Georgia, serif"
+              >
+                {c.text}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Ornate Compass Rose in top-right corner */}
+        <g transform={`translate(${svgW - 34}, 34)`}>
+          <circle cx={0} cy={0} r={16} fill="#f4e3be" fillOpacity={0.88} stroke="#5a3918" strokeWidth={1.2} />
+          <polygon points="0,-13 3.5,-2 0,0 -3.5,-2" fill="#991b1b" />
+          <polygon points="0,13 3.5,2 0,0 -3.5,2" fill="#5a3918" />
+          <polygon points="-13,0 -2,-3.5 0,0 -2,3.5" fill="#7c5326" />
+          <polygon points="13,0 2,-3.5 0,0 2,3.5" fill="#7c5326" />
+          <circle cx={0} cy={0} r={2} fill="#f4e3be" stroke="#45270b" strokeWidth={0.9} />
+          <text x={0} y={-17.5} textAnchor="middle" fontSize={8} fontWeight="bold" fill="#45270b" fontFamily="Georgia, serif">
+            N
           </text>
-          {/* Cobble Boardwalk Pier */}
-          <rect x="64" y="92" width="230" height="34" fill="#bda57b" fillOpacity="0.68" stroke="#6b4c28" strokeWidth="1.4" />
-          <rect x="180" y="24" width="44" height="180" fill="#bda57b" fillOpacity="0.58" stroke="#6b4c28" strokeWidth="1.3" />
-          <text x="202" y="112" textAnchor="middle" fontSize="8.5" fill="#4f3518" fontStyle="italic" fontFamily="serif">
-            Pier Square
-          </text>
-          {/* Tidepool tall reeds south of west pier */}
-          <path d="M 74 176 l 4 -10 l 4 10 M 92 176 l 4 -10 l 4 10 M 110 176 l 4 -10 l 4 10 M 128 176 l 4 -10 l 4 10" stroke="#3f6212" strokeWidth="1.6" fill="none" />
-          {/* Crimson X tucked just south of the west cobble pier above the reeds */}
-          <g transform="translate(88, 142)">
-            <circle cx="0" cy="0" r="13" fill="none" stroke="#b91c1c" strokeWidth="1.6" strokeDasharray="3 2" />
-            <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#b91c1c" strokeWidth="3.2" strokeLinecap="round" />
-          </g>
         </g>
-      )}
-        </svg>
-      </div>
+
+        {/* Region Title Cartouche in bottom-left */}
+        <g transform={`translate(16, ${svgH - 28})`}>
+          <rect x={0} y={0} width={118} height={17} rx={3} fill="#f6e7c5" fillOpacity={0.9} stroke="#63401c" strokeWidth={1} />
+          <text x={59} y={11.5} textAnchor="middle" fontSize={8.8} fontWeight="700" fill="#45270b" fontFamily="Georgia, serif">
+            {cfg.regionStamp}
+          </text>
+        </g>
+
+        {/* Hand-inked Crimson X marking the exact clue spot! */}
+        <g transform={`translate(${xPx}, ${yPx})`}>
+          <circle cx={0} cy={0} r={15} fill={waxColor} fillOpacity={0.18} stroke={waxColor} strokeWidth={1.6} strokeDasharray="3 2.5" />
+          <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke="#fef3c7" strokeWidth={5.2} strokeLinecap="round" opacity={0.85} />
+          <path d="M -8 -8 L 8 8 M 8 -8 L -8 8" stroke={waxColor} strokeWidth={3.1} strokeLinecap="round" />
+        </g>
+      </svg>
     </div>
   );
 };
@@ -251,62 +438,59 @@ export const ClueParchmentModal: React.FC<ClueParchmentModalProps> = ({ clueId, 
 
   return (
     <div
-      className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border-2 border-[#7c5a2c]"
-        style={{
-          background: 'linear-gradient(160deg, #f5e6c3 0%, #ead2a0 52%, #d8b77e 100%)',
-          color: '#3b2610',
-        }}
         onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-xl rounded-3xl border-[3px] border-amber-700/80 shadow-[0_24px_65px_rgba(0,0,0,0.72)] overflow-hidden"
+        style={{
+          background:
+            'linear-gradient(155deg, #f7e9c7 0%, #ebd2a0 52%, #dfb97b 100%)',
+        }}
       >
-        {/* Top parchment header */}
-        <div className="px-5 py-3.5 border-b border-[#8c6b3f]/45 flex items-center justify-between gap-3 bg-[#c8a367]/30">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="w-8 h-8 rounded-full flex items-center justify-center text-amber-100 shadow-md border border-amber-200/40 shrink-0"
+        {/* Header Bar */}
+        <div className="px-5 py-3.5 border-b border-amber-900/20 flex items-center justify-between gap-3 bg-amber-950/5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center shadow-md border-2 border-amber-100/70 shrink-0 text-amber-50"
               style={{ backgroundColor: clue.waxColor }}
             >
               {clue.kind === 'map' ? <Compass className="w-4 h-4" /> : <ScrollText className="w-4 h-4" />}
-            </span>
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#704b20]">
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-900/75">
                 {clue.subtitle}
               </div>
-              <h3 className="font-display font-extrabold text-base text-[#2d1a08] leading-tight">
+              <h3 className="text-base sm:text-lg font-display font-extrabold text-amber-950 leading-tight truncate">
                 {clue.title}
               </h3>
             </div>
           </div>
           <button
-            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-[#6b4c28]/15 hover:bg-[#6b4c28]/25 text-[#3b2610] flex items-center justify-center transition cursor-pointer"
-            aria-label="Close parchment"
+            className="w-8 h-8 rounded-xl bg-amber-950/10 hover:bg-amber-950/20 text-amber-950 flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Close clue parchment"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Body */}
+        {/* Parchment Body */}
         <div className="p-5 space-y-4">
-          {clue.kind === 'map' && clue.mapScene && (
-            <div className="space-y-2">
-              <ParchmentMapSvg scene={clue.mapScene} />
-              <p className="text-[11px] text-center italic text-[#5e3d1a]">
+          {clue.kind === 'map' && clue.mapScene ? (
+            <div className="space-y-2.5">
+              <RealMapParchmentSketch scene={clue.mapScene} waxColor={clue.waxColor} />
+              <div className="text-[11px] italic text-amber-950/80 text-center font-medium">
                 Match the inked landmarks in Solara and inspect the spot marked with the crimson ✕.
-              </p>
+              </div>
             </div>
-          )}
-
-          {clue.kind === 'riddle' && clue.riddleLines && (
-            <div className="px-5 py-5 rounded-xl border border-[#8c6b3f]/50 bg-[#fbf1d9]/75 shadow-inner space-y-2 text-center">
-              {clue.riddleLines.map((line, i) => (
+          ) : (
+            <div className="rounded-2xl border-2 border-amber-900/25 bg-[#faf0d7]/80 px-5 py-5 shadow-inner space-y-2.5">
+              {clue.riddleLines?.map((line, i) => (
                 <p
                   key={i}
-                  className="font-serif italic text-[15px] leading-relaxed text-[#2e1b09] font-medium"
+                  className="text-sm sm:text-base text-amber-950 font-serif italic leading-relaxed text-center"
                 >
                   “{line}”
                 </p>
@@ -314,36 +498,36 @@ export const ClueParchmentModal: React.FC<ClueParchmentModalProps> = ({ clueId, 
             </div>
           )}
 
-          {/* Margin note */}
-          <div className="px-3.5 py-2.5 rounded-lg bg-[#6b4c28]/10 border border-[#8c6b3f]/35 text-xs text-[#4a2f12] leading-relaxed">
+          {/* Margin Note */}
+          <div className="rounded-xl bg-amber-950/8 border border-amber-900/15 px-3.5 py-2.5 text-xs text-amber-950/90 leading-relaxed">
             {clue.marginNote}
           </div>
 
-          {/* Optional Spoiler-Free Hint Toggle */}
-          <div className="pt-1 flex items-center justify-between gap-2">
+          {/* Optional Collapsible Nudge */}
+          {showHint && (
+            <div className="rounded-xl bg-amber-100/90 border border-amber-700/35 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
+              <span className="font-extrabold text-amber-800 uppercase tracking-wider mr-1.5">
+                Wayfarer Hint:
+              </span>
+              {clue.optionalHint}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-3 pt-1">
             <button
-              type="button"
-              onClick={() => setShowHint((v) => !v)}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#7c5a2c]/50 bg-[#f7ebd0]/80 hover:bg-[#fbf4e4] text-[#5b3d1e] flex items-center gap-1.5 transition cursor-pointer"
+              onClick={() => setShowHint((h) => !h)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/10 hover:bg-amber-950/18 border border-amber-900/20 text-xs font-bold text-amber-950 transition cursor-pointer"
             >
               {showHint ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               {showHint ? 'Hide Hint' : 'Stuck? Peek at Hint'}
             </button>
             <button
-              type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#5b3d1e] hover:bg-[#462d14] text-amber-100 shadow transition cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-amber-900 hover:bg-amber-800 text-amber-50 text-xs font-extrabold tracking-wide shadow-md transition cursor-pointer"
             >
               Fold Parchment
             </button>
           </div>
-
-          {showHint && (
-            <div className="px-3.5 py-2.5 rounded-lg bg-[#3b2610] text-amber-100 text-xs leading-relaxed border border-amber-400/40">
-              <span className="font-bold text-amber-300">Wayfarer Hint: </span>
-              {clue.optionalHint}
-            </div>
-          )}
         </div>
       </div>
     </div>

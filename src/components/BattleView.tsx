@@ -237,6 +237,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
   // Animation states
   const [playerAnim, setPlayerAnim] = useState<string>('anim-bob');
   const [enemyAnim, setEnemyAnim] = useState<string>('anim-bob');
+  const [playerFainted, setPlayerFainted] = useState<boolean>(false);
+  const [enemyFainted, setEnemyFainted] = useState<boolean>(false);
   const [vfxFlash, setVfxFlash] = useState<{ target: 'player' | 'enemy'; color: string; label?: string } | null>(null);
   const [activeMoveVfx, setActiveMoveVfx] = useState<ActiveMoveVfx | null>(null);
   const [arenaShake, setArenaShake] = useState<boolean>(false);
@@ -527,8 +529,13 @@ export const BattleView: React.FC<BattleViewProps> = ({
   ) => {
     const defeated = currEnemies[eIdx];
     const defeatedSp = SPECIES[defeated.speciesId];
+    sfx.faint();
+    setEnemyFainted(true);
+    setVfxFlash({ target: 'enemy', color: '#ef4444', label: 'FAINTED!' });
     setLogText(`${config.mode === 'wild' ? 'Wild ' : ''}${defeatedSp.name} fainted!`);
-    await sleep(800);
+    await sleep(650);
+    setVfxFlash(null);
+    await sleep(300);
 
     // Grant XP (Active 100% + Party EXP Share 50%!) — Tamer battles award 1.55x faster EXP!
     const expGain = Math.round(
@@ -646,6 +653,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
     const nextEnemyIdx = currEnemies.findIndex((e, idx) => idx > eIdx && e.currentHp > 0);
     if (nextEnemyIdx !== -1) {
       seenIds.add(currEnemies[nextEnemyIdx].speciesId);
+      setEnemyFainted(false);
       setEnemyIdx(nextEnemyIdx);
       setEnemyStages({ atk: 0, def: 0, spi: 0, res: 0, spd: 0 });
       setLogText(`${config.trainerName} sent out ${SPECIES[currEnemies[nextEnemyIdx].speciesId].name}!`);
@@ -687,8 +695,13 @@ export const BattleView: React.FC<BattleViewProps> = ({
     currParty: WildkinInstance[],
     currInv: InventorySlot[],
   ) => {
+    sfx.faint();
+    setPlayerFainted(true);
+    setVfxFlash({ target: 'player', color: '#ef4444', label: 'FAINTED!' });
     setLogText(`${getDisplayName(currParty[activeIdx])} fainted!`);
-    await sleep(900);
+    await sleep(650);
+    setVfxFlash(null);
+    await sleep(320);
     const nextAlive = currParty.findIndex((p) => p.currentHp > 0);
     if (nextAlive === -1) {
       setLogText('All your Wildkins are exhausted! Scurrying back to Sunmeadow Sanctuary...');
@@ -703,6 +716,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
       });
       return;
     }
+    setPlayerFainted(false);
     setActiveIdx(nextAlive);
     setPlayerStages({ atk: 0, def: 0, spi: 0, res: 0, spd: 0 });
     setLogText(`Go, ${getDisplayName(currParty[nextAlive])}!`);
@@ -1200,7 +1214,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
         {/* Player Wildkin (Left — ALWAYS faces RIGHT toward opponent!) */}
         <div className="absolute left-[10%] bottom-[13%] sm:left-[16%] sm:bottom-[15%] lg:left-[21%] lg:bottom-[16%] w-36 h-36 sm:w-48 sm:h-48 lg:w-60 lg:h-60 flex items-end justify-center">
           <RunicGroundCircle variant="player" surging={surgeArmed} />
-          <div className={`relative z-10 w-full h-full flex items-end justify-center ${playerAnim}`}>
+          <div
+            className={`relative z-10 w-full h-full flex items-end justify-center transition-all duration-500 ${
+              playerFainted ? 'translate-y-12 opacity-0 grayscale scale-90' : playerAnim
+            }`}
+          >
             <img
               src={getWildkinSpriteUrl(playerSp.spriteKey)}
               alt={playerSp.name}
@@ -1229,7 +1247,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
         <div className="absolute right-[10%] bottom-[13%] sm:right-[16%] sm:bottom-[15%] lg:right-[21%] lg:bottom-[16%] w-36 h-36 sm:w-48 sm:h-48 lg:w-60 lg:h-60 flex items-end justify-center">
           <RunicGroundCircle variant="enemy" />
           {coreState === 'none' ? (
-            <div className={`relative z-10 w-full h-full flex items-end justify-center ${enemyAnim}`}>
+            <div
+              className={`relative z-10 w-full h-full flex items-end justify-center transition-all duration-500 ${
+                enemyFainted ? 'translate-y-12 opacity-0 grayscale scale-90' : enemyAnim
+              }`}
+            >
               <img
                 src={getWildkinSpriteUrl(enemySp.spriteKey)}
                 alt={enemySp.name}

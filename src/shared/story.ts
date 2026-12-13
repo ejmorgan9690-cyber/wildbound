@@ -1,6 +1,6 @@
 import type { MusicTrackId } from '../game/music';
 
-export type PortraitKey = 'aldric' | 'kael' | 'vex' | 'vance' | 'lyra' | 'hero' | 'none';
+export type PortraitKey = 'aldric' | 'kael' | 'vex' | 'vance' | 'lyra' | 'maeve' | 'hero' | 'none';
 export type PortraitMood = 'neutral' | 'shocked' | 'thinking' | 'serious';
 export type CutsceneBgKey =
   | 'sunmeadow_peaceful'
@@ -406,14 +406,26 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Blossom Orchard Caretaker',
         accentColor: '#f472b6',
         leftPortrait: 'hero',
-        rightPortrait: 'aldric',
+        rightPortrait: 'maeve',
         activeSide: 'right',
         sfxCue: 'blip',
+        voiceClipId: 'chapter2_orchard_syndicate_0',
         text: 'Oh, thank goodness! A real Wayfarer! Just an hour ago, a crimson-cloaked scout from the Syndicate of Cinders forced open the orchard shrine!',
       },
       {
+        speaker: 'Elder Maeve',
+        speakerTitle: 'Blossom Orchard Caretaker',
+        accentColor: '#f472b6',
+        leftPortrait: 'hero',
+        rightPortrait: 'maeve',
+        activeSide: 'right',
+        sfxCue: 'blip',
+        voiceClipId: '',
+        text: 'When I ran out to stop him, he fled into the western trees—and dropped this cracked Syndicate relay crystal in the petals. Look, his commander’s orders are still replaying inside it...',
+      },
+      {
         speaker: 'Commander Vex',
-        speakerTitle: 'Syndicate Echo · Recorded Relay',
+        speakerTitle: 'Cracked Relay Crystal · Recorded Orders',
         accentColor: '#f43f5e',
         leftPortrait: 'hero',
         rightPortrait: 'vex',
@@ -421,6 +433,7 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         flash: true,
         shake: true,
         sfxCue: 'encounter',
+        voiceClipId: 'chapter2_orchard_syndicate_1',
         text: '“Strip every minor Waystone lens from Sunmeadow to Millbrook, Ronan. Once the Siphon Array locks onto the six Mythic Shrines, the Wardens won’t be able to stop us.”',
       },
       {
@@ -428,9 +441,10 @@ export const STORY_CUTSCENES: Record<string, StoryCutscene> = {
         speakerTitle: 'Blossom Orchard Caretaker',
         accentColor: '#f472b6',
         leftPortrait: 'hero',
-        rightPortrait: 'aldric',
+        rightPortrait: 'maeve',
         activeSide: 'right',
         sfxCue: 'confirm',
+        voiceClipId: 'chapter2_orchard_syndicate_2',
         text: 'That scout—Ronan—is still stalking the outer paths of Blossom Orchard! Please stop him and recover our Sunpetal Resonance Lens before he escapes north!',
       },
     ],

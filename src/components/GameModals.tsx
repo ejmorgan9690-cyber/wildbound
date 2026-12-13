@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowUpDown, Award, Coins, Compass, Edit3, Heart, MapPin, Search, Shield, Sparkles, Star } from 'lucide-react';
+import { ArrowUpDown, Award, Coins, Compass, Edit3, Fish, Heart, MapPin, Search, Shield, Sparkles, Star } from 'lucide-react';
 import { RpgDialog } from './RpgDialog';
 import { CODEX_100 } from '../shared/codex100';
 import { ELEMENT_META } from '../shared/elements';
-import { getDisplayName, getRelearnableMoves } from '../shared/engine';
+import { formatHeightFtIn, getDisplayName, getRelearnableMoves, getWildkinBodyMetrics } from '../shared/engine';
+import { FISH_SPECIES, formatFishWeight, getFishSellPrice } from '../shared/fish';
 import {
   BAG_TIERS,
   ITEMS,
@@ -16,7 +17,7 @@ import {
 import { MOVES } from '../shared/moves';
 import { SHARD_EVOLUTIONS, SPECIES, SPECIES_LIST, STARTER_IDS } from '../shared/species';
 import { DIG_SPOT_BY_ID, TREASURE_TIER_META } from '../shared/treasureMaps';
-import type { ElementType, InventorySlot, MapId, OwnedTreasureMap, WildkinInstance } from '../shared/types';
+import type { CaughtFish, ElementType, InventorySlot, MapId, OwnedTreasureMap, WildkinInstance } from '../shared/types';
 
 // -----------------------------------------------------------------------------
 // 1. Starter Selection Modal
@@ -316,6 +317,30 @@ export const PartyModal: React.FC<{
                   <p className="text-[11px] text-sky-300 font-mono-num">
                     EXP: {activeKin.exp} / {activeKin.nextLevelExp}
                   </p>
+                  {(() => {
+                    const bm = getWildkinBodyMetrics(activeKin);
+                    return (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-num">
+                          Ht {formatHeightFtIn(bm.heightIn)}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-num">
+                          Wt {bm.weightLb.toFixed(1)} lb
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded font-bold border ${
+                            bm.sizeClass === 'XL'
+                              ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                              : bm.sizeClass === 'XS'
+                                ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
+                                : 'bg-slate-800/80 border-slate-700 text-slate-300'
+                          }`}
+                        >
+                          {bm.sizeClass}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -686,9 +711,12 @@ export const ShopBagModal: React.FC<{
   diggingLevel?: number;
   diggingXp?: number;
   treasureMaps?: OwnedTreasureMap[];
+  caughtFish?: CaughtFish[];
   party?: WildkinInstance[];
   onBuy: (itemId: string) => void;
   onSell?: (itemId: string, qty: number) => void;
+  onSellFish?: (fishUid: string) => void;
+  onSellAllFish?: () => void;
   onUpgradeBag?: (nextTier: 2 | 3 | 4) => void;
   onUseTool?: (toolId: 'reed_rod' | 'iron_pickaxe' | 'iron_shovel') => void;
   onOpenTreasureMap?: (mapItem: OwnedTreasureMap) => void;
@@ -708,9 +736,12 @@ export const ShopBagModal: React.FC<{
   diggingLevel = 1,
   diggingXp = 0,
   treasureMaps = [],
+  caughtFish = [],
   party = [],
   onBuy,
   onSell,
+  onSellFish,
+  onSellAllFish,
   onUpgradeBag,
   onUseTool,
   onOpenTreasureMap,
@@ -719,7 +750,7 @@ export const ShopBagModal: React.FC<{
 }) => {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [shopTab, setShopTab] = useState<'buy' | 'sell' | 'bags'>('buy');
-  const [bagFilter, setBagFilter] = useState<'all' | 'maps' | 'tool' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
+  const [bagFilter, setBagFilter] = useState<'all' | 'fish' | 'maps' | 'tool' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
 
   const bagCapacity = getBagCapacity(bagTier);
   const usedSlots = getUsedBagSlots(inventory);
@@ -881,7 +912,7 @@ export const ShopBagModal: React.FC<{
                   : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
               }`}
             >
-              Sell Ores &amp; Loot ({sellableSlots.length})
+              Sell Ores &amp; Fish ({sellableSlots.length + caughtFish.length})
             </button>
             <button
               type="button"
@@ -931,10 +962,70 @@ export const ShopBagModal: React.FC<{
           )}
 
           {shopTab === 'sell' && (
-            <div className="space-y-2">
-              {sellableSlots.length === 0 ? (
+            <div className="space-y-3">
+              {/* Caught Fish Selling Section (Individually Weighted, Non-Stacking!) */}
+              {caughtFish.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                      <Fish className="w-3.5 h-3.5" /> Fresh Catch ({caughtFish.length})
+                    </span>
+                    {caughtFish.length > 1 && onSellAllFish && (
+                      <button
+                        type="button"
+                        onClick={onSellAllFish}
+                        className="px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] cursor-pointer"
+                      >
+                        Sell All Fish · +{caughtFish.reduce((sum, f) => sum + getFishSellPrice(f), 0)}G
+                      </button>
+                    )}
+                  </div>
+                  {caughtFish.map((fish) => {
+                    const def = FISH_SPECIES[fish.speciesId];
+                    if (!def) return null;
+                    const price = getFishSellPrice(fish);
+                    return (
+                      <div
+                        key={fish.uid}
+                        className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border ${
+                          fish.isTrophy
+                            ? 'bg-amber-950/25 border-amber-400/50'
+                            : 'bg-sky-950/25 border-sky-500/35'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: def.accentColor }} />
+                            <span className="font-bold text-sm text-white">{def.name}</span>
+                            <span className="font-mono-num text-xs text-sky-300 font-bold">
+                              {formatFishWeight(fish.weightLb)} · {fish.lengthIn}&quot;
+                            </span>
+                            {fish.isTrophy && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold">
+                                ★ TROPHY
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            Caught in {fish.caughtZone} · {def.rarity}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onSellFish?.(fish.uid)}
+                          className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer"
+                        >
+                          Sell · +{price}G
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {sellableSlots.length === 0 && caughtFish.length === 0 ? (
                 <p className="text-center text-xs text-slate-400 py-6">
-                  Nothing to sell right now. Mine Copper, Iron, Silver, or Aetherite Ore from veins across Solara to sell here for Gold!
+                  Nothing to sell right now. Go fishing for fresh catches or mine ores from veins across Solara to sell here for Gold!
                 </p>
               ) : (
                 sellableSlots.map((slot) => {
@@ -1121,6 +1212,7 @@ export const ShopBagModal: React.FC<{
             {(
               [
                 ['all', 'All'],
+                ['fish', `Fish (${caughtFish.length})`],
                 ['maps', `Treasure Maps (${treasureMaps.length})`],
                 ['tool', 'Tools'],
                 ['ore', 'Ores'],
@@ -1144,7 +1236,56 @@ export const ShopBagModal: React.FC<{
             ))}
           </div>
 
-          {bagFilter === 'maps' ? (
+          {bagFilter === 'fish' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {caughtFish.length === 0 ? (
+                <p className="text-xs text-slate-400 col-span-2 text-center py-6 leading-relaxed">
+                  No caught fish in your creel yet! Cast your Fishing Rod into ponds, brooks, lakes, or coastal waters to catch 10 distinct species of fish—each with its own unique weight &amp; length!
+                </p>
+              ) : (
+                caughtFish.map((fish) => {
+                  const def = FISH_SPECIES[fish.speciesId];
+                  if (!def) return null;
+                  const val = getFishSellPrice(fish);
+                  return (
+                    <div
+                      key={fish.uid}
+                      className={`p-3 rounded-xl border text-left space-y-1 ${
+                        fish.isTrophy
+                          ? 'bg-amber-950/25 border-amber-400/50'
+                          : 'bg-sky-950/25 border-sky-500/35'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-white flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: def.accentColor }} />
+                          {def.name}
+                        </span>
+                        <span className="font-mono-num text-[11px] font-bold text-amber-300">
+                          ~{val}G
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono-num text-sky-200 font-bold">
+                          {formatFishWeight(fish.weightLb)}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono-num text-slate-200">
+                          {fish.lengthIn}&quot;
+                        </span>
+                        {fish.isTrophy && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold text-[10px]">
+                            ★ TROPHY
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-snug">{def.cookingNote}</p>
+                      <div className="text-[10px] text-slate-500">Caught in {fish.caughtZone} · Sell at any Merchant</div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : bagFilter === 'maps' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {treasureMaps.length === 0 ? (
                 <p className="text-xs text-slate-400 col-span-2 text-center py-6 leading-relaxed">
@@ -1209,7 +1350,36 @@ export const ShopBagModal: React.FC<{
                     </button>
                   );
                 })}
-              {filteredBag.length === 0 && (bagFilter !== 'all' || treasureMaps.length === 0) ? (
+              {bagFilter === 'all' &&
+                caughtFish.map((fish) => {
+                  const def = FISH_SPECIES[fish.speciesId];
+                  if (!def) return null;
+                  const val = getFishSellPrice(fish);
+                  return (
+                    <div
+                      key={fish.uid}
+                      className={`p-3 rounded-xl border text-left ${
+                        fish.isTrophy
+                          ? 'bg-amber-950/25 border-amber-400/45'
+                          : 'bg-sky-950/20 border-sky-500/35'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-white flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: def.accentColor }} />
+                          {def.name}
+                        </span>
+                        <span className="font-mono-num text-[11px] font-bold text-sky-300">
+                          {formatFishWeight(fish.weightLb)}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        {fish.lengthIn}&quot; · {fish.isTrophy ? '★ Trophy Catch · ' : ''}~{val}G at Merchant ({fish.caughtZone})
+                      </p>
+                    </div>
+                  );
+                })}
+              {filteredBag.length === 0 && (bagFilter !== 'all' || (treasureMaps.length === 0 && caughtFish.length === 0)) ? (
                 <p className="text-sm text-slate-400 col-span-2 text-center py-6">
                   No items in this category yet.
                 </p>

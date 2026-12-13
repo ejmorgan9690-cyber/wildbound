@@ -3855,7 +3855,7 @@ function buildSunmeadowHome(): GameMapDef {
           giveLevel: 3,
           giveNickname: 'Breeze',
           introLines: [
-            'I’ve been hoping to raise a playful Puddletad for our garden pond! If you catch one along Dewdrop Trail or the brook, I’ll swap you my friendly Wind-type Zephyret!',
+            'I’ve been hoping to raise a playful Puddletad for our garden pond! If you catch one along Dewdrop Trail or the brook, I’ll swap you my friendly Lv. 3 Zephyret!',
           ],
           missingLines: [
             'Looks like you don’t have a spare Puddletad on hand right now. Try catching one in the tall grass or ponds north on Dewdrop Trail and come right back!',
@@ -4155,7 +4155,7 @@ function buildBrookCabin(): GameMapDef {
           giveLevel: 5,
           giveNickname: 'Splash',
           introLines: [
-            'I need a feisty Nibblefin for my stream-current study! Reel one in with your rod and trade it to me, and I’ll send you off with my sturdy Lv. 5 Water/Earth Mudhop!',
+            'I need a feisty Nibblefin for my stream-current study! Reel one in with your rod and trade it to me, and I’ll send you off with my sturdy Lv. 5 Mudhop!',
           ],
           missingLines: [
             'You don’t have a spare Nibblefin yet—try fishing along Dewdrop Brook once you’ve earned your Angler’s Rod from Old Angler Finn!',
@@ -4300,7 +4300,7 @@ function buildWoodsHermitCabin(): GameMapDef {
           giveLevel: 9,
           giveNickname: 'Umbra',
           introLines: [
-            'Master Wren asked me to study a luminous Silkpod for our canopy lanterns! If you raise or catch a Silkpod to trade, I’ll entrust you with my Shadow-type Duskimp!',
+            'Master Wren asked me to study a luminous Silkpod for our canopy lanterns! If you raise or catch a Silkpod to trade, I’ll entrust you with my Lv. 8 Duskimp!',
           ],
           missingLines: [
             'You’ll need a spare Silkpod in your Party or Vault first—they hang in the mossy brush of Sunlit Clearing and Whispering Woods, or evolve from Dewgrub!',
@@ -4361,7 +4361,7 @@ function buildMillbrookCottage(): GameMapDef {
           giveLevel: 12,
           giveNickname: 'Chime',
           introLines: [
-            'I’m searching for an uncommon Sparkit from Whispering Woods to help test my wind-chime coils! Trade me a Sparkit and I’ll give you my Lv. 12 Wind/Aether Chirpuff—it’s a great match for Warden Lyra’s Grass team!',
+            'I’m searching for an uncommon Sparkit from Whispering Woods to help test my wind-chime coils! Trade me a Sparkit and I’ll give you my Lv. 12 Chirpuff—it’s a great match for Warden Lyra’s team!',
           ],
           missingLines: [
             'Bring me a spare Sparkit from the deeper tall grass of Whispering Woods south of town and we’ve got an even trade!',

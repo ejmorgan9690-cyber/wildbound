@@ -311,6 +311,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_pickup', '/sprites/prop-pickup.png?v=hd8');
     this.load.image('prop_ore_vein', '/sprites/prop-ore-vein.png?v=hd3');
     this.load.image('prop_waystone', '/sprites/prop-waystone.png?v=hd1');
+    this.load.image('prop_frog', '/sprites/prop-frog.png?v=hd1');
 
     // Hand-Painted Seamless Terrain Textures & Organic Nature Prop Kit (Phase 2/3)
     this.load.image('tex_meadow_grass', '/terrain/tex-meadow-grass.jpg?v=p3');
@@ -2156,6 +2157,32 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Emits soft, rising chimney smoke wisps cleanly out of the TOP flue opening of a chimney.
+   */
+  private addChimneySmoke(tileX: number, tileY: number) {
+    const bx = tileX * TILE_SIZE;
+    const by = tileY * TILE_SIZE;
+    for (let p = 0; p < 4; p++) {
+      const puff = this.track(
+        this.add
+          .circle(bx, by, 2.8 + (p % 2) * 0.7, 0xf1f5f9, 0.42)
+          .setDepth(420),
+      );
+      this.tweens.add({
+        targets: puff,
+        x: bx + 6 + p * 2.2,
+        y: by - 36 - p * 6,
+        scale: { from: 0.65, to: 2.35 },
+        alpha: { from: 0.42, to: 0 },
+        duration: 2700 + p * 320,
+        delay: p * 680,
+        repeat: -1,
+        ease: 'Sine.easeOut',
+      });
+    }
+  }
+
   private decorateMapProps(mapId: MapId) {
     if (mapId === 'sunmeadow_village') {
       // Iconic Circular Stone Plaza Medallion centered dead-on the Waystone Obelisk at (12, 11)!
@@ -2296,42 +2323,42 @@ export class OverworldScene extends Phaser.Scene {
         this.addLanternLightPool(haloX, ly * TILE_SIZE - 8, 60, lx * 0.7);
       }
 
-      // Cozy Lived-In Cottage Yard Props (Firewood & chopping block + Bakery cider barrels & bread basket!)
+      // Cozy Lived-In Cottage Yard Props — positioned cleanly OUTSIDE building footprints with zero wall/window overlap!
       if (this.textures.exists('prop_woodpile')) {
         for (const [wx, wy, bx, by] of [
-          [8.8, 24.4, 8, 24],
-          [14.9, 17.4, 14, 17],
+          [3.35, 24.75, 3, 24],  // Beside Rowan's Carpentry Cottage (left yard, clear of wall)
+          [25.35, 7.75, 25, 7],  // Beside Keeper Orin's Cottage (left yard, clear of wall)
         ] as Array<[number, number, number, number]>) {
           this.track(
             this.add
-              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 32, 11, 0x0f172a, 0.32)
+              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 30, 10, 0x0f172a, 0.32)
               .setDepth(100 + Math.floor(wy) * 10),
           );
           this.track(
             this.add
               .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_woodpile')
               .setOrigin(0.5, 0.78)
-              .setDisplaySize(34, 34)
+              .setDisplaySize(32, 32)
               .setDepth(100 + Math.floor(wy) * 10 + 2),
           );
           this.blockedPropTiles.add(`${bx},${by}`);
         }
       }
       if (this.textures.exists('prop_bakery_barrels')) {
+        // Placed cleanly beside Baker Talia's Hearth Bakery (left yard — Outfitter Shop already has built-in porch barrels!)
         for (const [wx, wy, bx, by] of [
-          [26.0, 17.5, 25, 17],
-          [8.7, 17.5, 8, 17],
+          [25.35, 17.75, 25, 17],
         ] as Array<[number, number, number, number]>) {
           this.track(
             this.add
-              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 34, 11, 0x0f172a, 0.32)
+              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 32, 10, 0x0f172a, 0.32)
               .setDepth(100 + Math.floor(wy) * 10),
           );
           this.track(
             this.add
               .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_bakery_barrels')
               .setOrigin(0.5, 0.78)
-              .setDisplaySize(36, 34)
+              .setDisplaySize(34, 32)
               .setDepth(100 + Math.floor(wy) * 10 + 2),
           );
           this.blockedPropTiles.add(`${bx},${by}`);
@@ -2386,34 +2413,18 @@ export class OverworldScene extends Phaser.Scene {
         this.blockedPropTiles.add('22,22');
       }
 
-      // Cozy drifting chimney smoke wisps curling up from cottage & sanctuary hearths
+      // Cozy drifting chimney smoke wisps rising directly out of the TOP flue mouth of each stone chimney!
       const chimneys: Array<[number, number]> = [
-        [20.4, 4.3],
-        [14.2, 14.8],
-        [30.2, 4.8],
-        [30.2, 14.8],
-        [8.2, 21.8],
-        [15.2, 21.8],
+        [20.5, 4.02],   // Sanctuary Lodge chimney top
+        [8.09, 14.58],  // Outfitter Shop chimney top
+        [14.31, 14.36], // Home Cottage chimney top
+        [30.31, 4.36],  // Orin's Cottage chimney top
+        [30.31, 14.36], // Talia's Hearth Bakery chimney top
+        [8.31, 21.36],  // Rowan's Cottage chimney top
+        [15.31, 21.36], // Kael's Cottage chimney top
       ];
       for (const [cx, cy] of chimneys) {
-        for (let p = 0; p < 3; p++) {
-          const puff = this.track(
-            this.add
-              .circle(cx * TILE_SIZE, cy * TILE_SIZE, 4.5 + p, 0xf8fafc, 0.34)
-              .setDepth(420),
-          );
-          this.tweens.add({
-            targets: puff,
-            x: cx * TILE_SIZE + 14 + p * 4,
-            y: cy * TILE_SIZE - 34 - p * 8,
-            scale: { from: 0.65, to: 2.2 },
-            alpha: { from: 0.36, to: 0 },
-            duration: 2800 + p * 400,
-            delay: p * 950,
-            repeat: -1,
-            ease: 'Sine.easeOut',
-          });
-        }
+        this.addChimneySmoke(cx, cy);
       }
 
       // Free-roaming tapered Koi fish with swishing forked tails smoothly turning & cruising around the pond!
@@ -2631,6 +2642,7 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 4 * 10 + 1),
       );
+      this.addChimneySmoke(15.31, 1.36);
       this.track(
         this.add
           .image(13 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
@@ -2683,6 +2695,7 @@ export class OverworldScene extends Phaser.Scene {
           .setOrigin(0.5, 0.96)
           .setDepth(100 + 4 * 10 + 1),
       );
+      this.addChimneySmoke(10.31, 1.36);
       for (const [bx, by] of [
         [5.2, 8.5],
         [10.8, 4.6],
@@ -2725,6 +2738,7 @@ export class OverworldScene extends Phaser.Scene {
           .setTint(0xd9f99d)
           .setDepth(100 + 25 * 10 + 1),
       );
+      this.addChimneySmoke(16.31, 22.36);
       // Grand Ancient Plaza Sanctuary Medallion on Warden Vance's Elevated Cliffside Terrace!
       this.track(
         this.add
@@ -3374,19 +3388,35 @@ export class OverworldScene extends Phaser.Scene {
       this.reactiveBirds.push({ container, wing, tileX: pick.x, tileY: pick.y, scared: false });
     }
 
-    // 6. Reactive Pond-Bank Frogs (leap into the water with splash ripples when player approaches!)
+    // 6. Reactive Pond-Bank Frogs (HD painted mottled emerald frogs that leap into water on approach!)
     const maxFrogs = Math.min(3, waterBankCandidates.length);
     for (let i = 0; i < maxFrogs; i++) {
       const pick = waterBankCandidates[Math.floor((i * waterBankCandidates.length) / maxFrogs)];
       const fx = pick.x * TILE_SIZE + TILE_SIZE / 2;
       const fy = pick.y * TILE_SIZE + TILE_SIZE / 2 + 2;
-      const body = this.add.ellipse(0, 0, 9, 6.5, 0x22c55e, 0.96);
-      const belly = this.add.ellipse(0, 1.5, 6, 3, 0xbef264, 0.9);
-      const eyeL = this.add.circle(-2.2, -3, 1.4, 0xfef08a, 1);
-      const eyeR = this.add.circle(2.2, -3, 1.4, 0xfef08a, 1);
+      const shadow = this.add.ellipse(0, 6, 15, 6, 0x0f172a, 0.3);
+      let frogVisual: Phaser.GameObjects.GameObject;
+      if (this.textures.exists('prop_frog')) {
+        const img = this.add.image(0, 0, 'prop_frog').setDisplaySize(22, 22);
+        // Flip horizontally if the adjacent water lies to the left so the frog angles naturally toward the pond
+        if (pick.wx < pick.x) img.setFlipX(true);
+        frogVisual = img;
+      } else {
+        frogVisual = this.add.ellipse(0, 0, 11, 8, 0x22c55e, 0.96);
+      }
       const container = this.track(
-        this.add.container(fx, fy, [body, belly, eyeL, eyeR]).setDepth(100 + pick.y * 10 + 4),
+        this.add.container(fx, fy, [shadow, frogVisual]).setDepth(100 + pick.y * 10 + 4),
       );
+      // Subtle realistic breathing throat/body pulse while resting on the grassy bank
+      this.tweens.add({
+        targets: frogVisual,
+        scaleY: { from: 1.0, to: 1.07 },
+        scaleX: { from: 1.0, to: 0.96 },
+        duration: 950 + i * 240,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
       this.reactiveFrogs.push({
         container,
         tileX: pick.x,
@@ -3688,40 +3718,107 @@ export class OverworldScene extends Phaser.Scene {
       if (!hideRod) {
         const sx = f.entry.sprite.x;
         const sy = f.entry.sprite.y - 16;
-        const dirDx = f.waterDir === 'right' ? 1 : f.waterDir === 'left' ? -1 : 0;
-        const dirDy = f.waterDir === 'down' ? 1 : f.waterDir === 'up' ? -1 : 0;
 
         // Subtle bobbing motion + occasional fish nibble dip!
         const nibble = Math.sin(time * 0.0017 + f.phase) > 0.94 ? Math.sin(time * 0.032) * 2.4 : 0;
-        const bobY = Math.sin(time * 0.004 + f.phase) * 1.4 + nibble;
-        const bx = f.waterX * TILE_SIZE + TILE_SIZE / 2 + Math.cos(time * 0.0018 + f.phase) * 1.5;
+        const bobY = Math.sin(time * 0.004 + f.phase) * 1.3 + nibble;
+        const bx = f.waterX * TILE_SIZE + TILE_SIZE / 2 + Math.cos(time * 0.0018 + f.phase) * 1.4;
         const by = f.waterY * TILE_SIZE + TILE_SIZE / 2 + bobY;
         f.bobber.setPosition(bx, by);
-        f.bobberTop.setPosition(bx, by - 1.2);
+        f.bobberTop.setPosition(bx, by - 1.3);
 
-        // Wooden fishing rod extending from fisherman's hand toward water
-        const handX = sx + dirDx * 8 + (dirDy !== 0 ? 7 : 0);
-        const handY = sy + dirDy * 4;
-        const tipX = handX + dirDx * 22 + (dirDy !== 0 ? 5 : 0);
-        const tipY = handY + dirDy * 16 - 10 + Math.sin(time * 0.003 + f.phase) * 1.1;
+        // Natural one-handed arched bamboo/oak fishing rod extending cleanly from the angler's right hand out over the water!
+        const tipSway = Math.sin(time * 0.0028 + f.phase) * 1.1 + nibble * 0.45;
+        let buttX = sx + 9;
+        let buttY = sy + 2;
+        let handX = sx + 10;
+        let handY = sy + 0;
+        let midX = sx + 16;
+        let midY = sy - 8;
+        let tipX = sx + 22;
+        let tipY = sy + 12;
 
-        f.rodGfx.setDepth(100 + Math.max(f.entry.tileY, f.waterY) * 10 + 6);
-        f.rodGfx.lineStyle(2.6, 0x78350f, 0.95);
+        if (f.waterDir === 'down') {
+          buttX = sx + 8;
+          buttY = sy - 3;
+          handX = sx + 10;
+          handY = sy + 1;
+          midX = sx + 14;
+          midY = sy + 11;
+          tipX = sx + 12 + (bx - sx) * 0.12;
+          tipY = sy + 24 + tipSway;
+        } else if (f.waterDir === 'up') {
+          buttX = sx + 8;
+          buttY = sy + 2;
+          handX = sx + 10;
+          handY = sy - 3;
+          midX = sx + 14;
+          midY = sy - 16;
+          tipX = sx + 11 + (bx - sx) * 0.12;
+          tipY = sy - 29 + tipSway;
+        } else if (f.waterDir === 'right') {
+          buttX = sx + 4;
+          buttY = sy + 3;
+          handX = sx + 9;
+          handY = sy + 0;
+          midX = sx + 21;
+          midY = sy - 11;
+          tipX = sx + 34;
+          tipY = sy - 9 + tipSway;
+        } else {
+          // facing left
+          buttX = sx - 4;
+          buttY = sy + 3;
+          handX = sx - 9;
+          handY = sy + 0;
+          midX = sx - 21;
+          midY = sy - 11;
+          tipX = sx - 34;
+          tipY = sy - 9 + tipSway;
+        }
+
+        const rodDepth =
+          f.waterDir === 'up'
+            ? 100 + f.entry.tileY * 10 + 1
+            : 100 + Math.max(f.entry.tileY, f.waterY) * 10 + 7;
+        f.rodGfx.setDepth(rodDepth);
+
+        // Cork grip & butt end held in one hand
+        f.rodGfx.lineStyle(3.2, 0x451a03, 0.98);
+        f.rodGfx.beginPath();
+        f.rodGfx.moveTo(buttX, buttY);
+        f.rodGfx.lineTo(handX, handY);
+        f.rodGfx.strokePath();
+
+        // Small brass reel spool beside the grip
+        f.rodGfx.fillStyle(0xd97706, 0.95);
+        f.rodGfx.fillCircle(handX + (f.waterDir === 'left' ? -2 : 2), handY + 1.5, 2.0);
+
+        // Smooth tapered arched wooden/bamboo rod shaft (segmented quadratic curve)
+        f.rodGfx.lineStyle(2.4, 0x92400e, 0.96);
         f.rodGfx.beginPath();
         f.rodGfx.moveTo(handX, handY);
+        f.rodGfx.lineTo(midX, midY);
+        f.rodGfx.strokePath();
+
+        f.rodGfx.lineStyle(1.6, 0xb45309, 0.95);
+        f.rodGfx.beginPath();
+        f.rodGfx.moveTo(midX, midY);
         f.rodGfx.lineTo(tipX, tipY);
         f.rodGfx.strokePath();
 
-        // Taut slightly curved fishing line from rod tip down to bobber
-        f.rodGfx.lineStyle(1.1, 0xe2e8f0, 0.72);
+        // Fine silver-white taut catenary fishing line from rod tip down to bobber
+        const lineMidX = (tipX + bx) * 0.5;
+        const lineMidY = (tipY + by) * 0.5 + 3.5;
+        f.rodGfx.lineStyle(1.05, 0xf1f5f9, 0.78);
         f.rodGfx.beginPath();
         f.rodGfx.moveTo(tipX, tipY);
-        f.rodGfx.lineTo((tipX + bx) * 0.5, (tipY + by) * 0.5 + 3);
+        f.rodGfx.lineTo(lineMidX, lineMidY);
         f.rodGfx.lineTo(bx, by);
         f.rodGfx.strokePath();
 
         if (time >= f.nextRippleAt) {
-          f.nextRippleAt = time + 2000 + Math.floor(Math.random() * 2400);
+          f.nextRippleAt = time + 2100 + Math.floor(Math.random() * 2400);
           this.spawnWaterSplashRing(bx, by, nibble !== 0 ? 15 : 10);
         }
       }
@@ -6055,7 +6152,10 @@ export class OverworldScene extends Phaser.Scene {
       { dir: 'left', dx: -1, dy: 0 },
       { dir: 'right', dx: 1, dy: 0 },
     ];
+    const activeFishermanIds = new Set(this.activeFishermen.map((f) => f.entry.npc.id));
     for (const entry of this.npcSprites) {
+      // Dedicated living fishermen are controlled exclusively by the shoreline fishing loop so lookAround never spins them away from the water!
+      if (activeFishermanIds.has(entry.npc.id)) continue;
       if (entry.isMoving || time < entry.nextMoveAt) continue;
       // If a trainer is standing right next to the player, stay put facing them instead of walking away!
       const manhattan =
@@ -6371,16 +6471,12 @@ export class OverworldScene extends Phaser.Scene {
     else if (tile === TILES.FOUNTAIN) gameBus.emit('interact:fountain', {});
     else if (tile === TILES.VAULT_PC) gameBus.emit('interact:vault', {});
     else if (tile === TILES.WAYSTONE) gameBus.emit('interact:waystone', { mapId: this.mapDef.id });
-    else if (
-      (tile === TILES.WATER_A || tile === TILES.WATER_B) &&
-      this.mapDef.waterEncounters &&
-      this.mapDef.waterEncounters.length > 0
-    ) {
+    else if (tile === TILES.WATER_A || tile === TILES.WATER_B) {
       if (this.bridgeState.hasFishingRod) {
         this.startFishingCast(tx, ty);
       } else {
         gameBus.emit('interact:sign', {
-          text: 'Ripples shimmer across the water! Visit Old Angler Finn in Dewdrop Brook Hollow (east of Route 1) to earn a Fishing Rod.',
+          text: 'Ripples shimmer across the water—fish dart just beneath the surface. You’ll need a Fishing Rod to cast a line here.',
         });
       }
     }

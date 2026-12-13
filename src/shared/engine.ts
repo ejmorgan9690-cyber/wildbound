@@ -37,6 +37,69 @@ export function calcStats(
   };
 }
 
+/**
+ * Computes realistic baseline height (inches) & weight (lbs) for a Wildkin species,
+ * then rolls natural ±16% individual variation (preserving occasional XS/XL specimens).
+ */
+export function getSpeciesBaseMetrics(species: SpeciesDef): { baseHeightIn: number; baseWeightLb: number } {
+  const bst =
+    species.baseStats.hp +
+    species.baseStats.atk +
+    species.baseStats.def +
+    species.baseStats.spi +
+    species.baseStats.res +
+    species.baseStats.spd;
+  // Scale naturally from small ~14-24 in starters/critters up to ~68-96 in apex/mythics
+  const sizeRatio = Math.max(0.15, (bst - 220) / 360);
+  const baseHeightIn = Math.round(13 + sizeRatio * 56 + (species.isMythic ? 24 : 0));
+  const heavyEl = species.elements.some((e) => e === 'Earth' || e === 'Metal' || e === 'Ice');
+  const lightEl = species.elements.some((e) => e === 'Wind' || e === 'Aether' || e === 'Shadow');
+  const density = heavyEl ? 1.48 : lightEl ? 0.68 : 1.0;
+  const baseWeightLb = Number(
+    Math.max(2.5, Math.pow(baseHeightIn / 12, 2.35) * 7.8 * density).toFixed(1),
+  );
+  return { baseHeightIn, baseWeightLb };
+}
+
+export function rollWildkinBodyMetrics(
+  species: SpeciesDef,
+  seedMult?: number,
+): { heightIn: number; weightLb: number; sizeClass: 'XS' | 'S' | 'M' | 'L' | 'XL' } {
+  const { baseHeightIn, baseWeightLb } = getSpeciesBaseMetrics(species);
+  // Bell-curve roll around 1.0 (±18%) so most Wildkins are typical size with occasional XS/XL outliers
+  const u = seedMult ?? (Math.random() + Math.random() + Math.random()) / 3;
+  const mult = 0.82 + u * 0.36; // 0.82 .. 1.18
+  const heightIn = Number(Math.max(6, baseHeightIn * mult).toFixed(1));
+  const weightVariance = 0.94 + Math.random() * 0.12;
+  const weightLb = Number(Math.max(1.2, baseWeightLb * Math.pow(mult, 1.8) * weightVariance).toFixed(1));
+  const sizeClass: 'XS' | 'S' | 'M' | 'L' | 'XL' =
+    mult <= 0.88 ? 'XS' : mult <= 0.95 ? 'S' : mult >= 1.12 ? 'XL' : mult >= 1.05 ? 'L' : 'M';
+  return { heightIn, weightLb, sizeClass };
+}
+
+export function getWildkinBodyMetrics(kin: WildkinInstance): {
+  heightIn: number;
+  weightLb: number;
+  sizeClass: 'XS' | 'S' | 'M' | 'L' | 'XL';
+} {
+  if (typeof kin.heightIn === 'number' && typeof kin.weightLb === 'number' && kin.sizeClass) {
+    return { heightIn: kin.heightIn, weightLb: kin.weightLb, sizeClass: kin.sizeClass };
+  }
+  const sp = SPECIES[kin.speciesId];
+  if (!sp) return { heightIn: 24, weightLb: 20, sizeClass: 'M' };
+  // Deterministic fallback hash for legacy saved Wildkins so their size never flickers
+  let h = 0;
+  for (let i = 0; i < kin.uid.length; i++) h = (h * 31 + kin.uid.charCodeAt(i)) % 1000;
+  return rollWildkinBodyMetrics(sp, (h % 100) / 100);
+}
+
+export function formatHeightFtIn(heightIn: number): string {
+  const rounded = Math.round(heightIn);
+  const ft = Math.floor(rounded / 12);
+  const rem = rounded % 12;
+  return ft > 0 ? `${ft}'${rem}"` : `${rem}"`;
+}
+
 export function createWildkin(
   speciesId: string,
   level: number,
@@ -73,6 +136,7 @@ export function createWildkin(
 
   // 1 in 64 radiant odds in Phase 1 vertical slice so players actually have a thrilling shot at seeing one!
   const isRadiant = forceRadiant || Math.random() < 1 / 64;
+  const body = rollWildkinBodyMetrics(species);
 
   return {
     uid: `wk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
@@ -90,6 +154,9 @@ export function createWildkin(
     isRadiant,
     bond: 10,
     caughtZone,
+    heightIn: body.heightIn,
+    weightLb: body.weightLb,
+    sizeClass: body.sizeClass,
   };
 }
 
@@ -300,6 +367,11 @@ export function applyEvolution(kin: WildkinInstance, targetSpeciesId: string): E
     }
   }
 
+  // Preserve relative size class (XS/S/M/L/XL) when scaling up to evolved species body metrics!
+  const seedFromClass =
+    kin.sizeClass === 'XS' ? 0.1 : kin.sizeClass === 'S' ? 0.3 : kin.sizeClass === 'L' ? 0.72 : kin.sizeClass === 'XL' ? 0.92 : 0.5;
+  const evolvedBody = rollWildkinBodyMetrics(newSp, seedFromClass);
+
   return {
     updated: {
       ...kin,
@@ -308,6 +380,9 @@ export function applyEvolution(kin: WildkinInstance, targetSpeciesId: string): E
       currentHp: Math.min(newStats.hp, kin.currentHp + hpGain),
       stats: newStats,
       moves,
+      heightIn: evolvedBody.heightIn,
+      weightLb: evolvedBody.weightLb,
+      sizeClass: evolvedBody.sizeClass,
     },
     fromSpeciesId: oldSp.id,
     toSpeciesId: newSp.id,
@@ -415,7 +490,7 @@ export function createInitialProgress(): PlayerProgress {
     tileX: 12,
     tileY: 14,
     facing: 'up',
-    gold: 0,
+    gold: 10,
     sigils: [],
     defeatedTrainers: [],
     defeatedMythics: [],
@@ -455,6 +530,7 @@ export function createInitialProgress(): PlayerProgress {
     diggingXp: 0,
     treasureMaps: [],
     treasuresDug: 0,
+    caughtFish: [],
   };
 }
 
@@ -471,11 +547,15 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
         if (!sp) return kin;
         const freshStats = calcStats(sp, kin.level, kin.ivs, kin.mastery);
         const ratio = kin.maxHp > 0 ? kin.currentHp / kin.maxHp : 1;
+        const metrics = getWildkinBodyMetrics(kin);
         return {
           ...kin,
           stats: freshStats,
           maxHp: freshStats.hp,
           currentHp: kin.currentHp <= 0 ? 0 : Math.max(1, Math.min(freshStats.hp, Math.round(freshStats.hp * ratio))),
+          heightIn: metrics.heightIn,
+          weightLb: metrics.weightLb,
+          sizeClass: metrics.sizeClass,
         };
       });
     return {
@@ -515,6 +595,7 @@ function parseSavedProgress(raw: string | null): PlayerProgress | null {
       diggingXp: typeof parsed.diggingXp === 'number' && parsed.diggingXp >= 0 ? parsed.diggingXp : 0,
       treasureMaps: Array.isArray(parsed.treasureMaps) ? parsed.treasureMaps : [],
       treasuresDug: typeof parsed.treasuresDug === 'number' && parsed.treasuresDug >= 0 ? parsed.treasuresDug : 0,
+      caughtFish: Array.isArray(parsed.caughtFish) ? parsed.caughtFish : [],
     };
   } catch {
     return null;
