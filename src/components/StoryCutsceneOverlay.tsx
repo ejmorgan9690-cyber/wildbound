@@ -139,8 +139,10 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
       }
       return getHeroPortraitUrl(appearance);
     }
-    if (key === 'aldric' && (mood === 'thinking' || mood === 'serious')) {
-      return '/sprites/portrait-aldric-thinking.png?v=hd1';
+    if (key === 'aldric') {
+      if (mood === 'shocked') return '/sprites/portrait-aldric-shocked.png?v=hd1';
+      if (mood === 'serious') return '/sprites/portrait-aldric-serious.png?v=hd1';
+      if (mood === 'thinking') return '/sprites/portrait-aldric-thinking.png?v=hd1';
     }
     if (key === 'kael' && (mood === 'shocked' || mood === 'serious')) {
       return '/sprites/portrait-kael-shocked.png?v=hd1';
@@ -222,9 +224,8 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                   alt={beat.speaker}
                   className="block w-auto max-w-full max-h-[42vh] sm:max-h-[48vh] lg:max-h-[54vh] object-contain object-bottom drop-shadow-[0_16px_28px_rgba(0,0,0,0.8)]"
                 />
-                {/* Live pulsing azure glow aura locked dead-center on the Solara Heartshard (89.2%, 39.2%)! */}
-                {beat.leftPortrait === 'aldric' &&
-                  (beat.leftMood === 'thinking' || beat.leftMood === 'serious') && (
+                {/* Live pulsing azure glow aura locked dead-center on the Solara Heartshard (only in crystal-thinking pose!) */}
+                {beat.leftPortrait === 'aldric' && beat.leftMood === 'thinking' && (
                     <div
                       aria-hidden="true"
                       style={{ left: '89.2%', top: '39.2%' }}
