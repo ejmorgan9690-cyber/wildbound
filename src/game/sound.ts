@@ -366,6 +366,16 @@ class RetroSoundEngine {
       }
     });
   }
+
+  aetherTouched() {
+    // Ethereal crystalline starlight harp cascade announcing an ultra-rare Aether-Touched Wildkin!
+    const notes = [659.25, 830.61, 987.77, 1244.51, 1479.98, 1975.53];
+    notes.forEach((n, i) => {
+      const start = i * 0.07;
+      this.tone(n, i === notes.length - 1 ? 0.55 : 0.2, 'sine', i === notes.length - 1 ? 0.11 : 0.085, start);
+      this.tone(n * 2, 0.14, 'triangle', 0.035, start + 0.02);
+    });
+  }
 }
 
 export const sfx = new RetroSoundEngine();

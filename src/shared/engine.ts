@@ -6,6 +6,7 @@ import type {
   MoveDef,
   MoveSlot,
   PlayerProgress,
+  RarityTier,
   SpeciesDef,
   WildkinInstance,
 } from './types';
@@ -100,11 +101,31 @@ export function formatHeightFtIn(heightIn: number): string {
   return ft > 0 ? `${ft}'${rem}"` : `${rem}"`;
 }
 
+/**
+ * Tiered encounter odds for ultra-rare Aether-Touched Wildkins.
+ * Rarer species carry correspondingly rarer Aether-Touched odds.
+ */
+export function getAetherTouchedOdds(rarity: RarityTier): number {
+  switch (rarity) {
+    case 'Mythic':
+      return 4096;
+    case 'Ultra Rare':
+    case 'Starter':
+      return 2048;
+    case 'Rare':
+      return 1024;
+    case 'Common':
+    case 'Uncommon':
+    default:
+      return 512;
+  }
+}
+
 export function createWildkin(
   speciesId: string,
   level: number,
   caughtZone: string,
-  forceRadiant = false,
+  forceAetherTouched = false,
 ): WildkinInstance {
   const species = SPECIES[speciesId];
   if (!species) throw new Error(`Unknown species: ${speciesId}`);
@@ -134,8 +155,8 @@ export function createWildkin(
     moves.push({ moveId: 'tackle', uses: fallback.maxUses, maxUses: fallback.maxUses });
   }
 
-  // 1 in 64 radiant odds in Phase 1 vertical slice so players actually have a thrilling shot at seeing one!
-  const isRadiant = forceRadiant || Math.random() < 1 / 64;
+  // Tiered Aether-Touched Starlight odds (1/512 Common -> 1/1024 Rare -> 1/2048 Ultra Rare -> 1/4096 Mythic)
+  const isRadiant = forceAetherTouched || Math.random() < 1 / getAetherTouchedOdds(species.rarity);
   const body = rollWildkinBodyMetrics(species);
 
   return {

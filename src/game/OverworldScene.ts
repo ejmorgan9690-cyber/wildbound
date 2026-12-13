@@ -143,6 +143,7 @@ export class OverworldScene extends Phaser.Scene {
   private followerSprite?: Phaser.GameObjects.Sprite;
   private followerShadow?: Phaser.GameObjects.Ellipse;
   private followerTailGlow?: Phaser.GameObjects.Graphics;
+  private followerAetherAura?: Phaser.GameObjects.Graphics;
   private followerDir: 'up' | 'down' | 'left' | 'right' = 'down';
   private nextFollowerIdleAt = 0;
   private activeMapPickupIds = new Set<string>();
@@ -1537,6 +1538,8 @@ export class OverworldScene extends Phaser.Scene {
     this.followerShadow = undefined;
     this.followerTailGlow?.destroy();
     this.followerTailGlow = undefined;
+    this.followerAetherAura?.destroy();
+    this.followerAetherAura = undefined;
   }
 
   private track<T extends Phaser.GameObjects.GameObject>(obj: T): T {
@@ -4078,6 +4081,37 @@ export class OverworldScene extends Phaser.Scene {
       this.followerTailGlow.clear();
       this.followerTailGlow.setVisible(false);
     }
+
+    // 8. Aether-Touched Follower Starlight Motes (delicate orbiting pearl-gold & violet sparkles!)
+    if (this.bridgeState.leadIsRadiant && this.followerSprite?.active) {
+      if (!this.followerAetherAura || !this.followerAetherAura.active) {
+        this.followerAetherAura = this.track(
+          this.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(614),
+        );
+      }
+      this.followerAetherAura.clear();
+      this.followerAetherAura.setVisible(true);
+      const fx = this.followerSprite.x;
+      const fy = this.followerSprite.y - 16;
+
+      // Soft pearlescent starlight aura
+      this.followerAetherAura.fillStyle(0xd8b4fe, 0.14);
+      this.followerAetherAura.fillCircle(fx, fy, 18);
+
+      // 4 gently orbiting starlight motes
+      const moteColors = [0xfef08a, 0xe9d5ff, 0xbae6fd, 0xffffff];
+      for (let i = 0; i < 4; i++) {
+        const ang = time * 0.0022 + (i * Math.PI) / 2;
+        const mx = fx + Math.cos(ang) * 16;
+        const my = fy + Math.sin(ang) * 9 - 2;
+        const twinkle = 0.55 + 0.45 * Math.sin(time * 0.009 + i * 1.9);
+        this.followerAetherAura.fillStyle(moteColors[i], 0.85 * twinkle);
+        this.followerAetherAura.fillCircle(mx, my, 1.55 * twinkle + 0.5);
+      }
+    } else if (this.followerAetherAura && this.followerAetherAura.active) {
+      this.followerAetherAura.clear();
+      this.followerAetherAura.setVisible(false);
+    }
   }
 
   /**
@@ -5477,7 +5511,8 @@ export class OverworldScene extends Phaser.Scene {
       .setDisplaySize(hasWalkSheet ? 38 : 34, hasWalkSheet ? 38 : 34)
       .setDepth(100 + this.prevTileY * 10 + 3);
     if (this.bridgeState.leadIsRadiant) {
-      this.followerSprite.setTint(0xfef08a);
+      // Option B Aether-Touched opalescent pearl-lavender sheen on the walking follower!
+      this.followerSprite.setTint(0xe9d5ff);
     }
     this.updateFollowerFacing(this.facing, false);
   }

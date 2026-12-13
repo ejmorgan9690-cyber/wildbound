@@ -203,7 +203,7 @@ export const PartyModal: React.FC<{
                   <img
                     src={`/sprites/${sp.spriteKey}.png`}
                     alt={sp.name}
-                    className={`w-12 h-12 object-contain ${kin.isRadiant ? 'hue-rotate-45 saturate-150' : ''}`}
+                    className={`w-12 h-12 object-contain ${kin.isRadiant ? 'aether-touched-sprite' : ''}`}
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
@@ -214,7 +214,15 @@ export const PartyModal: React.FC<{
                           </span>
                         )}
                         <span className="font-bold text-sm text-white truncate">{getDisplayName(kin)}</span>
-                        {kin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300" />}
+                        {kin.isRadiant && (
+                          <span
+                            title="Aether-Touched Starlight Variant"
+                            className="inline-flex items-center gap-0.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-violet-500/30 via-sky-400/25 to-amber-300/30 border border-violet-300/60 text-violet-100 shrink-0"
+                          >
+                            <Sparkles className="w-2.5 h-2.5 text-amber-200" />
+                            Aether-Touched
+                          </span>
+                        )}
                       </div>
                       <span className="font-mono-num text-xs font-bold text-amber-300">Lv.{kin.level}</span>
                     </div>
@@ -268,11 +276,16 @@ export const PartyModal: React.FC<{
           {activeKin && (
             <div className="md:col-span-5 rounded-xl bg-slate-900/85 border border-slate-700 p-3.5 flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <img
-                  src={`/sprites/${SPECIES[activeKin.speciesId].spriteKey}.png`}
-                  alt={getDisplayName(activeKin)}
-                  className="w-16 h-16 object-contain"
-                />
+                <div className="relative shrink-0">
+                  <img
+                    src={`/sprites/${SPECIES[activeKin.speciesId].spriteKey}.png`}
+                    alt={getDisplayName(activeKin)}
+                    className={`w-16 h-16 object-contain ${activeKin.isRadiant ? 'aether-touched-sprite' : ''}`}
+                  />
+                  {activeKin.isRadiant && (
+                    <Sparkles className="w-3.5 h-3.5 text-amber-200 absolute -top-0.5 -right-0.5 drop-shadow-[0_0_6px_rgba(233,213,255,0.95)]" />
+                  )}
+                </div>
                 <div className="flex-1 min-w-0">
                   {editingNick ? (
                     <form

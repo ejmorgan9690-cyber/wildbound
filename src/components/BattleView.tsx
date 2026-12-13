@@ -171,6 +171,91 @@ function RunicGroundCircle({
   );
 }
 
+/**
+ * Option B: Aether-Touched Starlight celestial shimmer — opalescent pearl-violet & pale gold
+ * orbiting starlight motes & delicate prism-light halo around ultra-rare Aether-Touched Wildkins.
+ */
+function AetherTouchedAura() {
+  const stars: Array<{ left: string; top: string; size: number; delay: string; color: string }> = [
+    { left: '14%', top: '22%', size: 11, delay: '0s', color: '#fef08a' },
+    { left: '82%', top: '18%', size: 13, delay: '0.55s', color: '#e9d5ff' },
+    { left: '78%', top: '66%', size: 10, delay: '1.1s', color: '#bae6fd' },
+    { left: '18%', top: '70%', size: 9, delay: '1.5s', color: '#fde68a' },
+    { left: '50%', top: '8%', size: 12, delay: '0.85s', color: '#ffffff' },
+    { left: '88%', top: '44%', size: 8, delay: '1.8s', color: '#f5d0fe' },
+  ];
+  return (
+    <div className="absolute inset-0 pointer-events-none z-[12] overflow-visible">
+      {/* Subtle opalescent pearl-lavender & aqua prism sheen halo */}
+      <div
+        className="absolute inset-3 rounded-full opacity-45 blur-xl"
+        style={{
+          background:
+            'radial-gradient(circle at 48% 46%, rgba(233,213,255,0.65) 0%, rgba(186,230,253,0.38) 45%, rgba(254,240,138,0.18) 72%, transparent 100%)',
+        }}
+      />
+      {/* Delicate tilted starlight orbit rings */}
+      <svg
+        viewBox="0 0 180 180"
+        className="absolute inset-0 w-full h-full opacity-55 aether-orbit-ring"
+        aria-hidden="true"
+      >
+        <ellipse
+          cx="90"
+          cy="95"
+          rx="74"
+          ry="28"
+          transform="rotate(-18 90 95)"
+          fill="none"
+          stroke="url(#aetherOrbitGrad)"
+          strokeWidth="1.2"
+          strokeDasharray="6 8"
+        />
+        <ellipse
+          cx="90"
+          cy="95"
+          rx="66"
+          ry="22"
+          transform="rotate(22 90 95)"
+          fill="none"
+          stroke="#fef08a"
+          strokeOpacity="0.45"
+          strokeWidth="0.9"
+          strokeDasharray="3 10"
+        />
+        <defs>
+          <linearGradient id="aetherOrbitGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#e9d5ff" stopOpacity="0.85" />
+            <stop offset="50%" stopColor="#bae6fd" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#fef08a" stopOpacity="0.85" />
+          </linearGradient>
+        </defs>
+      </svg>
+      {/* Twinkling 4-point starlight motes */}
+      {stars.map((s, idx) => (
+        <svg
+          key={idx}
+          viewBox="0 0 24 24"
+          className="absolute aether-star-twinkle"
+          style={{
+            left: s.left,
+            top: s.top,
+            width: s.size,
+            height: s.size,
+            animationDelay: s.delay,
+            filter: `drop-shadow(0 0 4px ${s.color})`,
+          }}
+        >
+          <path
+            d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z"
+            fill={s.color}
+          />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 const TINY_SPECIES_IDS = new Set([
   'peepchick', 'pipmouse', 'cloverbug', 'dewgrub', 'dewsnail', 'fluffseed',
   'loamworm', 'pebblite', 'puddletad', 'twigsprout', 'cottontuft', 'zephyret',
@@ -227,7 +312,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const [busy, setBusy] = useState<boolean>(false);
   const [logText, setLogText] = useState<string>(
     config.mode === 'wild'
-      ? `A wild ${SPECIES[config.enemyTeam[0].speciesId].name}${config.enemyTeam[0].isRadiant ? ' ★ RADIANT' : ''} sprang from the tall grass!`
+      ? config.enemyTeam[0].isRadiant
+        ? `✦ An Aether-Touched ${SPECIES[config.enemyTeam[0].speciesId].name} emerged, shimmering with prism starlight!`
+        : `A wild ${SPECIES[config.enemyTeam[0].speciesId].name} sprang from the tall grass!`
       : `${config.trainerName} challenged you to a Wayfarer battle!`,
   );
 
@@ -304,7 +391,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
   useEffect(() => {
     sfx.encounter();
-  }, []);
+    if (config.enemyTeam[0]?.isRadiant) {
+      const t = window.setTimeout(() => sfx.aetherTouched(), 260);
+      return () => window.clearTimeout(t);
+    }
+  }, [config.enemyTeam]);
 
   const showVfx = async (target: 'player' | 'enemy', color: string, label?: string) => {
     setVfxFlash({ target, color, label });
@@ -1084,7 +1175,15 @@ export const BattleView: React.FC<BattleViewProps> = ({
                   <span className="font-display font-extrabold text-[11px] sm:text-sm tracking-wide text-amber-50 uppercase truncate">
                     {getDisplayName(playerKin)}
                   </span>
-                  {playerKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+                  {playerKin.isRadiant && (
+                    <span
+                      title="Aether-Touched Starlight Variant"
+                      className="inline-flex items-center gap-0.5 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-violet-400/30 via-sky-300/30 to-amber-300/30 border border-violet-200/70 text-violet-100 shrink-0"
+                    >
+                      <Sparkles className="w-2.5 h-2.5 text-amber-200" />
+                      AETHER
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className="font-mono-num text-[10px] sm:text-xs font-bold text-[#f3d186]">
@@ -1187,7 +1286,15 @@ export const BattleView: React.FC<BattleViewProps> = ({
                       MYTHIC
                     </span>
                   )}
-                  {enemyKin.isRadiant && <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+                  {enemyKin.isRadiant && (
+                    <span
+                      title="Aether-Touched Starlight Variant"
+                      className="inline-flex items-center gap-0.5 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-violet-400/30 via-sky-300/30 to-amber-300/30 border border-violet-200/70 text-violet-100 shrink-0"
+                    >
+                      <Sparkles className="w-2.5 h-2.5 text-amber-200" />
+                      AETHER
+                    </span>
+                  )}
                   <span className="font-display font-extrabold text-[11px] sm:text-sm tracking-wide text-amber-50 uppercase truncate">
                     {enemySp.name}
                   </span>
@@ -1251,6 +1358,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
         {/* Player Wildkin (Left — ALWAYS faces RIGHT toward opponent!) */}
         <div className="absolute left-[10%] bottom-[13%] sm:left-[16%] sm:bottom-[15%] lg:left-[21%] lg:bottom-[16%] w-36 h-36 sm:w-48 sm:h-48 lg:w-60 lg:h-60 flex items-end justify-center">
           <RunicGroundCircle variant="player" surging={surgeArmed} />
+          {playerKin.isRadiant && !playerFainted && <AetherTouchedAura />}
           <div
             className={`relative z-10 w-full h-full flex items-end justify-center transition-all duration-500 ${
               playerFainted ? 'translate-y-12 opacity-0 grayscale scale-90' : playerAnim
@@ -1264,7 +1372,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 transformOrigin: 'center bottom',
               }}
               className={`w-full h-full object-contain transition-all duration-300 drop-shadow-[0_14px_16px_rgba(0,0,0,0.55)] ${
-                playerKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
+                playerKin.isRadiant ? 'aether-touched-sprite' : ''
               } ${surgeArmed ? 'drop-shadow-[0_0_24px_rgba(250,204,21,0.85)] brightness-110' : ''}`}
             />
           </div>
@@ -1284,23 +1392,26 @@ export const BattleView: React.FC<BattleViewProps> = ({
         <div className="absolute right-[10%] bottom-[13%] sm:right-[16%] sm:bottom-[15%] lg:right-[21%] lg:bottom-[16%] w-36 h-36 sm:w-48 sm:h-48 lg:w-60 lg:h-60 flex items-end justify-center">
           <RunicGroundCircle variant="enemy" />
           {coreState === 'none' ? (
-            <div
-              className={`relative z-10 w-full h-full flex items-end justify-center transition-all duration-500 ${
-                enemyFainted ? 'translate-y-12 opacity-0 grayscale scale-90' : enemyAnim
-              }`}
-            >
-              <img
-                src={getWildkinSpriteUrl(enemySp.spriteKey)}
-                alt={enemySp.name}
-                style={{
-                  transform: `scale(${enemyFlip * enemyScale}, ${enemyScale})`,
-                  transformOrigin: 'center bottom',
-                }}
-                className={`w-full h-full object-contain drop-shadow-[0_14px_16px_rgba(0,0,0,0.55)] ${
-                  enemyKin.isRadiant ? 'hue-rotate-45 saturate-150' : ''
+            <>
+              {enemyKin.isRadiant && !enemyFainted && <AetherTouchedAura />}
+              <div
+                className={`relative z-10 w-full h-full flex items-end justify-center transition-all duration-500 ${
+                  enemyFainted ? 'translate-y-12 opacity-0 grayscale scale-90' : enemyAnim
                 }`}
-              />
-            </div>
+              >
+                <img
+                  src={getWildkinSpriteUrl(enemySp.spriteKey)}
+                  alt={enemySp.name}
+                  style={{
+                    transform: `scale(${enemyFlip * enemyScale}, ${enemyScale})`,
+                    transformOrigin: 'center bottom',
+                  }}
+                  className={`w-full h-full object-contain drop-shadow-[0_14px_16px_rgba(0,0,0,0.55)] ${
+                    enemyKin.isRadiant ? 'aether-touched-sprite' : ''
+                  }`}
+                />
+              </div>
+            </>
           ) : (
             <div className="relative z-10 mb-6 flex items-center justify-center">
               <div
