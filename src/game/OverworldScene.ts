@@ -3607,23 +3607,25 @@ export class OverworldScene extends Phaser.Scene {
       const fx = pick.x * TILE_SIZE + TILE_SIZE / 2;
       const fy = pick.y * TILE_SIZE + TILE_SIZE / 2 + 2;
       const shadow = this.add.ellipse(0, 3.2, 9.5, 3.6, 0x0f172a, 0.32);
-      let frogVisual: Phaser.GameObjects.GameObject;
+      let frogVisual: Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse;
       if (this.textures.exists('prop_frog')) {
-        const img = this.add.image(0, 0, 'prop_frog').setDisplaySize(11.5, 11.5);
+        const img = this.add.image(0, 0, 'prop_frog').setDisplaySize(13, 13);
         // Flip horizontally if the adjacent water lies to the left so the frog angles naturally toward the pond
         if (pick.wx < pick.x) img.setFlipX(true);
         frogVisual = img;
       } else {
         frogVisual = this.add.ellipse(0, 0, 8, 6, 0x22c55e, 0.96);
       }
+      const baseScaleX = frogVisual.scaleX;
+      const baseScaleY = frogVisual.scaleY;
       const container = this.track(
         this.add.container(fx, fy, [shadow, frogVisual]).setDepth(100 + pick.y * 10 + 4),
       );
-      // Subtle realistic breathing throat/body pulse while resting on the grassy bank
+      // Subtle realistic breathing throat/body pulse relative to the frog's actual scaled size
       this.tweens.add({
         targets: frogVisual,
-        scaleY: { from: 1.0, to: 1.07 },
-        scaleX: { from: 1.0, to: 0.96 },
+        scaleY: { from: baseScaleY, to: baseScaleY * 1.07 },
+        scaleX: { from: baseScaleX, to: baseScaleX * 0.96 },
         duration: 950 + i * 240,
         yoyo: true,
         repeat: -1,
