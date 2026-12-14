@@ -155,14 +155,18 @@ export interface CaughtFish {
 export interface ItemDef {
   id: string;
   name: string;
-  category: 'core' | 'medicine' | 'shard' | 'tool' | 'ore' | 'bait' | 'fruit';
+  category: 'core' | 'medicine' | 'shard' | 'tool' | 'ore' | 'bait' | 'fruit' | 'mushroom';
   price: number;
   sellPrice?: number;
   minFishingLevel?: number;
-  /** Minimum Wildkin level required to equip this held orchard fruit */
+  /** Minimum Wildkin level required to equip this held orchard fruit or battle mushroom */
   minEquipLevel?: number;
   /** HP percentage threshold (0..1) at which a Wildkin auto-eats this held fruit in battle */
   autoHealThreshold?: number;
+  /** Whole-battle stat boosted when a Wildkin eats this held mushroom at battle start */
+  battleBuffStat?: 'atk' | 'def' | 'spd' | 'crit';
+  /** Fractional boost (e.g. 0.35 = +35% Atk/Def/Spd, or 0.25 = +25% Crit Chance) */
+  battleBuffBonus?: number;
   description: string;
   catchMultiplier?: number;
   guaranteedCatch?: boolean;
@@ -302,6 +306,10 @@ export interface PlayerProgress {
   diggingXp: number;
   harvestingLevel: number;
   harvestingXp: number;
+  /** Unlocked by talking to Cidermaker Bramwell inside the Orchard Cider House */
+  hasHarvestingSkill?: boolean;
+  /** Total orchard fruits harvested from trees (used for Bramwell's Harvesting quest) */
+  harvestedFruitsCount?: number;
   treasureMaps: OwnedTreasureMap[];
   treasuresDug: number;
   /** Individually sized caught fish (non-stacking because each fish has its own weight & length!) */

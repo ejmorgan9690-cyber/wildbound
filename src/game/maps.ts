@@ -1410,6 +1410,8 @@ function buildSunmeadowOrchard(): GameMapDef {
   g[15][4] = TILES.DIRT;
   g[20][13] = TILES.DIRT;
   g[19][5] = TILES.TALL_GRASS_A;
+  // Cozy dirt clearing for Mycologist Fern's Woodland Mushroom Stand (x=16, y=15)
+  fillRect(g, 15, 14, 3, 3, TILES.DIRT);
 
   // 3 Staggered, Organic Atlas-Faithful Orchard Hamlet Buildings (NOT in a straight row!)
   // 1) NW Ridge: Hazel & Elder Maeve's Orchard Farmhouse (door at x=10..11, y=5 -> orchard_cottage)
@@ -1495,6 +1497,20 @@ function buildSunmeadowOrchard(): GameMapDef {
         facing: 'down',
         dialogue: [
           'Fresh-picked Sunapples, Blossom Peaches, and Golden Pears! Equip them on your Wildkins in your Pack—they’ll eat them automatically in battle when low on HP!',
+        ],
+      },
+      {
+        id: 'orchard_mushroom_fern',
+        name: 'Mycologist Fern',
+        role: 'merchant',
+        spriteRow: 2,
+        spriteId: 7,
+        x: 16,
+        y: 15,
+        facing: 'down',
+        dialogue: [
+          'Welcome to my Mushroom Stand! Equip a rare Woodland Mushroom on your Wildkin before a tough fight—they’ll eat it at battle start for a whole-battle Speed, Defense, Attack, or Crit boost!',
+          'You can also sell any wild mushrooms you forage in shady woodland corners right here for Gold!',
         ],
       },
       {

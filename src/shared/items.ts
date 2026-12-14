@@ -190,6 +190,31 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Ultra-rare violet-cyan mineral infused with pure Leyline Aether (Mining Lv. 7+). Commands top gold at any mart!',
     iconColor: '#a855f7',
   },
+  // Held Whole-Battle Stat-Boosting Woodland Mushrooms (consumed at battle start for the entire fight!)
+  swiftcap_mushroom: {
+    id: 'swiftcap_mushroom', name: 'Swiftcap Mushroom', category: 'mushroom', price: 160, sellPrice: 75,
+    minEquipLevel: 1, battleBuffStat: 'spd', battleBuffBonus: 0.35,
+    description: 'Equip on a Wildkin (Lv. 1+). Eaten at battle start to boost Speed by +35% for the entire battle!',
+    iconColor: '#38bdf8',
+  },
+  ironbark_morel: {
+    id: 'ironbark_morel', name: 'Ironbark Morel', category: 'mushroom', price: 210, sellPrice: 100,
+    minEquipLevel: 6, battleBuffStat: 'def', battleBuffBonus: 0.35,
+    description: 'Equip on a Wildkin (Lv. 6+). Eaten at battle start to boost Defense by +35% for the entire battle!',
+    iconColor: '#a8a29e',
+  },
+  embercap_truffle: {
+    id: 'embercap_truffle', name: 'Embercap Truffle', category: 'mushroom', price: 260, sellPrice: 125,
+    minEquipLevel: 12, battleBuffStat: 'atk', battleBuffBonus: 0.35,
+    description: 'Equip on a Wildkin (Lv. 12+). Eaten at battle start to boost Attack by +35% for the entire battle!',
+    iconColor: '#f97316',
+  },
+  focuscap_shroom: {
+    id: 'focuscap_shroom', name: 'Focuscap Shroom', category: 'mushroom', price: 340, sellPrice: 165,
+    minEquipLevel: 18, battleBuffStat: 'crit', battleBuffBonus: 0.25,
+    description: 'Equip on a Wildkin (Lv. 18+). Eaten at battle start to boost Critical Hit Chance by +25% for the entire battle!',
+    iconColor: '#c084fc',
+  },
 };
 
 export interface BagTierDef {
@@ -269,6 +294,108 @@ export const ORCHARD_FRUIT_IDS = [
   'honeyed_sunfig',
   'sovereign_starfruit',
 ] as const;
+
+export const MUSHROOM_ITEM_IDS = [
+  'swiftcap_mushroom',
+  'ironbark_morel',
+  'embercap_truffle',
+  'focuscap_shroom',
+] as const;
+
+export type FruitTreeKind = 'sunapple' | 'peach' | 'pear' | 'sunfig' | 'starfruit';
+
+export interface FruitTreeSpec {
+  kind: FruitTreeKind;
+  treeName: string;
+  itemId: string;
+  spriteKey: string;
+  minLevel: number;
+  /** Drop chance at unlock level (0..1) */
+  baseChance: number;
+  /** Drop chance at Harvesting Lv. 99 (0..1) */
+  maxChance: number;
+  /** Per-tree cooldown in seconds so roaming between groves beats camping one tree */
+  cooldownSec: number;
+  baseXp: number;
+  bonusXp: number;
+  petalColor: number;
+}
+
+export const FRUIT_TREE_SPECS: Record<FruitTreeKind, FruitTreeSpec> = {
+  sunapple: {
+    kind: 'sunapple',
+    treeName: 'Sunapple Tree',
+    itemId: 'crisp_sunapple',
+    spriteKey: 'prop_tree_sunapple',
+    minLevel: 1,
+    baseChance: 0.3,
+    maxChance: 0.78,
+    cooldownSec: 300, // 5 min
+    baseXp: 18,
+    bonusXp: 28,
+    petalColor: 0xef4444,
+  },
+  peach: {
+    kind: 'peach',
+    treeName: 'Blossom Peach Tree',
+    itemId: 'blossom_peach',
+    spriteKey: 'prop_blossom',
+    minLevel: 10,
+    baseChance: 0.26,
+    maxChance: 0.72,
+    cooldownSec: 480, // 8 min
+    baseXp: 24,
+    bonusXp: 40,
+    petalColor: 0xf9a8d4,
+  },
+  pear: {
+    kind: 'pear',
+    treeName: 'Golden Pear Tree',
+    itemId: 'golden_pear',
+    spriteKey: 'prop_tree_pear',
+    minLevel: 25,
+    baseChance: 0.22,
+    maxChance: 0.66,
+    cooldownSec: 720, // 12 min
+    baseXp: 34,
+    bonusXp: 58,
+    petalColor: 0xfacc15,
+  },
+  sunfig: {
+    kind: 'sunfig',
+    treeName: 'Honeyed Sunfig Tree',
+    itemId: 'honeyed_sunfig',
+    spriteKey: 'prop_tree_sunfig',
+    minLevel: 45,
+    baseChance: 0.18,
+    maxChance: 0.58,
+    cooldownSec: 1080, // 18 min
+    baseXp: 48,
+    bonusXp: 90,
+    petalColor: 0xc084fc,
+  },
+  starfruit: {
+    kind: 'starfruit',
+    treeName: 'Sovereign Starfruit Tree',
+    itemId: 'sovereign_starfruit',
+    spriteKey: 'prop_tree_starfruit',
+    minLevel: 70,
+    baseChance: 0.14,
+    maxChance: 0.5,
+    cooldownSec: 1500, // 25 min
+    baseXp: 68,
+    bonusXp: 150,
+    petalColor: 0xfde047,
+  },
+};
+
+export function getFruitTreeDropChance(kind: FruitTreeKind, harvestingLevel: number): number {
+  const spec = FRUIT_TREE_SPECS[kind];
+  if (harvestingLevel < spec.minLevel) return 0;
+  const span = Math.max(1, MAX_SKILL_LEVEL - spec.minLevel);
+  const ratio = Math.max(0, Math.min(1, (harvestingLevel - spec.minLevel) / span));
+  return spec.baseChance + (spec.maxChance - spec.baseChance) * ratio;
+}
 
 export const SHOP_ITEM_IDS = [
   'bind_core',

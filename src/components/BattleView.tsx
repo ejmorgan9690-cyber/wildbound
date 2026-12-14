@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
   Droplets,
@@ -320,6 +320,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
   const [playerStages, setPlayerStages] = useState({ atk: 0, def: 0, spi: 0, res: 0, spd: 0 });
   const [enemyStages, setEnemyStages] = useState({ atk: 0, def: 0, spi: 0, res: 0, spd: 0 });
+  const [mushroomBuffs, setMushroomBuffs] = useState<
+    Record<string, { stat: 'atk' | 'def' | 'spd' | 'crit'; bonus: number; itemName: string; color: string }>
+  >({});
+  const mushroomBuffsRef = useRef(mushroomBuffs);
+  mushroomBuffsRef.current = mushroomBuffs;
 
   // Animation states
   const [playerAnim, setPlayerAnim] = useState<string>('anim-bob');
@@ -396,6 +401,40 @@ export const BattleView: React.FC<BattleViewProps> = ({
       return () => window.clearTimeout(t);
     }
   }, [config.enemyTeam]);
+
+  // Auto-consume any Held Battle Mushroom on the active Wildkin for a whole-battle stat boost!
+  useEffect(() => {
+    const kin = party[activeIdx];
+    if (!kin || kin.currentHp <= 0 || !kin.heldItemId) return;
+    const item = ITEMS[kin.heldItemId];
+    if (!item || item.category !== 'mushroom' || !item.battleBuffStat || !item.battleBuffBonus) return;
+    if (mushroomBuffsRef.current[kin.uid]) return;
+
+    const statLabel =
+      item.battleBuffStat === 'atk'
+        ? 'Attack'
+        : item.battleBuffStat === 'def'
+          ? 'Defense'
+          : item.battleBuffStat === 'spd'
+            ? 'Speed'
+            : 'Crit Chance';
+    const pct = Math.round(item.battleBuffBonus * 100);
+    const buffObj = {
+      stat: item.battleBuffStat,
+      bonus: item.battleBuffBonus,
+      itemName: item.name,
+      color: item.iconColor,
+    };
+    setMushroomBuffs((prev) => ({ ...prev, [kin.uid]: buffObj }));
+    setParty((prev) =>
+      prev.map((k, idx) => (idx === activeIdx ? { ...k, heldItemId: undefined } : k)),
+    );
+    sfx.confirm();
+    setLogText(`🍄 ${getDisplayName(kin)} ate its ${item.name}! +${pct}% ${statLabel} for the entire battle!`);
+    setVfxFlash({ target: 'player', color: item.iconColor, label: `🍄 +${pct}% ${item.battleBuffStat.toUpperCase()}` });
+    const t = window.setTimeout(() => setVfxFlash(null), 900);
+    return () => window.clearTimeout(t);
+  }, [activeIdx, party]);
 
   const showVfx = async (target: 'player' | 'enemy', color: string, label?: string) => {
     setVfxFlash({ target, color, label });
@@ -601,10 +640,29 @@ export const BattleView: React.FC<BattleViewProps> = ({
     const atkStageVal = move.category === 'Physical' ? atkSt.atk : atkSt.spi;
     const defStageVal = move.category === 'Physical' ? defSt.def : defSt.res;
     const rawRes = computeDamage(attacker, defender, move, atkStageVal, defStageVal);
-    const res =
-      side === 'player' && useAetherSurge && !rawRes.missed
-        ? { ...rawRes, damage: Math.max(1, Math.round(rawRes.damage * 1.5)) }
-        : rawRes;
+    let finalDmg = rawRes.damage;
+    let finalCrit = rawRes.isCrit;
+    if (!rawRes.missed) {
+      if (side === 'player') {
+        const atkBuff = mushroomBuffsRef.current[attacker.uid];
+        if (atkBuff?.stat === 'atk') {
+          finalDmg = Math.max(1, Math.round(finalDmg * (1 + atkBuff.bonus)));
+        }
+        if (atkBuff?.stat === 'crit' && !finalCrit && Math.random() < atkBuff.bonus) {
+          finalCrit = true;
+          finalDmg = Math.max(1, Math.round(finalDmg * 1.5));
+        }
+        if (useAetherSurge) {
+          finalDmg = Math.max(1, Math.round(finalDmg * 1.5));
+        }
+      } else {
+        const defBuff = mushroomBuffsRef.current[defender.uid];
+        if (defBuff?.stat === 'def') {
+          finalDmg = Math.max(1, Math.round(finalDmg / (1 + defBuff.bonus)));
+        }
+      }
+    }
+    const res = { ...rawRes, damage: finalDmg, isCrit: finalCrit };
 
     if (res.missed) {
       setLogText(`${atkName}’s attack missed!`);
@@ -951,9 +1009,11 @@ export const BattleView: React.FC<BattleViewProps> = ({
     const pPrio = pMove.priority ?? 0;
     const ePrio = eMove.priority ?? 0;
     const spdStageMult = (st: number) => (st >= 0 ? (2 + st) / 2 : 2 / (2 - st));
+    const pSpdBuff = mushroomBuffsRef.current[currParty[activeIdx].uid];
     const pSpd =
       currParty[activeIdx].stats.spd *
       spdStageMult(pStages.spd) *
+      (pSpdBuff?.stat === 'spd' ? 1 + pSpdBuff.bonus : 1) *
       (currParty[activeIdx].status === 'Jolted' ? 0.6 : 1);
     const eSpd =
       currEnemies[enemyIdx].stats.spd *

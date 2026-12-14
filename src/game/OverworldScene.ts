@@ -11,6 +11,7 @@ import {
   type MapOreNode,
 } from './maps';
 import { gameBus } from './events';
+import { FRUIT_TREE_SPECS, type FruitTreeKind } from '../shared/items';
 import {
   renderOrganicGroundCanvas,
   traceOrganicWaterLoops,
@@ -61,6 +62,8 @@ export interface OverworldBridgeState {
   hasFishingRod?: boolean;
   hasPickaxe?: boolean;
   hasShovel?: boolean;
+  hasHarvestingSkill?: boolean;
+  harvestingLevel?: number;
   timeOfDayOverride?: 'auto' | 'day' | 'sunset' | 'night';
   paused: boolean;
   dialogueOpen?: boolean;
@@ -83,11 +86,32 @@ export class OverworldScene extends Phaser.Scene {
   private windSwayProps: Array<{ img: Phaser.GameObjects.Image; phase: number; baseScaleX: number; baseScaleY: number }> = [];
   private windGrassBlades: Array<{ img: Phaser.GameObjects.Image; phase: number }> = [];
   private harvestableTrees: Array<{
+    id: string;
+    kind: FruitTreeKind;
     tileX: number;
     tileY: number;
     img: Phaser.GameObjects.Image;
-    cooldownUntil: number;
   }> = [];
+  private sittableBenches: Array<{
+    tileX: number;
+    tileY: number;
+    worldX: number;
+    worldY: number;
+    img: Phaser.GameObjects.Image;
+  }> = [];
+  private mushroomSpots: Array<{
+    id: string;
+    rarity: 'common' | 'rare';
+    tileX: number;
+    tileY: number;
+    img: Phaser.GameObjects.Image;
+    glow: Phaser.GameObjects.Arc;
+  }> = [];
+  private isSittingOnBench = false;
+  private benchReturnPos: { x: number; y: number } | null = null;
+  private benchBobTweens: Phaser.Tweens.Tween[] = [];
+  private treeCooldownUntil = new Map<string, number>();
+  private mushroomCooldownUntil = new Map<string, number>();
   private reactiveBirds: Array<{
     container: Phaser.GameObjects.Container;
     wing?: Phaser.GameObjects.Ellipse;
@@ -328,6 +352,12 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_bakery_barrels', '/sprites/prop-bakery-barrels.png?v=hd9');
     this.load.image('prop_orchard_stand', '/sprites/prop-orchard-stand.png?v=hd1');
     this.load.image('prop_orchard_sapling', '/sprites/prop-orchard-sapling.png?v=hd1');
+    this.load.image('prop_tree_sunapple', '/sprites/prop-tree-sunapple.png?v=25d1');
+    this.load.image('prop_tree_pear', '/sprites/prop-tree-pear.png?v=25d1');
+    this.load.image('prop_tree_sunfig', '/sprites/prop-tree-sunfig.png?v=25d1');
+    this.load.image('prop_tree_starfruit', '/sprites/prop-tree-starfruit.png?v=25d1');
+    this.load.image('prop_mushroom_cluster', '/sprites/prop-mushroom-cluster.png?v=25d1');
+    this.load.image('prop_mushroom_stand', '/sprites/prop-mushroom-stand.png?v=25d1');
     this.load.image('prop_songbird', '/sprites/prop-songbird.png?v=hd1');
     this.load.image('prop_notice_board', '/sprites/prop-notice-board.png?v=hd6');
     this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd7');
@@ -1274,6 +1304,36 @@ export class OverworldScene extends Phaser.Scene {
     if (checkNpc(tx, ty)) return { x: tx, y: ty };
     if (checkNpc(tx, ty + 1)) return { x: tx, y: ty + 1 };
 
+    // Check sittable benches by visual bounds!
+    if (this.sittableBenches.length > 0) {
+      for (const bench of this.sittableBenches) {
+        if (!bench.img.active) continue;
+        if (worldX !== undefined && worldY !== undefined) {
+          const b = bench.img.getBounds();
+          if (worldX >= b.x && worldX <= b.right && worldY >= b.y && worldY <= b.bottom) {
+            return { x: bench.tileX, y: bench.tileY };
+          }
+        } else if (bench.tileX === tx && bench.tileY === ty) {
+          return { x: bench.tileX, y: bench.tileY };
+        }
+      }
+    }
+
+    // Check wild mushroom foraging spots!
+    if (this.mushroomSpots.length > 0) {
+      for (const spot of this.mushroomSpots) {
+        if (!spot.img.active) continue;
+        if (worldX !== undefined && worldY !== undefined) {
+          const b = spot.img.getBounds();
+          if (worldX >= b.x - 4 && worldX <= b.right + 4 && worldY >= b.y - 4 && worldY <= b.bottom + 4) {
+            return { x: spot.tileX, y: spot.tileY };
+          }
+        } else if (spot.tileX === tx && spot.tileY === ty) {
+          return { x: spot.tileX, y: spot.tileY };
+        }
+      }
+    }
+
     // Check interactive harvestable fruit/blossom trees by their visual canopy & trunk bounds!
     if (worldX !== undefined && worldY !== undefined && this.harvestableTrees.length > 0) {
       let bestTree: { tileX: number; tileY: number; distSq: number } | null = null;
@@ -1416,6 +1476,9 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private handleWorldClick(worldX: number, worldY: number) {
+    if (this.isSittingOnBench) {
+      this.standUpFromBench();
+    }
     const tx = Math.floor(worldX / TILE_SIZE);
     const ty = Math.floor(worldY / TILE_SIZE);
     if (tx < 0 || ty < 0 || tx >= this.mapDef.width || ty >= this.mapDef.height) return;
@@ -1620,6 +1683,13 @@ export class OverworldScene extends Phaser.Scene {
     this.windSwayProps = [];
     this.windGrassBlades = [];
     this.harvestableTrees = [];
+    this.sittableBenches = [];
+    this.mushroomSpots = [];
+    this.isSittingOnBench = false;
+    this.benchReturnPos = null;
+    this.benchBobTweens.forEach((tw) => tw.stop());
+    this.benchBobTweens = [];
+    this.loadHarvestCooldowns();
     this.reactiveBirds = [];
     this.reactiveFrogs = [];
     this.activeFishermen.forEach((f) => {
@@ -2950,50 +3020,61 @@ export class OverworldScene extends Phaser.Scene {
         );
         this.blockedPropTiles.add('10,13');
       }
-      this.track(
-        this.add
-          .image(15.2 * TILE_SIZE, 13.8 * TILE_SIZE, 'prop_bench')
-          .setOrigin(0.5, 0.85)
-          .setScale(0.76)
-          .setDepth(100 + 13 * 10 + 1),
-      );
+      // Mycologist Fern's Straight South-Facing Woodland Mushroom Stand (x=16, y=15)
+      if (this.textures.exists('prop_mushroom_stand')) {
+        this.track(
+          this.add
+            .image(16.5 * TILE_SIZE, 15.65 * TILE_SIZE, 'prop_mushroom_stand')
+            .setOrigin(0.5, 0.9)
+            .setDisplaySize(86, 68)
+            .setDepth(100 + 15 * 10 + 3),
+        );
+        this.blockedPropTiles.add('16,14');
+        this.blockedPropTiles.add('17,14');
+      }
+      this.placeSolidBench(15.2, 13.8, 0.76);
 
-      // Sweeping West Blossom Headland & Scenic Riverside Orchard Groves (20 interactive tall 2.5D harvestable blossom trees!)
+      // 5 Distinct Hand-Painted Fruit Tree Species across Blossom Orchard (20 harvestable trees with long per-tree cooldowns!)
       const mulchGfx = this.track(this.add.graphics().setDepth(3));
-      const orchardRows: Array<[number, number, number]> = [
-        // Dense West Coastal Blossom Headland (mirrors the lush pink peninsula on the Solara Atlas!)
-        [3.4, 4.6, 0.92],
-        [5.4, 4.2, 0.90],
-        [7.0, 4.6, 0.88],
-        [3.3, 6.8, 0.92],
-        [3.3, 9.2, 0.92],
-        [5.2, 9.8, 0.88],
-        [3.3, 11.6, 0.94],
-        [5.3, 12.1, 0.88],
-        [3.2, 13.6, 0.88],
-        [3.6, 17.2, 0.92],
-        // Northern Riverbank & Farmhouse Grove
-        [13.8, 3.0, 0.90],
-        [19.4, 3.6, 0.90],
-        [20.0, 5.5, 0.86],
-        // East Bank of the Orchard River (framing the bridge arrival from Route 1!)
-        [24.8, 5.0, 0.92],
-        [24.8, 7.6, 0.92],
-        [24.8, 16.4, 0.92],
-        [24.8, 19.0, 0.92],
-        // Southern Orchard Grove framing the Cider House & (13,20) dig clearing
-        [7.6, 20.4, 0.92],
-        [10.4, 20.6, 0.90],
-        [17.2, 19.4, 0.92],
+      const orchardRows: Array<[number, number, number, FruitTreeKind]> = [
+        // Sweeping West Coastal Blossom Headland (Blossom Peach Lv.10 + crowning Starfruit Tree Lv.70 + Sunapples Lv.1)
+        [3.4, 4.6, 0.88, 'peach'],
+        [5.4, 4.2, 0.86, 'sunapple'],
+        [7.0, 4.6, 0.84, 'sunapple'],
+        [3.3, 6.8, 0.9, 'peach'],
+        [3.3, 9.2, 0.92, 'starfruit'], // Rare crowning Starfruit Tree on the scenic coastal overlook!
+        [5.2, 9.8, 0.84, 'sunapple'],
+        [3.3, 11.6, 0.9, 'peach'],
+        [5.3, 12.1, 0.84, 'sunapple'],
+        [3.2, 13.6, 0.86, 'peach'],
+        [3.6, 17.2, 0.88, 'peach'],
+        // Northern Riverbank & Farmhouse Grove (Honeyed Sunfig Lv.45 + Golden Pear Lv.25)
+        [13.8, 3.0, 0.86, 'sunfig'],
+        [19.4, 3.6, 0.86, 'sunfig'],
+        [20.0, 5.5, 0.84, 'pear'],
+        // East Bank of the Orchard River (Sunapples & Golden Pears greeting you across the bridge!)
+        [24.8, 5.0, 0.88, 'pear'],
+        [24.8, 7.6, 0.88, 'sunapple'],
+        [24.8, 16.4, 0.88, 'sunapple'],
+        [24.8, 19.0, 0.88, 'pear'],
+        // Southern Orchard Grove near the Cider House (Sunapples for Bramwell's intro quest + Blossom Peach!)
+        [7.6, 20.4, 0.88, 'sunapple'],
+        [10.4, 20.6, 0.86, 'sunapple'],
+        [17.2, 19.4, 0.88, 'peach'],
       ];
-      for (const [bx, by, sc] of orchardRows) {
+      for (const [bx, by, sc, kind] of orchardRows) {
         // Soft dark canopy ground shadow + warm mulched tree ring
         mulchGfx.fillStyle(0x092012, 0.28);
         mulchGfx.fillEllipse(bx * TILE_SIZE + 4, by * TILE_SIZE - 2, 56, 22);
         mulchGfx.fillStyle(0x6b4423, 0.52);
         mulchGfx.fillEllipse(bx * TILE_SIZE, by * TILE_SIZE - 4, 24, 11);
-        this.placeSolidBlossomTree(bx, by, sc);
+        this.placeSolidFruitTree(bx, by, sc, kind);
       }
+
+      // Sparse Timed Wild Battle Mushroom Clusters tucked in shady orchard corners!
+      this.placeWildMushroomSpot('orchard_mush_nw', 5.4, 5.4, 'common');
+      this.placeWildMushroomSpot('orchard_mush_se', 19.1, 16.2, 'common');
+      this.placeWildMushroomSpot('orchard_mush_sw', 5.8, 20.4, 'rare');
 
       // Warm Orchard Courtyard & River-Bridge Streetlamps with soft dusk/night light pools
       for (const [lx, ly] of [
@@ -5291,16 +5372,299 @@ export class OverworldScene extends Phaser.Scene {
     });
   }
 
+  private loadHarvestCooldowns() {
+    try {
+      const tRaw = window.localStorage.getItem('wildbound_tree_cd_v1');
+      if (tRaw) {
+        const parsed = JSON.parse(tRaw) as Record<string, number>;
+        const now = Date.now();
+        for (const [k, v] of Object.entries(parsed)) {
+          if (v > now) this.treeCooldownUntil.set(k, v);
+        }
+      }
+      const mRaw = window.localStorage.getItem('wildbound_mush_cd_v1');
+      if (mRaw) {
+        const parsed = JSON.parse(mRaw) as Record<string, number>;
+        const now = Date.now();
+        for (const [k, v] of Object.entries(parsed)) {
+          if (v > now) this.mushroomCooldownUntil.set(k, v);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private saveHarvestCooldowns() {
+    try {
+      const now = Date.now();
+      const tObj: Record<string, number> = {};
+      this.treeCooldownUntil.forEach((v, k) => {
+        if (v > now) tObj[k] = v;
+      });
+      window.localStorage.setItem('wildbound_tree_cd_v1', JSON.stringify(tObj));
+      const mObj: Record<string, number> = {};
+      this.mushroomCooldownUntil.forEach((v, k) => {
+        if (v > now) mObj[k] = v;
+      });
+      window.localStorage.setItem('wildbound_mush_cd_v1', JSON.stringify(mObj));
+    } catch {
+      // ignore
+    }
+  }
+
+  private placeSolidBench(bx: number, by: number, scale = 0.76) {
+    const worldX = bx * TILE_SIZE;
+    const worldY = by * TILE_SIZE;
+    const tileX = Math.floor(bx);
+    const tileY = Math.floor(by - 0.3);
+    const img = this.track(
+      this.add
+        .image(worldX, worldY, 'prop_bench')
+        .setOrigin(0.5, 0.85)
+        .setScale(scale)
+        .setDepth(100 + tileY * 10 + 1),
+    );
+    this.blockedPropTiles.add(`${tileX},${tileY}`);
+    this.sittableBenches.push({ tileX, tileY, worldX, worldY, img });
+  }
+
+  private sitOnBench(bench: {
+    tileX: number;
+    tileY: number;
+    worldX: number;
+    worldY: number;
+    img: Phaser.GameObjects.Image;
+  }) {
+    if (!this.playerSprite || !this.playerSprite.active || this.isSittingOnBench) return;
+    this.clearWalkPath();
+    this.isSittingOnBench = true;
+    this.benchReturnPos = { x: this.playerSprite.x, y: this.playerSprite.y };
+    this.facing = 'down';
+    this.stopPlayerAnim();
+    sfx.blip();
+
+    const seatY = bench.worldY - 12;
+    const playerSeatX = bench.worldX - 11;
+    const benchDepth = bench.img.depth + 4;
+
+    // Smoothly hop player onto the left half of the bench seat!
+    this.playerSprite.setDepth(benchDepth);
+    this.tweens.add({
+      targets: this.playerSprite,
+      x: playerSeatX,
+      y: seatY,
+      duration: 210,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        if (!this.isSittingOnBench || !this.playerSprite?.active) return;
+        this.playerSprite.setScale(1, 0.93);
+        const pBob = this.tweens.add({
+          targets: this.playerSprite,
+          y: seatY - 1.5,
+          duration: 900,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        this.benchBobTweens.push(pBob);
+      },
+    });
+    if (this.playerLabel?.active) {
+      this.tweens.add({
+        targets: this.playerLabel,
+        x: playerSeatX,
+        y: seatY - 40,
+        duration: 210,
+        ease: 'Back.easeOut',
+      });
+    }
+
+    // If your Starter Wildkin is following you, launch it in a cute parabolic hop right onto the bench next to you!
+    if (this.followerSprite && this.followerSprite.active && this.followerSprite.visible) {
+      const fs = this.followerSprite;
+      const petSeatX = bench.worldX + 14;
+      const petSeatY = bench.worldY - 10;
+      const startX = fs.x;
+      const startY = fs.y;
+      this.followerShadow?.setVisible(false);
+      this.updateFollowerFacing('down');
+      fs.setDepth(benchDepth + 1);
+
+      const hopObj = { t: 0 };
+      this.tweens.add({
+        targets: hopObj,
+        t: 1,
+        duration: 340,
+        ease: 'Quad.easeOut',
+        onUpdate: () => {
+          if (!fs.active) return;
+          const t = hopObj.t;
+          const arc = Math.sin(t * Math.PI) * 26;
+          fs.setPosition(startX + (petSeatX - startX) * t, startY + (petSeatY - startY) * t - arc);
+        },
+        onComplete: () => {
+          if (!this.isSittingOnBench || !fs.active) return;
+          fs.setPosition(petSeatX, petSeatY);
+          // Tiny joyful heart sparkle above your seated Wildkin!
+          const heart = this.add
+            .text(petSeatX, petSeatY - 22, '♥', {
+              fontFamily: 'system-ui, sans-serif',
+              fontSize: '13px',
+              color: '#f472b6',
+              stroke: '#0f172a',
+              strokeThickness: 3,
+            })
+            .setOrigin(0.5)
+            .setDepth(benchDepth + 10);
+          this.tweens.add({
+            targets: heart,
+            y: petSeatY - 40,
+            alpha: 0,
+            duration: 950,
+            ease: 'Quad.easeOut',
+            onComplete: () => heart.destroy(),
+          });
+          const fBob = this.tweens.add({
+            targets: fs,
+            y: petSeatY - 2,
+            duration: 760,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+          this.benchBobTweens.push(fBob);
+        },
+      });
+    }
+  }
+
+  private standUpFromBench() {
+    if (!this.isSittingOnBench) return;
+    this.isSittingOnBench = false;
+    this.benchBobTweens.forEach((tw) => tw.stop());
+    this.benchBobTweens = [];
+
+    const rx = this.benchReturnPos?.x ?? this.playerTileX * TILE_SIZE + TILE_SIZE / 2;
+    const ry = this.benchReturnPos?.y ?? this.playerTileY * TILE_SIZE + TILE_SIZE - 4;
+    this.benchReturnPos = null;
+
+    if (this.playerSprite?.active) {
+      this.playerSprite.setScale(1, 1);
+      this.playerSprite.setPosition(rx, ry);
+      this.playerSprite.setDepth(100 + this.playerTileY * 10 + 5);
+    }
+    if (this.playerLabel?.active) {
+      this.playerLabel.setPosition(rx, ry - 44);
+    }
+    if (this.followerSprite?.active && this.followerSprite.visible) {
+      const fx = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
+      const fy = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
+      this.followerSprite.setPosition(fx, fy).setDepth(100 + this.prevTileY * 10 + 4);
+      this.followerShadow?.setPosition(fx, fy - 2).setVisible(true);
+    }
+  }
+
+  private placeWildMushroomSpot(spotId: string, mx: number, my: number, rarity: 'common' | 'rare') {
+    const tileX = Math.floor(mx);
+    const tileY = Math.floor(my - 0.1);
+    const wx = mx * TILE_SIZE;
+    const wy = my * TILE_SIZE;
+    const ready = Date.now() >= (this.mushroomCooldownUntil.get(spotId) ?? 0);
+    const glow = this.track(
+      this.add
+        .circle(wx, wy - 6, rarity === 'rare' ? 14 : 11, rarity === 'rare' ? 0xc084fc : 0xfbbf24, ready ? 0.24 : 0)
+        .setDepth(100 + tileY * 10),
+    );
+    const img = this.track(
+      this.add
+        .image(wx, wy, 'prop_mushroom_cluster')
+        .setOrigin(0.5, 0.88)
+        .setDisplaySize(rarity === 'rare' ? 30 : 26, rarity === 'rare' ? 35 : 30)
+        .setAlpha(ready ? 1 : 0.22)
+        .setDepth(100 + tileY * 10 + 1),
+    );
+    if (rarity === 'rare') img.setTint(0xf3e8ff);
+    if (ready) {
+      this.tweens.add({
+        targets: glow,
+        alpha: { from: 0.12, to: 0.34 },
+        scale: { from: 0.85, to: 1.15 },
+        duration: 1400,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+    this.mushroomSpots.push({ id: spotId, rarity, tileX, tileY, img, glow });
+  }
+
+  private forageMushroomSpot(spot: {
+    id: string;
+    rarity: 'common' | 'rare';
+    tileX: number;
+    tileY: number;
+    img: Phaser.GameObjects.Image;
+    glow: Phaser.GameObjects.Arc;
+  }) {
+    if (!this.bridgeState.hasHarvestingSkill) {
+      gameBus.emit('interact:mushroom_spot', {
+        mapId: this.mapDef.id,
+        spotId: spot.id,
+        rarity: spot.rarity,
+        onCooldown: false,
+      });
+      return;
+    }
+    const now = Date.now();
+    const until = this.mushroomCooldownUntil.get(spot.id) ?? 0;
+    if (now < until) {
+      const waitSec = Math.max(1, Math.ceil((until - now) / 1000));
+      gameBus.emit('interact:mushroom_spot', {
+        mapId: this.mapDef.id,
+        spotId: spot.id,
+        rarity: spot.rarity,
+        onCooldown: true,
+        waitSec,
+      });
+      return;
+    }
+    // Set persistent respawn timer (10 min common, 25 min rare!)
+    const cdMs = (spot.rarity === 'rare' ? 1500 : 600) * 1000;
+    this.mushroomCooldownUntil.set(spot.id, now + cdMs);
+    this.saveHarvestCooldowns();
+    spot.img.setAlpha(0.22);
+    spot.glow.setAlpha(0);
+    gameBus.emit('interact:mushroom_spot', {
+      mapId: this.mapDef.id,
+      spotId: spot.id,
+      rarity: spot.rarity,
+      onCooldown: false,
+    });
+  }
+
   private placeSolidBlossomTree(bx: number, by: number, scale = 0.8, tint?: number) {
+    this.placeSolidFruitTree(bx, by, scale, 'peach', tint);
+  }
+
+  private placeSolidFruitTree(
+    bx: number,
+    by: number,
+    scale = 0.8,
+    kind: FruitTreeKind = 'peach',
+    tint?: number,
+  ) {
+    const spec = FRUIT_TREE_SPECS[kind];
+    const texKey = this.textures.exists(spec.spriteKey) ? spec.spriteKey : 'prop_blossom';
     const img = this.add
-      .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_blossom')
+      .image(bx * TILE_SIZE, by * TILE_SIZE, texKey)
       .setOrigin(0.5, 0.9)
-      .setScale(scale)
+      .setScale(texKey === 'prop_blossom' ? scale : scale * 0.68)
       .setDepth(100 + Math.floor(by - 0.15) * 10 + 1);
     if (tint !== undefined) img.setTint(tint);
     this.track(img);
 
-    // Block the tree trunk tile so the player and follower can never walk through blossom trees
+    // Block the tree trunk tile so the player and follower can never walk through fruit trees
     const trunkX = Math.floor(bx);
     const trunkY = Math.floor(by - 0.25);
     const isWarp = this.mapDef.warps.some((w) => w.x === trunkX && w.y === trunkY);
@@ -5309,25 +5673,43 @@ export class OverworldScene extends Phaser.Scene {
     if (!isWarp && !isNpc && tile !== TILES.DOOR) {
       this.blockedPropTiles.add(`${trunkX},${trunkY}`);
     }
-    // Register as an interactive harvestable fruit/blossom tree!
-    // Click anywhere on the canopy or trunk -> handleWorldClick automatically pathfinds to the trunk & shakes it!
-    const treeEntry = { tileX: trunkX, tileY: trunkY, img, cooldownUntil: 0 };
+    const treeId = `${this.mapDef.id}_tree_${trunkX}_${trunkY}`;
+    const treeEntry = { id: treeId, kind, tileX: trunkX, tileY: trunkY, img };
     this.harvestableTrees.push(treeEntry);
   }
 
   private shakeAndHarvestTree(tree: {
+    id: string;
+    kind: FruitTreeKind;
     tileX: number;
     tileY: number;
     img: Phaser.GameObjects.Image;
-    cooldownUntil: number;
   }) {
-    const now = this.time.now;
-    if (now < tree.cooldownUntil) {
-      const waitSec = Math.max(1, Math.ceil((tree.cooldownUntil - now) / 1000));
-      gameBus.emit('interact:fruit_tree', { mapId: this.mapDef.id, onCooldown: true, waitSec });
+    const spec = FRUIT_TREE_SPECS[tree.kind];
+    if (!this.bridgeState.hasHarvestingSkill || (this.bridgeState.harvestingLevel ?? 1) < spec.minLevel) {
+      gameBus.emit('interact:fruit_tree', {
+        mapId: this.mapDef.id,
+        treeId: tree.id,
+        treeKind: tree.kind,
+        onCooldown: false,
+      });
       return;
     }
-    tree.cooldownUntil = now + 45_000;
+    const now = Date.now();
+    const until = this.treeCooldownUntil.get(tree.id) ?? 0;
+    if (now < until) {
+      const waitSec = Math.max(1, Math.ceil((until - now) / 1000));
+      gameBus.emit('interact:fruit_tree', {
+        mapId: this.mapDef.id,
+        treeId: tree.id,
+        treeKind: tree.kind,
+        onCooldown: true,
+        waitSec,
+      });
+      return;
+    }
+    this.treeCooldownUntil.set(tree.id, now + spec.cooldownSec * 1000);
+    this.saveHarvestCooldowns();
     sfx.blip();
     const baseX = tree.img.x;
     this.tweens.add({
@@ -5340,12 +5722,12 @@ export class OverworldScene extends Phaser.Scene {
         if (tree.img.active) tree.img.x = baseX;
       },
     });
-    // Burst of pink orchard blossoms & green leaves raining down from the canopy!
+    // Burst of fruit-tree petals & green leaves raining down from the canopy!
     for (let i = 0; i < 10; i++) {
       const px = tree.img.x + (Math.random() - 0.5) * 34;
       const py = tree.img.y - 30 - Math.random() * 18;
       const petal = this.add
-        .ellipse(px, py, 5, 3, i % 3 === 0 ? 0x4ade80 : 0xf9a8d4, 0.95)
+        .ellipse(px, py, 5, 3, i % 3 === 0 ? 0x4ade80 : spec.petalColor, 0.95)
         .setAngle(Math.random() * 180)
         .setDepth(tree.img.depth + 2);
       this.tweens.add({
@@ -5359,7 +5741,12 @@ export class OverworldScene extends Phaser.Scene {
         onComplete: () => petal.destroy(),
       });
     }
-    gameBus.emit('interact:fruit_tree', { mapId: this.mapDef.id, onCooldown: false });
+    gameBus.emit('interact:fruit_tree', {
+      mapId: this.mapDef.id,
+      treeId: tree.id,
+      treeKind: tree.kind,
+      onCooldown: false,
+    });
   }
 
   private placeSolidFallenLog(fx: number, fy: number, flip: boolean, scale = 0.58) {
@@ -6913,6 +7300,9 @@ export class OverworldScene extends Phaser.Scene {
       else if (this.cursors.left.isDown || this.keys.A.isDown) manualDir = 'left';
       else if (this.cursors.right.isDown || this.keys.D.isDown) manualDir = 'right';
     }
+    if (manualDir && this.isSittingOnBench) {
+      this.standUpFromBench();
+    }
 
     if (manualDir) {
       if (this.walkPath.length > 0 || this.pendingInteractTarget) {
@@ -7853,6 +8243,18 @@ export class OverworldScene extends Phaser.Scene {
     const clueSpot = this.mapDef.clueSpots?.find((c) => c.x === tx && c.y === ty);
     if (clueSpot) {
       gameBus.emit('interact:clue_spot', { spot: clueSpot });
+      return;
+    }
+
+    const bench = this.sittableBenches.find((b) => b.tileX === tx && b.tileY === ty);
+    if (bench) {
+      this.sitOnBench(bench);
+      return;
+    }
+
+    const mushSpot = this.mushroomSpots.find((m) => m.tileX === tx && m.tileY === ty);
+    if (mushSpot) {
+      this.forageMushroomSpot(mushSpot);
       return;
     }
 

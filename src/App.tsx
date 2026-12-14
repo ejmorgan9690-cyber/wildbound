@@ -74,6 +74,9 @@ import {
 import {
   BAG_TIERS,
   ITEMS,
+  FRUIT_TREE_SPECS,
+  getFruitTreeDropChance,
+  type FruitTreeKind,
   canAddToBag,
   getBagCapacity,
   getItemSellPrice,
@@ -109,7 +112,7 @@ import {
 } from './shared/treasureMaps';
 import type { MapId, OwnedTreasureMap, PlayerAppearance, PlayerProgress } from './shared/types';
 
-type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'bait_shop' | 'orchard_shop' | 'waystone' | 'worldmap' | 'quests';
+type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'bait_shop' | 'orchard_shop' | 'mushroom_shop' | 'waystone' | 'worldmap' | 'quests';
 
 interface DialogueState {
   speaker: string;
@@ -543,6 +546,8 @@ export function App() {
       hasFishingRod: hasAnyFishingRod(progress.inventory),
       hasPickaxe: progress.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       hasShovel: progress.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0),
+      hasHarvestingSkill: Boolean(progress.hasHarvestingSkill),
+      harvestingLevel: progress.harvestingLevel ?? 1,
       timeOfDayOverride: timeOfDayMode,
       paused:
         activeModal !== 'none' ||
@@ -608,6 +613,8 @@ export function App() {
       hasFishingRod: hasAnyFishingRod(p.inventory),
       hasPickaxe: p.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       hasShovel: p.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0),
+      hasHarvestingSkill: Boolean(p.hasHarvestingSkill),
+      harvestingLevel: p.harvestingLevel ?? 1,
       paused: false,
     });
     sceneRef.current = scene;
@@ -813,8 +820,11 @@ export function App() {
       gameBus.on('interact:water', ({ mapId }) => {
         setActiveFishingMapId(mapId);
       }),
-      gameBus.on('interact:fruit_tree', ({ onCooldown, waitSec }) => {
-        handleHarvestTree(onCooldown, waitSec);
+      gameBus.on('interact:fruit_tree', ({ treeKind, onCooldown, waitSec }) => {
+        handleHarvestTree(treeKind, onCooldown, waitSec);
+      }),
+      gameBus.on('interact:mushroom_spot', ({ rarity, onCooldown, waitSec }) => {
+        handleHarvestMushroom(rarity, onCooldown, waitSec);
       }),
       gameBus.on('interact:npc', ({ npc, isRematch }) => {
         handleNpcInteract(npc, isRematch);
@@ -1111,40 +1121,40 @@ export function App() {
     }
   };
 
-  const handleHarvestTree = (onCooldown: boolean, waitSec?: number) => {
-    if (onCooldown) {
-      showToast(`This orchard tree was recently shaken — check back in ~${waitSec ?? 20}s!`);
+  const handleHarvestTree = (treeKind: FruitTreeKind, onCooldown: boolean, waitSec?: number) => {
+    const p = progressRef.current;
+    const spec = FRUIT_TREE_SPECS[treeKind];
+    if (!p.hasHarvestingSkill) {
+      showToast('Harvesting is locked! Visit Cidermaker Bramwell inside the Orchard Cider House to learn Harvesting.');
       return;
     }
-    const p = progressRef.current;
+    if (onCooldown) {
+      const mins = Math.floor((waitSec ?? 60) / 60);
+      const secs = (waitSec ?? 60) % 60;
+      const timeLbl = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+      showToast(`This ${spec.treeName} needs time to bear fresh fruit — check other trees! (~${timeLbl})`);
+      return;
+    }
     const hLv = p.harvestingLevel ?? 1;
-
-    // Level-scaled rare drop table (small exciting RuneScape-style odds!)
-    // Higher-tier orchard fruits unlock at Harvesting Lv. 10, 25, 45, 70!
-    const candidates: Array<{ id: string; minLv: number; chance: number; xp: number }> = [
-      { id: 'sovereign_starfruit', minLv: 70, chance: 0.008 + Math.max(0, hLv - 70) * 0.0005, xp: 140 },
-      { id: 'honeyed_sunfig', minLv: 45, chance: 0.02 + Math.max(0, hLv - 45) * 0.0007, xp: 85 },
-      { id: 'golden_pear', minLv: 25, chance: 0.045 + Math.max(0, hLv - 25) * 0.001, xp: 52 },
-      { id: 'blossom_peach', minLv: 10, chance: 0.09 + Math.max(0, hLv - 10) * 0.0012, xp: 34 },
-      { id: 'crisp_sunapple', minLv: 1, chance: Math.min(0.28, 0.16 + (hLv - 1) * 0.0025), xp: 24 },
-    ];
-
-    let droppedId: string | null = null;
-    let dropBonusXp = 0;
-    for (const c of candidates) {
-      if (hLv >= c.minLv && Math.random() < c.chance) {
-        droppedId = c.id;
-        dropBonusXp = c.xp;
-        break;
-      }
+    if (hLv < spec.minLevel) {
+      showToast(`This ${spec.treeName} requires Harvesting Lv.${spec.minLevel} (you are Lv.${hLv}).`);
+      return;
     }
 
-    const totalXp = 16 + dropBonusXp;
+    const onIntroQuest =
+      p.activeQuests.includes('side_orchard_harvest') &&
+      !p.completedQuests.includes('side_orchard_harvest') &&
+      (p.harvestedFruitsCount ?? 0) < 1;
+    const chance = onIntroQuest && treeKind === 'sunapple'
+      ? Math.max(0.5, getFruitTreeDropChance(treeKind, hLv))
+      : getFruitTreeDropChance(treeKind, hLv);
+    const dropped = Math.random() < chance;
+    const totalXp = spec.baseXp + (dropped ? spec.bonusXp : 0);
     const nextHarv = grantSkillXp(hLv, p.harvestingXp ?? 0, totalXp);
 
-    if (droppedId) {
-      const item = ITEMS[droppedId];
-      if (!canAddToBag(p.inventory, droppedId, p.bagTier)) {
+    if (dropped) {
+      const item = ITEMS[spec.itemId];
+      if (!canAddToBag(p.inventory, spec.itemId, p.bagTier)) {
         showToast(`A ${item.name} fell, but your Pack is full! (+${totalXp} Harvesting XP)`);
         setProgress((prev) => ({
           ...prev,
@@ -1155,18 +1165,19 @@ export function App() {
       }
       sfx.pickup();
       setProgress((prev) => {
-        const exists = prev.inventory.some((s) => s.itemId === droppedId);
+        const exists = prev.inventory.some((s) => s.itemId === spec.itemId);
         const nextInv = exists
-          ? prev.inventory.map((s) => (s.itemId === droppedId ? { ...s, quantity: s.quantity + 1 } : s))
-          : [...prev.inventory, { itemId: droppedId!, quantity: 1 }];
+          ? prev.inventory.map((s) => (s.itemId === spec.itemId ? { ...s, quantity: s.quantity + 1 } : s))
+          : [...prev.inventory, { itemId: spec.itemId, quantity: 1 }];
         return {
           ...prev,
           inventory: nextInv,
           harvestingLevel: nextHarv.level,
           harvestingXp: nextHarv.xp,
+          harvestedFruitsCount: (prev.harvestedFruitsCount ?? 0) + 1,
         };
       });
-      showItemReward(item.name, `Harvested from Orchard Tree (+${totalXp} Harvesting XP)`, 1, 'none');
+      showItemReward(item.name, `Harvested from ${spec.treeName} (+${totalXp} Harvesting XP)`, 1, 'none');
       if (nextHarv.leveledUp) {
         sfx.levelUp();
         showToast(`🍎 Harvested ${item.name}! · ★ Harvesting Lv.${nextHarv.level}!`);
@@ -1181,10 +1192,65 @@ export function App() {
       }));
       if (nextHarv.leveledUp) {
         sfx.levelUp();
-        showToast(`Petals drifted down... ★ Harvesting Lv.${nextHarv.level}!`);
+        showToast(`Leaves rustled down... ★ Harvesting Lv.${nextHarv.level}!`);
       } else {
-        showToast(`Shook the branches — only petals fell this time. (+${totalXp} Harvesting XP)`);
+        const pct = Math.round(chance * 100);
+        showToast(`Shook the ${spec.treeName} (${pct}% odds) — nothing fell. Try another tree! (+${totalXp} XP)`);
       }
+    }
+  };
+
+  const handleHarvestMushroom = (rarity: 'common' | 'rare', onCooldown: boolean, waitSec?: number) => {
+    const p = progressRef.current;
+    if (!p.hasHarvestingSkill) {
+      showToast('Harvesting is locked! Visit Cidermaker Bramwell inside the Orchard Cider House to learn how to forage mushrooms.');
+      return;
+    }
+    if (onCooldown) {
+      const mins = Math.floor((waitSec ?? 60) / 60);
+      const secs = (waitSec ?? 60) % 60;
+      showToast(`These wild mushrooms were recently foraged — regrowing in ~${mins}m ${secs}s!`);
+      return;
+    }
+    const hLv = p.harvestingLevel ?? 1;
+    const roll = Math.random();
+    let mushId = 'swiftcap_mushroom';
+    if (rarity === 'rare') {
+      if (hLv >= 20 && roll < 0.25) mushId = 'focuscap_shroom';
+      else if (hLv >= 10 && roll < 0.62) mushId = 'embercap_truffle';
+      else mushId = 'ironbark_morel';
+    } else {
+      if (hLv >= 15 && roll < 0.14) mushId = 'focuscap_shroom';
+      else if (hLv >= 8 && roll < 0.36) mushId = 'embercap_truffle';
+      else if (roll < 0.66) mushId = 'ironbark_morel';
+      else mushId = 'swiftcap_mushroom';
+    }
+    const item = ITEMS[mushId];
+    const xpGain = rarity === 'rare' ? 56 : 36;
+    const nextHarv = grantSkillXp(hLv, p.harvestingXp ?? 0, xpGain);
+    if (!canAddToBag(p.inventory, mushId, p.bagTier)) {
+      showToast(`Found ${item.name}, but your Pack is full!`);
+      return;
+    }
+    sfx.pickup();
+    setProgress((prev) => {
+      const exists = prev.inventory.some((s) => s.itemId === mushId);
+      const nextInv = exists
+        ? prev.inventory.map((s) => (s.itemId === mushId ? { ...s, quantity: s.quantity + 1 } : s))
+        : [...prev.inventory, { itemId: mushId, quantity: 1 }];
+      return {
+        ...prev,
+        inventory: nextInv,
+        harvestingLevel: nextHarv.level,
+        harvestingXp: nextHarv.xp,
+      };
+    });
+    showItemReward(item.name, `Foraged Wild Battle Mushroom (+${xpGain} Harvesting XP)`, 1, 'none');
+    if (nextHarv.leveledUp) {
+      sfx.levelUp();
+      showToast(`🍄 Foraged ${item.name}! · ★ Harvesting Lv.${nextHarv.level}!`);
+    } else {
+      showToast(`🍄 Foraged ${item.name}! Equip it in your Pack before battle! (+${xpGain} XP)`);
     }
   };
 
@@ -1407,8 +1473,14 @@ export function App() {
                 questStages: quest.stages
                   ? { ...prev.questStages, [quest.id]: 0 }
                   : prev.questStages,
+                hasHarvestingSkill:
+                  quest.id === 'side_orchard_harvest' ? true : prev.hasHarvestingSkill,
               }));
-              showToast(`Quest Accepted: ${quest.title}!`);
+              showToast(
+                quest.id === 'side_orchard_harvest'
+                  ? `🍎 Harvesting Skill Unlocked! Quest Accepted: ${quest.title}!`
+                  : `Quest Accepted: ${quest.title}!`,
+              );
               if (initialClueId) {
                 setActiveClueId(initialClueId);
               }
@@ -1576,6 +1648,7 @@ export function App() {
       }
 
       if (npc.role === 'merchant' || (npc.id === 'cabin_angler_finn' && hasAnyFishingRod(curr.inventory))) {
+        const isMushroomShop = npc.id.startsWith('orchard_mushroom_');
         const isOrchardShop = npc.id.startsWith('orchard_merchant_');
         const isBaitShop = npc.id.startsWith('bait_shop_') || npc.id === 'cabin_angler_finn';
         setDialogue({
@@ -1589,7 +1662,15 @@ export function App() {
             : resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr),
           index: 0,
           onComplete: () =>
-            setActiveModal(isOrchardShop ? 'orchard_shop' : isBaitShop ? 'bait_shop' : 'shop'),
+            setActiveModal(
+              isMushroomShop
+                ? 'mushroom_shop'
+                : isOrchardShop
+                  ? 'orchard_shop'
+                  : isBaitShop
+                    ? 'bait_shop'
+                    : 'shop',
+            ),
         });
         return;
       }
@@ -2135,7 +2216,7 @@ export function App() {
 
   const handleEquipFruit = (partyIdx: number, fruitItemId: string) => {
     const item = ITEMS[fruitItemId];
-    if (!item || item.category !== 'fruit') return;
+    if (!item || (item.category !== 'fruit' && item.category !== 'mushroom')) return;
     const kin = progress.party[partyIdx];
     if (!kin) return;
     const reqLv = item.minEquipLevel ?? 1;
@@ -3026,16 +3107,18 @@ export function App() {
         caughtSpecies={progress.caughtSpecies}
       />
       <ShopBagModal
-        open={activeModal === 'bag' || activeModal === 'shop' || activeModal === 'bait_shop' || activeModal === 'orchard_shop'}
+        open={activeModal === 'bag' || activeModal === 'shop' || activeModal === 'bait_shop' || activeModal === 'orchard_shop' || activeModal === 'mushroom_shop'}
         onClose={() => setActiveModal('none')}
         mode={
-          activeModal === 'orchard_shop'
-            ? 'orchard_shop'
-            : activeModal === 'bait_shop'
-              ? 'bait_shop'
-              : activeModal === 'shop'
-                ? 'shop'
-                : 'bag'
+          activeModal === 'mushroom_shop'
+            ? 'mushroom_shop'
+            : activeModal === 'orchard_shop'
+              ? 'orchard_shop'
+              : activeModal === 'bait_shop'
+                ? 'bait_shop'
+                : activeModal === 'shop'
+                  ? 'shop'
+                  : 'bag'
         }
         gold={progress.gold}
         inventory={progress.inventory}

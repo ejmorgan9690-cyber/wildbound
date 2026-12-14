@@ -15,6 +15,7 @@ import {
   BAG_TIERS,
   ITEMS,
   ORCHARD_FRUIT_IDS,
+  MUSHROOM_ITEM_IDS,
   SHOP_ITEM_IDS,
   getBagCapacity,
   getItemSellPrice,
@@ -393,7 +394,7 @@ export const PartyModal: React.FC<{
                 </div>
                 {onEquipFruit && (() => {
                   const ownedFruits = inventory.filter(
-                    (s) => s.quantity > 0 && ITEMS[s.itemId]?.category === 'fruit',
+                    (s) => s.quantity > 0 && (ITEMS[s.itemId]?.category === 'fruit' || ITEMS[s.itemId]?.category === 'mushroom'),
                   );
                   if (ownedFruits.length === 0) {
                     return (
@@ -786,7 +787,7 @@ export const CodexModal: React.FC<{
 export const ShopBagModal: React.FC<{
   open: boolean;
   onClose: () => void;
-  mode: 'bag' | 'shop' | 'bait_shop' | 'orchard_shop';
+  mode: 'bag' | 'shop' | 'bait_shop' | 'orchard_shop' | 'mushroom_shop';
   gold: number;
   inventory: InventorySlot[];
   bagTier?: 1 | 2 | 3 | 4;
@@ -859,7 +860,7 @@ export const ShopBagModal: React.FC<{
   const canApplyItemToKin = (itemId: string, kin: WildkinInstance): { ok: boolean; reason?: string } => {
     const item = ITEMS[itemId];
     if (!item) return { ok: false };
-    if (item.category === 'fruit') {
+    if (item.category === 'fruit' || item.category === 'mushroom') {
       const reqLv = item.minEquipLevel ?? 1;
       if (kin.level < reqLv) return { ok: false, reason: `Needs Lv.${reqLv}+` };
       if (kin.heldItemId === itemId) return { ok: false, reason: 'Already holding' };
@@ -912,20 +913,24 @@ export const ShopBagModal: React.FC<{
       title={
         mode === 'orchard_shop'
           ? 'BLOSSOM ORCHARD FRUIT STAND'
-          : mode === 'bait_shop'
-            ? 'BAIT & TACKLE SHOP'
-            : mode === 'shop'
-              ? 'OUTFITTER MART & BAG SMITH'
-              : `PACK · ${bagDef.name.toUpperCase()}`
+          : mode === 'mushroom_shop'
+            ? 'FERN’S WOODLAND MUSHROOM STAND'
+            : mode === 'bait_shop'
+              ? 'BAIT & TACKLE SHOP'
+              : mode === 'shop'
+                ? 'OUTFITTER MART & BAG SMITH'
+                : `PACK · ${bagDef.name.toUpperCase()}`
       }
       subtitle={
         mode === 'orchard_shop'
-          ? 'Fresh-picked Orchard Fruits! Equip them on your Wildkins in the Party screen to auto-heal in battle without spending a turn.'
-          : mode === 'bait_shop'
-            ? `Fishing Lv.${fishingLevel} · Stock specialized baits (Fish-only to 100% Wildkin) & unlock stronger fishing rods!`
-            : mode === 'shop'
-              ? 'Buy supplies, sell mined ores & fish for Gold, or upgrade your Pack for more inventory slots.'
-              : 'Use Tools, Medicine, or Shards directly from your pack. Tools don’t consume bag slots!'
+          ? 'Fresh-picked Orchard Fruits! Equip them on your Wildkins to auto-heal in battle without spending a turn.'
+          : mode === 'mushroom_shop'
+            ? 'Rare Woodland Mushrooms! Equip on a Wildkin before battle for a whole-battle Speed, Defense, Attack, or Crit boost—or sell foraged caps!'
+            : mode === 'bait_shop'
+              ? `Fishing Lv.${fishingLevel} · Stock specialized baits (Fish-only to 100% Wildkin) & unlock stronger fishing rods!`
+              : mode === 'shop'
+                ? 'Buy supplies, sell mined ores & fish for Gold, or upgrade your Pack for more inventory slots.'
+                : 'Use Tools, Medicine, Fruits, Mushrooms, or Shards directly from your pack. Tools don’t consume bag slots!'
       }
     >
       {/* Top Funds & Bag Slot Bar */}
@@ -1018,7 +1023,134 @@ export const ShopBagModal: React.FC<{
         </div>
       )}
 
-      {mode === 'orchard_shop' ? (
+      {mode === 'mushroom_shop' ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setOrchardTab('buy')}
+              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                orchardTab === 'buy'
+                  ? 'bg-purple-500/20 border-purple-400 text-purple-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              🍄 Buy Battle Mushrooms
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrchardTab('sell')}
+              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                orchardTab === 'sell'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              Sell Foraged Mushrooms ({inventory.filter((s) => s.quantity > 0 && ITEMS[s.itemId]?.category === 'mushroom').length})
+            </button>
+          </div>
+
+          {orchardTab === 'buy' ? (
+            <div className="space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-purple-300">
+                🍄 Held Battle Mushrooms · Consumed at Battle Start (Lasts Whole Battle!)
+              </div>
+              {MUSHROOM_ITEM_IDS.map((mId) => {
+                const item = ITEMS[mId];
+                const owned = inventory.find((s) => s.itemId === mId)?.quantity ?? 0;
+                const bagFullForNew = owned === 0 && usedSlots >= bagCapacity;
+                const canAfford = gold >= item.price && !bagFullForNew;
+                const reqLv = item.minEquipLevel ?? 1;
+                const pct = Math.round((item.battleBuffBonus ?? 0.35) * 100);
+                const statLbl = (item.battleBuffStat ?? 'spd').toUpperCase();
+                return (
+                  <div
+                    key={mId}
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-purple-500/30"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                        <span className="font-bold text-sm text-white">{item.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 border border-purple-400/50 text-purple-200">
+                          +{pct}% {statLbl} (Whole Battle)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 border border-amber-400/40 text-amber-200">
+                          Equip Lv.{reqLv}+
+                        </span>
+                        <span className="text-[11px] text-slate-400">(Owned: {owned})</span>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!canAfford}
+                      onClick={() => onBuy(mId)}
+                      className="px-3 py-2 rounded-lg bg-purple-500 hover:bg-purple-400 disabled:opacity-40 text-white font-bold text-xs shrink-0 cursor-pointer"
+                    >
+                      {bagFullForNew ? 'Pack Full' : `${item.price} G`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(() => {
+                const ownedMush = inventory.filter(
+                  (s) => s.quantity > 0 && ITEMS[s.itemId]?.category === 'mushroom',
+                );
+                if (ownedMush.length === 0) {
+                  return (
+                    <div className="p-6 text-center rounded-xl bg-slate-900/70 border border-slate-700 text-xs text-slate-400">
+                      Forage rare Wild Mushrooms sprouting in shady orchard &amp; forest corners, then sell extras here for Gold!
+                    </div>
+                  );
+                }
+                return ownedMush.map((slot) => {
+                  const item = ITEMS[slot.itemId];
+                  const sellVal = getItemSellPrice(slot.itemId);
+                  return (
+                    <div
+                      key={slot.itemId}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-emerald-500/30"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                          <span className="font-bold text-sm text-white">{item.name}</span>
+                          <span className="text-xs font-mono-num text-amber-300">×{slot.quantity}</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Sells for <strong className="text-emerald-300">{sellVal}G</strong> each
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onSell?.(slot.itemId, 1)}
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer"
+                        >
+                          Sell 1 ({sellVal}G)
+                        </button>
+                        {slot.quantity > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => onSell?.(slot.itemId, slot.quantity)}
+                            className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+                          >
+                            Sell All ({sellVal * slot.quantity}G)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+      ) : mode === 'orchard_shop' ? (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -1550,7 +1682,7 @@ export const ShopBagModal: React.FC<{
                     type="button"
                     disabled={!check.ok}
                     onClick={() => {
-                      if (selectedItem.category === 'fruit') {
+                      if (selectedItem.category === 'fruit' || selectedItem.category === 'mushroom') {
                         onEquipFruit?.(idx, selectedItem.id);
                         setSelectedItemId(null);
                       } else if (selectedItem.category === 'shard') {
@@ -1785,7 +1917,7 @@ export const ShopBagModal: React.FC<{
                   const isUsableOnKin =
                     (item.category === 'medicine' && Boolean(onUseMedicine)) ||
                     (item.category === 'shard' && Boolean(onUseShard)) ||
-                    (item.category === 'fruit' && Boolean(onEquipFruit));
+                    ((item.category === 'fruit' || item.category === 'mushroom') && Boolean(onEquipFruit));
                   if (isTool) {
                     return (
                       <button

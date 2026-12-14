@@ -76,7 +76,8 @@ export type QuestObjective =
   | { type: 'earn_sigil'; sigilName: string; label: string }
   | { type: 'visit_map'; mapId: MapId; label: string }
   | { type: 'inspect_spot'; spotId: string; label: string }
-  | { type: 'talk_npc'; npcId: string; label: string };
+  | { type: 'talk_npc'; npcId: string; label: string }
+  | { type: 'harvest_fruit'; count: number; label: string };
 
 export interface QuestStageDef {
   /** Journal entry shown in the Wayfarer Chronicle (crossed out once completed!) */
@@ -257,6 +258,41 @@ export const QUESTS: Record<string, QuestDef> = {
       { itemId: 'super_tonic', quantity: 3 },
     ],
     rewardKeyItemId: 'canopy_warden_crest',
+  },
+
+  side_orchard_harvest: {
+    id: 'side_orchard_harvest',
+    category: 'side',
+    chapterLabel: 'SIDE QUEST · HARVESTING',
+    title: 'First Orchard Harvest',
+    giverNpcId: 'cidermaker_bramwell',
+    giverName: 'Cidermaker Bramwell',
+    locationLabel: 'Blossom Orchard · Cider House',
+    summary:
+      'Cidermaker Bramwell unlocked your Harvesting skill! Shake the Sunapple Trees outside in Blossom Orchard until you harvest 1 fresh fruit, then report back to him.',
+    objective: {
+      type: 'harvest_fruit',
+      count: 1,
+      label: 'Harvest 1 fruit from a fruit tree outside in Blossom Orchard',
+    },
+    offerDialogue: [
+      'Ah, welcome to the Orchard Cider House! If you want to gather fruit and wild mushrooms across Solara, you’ll need to learn proper Harvesting first—let me teach you the ropes!',
+      'There are five fruit tree varieties across Solara—Sunapples (Lv. 1), Blossom Peaches (Lv. 10), Golden Pears (Lv. 25), Sunfigs (Lv. 45), and rare Starfruit (Lv. 70). Give a tree a solid click to shake it, then roam to other trees while it rests!',
+      'Also keep your eyes peeled for rare Wild Mushrooms sprouting in shady woodland corners! Equip a mushroom on a Wildkin from your Pack and they’ll eat it at the start of battle for a huge whole-battle Speed, Defense, Attack, or Crit boost—or sell extras to Mycologist Fern at her Mushroom Stand outside!',
+      'I’ve officially unlocked your Harvesting skill! Step outside, shake the red Sunapple Trees until you harvest 1 Crisp Sunapple, and come back to show me!',
+    ],
+    inProgressDialogue: [
+      'Give the red Sunapple Trees outside a click right in the middle to shake them! If one doesn’t drop fruit, walk over to the next tree—your odds are boosted to 50% for your first harvest!',
+    ],
+    completeDialogue: [
+      'Ha! Look at that crisp, gleaming Sunapple—you’re a natural Harvester! As your Harvesting level climbs toward 99, your drop odds soar and you’ll unlock Blossom Peaches, Golden Pears, Sunfigs, and even Sovereign Starfruit!',
+      'Here’s your reward—plus a Swiftcap Mushroom to try equipping on your Wildkin before a tough trainer battle!',
+    ],
+    rewardGold: 300,
+    rewardItems: [
+      { itemId: 'swiftcap_mushroom', quantity: 1 },
+      { itemId: 'crisp_sunapple', quantity: 2 },
+    ],
   },
 
   side_meadow_bunny: {
@@ -935,6 +971,8 @@ export function isObjectiveSatisfied(obj: QuestObjective, progress: PlayerProgre
     case 'talk_npc':
       // Handled via stage progression in questStages
       return false;
+    case 'harvest_fruit':
+      return (progress.harvestedFruitsCount ?? 0) >= obj.count;
   }
 }
 
