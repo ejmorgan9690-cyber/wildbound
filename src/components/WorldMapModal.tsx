@@ -171,6 +171,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     connections: [
       { dir: 'S', to: 'whispering_woods' },
       { dir: 'E', to: 'rustcanyon_trail' },
+      { dir: 'N', to: 'frostspire_pass' },
     ],
   },
   {
@@ -188,6 +189,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     connections: [
       { dir: 'W', to: 'millbrook_town' },
       { dir: 'E', to: 'bogveil_marsh' },
+      { dir: 'S', to: 'sunken_coast' },
     ],
   },
   {
@@ -205,7 +207,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     landmarks: ['Mirehaven Stilt Village', 'Lantern Boardwalks', 'Spirit Pools'],
     connections: [
       { dir: 'W', to: 'rustcanyon_trail' },
-      { dir: 'E', to: 'sunken_coast' },
+      { dir: 'S', to: 'sunken_coast' },
     ],
   },
   {
@@ -222,8 +224,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     mythic: 'Thalassor',
     landmarks: ['Tideport Harbor City', 'Beacon Lighthouse', 'Azure Docks'],
     connections: [
-      { dir: 'W', to: 'bogveil_marsh' },
-      { dir: 'N', to: 'frostspire_pass' },
+      { dir: 'N', to: 'rustcanyon_trail' },
+      { dir: 'E', to: 'bogveil_marsh' },
     ],
   },
   {
@@ -240,8 +242,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     mythic: 'Verdanox',
     landmarks: ['Frosthearth Log Village', 'Alpine Switchbacks', 'Glacier Waystone'],
     connections: [
-      { dir: 'S', to: 'sunken_coast' },
-      { dir: 'N', to: 'cinderpeak_wastes' },
+      { dir: 'S', to: 'millbrook_town' },
+      { dir: 'E', to: 'cinderpeak_wastes' },
     ],
   },
   {
@@ -258,7 +260,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     mythic: 'Solarius · Vortexia · Umbrath',
     landmarks: ['Emberforge Citadel', 'Magma Caldera', 'Obsidian Ridges'],
     connections: [
-      { dir: 'S', to: 'frostspire_pass' },
+      { dir: 'W', to: 'frostspire_pass' },
       { dir: 'N', to: 'astral_summit' },
     ],
   },

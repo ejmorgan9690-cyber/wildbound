@@ -514,7 +514,16 @@ export function renderOrganicGroundCanvas(
   // 1. CONTINUOUS HAND-PAINTED BASE GROUND (zero tile seams!)
   const isCavern = map.id === 'glimmer_cavern';
   const isAstral = map.id === 'astral_summit';
-  const is25dPrototype = map.id === 'sunmeadow_orchard';
+  const is25dPrototype = !isCavern && !isAstral;
+  const isLushMeadow25d =
+    map.id === 'sunmeadow_village' ||
+    map.id === 'sunmeadow_orchard' ||
+    map.id === 'route_1' ||
+    map.id === 'dewdrop_brook' ||
+    map.id === 'sunlit_clearing' ||
+    map.id === 'whispering_woods' ||
+    map.id === 'elder_grove' ||
+    map.id === 'millbrook_town';
   const basePat = pal.useForestTex ? patForest ?? patMeadow : patMeadow;
   if (isCavern) {
     // Deep hand-painted subterranean slate floor with subtle mineral mottling & crystal dust
@@ -658,6 +667,7 @@ export function renderOrganicGroundCanvas(
     }
 
     // Painterly ground scatter on open meadow grass: multi-blade grass tufts, tiny mushrooms, mossy pebbles & twigs!
+    if (isLushMeadow25d)
     for (let ty = 1; ty < map.height - 1; ty++) {
       for (let tx = 2; tx < map.width - 2; tx++) {
         if (getTile(tx, ty) !== TILES.GRASS) continue;

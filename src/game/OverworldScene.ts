@@ -2008,18 +2008,23 @@ export class OverworldScene extends Phaser.Scene {
             }
           }
 
-          // Render biome-matched overlapping HD trees & rock spires!
+          // Render biome-matched overlapping 2.5D HD trees & rock spires globally!
           if (tileId === TILES.TREE || tileId === TILES.PINE) {
-            const is25dOrchard = mapId === 'sunmeadow_orchard';
-            const staggerX = is25dOrchard ? ((x * 7 + y * 11) % 13) - 6 : (y % 2) * 5 - 2;
-            const staggerY = is25dOrchard ? ((x * 5 + y * 9) % 7) - 3 : 0;
-            const isSouthRim = is25dOrchard && y >= this.mapDef.height - 2;
+            const isLush25dZone =
+              mapId !== 'frostspire_pass' &&
+              mapId !== 'bogveil_marsh' &&
+              mapId !== 'rustcanyon_trail' &&
+              mapId !== 'cinderpeak_wastes' &&
+              mapId !== 'astral_summit';
+            const staggerX = isLush25dZone ? ((x * 7 + y * 11) % 13) - 6 : (y % 2) * 5 - 2;
+            const staggerY = isLush25dZone ? ((x * 5 + y * 9) % 7) - 3 : 0;
+            const isSouthRim = isLush25dZone && y >= this.mapDef.height - 2;
             const use25dPine =
-              is25dOrchard &&
+              isLush25dZone &&
               !isSouthRim &&
-              (x * 13 + y * 7) % 3 === 0 &&
+              (tileId === TILES.PINE || (x * 13 + y * 7) % 3 === 0) &&
               this.textures.exists('prop_pine_25d');
-            const use25dOak = is25dOrchard && !use25dPine && this.textures.exists('prop_oak_25d');
+            const use25dOak = isLush25dZone && !use25dPine && this.textures.exists('prop_oak_25d');
             const treeKey = use25dPine
               ? 'prop_pine_25d'
               : use25dOak
@@ -2036,10 +2041,10 @@ export class OverworldScene extends Phaser.Scene {
                 .ellipse(
                   x * TILE_SIZE + TILE_SIZE / 2 + staggerX + 4,
                   y * TILE_SIZE + TILE_SIZE - 4 + staggerY,
-                  is25dOrchard ? 58 : 44,
-                  is25dOrchard ? 20 : 14,
+                  isLush25dZone ? 58 : 44,
+                  isLush25dZone ? 20 : 14,
                   0x071a0e,
-                  is25dOrchard ? 0.44 : 0.34,
+                  isLush25dZone ? 0.44 : 0.34,
                 )
                 .setDepth(5),
             );
@@ -2354,13 +2359,10 @@ export class OverworldScene extends Phaser.Scene {
     if (this.mapDef.isInterior) {
       const fitZoom = Math.min((viewW * 0.88) / worldW, (viewH * 0.88) / worldH);
       zoom = Math.max(1.5, Math.min(2.35, fitZoom));
-    } else if (this.mapDef.id === 'sunmeadow_orchard') {
-      // Wider 2.5D three-quarter mid-level camera framing for the Blossom Orchard prototype!
+    } else {
+      // Global 2.5D three-quarter mid-level camera framing across all outdoor maps in Solara!
       const coverZoom = Math.max(viewW / worldW, viewH / worldH);
       zoom = Math.max(1.08, Math.min(2.2, coverZoom * 0.84));
-    } else {
-      const coverZoom = Math.max(viewW / worldW, viewH / worldH);
-      zoom = Math.max(1.35, Math.min(2.8, coverZoom));
     }
 
     cam.setZoom(zoom);
@@ -2471,6 +2473,7 @@ export class OverworldScene extends Phaser.Scene {
       );
 
       // Unified HD Wayfarer Lab (spans x: 4..10, y: 3..8; door aligned at tile x=6, y=7!)
+      this.track(this.add.ellipse(7 * TILE_SIZE + 4, 7.95 * TILE_SIZE, 195, 46, 0x091c10, 0.34).setDepth(6));
       this.track(
         this.add
           .image(7 * TILE_SIZE, 8 * TILE_SIZE, 'prop_lab')
@@ -2479,6 +2482,7 @@ export class OverworldScene extends Phaser.Scene {
       );
 
       // Unified HD Sanctuary Lodge (spans x: 16..22, y: 3..8; door aligned at tile x=18, y=7!)
+      this.track(this.add.ellipse(19 * TILE_SIZE + 4, 7.95 * TILE_SIZE, 195, 46, 0x091c10, 0.34).setDepth(6));
       this.track(
         this.add
           .image(19 * TILE_SIZE, 8 * TILE_SIZE, 'prop_sanctuary')
@@ -2487,6 +2491,7 @@ export class OverworldScene extends Phaser.Scene {
       );
 
       // Outfitter Supply Shop (southwest x: 4..9, y: 14..18; door aligned at x=6, y=17!)
+      this.track(this.add.ellipse(6.5 * TILE_SIZE + 4, 18.0 * TILE_SIZE, 175, 44, 0x091c10, 0.34).setDepth(6));
       this.track(
         this.add
           .image(6.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_shop')
@@ -2495,59 +2500,91 @@ export class OverworldScene extends Phaser.Scene {
       );
 
       // Cozy Home Cottage (south-center x: 10..15, y: 15..18; centered 2-tile door at x=12..13 -> midpoint 13.0!)
+      this.track(this.add.ellipse(13 * TILE_SIZE + 4, 18.0 * TILE_SIZE, 168, 42, 0x091c10, 0.34).setDepth(6));
       this.track(
         this.add
           .image(13 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
+          .setScale(1.05)
           .setDepth(100 + 17 * 10 + 1),
       );
 
-      // Keeper Orin's Lore Cottage (northeast residential lot: door at x=28..29, y=7 -> midpoint 29.0!)
-      this.track(
+      // Keeper Orin's Lore Cottage (NE residential lot: 3/4 front-left cottage, doors at x=28..29, y=7!)
+      this.track(this.add.ellipse(29.8 * TILE_SIZE, 8.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
+      const orinKey = this.textures.exists('prop_cottage_3q_left') ? 'prop_cottage_3q_left' : 'prop_cottage';
+      const orinImg = this.track(
         this.add
-          .image(29 * TILE_SIZE, 8.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
+          .image(29.8 * TILE_SIZE, 8.2 * TILE_SIZE, orinKey)
+          .setOrigin(0.5, 0.94)
           .setDepth(100 + 7 * 10 + 1),
       );
+      if (orinKey === 'prop_cottage_3q_left') {
+        orinImg.setDisplaySize(176, 168);
+        const doorPt = { x: 29.8 * TILE_SIZE - 88 + 176 * 0.285, y: 8.2 * TILE_SIZE - 168 * 0.94 + 168 * 0.76 };
+        this.doorMarkerOverrides.set('28,7', doorPt);
+        this.doorMarkerOverrides.set('29,7', doorPt);
+      }
 
-      // Baker Talia's Meadow Cottage (east residential lot: door at x=28..29, y=17 -> midpoint 29.0!)
-      this.track(
+      // Baker Talia's Meadow Cottage (east residential lot: 3/4 front-right cottage, doors at x=28..29, y=17!)
+      this.track(this.add.ellipse(27.5 * TILE_SIZE, 18.05 * TILE_SIZE, 180, 50, 0x091c10, 0.36).setDepth(6));
+      const taliaKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
+      const taliaImg = this.track(
         this.add
-          .image(29 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
+          .image(27.5 * TILE_SIZE, 18.2 * TILE_SIZE, taliaKey)
+          .setOrigin(0.5, 0.94)
           .setDepth(100 + 17 * 10 + 1),
       );
-
-      // Carpenter Rowan's Cottage (south-west lane: door at x=6..7, y=24 -> midpoint 7.0!)
-      this.track(
-        this.add
-          .image(7 * TILE_SIZE, 25.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
-          .setDepth(100 + 24 * 10 + 1),
-      );
-
-      // Kael's Family Cottage (south lane across from your home: door at x=13..14, y=24 -> midpoint 14.0!)
-      this.track(
-        this.add
-          .image(14 * TILE_SIZE, 25.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
-          .setDepth(100 + 24 * 10 + 1),
-      );
-
-      // Sakura Cherry Blossom Trees framing the village buildings & new residential lanes!
-      const blossoms: Array<[number, number]> = [
-        [3.1, 8.8],
-        [15.8, 4.4],
-        [23.2, 7.6],
-        [32.2, 8.2],
-        [32.2, 17.8],
-        [21.6, 22.8],
-        [24.2, 23.6],
-        [10.2, 16.4],
-      ];
-      for (const [bx, by] of blossoms) {
-        this.placeSolidBlossomTree(bx, by, 0.76);
+      if (taliaKey === 'prop_cottage_3q_right') {
+        taliaImg.setDisplaySize(184, 179);
+        const doorPt = { x: 27.5 * TILE_SIZE - 92 + 184 * 0.75, y: 18.2 * TILE_SIZE - 179 * 0.94 + 179 * 0.82 };
+        this.doorMarkerOverrides.set('28,17', doorPt);
+        this.doorMarkerOverrides.set('29,17', doorPt);
       }
+
+      // Carpenter Rowan's Cottage (south-west lane: 3/4 front-right cottage, doors at x=6..7, y=24!)
+      this.track(this.add.ellipse(5.8 * TILE_SIZE, 25.05 * TILE_SIZE, 180, 50, 0x091c10, 0.36).setDepth(6));
+      const rowanKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
+      const rowanImg = this.track(
+        this.add
+          .image(5.8 * TILE_SIZE, 25.2 * TILE_SIZE, rowanKey)
+          .setOrigin(0.5, 0.94)
+          .setDepth(100 + 24 * 10 + 1),
+      );
+      if (rowanKey === 'prop_cottage_3q_right') {
+        rowanImg.setDisplaySize(184, 179);
+        const doorPt = { x: 5.8 * TILE_SIZE - 92 + 184 * 0.75, y: 25.2 * TILE_SIZE - 179 * 0.94 + 179 * 0.82 };
+        this.doorMarkerOverrides.set('6,24', doorPt);
+        this.doorMarkerOverrides.set('7,24', doorPt);
+      }
+
+      // Kael's Family Cottage (south lane: 3/4 front-left cottage, doors at x=13..14, y=24!)
+      this.track(this.add.ellipse(14.8 * TILE_SIZE, 25.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
+      const kaelKey = this.textures.exists('prop_cottage_3q_left') ? 'prop_cottage_3q_left' : 'prop_cottage';
+      const kaelImg = this.track(
+        this.add
+          .image(14.8 * TILE_SIZE, 25.2 * TILE_SIZE, kaelKey)
+          .setOrigin(0.5, 0.94)
+          .setDepth(100 + 24 * 10 + 1),
+      );
+      if (kaelKey === 'prop_cottage_3q_left') {
+        kaelImg.setDisplaySize(176, 168);
+        const doorPt = { x: 14.8 * TILE_SIZE - 88 + 176 * 0.285, y: 25.2 * TILE_SIZE - 168 * 0.94 + 168 * 0.76 };
+        this.doorMarkerOverrides.set('13,24', doorPt);
+        this.doorMarkerOverrides.set('14,24', doorPt);
+      }
+
+      // Curated Sunmeadow Village fruit trees (mix of Sunapple & Blossom Peach!) + 1 shaded wild mushroom spot
+      const villageTrees: Array<[number, number, FruitTreeKind]> = [
+        [3.2, 8.8, 'sunapple'],
+        [15.8, 4.4, 'peach'],
+        [23.4, 7.6, 'sunapple'],
+        [32.6, 8.0, 'peach'],
+        [24.2, 23.6, 'sunapple'],
+      ];
+      for (const [bx, by, kind] of villageTrees) {
+        this.placeSolidFruitTree(bx, by, 0.84, kind);
+      }
+      this.placeWildMushroomSpot('village_mush_ne', 32.8, 3.6, 'common');
 
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
       const lamps: Array<[number, number, boolean]> = [
@@ -2808,27 +2845,9 @@ export class OverworldScene extends Phaser.Scene {
         };
         this.time.delayedCall(150 + Math.random() * 700, flutterNext);
       }
-      this.track(
-        this.add
-          .image(8.1 * TILE_SIZE, 13.3 * TILE_SIZE, 'prop_bench')
-          .setOrigin(0.5, 0.85)
-          .setScale(0.8)
-          .setDepth(100 + 13 * 10 + 1),
-      );
-      this.track(
-        this.add
-          .image(17.9 * TILE_SIZE, 13.3 * TILE_SIZE, 'prop_bench')
-          .setOrigin(0.5, 0.85)
-          .setScale(0.8)
-          .setDepth(100 + 13 * 10 + 1),
-      );
-      this.track(
-        this.add
-          .image(22.5 * TILE_SIZE, 24.5 * TILE_SIZE, 'prop_bench')
-          .setOrigin(0.5, 0.85)
-          .setScale(0.8)
-          .setDepth(100 + 24 * 10 + 1),
-      );
+      this.placeSolidBench(8.1, 13.3, 0.8);
+      this.placeSolidBench(17.9, 13.3, 0.8);
+      this.placeSolidBench(22.5, 24.5, 0.8);
     } else if (mapId === 'route_1') {
       // North Clearing Archway Gate (centered over x=25..28 -> midpoint 27.0!)
       this.track(
@@ -2865,24 +2884,20 @@ export class OverworldScene extends Phaser.Scene {
         [25.2, 18.8],
         [28.8, 18.8],
       ]) {
-        this.track(
-          this.add
-            .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_bench')
-            .setOrigin(0.5, 0.85)
-            .setScale(0.78)
-            .setDepth(100 + Math.floor(by) * 10 + 1),
-        );
+        this.placeSolidBench(bx, by, 0.78);
       }
-      for (const [bx, by] of [
-        [7.4, 24.4],
-        [46.6, 24.4],
-        [19.2, 8.2],
-        [34.8, 8.2],
-        [15.2, 39.2],
-        [38.8, 39.2],
-      ]) {
-        this.placeSolidBlossomTree(bx, by, 0.8);
+      for (const [bx, by, kind] of [
+        [7.4, 24.4, 'sunapple'],
+        [46.6, 24.4, 'sunapple'],
+        [19.2, 8.2, 'peach'],
+        [34.8, 8.2, 'pear'],
+        [15.2, 39.2, 'sunapple'],
+        [38.8, 39.2, 'peach'],
+      ] as Array<[number, number, FruitTreeKind]>) {
+        this.placeSolidFruitTree(bx, by, 0.84, kind);
       }
+      this.placeWildMushroomSpot('route1_mush_w', 6.5, 11.2, 'common');
+      this.placeWildMushroomSpot('route1_mush_e', 47.5, 11.2, 'rare');
       // Hand-painted mossy fallen hollow logs nestled along woodland rims (solid collision!)
       for (const [fx, fy, flip] of [
         [6.5, 25.4, false],
@@ -3144,22 +3159,26 @@ export class OverworldScene extends Phaser.Scene {
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
       }
-      this.track(
-        this.add
-          .image(9.5 * TILE_SIZE, 15.2 * TILE_SIZE, 'prop_bench')
-          .setOrigin(0.5, 0.85)
-          .setScale(0.78)
-          .setDepth(100 + 15 * 10 + 1),
-      );
+      this.placeSolidBench(9.5, 15.2, 0.78);
+      this.placeWildMushroomSpot('brook_mush_ne', 23.2, 12.2, 'common');
     } else if (mapId === 'sunlit_clearing') {
-      // Waystone Ranger Outpost Cabin nestled on its mid-west grassy knoll (2-tile door at x=14..15, y=25 -> midpoint 15.0!)
-      this.track(
+      // Waystone Ranger Outpost Cabin nestled on its mid-west grassy knoll (3/4 front-right cottage, doors at x=14..15, y=25!)
+      this.track(this.add.ellipse(13.8 * TILE_SIZE, 26.05 * TILE_SIZE, 180, 50, 0x091c10, 0.36).setDepth(6));
+      const outpostKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
+      const outpostImg = this.track(
         this.add
-          .image(15 * TILE_SIZE, 26.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
-          .setTint(0xd9f99d)
+          .image(13.8 * TILE_SIZE, 26.2 * TILE_SIZE, outpostKey)
+          .setOrigin(0.5, 0.94)
           .setDepth(100 + 25 * 10 + 1),
       );
+      if (outpostKey === 'prop_cottage_3q_right') {
+        outpostImg.setDisplaySize(184, 179);
+        const doorPt = { x: 13.8 * TILE_SIZE - 92 + 184 * 0.75, y: 26.2 * TILE_SIZE - 179 * 0.94 + 179 * 0.82 };
+        this.doorMarkerOverrides.set('14,25', doorPt);
+        this.doorMarkerOverrides.set('15,25', doorPt);
+      }
+      this.placeWildMushroomSpot('clearing_mush_nw', 14.5, 15.5, 'common');
+      this.placeWildMushroomSpot('clearing_mush_ne', 48.5, 17.5, 'rare');
       this.addChimneySmoke(16.31, 22.36);
       // Grand Ancient Plaza Sanctuary Medallion centered dead-on the single Waystone Obelisk at (27, 13)!
       this.track(
@@ -3433,13 +3452,9 @@ export class OverworldScene extends Phaser.Scene {
       ] as Array<[number, number, boolean]>) {
         this.placeSolidFallenLog(fx, fy, flip, 0.6);
       }
-      this.track(
-        this.add
-          .image(27 * TILE_SIZE, 17.5 * TILE_SIZE, 'prop_bench')
-          .setOrigin(0.5, 0.85)
-          .setScale(0.8)
-          .setDepth(100 + 17 * 10 + 1),
-      );
+      this.placeSolidBench(27, 17.5, 0.8);
+      this.placeWildMushroomSpot('woods_mush_w', 14.5, 19.5, 'rare');
+      this.placeWildMushroomSpot('woods_mush_e', 39.5, 29.5, 'rare');
     } else if (mapId === 'millbrook_town') {
       // Millbrook River City — Grand Plaza Medallion centered dead-on Waystone Obelisk at (22, 14)!
       this.track(

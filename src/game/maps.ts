@@ -3250,9 +3250,10 @@ function buildMillbrookTown(): GameMapDef {
     TILES.WATER_A,
   );
 
-  // South entrance from Whispering Woods & East road to Rustcanyon Trail
+  // South entrance from Whispering Woods, East road to Rustcanyon Trail & North alpine pass to Frostspire!
   fillRect(g, 20, h - 4, 4, 4, TILES.DIRT);
   fillRect(g, w - 4, 15, 4, 3, TILES.DIRT);
+  fillRect(g, 25, 0, 3, 12, TILES.COBBLE);
 
   // Grand Millbrook Cobblestone Town Square (North Riverfront) & South Market Quay
   carveOrganicBlob(g, 22, 14.5, 13.5, 5.2, TILES.COBBLE, 7.1);
@@ -3348,6 +3349,10 @@ function buildMillbrookTown(): GameMapDef {
       { x: 43, y: 15, targetMap: 'rustcanyon_trail', targetX: 2, targetY: 16, targetFacing: 'right' },
       { x: 43, y: 16, targetMap: 'rustcanyon_trail', targetX: 2, targetY: 17, targetFacing: 'right' },
       { x: 43, y: 17, targetMap: 'rustcanyon_trail', targetX: 2, targetY: 18, targetFacing: 'right' },
+      // North mountain pass -> Frostspire Pass (matching the Solara Atlas!)
+      { x: 25, y: 0, targetMap: 'frostspire_pass', targetX: 21, targetY: 32, targetFacing: 'up' },
+      { x: 26, y: 0, targetMap: 'frostspire_pass', targetX: 22, targetY: 32, targetFacing: 'up' },
+      { x: 27, y: 0, targetMap: 'frostspire_pass', targetX: 23, targetY: 32, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -3539,9 +3544,10 @@ function buildRustcanyonTrail(): GameMapDef {
     TILES.DIRT,
   );
 
-  // Clean West & East Canyon Passes
+  // Clean West (Millbrook), East (Bogveil), and South (Sunken Coast) Canyon Passes!
   fillRect(g, 0, 16, 4, 3, TILES.DIRT);
   fillRect(g, w - 4, 16, 4, 3, TILES.DIRT);
+  fillRect(g, 21, 26, 3, 8, TILES.DIRT);
 
   // Redmesa Adobe Pueblo Town & Sandstone Bazaar Plaza (East Plateau matching Atlas!)
   carveOrganicBlob(g, 33, 16, 8.8, 7.6, TILES.COBBLE, 9.1);
@@ -3599,6 +3605,10 @@ function buildRustcanyonTrail(): GameMapDef {
       { x: 45, y: 16, targetMap: 'bogveil_marsh', targetX: 2, targetY: 16, targetFacing: 'right' },
       { x: 45, y: 17, targetMap: 'bogveil_marsh', targetX: 2, targetY: 17, targetFacing: 'right' },
       { x: 45, y: 18, targetMap: 'bogveil_marsh', targetX: 2, targetY: 18, targetFacing: 'right' },
+      // South coastal canyon road -> Tideport & Sunken Coast (matching the Solara Atlas!)
+      { x: 21, y: 33, targetMap: 'sunken_coast', targetX: 21, targetY: 2, targetFacing: 'down' },
+      { x: 22, y: 33, targetMap: 'sunken_coast', targetX: 22, targetY: 2, targetFacing: 'down' },
+      { x: 23, y: 33, targetMap: 'sunken_coast', targetX: 23, targetY: 2, targetFacing: 'down' },
       { x: 33, y: 8, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 34, y: 8, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 33, y: 26, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -3740,9 +3750,9 @@ function buildBogveilMarsh(): GameMapDef {
   fillRect(g, 32, 9, 3, 8, TILES.BRIDGE); // NE Boardwalk to Alchespire Supply Stilt Hut!
   fillRect(g, 32, 18, 3, 9, TILES.BRIDGE); // SE Boardwalk to Bayou Herb Stilt Hut!
 
-  // Clean West & East trails
+  // Clean West (Rustcanyon) & South (Sunken Coast) boardwalk exits (matching the Solara Atlas!)
   fillRect(g, 0, 16, 4, 3, TILES.DIRT);
-  fillRect(g, w - 4, 16, 4, 3, TILES.DIRT);
+  fillRect(g, 21, 27, 4, 7, TILES.BRIDGE);
 
   // Central Mirehaven Stilt Plaza & Waystone Obelisk
   carveOrganicBlob(g, 22.5, 13.5, 4.4, 3.5, TILES.COBBLE, 10.5);
@@ -3791,9 +3801,11 @@ function buildBogveilMarsh(): GameMapDef {
       { x: 0, y: 16, targetMap: 'rustcanyon_trail', targetX: 43, targetY: 16, targetFacing: 'left' },
       { x: 0, y: 17, targetMap: 'rustcanyon_trail', targetX: 43, targetY: 17, targetFacing: 'left' },
       { x: 0, y: 18, targetMap: 'rustcanyon_trail', targetX: 43, targetY: 18, targetFacing: 'left' },
-      { x: 45, y: 16, targetMap: 'sunken_coast', targetX: 2, targetY: 17, targetFacing: 'right' },
-      { x: 45, y: 17, targetMap: 'sunken_coast', targetX: 2, targetY: 18, targetFacing: 'right' },
-      { x: 45, y: 18, targetMap: 'sunken_coast', targetX: 2, targetY: 19, targetFacing: 'right' },
+      // South bayou boardwalk -> Tideport & Sunken Coast (matching the Solara Atlas!)
+      { x: 21, y: 33, targetMap: 'sunken_coast', targetX: 44, targetY: 17, targetFacing: 'left' },
+      { x: 22, y: 33, targetMap: 'sunken_coast', targetX: 44, targetY: 18, targetFacing: 'left' },
+      { x: 23, y: 33, targetMap: 'sunken_coast', targetX: 44, targetY: 18, targetFacing: 'left' },
+      { x: 24, y: 33, targetMap: 'sunken_coast', targetX: 44, targetY: 19, targetFacing: 'left' },
       { x: 11, y: 8, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 12, y: 8, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 32, y: 8, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -3920,9 +3932,9 @@ function buildSunkenCoast(): GameMapDef {
   fillRect(g, 28, 8, 7, 2, TILES.BRIDGE);
   carveOrganicBlob(g, 38, 8.5, 3.8, 3.2, TILES.COBBLE, 11.3);
 
-  // West entrance bridge from Bogveil Marsh & North causeway bridge to Frostspire Pass
-  fillRect(g, 0, 17, 4, 3, TILES.BRIDGE);
+  // North causeway to Rustcanyon Trail & East coastal bridge to Bogveil Marsh (matching the Solara Atlas!)
   fillRect(g, 21, 0, 4, 4, TILES.BRIDGE);
+  fillRect(g, 40, 17, 8, 3, TILES.BRIDGE);
 
   // Whitewashed Limestone Tideport Harbor Promenade curving around the bay
   carveOrganicBlob(g, 22, 16.5, 13.5, 5.6, TILES.COBBLE, 11.4);
@@ -3984,13 +3996,15 @@ function buildSunkenCoast(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 0, y: 17, targetMap: 'bogveil_marsh', targetX: 43, targetY: 16, targetFacing: 'left' },
-      { x: 0, y: 18, targetMap: 'bogveil_marsh', targetX: 43, targetY: 17, targetFacing: 'left' },
-      { x: 0, y: 19, targetMap: 'bogveil_marsh', targetX: 43, targetY: 18, targetFacing: 'left' },
-      { x: 21, y: 0, targetMap: 'frostspire_pass', targetX: 21, targetY: 32, targetFacing: 'up' },
-      { x: 22, y: 0, targetMap: 'frostspire_pass', targetX: 22, targetY: 32, targetFacing: 'up' },
-      { x: 23, y: 0, targetMap: 'frostspire_pass', targetX: 23, targetY: 32, targetFacing: 'up' },
-      { x: 24, y: 0, targetMap: 'frostspire_pass', targetX: 24, targetY: 32, targetFacing: 'up' },
+      // North causeway -> Redmesa & Rustcanyon (matching the Solara Atlas!)
+      { x: 21, y: 0, targetMap: 'rustcanyon_trail', targetX: 21, targetY: 32, targetFacing: 'up' },
+      { x: 22, y: 0, targetMap: 'rustcanyon_trail', targetX: 22, targetY: 32, targetFacing: 'up' },
+      { x: 23, y: 0, targetMap: 'rustcanyon_trail', targetX: 22, targetY: 32, targetFacing: 'up' },
+      { x: 24, y: 0, targetMap: 'rustcanyon_trail', targetX: 23, targetY: 32, targetFacing: 'up' },
+      // East coastal boardwalk -> Mirehaven & Bogveil Marsh (matching the Solara Atlas!)
+      { x: 47, y: 17, targetMap: 'bogveil_marsh', targetX: 21, targetY: 32, targetFacing: 'up' },
+      { x: 47, y: 18, targetMap: 'bogveil_marsh', targetX: 22, targetY: 32, targetFacing: 'up' },
+      { x: 47, y: 19, targetMap: 'bogveil_marsh', targetX: 23, targetY: 32, targetFacing: 'up' },
       { x: 10, y: 13, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 13, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 9, y: 25, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -4179,9 +4193,9 @@ function buildFrostspirePass(): GameMapDef {
   carveOrganicBlob(g, 22.5, 16.5, 12.5, 3.6, TILES.ICE_FLOOR, 12.1);
   carveOrganicBlob(g, 22.5, 15.5, 4.4, 3.2, TILES.COBBLE, 12.2);
 
-  // South from Sunken Coast & North to Cinderpeak Wastes
+  // South pass to Millbrook Town & East alpine ridge to Cinderpeak Wastes (matching the Solara Atlas!)
   fillRect(g, 21, h - 3, 4, 3, TILES.COBBLE);
-  fillRect(g, 21, 0, 4, 3, TILES.COBBLE);
+  fillRect(g, 35, 15, 11, 3, TILES.COBBLE);
 
   // 4 Frosthearth Alpine Log Cabins (matching the snow-roofed alpine log village on the Atlas!)
   // 1) NW Refuge Lodge (door at x=10..11, y=8 -> sanctuary_lodge)
@@ -4237,14 +4251,15 @@ function buildFrostspirePass(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 21, y: 33, targetMap: 'sunken_coast', targetX: 21, targetY: 2, targetFacing: 'down' },
-      { x: 22, y: 33, targetMap: 'sunken_coast', targetX: 22, targetY: 2, targetFacing: 'down' },
-      { x: 23, y: 33, targetMap: 'sunken_coast', targetX: 23, targetY: 2, targetFacing: 'down' },
-      { x: 24, y: 33, targetMap: 'sunken_coast', targetX: 24, targetY: 2, targetFacing: 'down' },
-      { x: 21, y: 0, targetMap: 'cinderpeak_wastes', targetX: 21, targetY: 32, targetFacing: 'up' },
-      { x: 22, y: 0, targetMap: 'cinderpeak_wastes', targetX: 22, targetY: 32, targetFacing: 'up' },
-      { x: 23, y: 0, targetMap: 'cinderpeak_wastes', targetX: 23, targetY: 32, targetFacing: 'up' },
-      { x: 24, y: 0, targetMap: 'cinderpeak_wastes', targetX: 24, targetY: 32, targetFacing: 'up' },
+      // South pass -> Millbrook Town (matching the Solara Atlas!)
+      { x: 21, y: 33, targetMap: 'millbrook_town', targetX: 25, targetY: 2, targetFacing: 'down' },
+      { x: 22, y: 33, targetMap: 'millbrook_town', targetX: 26, targetY: 2, targetFacing: 'down' },
+      { x: 23, y: 33, targetMap: 'millbrook_town', targetX: 26, targetY: 2, targetFacing: 'down' },
+      { x: 24, y: 33, targetMap: 'millbrook_town', targetX: 27, targetY: 2, targetFacing: 'down' },
+      // East alpine ridge -> Emberforge & Cinderpeak Wastes (matching the Solara Atlas!)
+      { x: 45, y: 15, targetMap: 'cinderpeak_wastes', targetX: 2, targetY: 16, targetFacing: 'right' },
+      { x: 45, y: 16, targetMap: 'cinderpeak_wastes', targetX: 2, targetY: 17, targetFacing: 'right' },
+      { x: 45, y: 17, targetMap: 'cinderpeak_wastes', targetX: 2, targetY: 18, targetFacing: 'right' },
       { x: 10, y: 8, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 8, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 10, y: 26, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -4400,9 +4415,9 @@ function buildCinderpeakWastes(): GameMapDef {
   carveOrganicBlob(g, 38, 25, 4.4, 3.6, TILES.LAVA_A, 13.1);
   carveOrganicBlob(g, 7, 25, 4.0, 3.4, TILES.LAVA_A, 13.2);
 
-  // Grand Obsidian Flagstone Citadel Causeways & Emberforge Central Forge Courtyard!
-  fillRect(g, 21, 0, 4, h, TILES.COBBLE);
-  fillRect(g, 8, 16, 30, 4, TILES.COBBLE);
+  // Grand Obsidian Flagstone Citadel Causeways & West Bridge from Frostspire Pass!
+  fillRect(g, 21, 0, 4, h - 2, TILES.COBBLE);
+  fillRect(g, 0, 16, 38, 4, TILES.COBBLE);
   carveOrganicBlob(g, 22.5, 17.5, 6.2, 4.2, TILES.COBBLE, 13.3);
   // Twin Obsidian Causeways crossing the northern lava river to the Three Mythic Caldera Altars!
   fillRect(g, 9, 6, 3, 12, TILES.COBBLE);
@@ -4449,10 +4464,10 @@ function buildCinderpeakWastes(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 21, y: 33, targetMap: 'frostspire_pass', targetX: 21, targetY: 2, targetFacing: 'down' },
-      { x: 22, y: 33, targetMap: 'frostspire_pass', targetX: 22, targetY: 2, targetFacing: 'down' },
-      { x: 23, y: 33, targetMap: 'frostspire_pass', targetX: 23, targetY: 2, targetFacing: 'down' },
-      { x: 24, y: 33, targetMap: 'frostspire_pass', targetX: 24, targetY: 2, targetFacing: 'down' },
+      // West obsidian pass -> Frosthearth & Frostspire Pass (matching the Solara Atlas!)
+      { x: 0, y: 16, targetMap: 'frostspire_pass', targetX: 43, targetY: 15, targetFacing: 'left' },
+      { x: 0, y: 17, targetMap: 'frostspire_pass', targetX: 43, targetY: 16, targetFacing: 'left' },
+      { x: 0, y: 18, targetMap: 'frostspire_pass', targetX: 43, targetY: 17, targetFacing: 'left' },
       { x: 21, y: 0, targetMap: 'astral_summit', targetX: 18, targetY: 31, targetFacing: 'up' },
       { x: 22, y: 0, targetMap: 'astral_summit', targetX: 19, targetY: 31, targetFacing: 'up' },
       { x: 23, y: 0, targetMap: 'astral_summit', targetX: 20, targetY: 31, targetFacing: 'up' },
