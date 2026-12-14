@@ -2824,9 +2824,9 @@ export class OverworldScene extends Phaser.Scene {
             this.blockedPropTiles.add(`${mx},${my}`);
           }
         }
-        // Plant two rustic standing wooden ground torches flanking the outside of the cave mouth (auto-lit with fire at night!)
-        this.addStandingGroundTorch(7.55, 25.45, 0.7);
-        this.addStandingGroundTorch(7.55, 29.05, 2.3);
+        // Plant two rustic standing wooden ground torches squarely on the flat ground flanking both sides of the cave mouth (auto-lit at night!)
+        this.addStandingGroundTorch(8.35, 27.15, 0.7);
+        this.addStandingGroundTorch(6.05, 28.55, 2.3);
         // Clean floating cave plaque right above the carved stone archway
         this.track(
           this.add
