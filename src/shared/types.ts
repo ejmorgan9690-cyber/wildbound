@@ -195,6 +195,7 @@ export type MapId =
   | 'healing_clinic'
   | 'outfitter_shop'
   | 'route_1'
+  | 'orchard_trail'
   | 'sunmeadow_orchard'
   | 'orchard_cottage'
   | 'orchard_cider_house'

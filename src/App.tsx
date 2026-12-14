@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import {
   Award,
@@ -22,6 +22,7 @@ import { initNativeMobileUi, registerAndroidBackHandler } from './mobile/nativeB
 import { OverworldScene } from './game/OverworldScene';
 import { gameBus } from './game/events';
 import { MAPS, WAYSTONE_HUBS, type MapClueSpot, type MapNpc, type MapOreNode } from './game/maps';
+import { getActiveStoryObjective } from './game/storyGuide';
 import { music, type MusicTrackId } from './game/music';
 import { sfx } from './game/sound';
 import { voice } from './game/voice';
@@ -151,6 +152,8 @@ export function App() {
   const [activeFishingMapId, setActiveFishingMapId] = useState<MapId | null>(null);
   const [activeClueId, setActiveClueId] = useState<string | null>(null);
   const [timeOfDayMode, setTimeOfDayMode] = useState<'auto' | 'day' | 'sunset' | 'night'>('auto');
+  const [storyGuideOn, setStoryGuideOn] = useState(false);
+  const activeStoryObjective = useMemo(() => getActiveStoryObjective(progress), [progress]);
   const [activeTreasureMap, setActiveTreasureMap] = useState<OwnedTreasureMap | null>(null);
   const [activeTrade, setActiveTrade] = useState<{
     npcName: string;
@@ -590,6 +593,8 @@ export function App() {
       hasHarvestingSkill: Boolean(progress.hasHarvestingSkill),
       harvestingLevel: progress.harvestingLevel ?? 1,
       timeOfDayOverride: timeOfDayMode,
+      storyGuideActive: storyGuideOn,
+      storyGuideObjective: activeStoryObjective,
       paused:
         activeModal !== 'none' ||
         unlockedSkillBanner !== null ||
@@ -616,7 +621,7 @@ export function App() {
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, timeOfDayMode, activeModal, unlockedSkillBanner, activeFishingMapId, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, timeOfDayMode, storyGuideOn, activeStoryObjective, activeModal, unlockedSkillBanner, activeFishingMapId, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -810,7 +815,11 @@ export function App() {
       }),
       gameBus.on('interact:pickup', ({ pickup }) => {
         const p = progressRef.current;
-        if (!canAddToBag(p.inventory, pickup.itemId, p.bagTier)) {
+        const item = ITEMS[pickup.itemId];
+        // Rare world chests can hold 5–100 Gold (either pure gold pouch or gold + supplies!)
+        const goldFound = 5 + Math.floor(Math.random() * 96); // 5..100 Gold
+        const isPureGoldChest = Math.random() < 0.45;
+        if (!isPureGoldChest && !canAddToBag(p.inventory, pickup.itemId, p.bagTier)) {
           sfx.blip();
           setDialogue({
             speaker: 'Pack Full!',
@@ -821,31 +830,46 @@ export function App() {
           });
           return;
         }
-        const item = ITEMS[pickup.itemId];
         setProgress((prev) => {
-          const existing = prev.inventory.find((s) => s.itemId === pickup.itemId);
-          const nextInv = existing
-            ? prev.inventory.map((s) =>
-                s.itemId === pickup.itemId ? { ...s, quantity: s.quantity + pickup.quantity } : s,
-              )
-            : [...prev.inventory, { itemId: pickup.itemId, quantity: pickup.quantity }];
+          const nextInv = isPureGoldChest
+            ? prev.inventory
+            : (() => {
+                const existing = prev.inventory.find((s) => s.itemId === pickup.itemId);
+                return existing
+                  ? prev.inventory.map((s) =>
+                      s.itemId === pickup.itemId ? { ...s, quantity: s.quantity + pickup.quantity } : s,
+                    )
+                  : [...prev.inventory, { itemId: pickup.itemId, quantity: pickup.quantity }];
+              })();
           return {
             ...prev,
+            gold: prev.gold + goldFound,
             collectedPickups: [...prev.collectedPickups, pickup.id],
             inventory: nextInv,
           };
         });
-        showItemReward(
-          item?.name ?? pickup.itemId,
-          'Opened Treasure Chest',
-          pickup.quantity,
-          'chest',
-        );
-        setDialogue({
-          speaker: 'Treasure Chest Opened!',
-          lines: [`You opened the chest and found ${pickup.quantity}× ${item?.name ?? pickup.itemId}!`],
-          index: 0,
-        });
+        if (isPureGoldChest) {
+          showItemReward(`${goldFound} Gold`, 'Opened Treasure Chest', 1, 'chest');
+          setDialogue({
+            speaker: 'Treasure Chest Opened!',
+            lines: [`You opened the weathered chest and found a pouch of ${goldFound} Gold!`],
+            index: 0,
+          });
+        } else {
+          showItemReward(
+            `${item?.name ?? pickup.itemId} + ${goldFound}G`,
+            'Opened Treasure Chest',
+            pickup.quantity,
+            'chest',
+          );
+          setDialogue({
+            speaker: 'Treasure Chest Opened!',
+            lines: [
+              `You opened the chest and found ${pickup.quantity}× ${item?.name ?? pickup.itemId} along with ${goldFound} Gold!`,
+            ],
+            index: 0,
+          });
+        }
       }),
       gameBus.on('interact:ore_vein', ({ vein }) => {
         handleMineOreVein(vein);
@@ -2673,10 +2697,46 @@ export function App() {
             <div className="font-pixel text-[10px] text-emerald-300 leading-tight truncate">{zoneBanner.name}</div>
             <div className="text-[10px] text-slate-400 truncate">{zoneBanner.subtitle}</div>
           </div>
-          <div className="hidden lg:flex items-center gap-1.5 text-xs text-amber-200/90 truncate">
-            <Compass className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="truncate">{currentObjective}</span>
-          </div>
+          {activeStoryObjective ? (
+            <button
+              type="button"
+              onClick={() => {
+                sfx.blip();
+                setStoryGuideOn((prev) => {
+                  const next = !prev;
+                  showToast(
+                    next
+                      ? `Story Guide ON — Follow the golden arrow (${activeStoryObjective.title})`
+                      : 'Story Guide OFF',
+                  );
+                  return next;
+                });
+              }}
+              title="Click to toggle the golden directional arrow at your feet for the Main Story"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition cursor-pointer min-w-0 max-w-[240px] sm:max-w-[380px] ${
+                storyGuideOn
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.3)]'
+                  : 'bg-slate-800/80 hover:bg-slate-700/80 border-amber-500/35 text-amber-200/90'
+              }`}
+            >
+              <Compass className={`w-3.5 h-3.5 shrink-0 ${storyGuideOn ? 'text-amber-300 animate-pulse' : 'text-amber-400'}`} />
+              <span className="truncate font-medium">
+                {activeStoryObjective.objective}
+              </span>
+              <span
+                className={`hidden sm:inline-block shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                  storyGuideOn ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-300'
+                }`}
+              >
+                {storyGuideOn ? 'Guide ON' : 'Guide'}
+              </span>
+            </button>
+          ) : (
+            <div className="hidden lg:flex items-center gap-1.5 text-xs text-amber-200/90 truncate">
+              <Compass className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="truncate">{currentObjective}</span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

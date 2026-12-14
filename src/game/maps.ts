@@ -386,12 +386,14 @@ function buildSunmeadowVillage(): GameMapDef {
   g[17][13] = TILES.DOOR;
   fillRect(g, 6, 18, 10, 2, TILES.COBBLE);
 
-  // Baker Talia's Meadow Cottage (East-Center residential lot: door at x=28..29, y=17!)
-  fillRect(g, 26, 15, 5, 2, TILES.ROOF_BLUE);
+  // Baker Talia's Meadow Bakery (East-Center residential lot: door at x=28..29, y=17!)
+  fillRect(g, 26, 15, 5, 2, TILES.ROOF_RED);
   fillRect(g, 26, 17, 5, 1, TILES.WALL_WIN);
   g[17][28] = TILES.DOOR;
   g[17][29] = TILES.DOOR;
-  fillRect(g, 25, 18, 6, 2, TILES.COBBLE);
+  // Continuous cobblestone promenade connecting Baker Talia's front porch to the wooden bridge & east road!
+  fillRect(g, 20, 18, 12, 2, TILES.COBBLE);
+  fillRect(g, 31, 13, 2, 7, TILES.COBBLE);
 
   // Carpenter Rowan's Cottage (South-West residential lane: door at x=6..7, y=24!)
   fillRect(g, 4, 22, 5, 2, TILES.ROOF_RED);
@@ -456,10 +458,10 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 7, y: 24, targetMap: 'rowan_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 13, y: 24, targetMap: 'kael_home', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 14, y: 24, targetMap: 'kael_home', targetX: 7, targetY: 10, targetFacing: 'up' },
-      // West exit -> Blossom Orchard (matching the Solara Atlas!)
-      { x: 0, y: 10, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 13, targetFacing: 'left' },
-      { x: 0, y: 11, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 14, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 15, targetFacing: 'left' },
+      // West exit -> West Meadow Lane (scenic country route leading straight West to Blossom Orchard!)
+      { x: 0, y: 10, targetMap: 'orchard_trail', targetX: 34, targetY: 9, targetFacing: 'left' },
+      { x: 0, y: 11, targetMap: 'orchard_trail', targetX: 34, targetY: 10, targetFacing: 'left' },
+      { x: 0, y: 12, targetMap: 'orchard_trail', targetX: 34, targetY: 11, targetFacing: 'left' },
       // East exit -> Route 1: Dewdrop Trail (matching the Solara Atlas!)
       { x: 35, y: 10, targetMap: 'route_1', targetX: 1, targetY: 21, targetFacing: 'right' },
       { x: 35, y: 11, targetMap: 'route_1', targetX: 1, targetY: 22, targetFacing: 'right' },
@@ -1447,9 +1449,10 @@ function buildSunmeadowOrchard(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 33, y: 13, targetMap: 'sunmeadow_village', targetX: 1, targetY: 10, targetFacing: 'right' },
-      { x: 33, y: 14, targetMap: 'sunmeadow_village', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 33, y: 15, targetMap: 'sunmeadow_village', targetX: 1, targetY: 12, targetFacing: 'right' },
+      // East exit -> West Meadow Lane (scenic country route leading straight East to Sunmeadow Village!)
+      { x: 33, y: 13, targetMap: 'orchard_trail', targetX: 1, targetY: 9, targetFacing: 'right' },
+      { x: 33, y: 14, targetMap: 'orchard_trail', targetX: 1, targetY: 10, targetFacing: 'right' },
+      { x: 33, y: 15, targetMap: 'orchard_trail', targetX: 1, targetY: 11, targetFacing: 'right' },
       { x: 10, y: 5, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 5, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 20, y: 6, targetMap: 'orchard_grower_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -5350,6 +5353,110 @@ function buildMillbrookCottage(): GameMapDef {
   });
 }
 
+function buildOrchardTrail(): GameMapDef {
+  const w = 36;
+  const h = 20;
+  const g = makeGrid(w, h, TILES.GRASS);
+
+  // Lush forest perimeter
+  fillRect(g, 0, 0, w, 2, TILES.TREE);
+  fillRect(g, 0, h - 2, w, 2, TILES.TREE);
+  fillRect(g, 0, 0, 2, h, TILES.TREE);
+  fillRect(g, w - 2, 0, 2, h, TILES.TREE);
+
+  // Straight East-West scenic country dirt road (y=9..11) from Blossom Orchard (W) to Sunmeadow Village (E)
+  fillRect(g, 0, 9, w, 3, TILES.DIRT);
+
+  // Sparkling meadow creek winding North-South with a warm wooden bridge across the road!
+  fillRect(g, 16, 2, 3, 16, TILES.WATER_A);
+  g[4][15] = TILES.WATER_A;
+  g[5][15] = TILES.WATER_A;
+  g[14][19] = TILES.WATER_A;
+  g[15][19] = TILES.WATER_A;
+  fillRect(g, 16, 9, 3, 3, TILES.BRIDGE);
+
+  // Sunlit wildflower patches & gentle starter tall grass glades
+  fillRect(g, 4, 4, 8, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 22, 13, 9, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 5, 13, 7, 3, TILES.FLOWERS);
+  fillRect(g, 23, 4, 8, 3, TILES.FLOWERS);
+
+  // Roadside fences & directional signpost
+  fillRect(g, 12, 8, 3, 1, TILES.FENCE);
+  fillRect(g, 20, 8, 3, 1, TILES.FENCE);
+  g[8][29] = TILES.SIGN;
+  g[8][6] = TILES.SIGN;
+
+  return {
+    id: 'orchard_trail',
+    name: 'West Meadow Lane',
+    subtitle: 'Sunlit Orchard Road · Lv. 1–3',
+    width: w,
+    height: h,
+    battleBg: 'meadow',
+    isInterior: false,
+    grid: g,
+    warps: [
+      // West exit -> Blossom Orchard
+      { x: 0, y: 9, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 13, targetFacing: 'left' },
+      { x: 0, y: 10, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 14, targetFacing: 'left' },
+      { x: 0, y: 11, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 15, targetFacing: 'left' },
+      // East exit -> Sunmeadow Village
+      { x: 35, y: 9, targetMap: 'sunmeadow_village', targetX: 1, targetY: 10, targetFacing: 'right' },
+      { x: 35, y: 10, targetMap: 'sunmeadow_village', targetX: 1, targetY: 11, targetFacing: 'right' },
+      { x: 35, y: 11, targetMap: 'sunmeadow_village', targetX: 1, targetY: 12, targetFacing: 'right' },
+    ],
+    npcs: [
+      {
+        id: 'lane_traveler_cora',
+        name: 'Wanderer Cora',
+        role: 'villager',
+        spriteRow: 3,
+        spriteId: 7,
+        x: 21,
+        y: 12,
+        facing: 'up',
+        dialogue: [
+          'Nothing beats the smell of warm apples drifting east from Blossom Orchard!',
+          'If you keep heading straight west across this brook, you’ll hit the Orchard’s market bridge in no time.',
+        ],
+      },
+      {
+        id: 'lane_scout_toby',
+        name: 'Novice Toby',
+        role: 'trainer',
+        spriteRow: 2,
+        spriteId: 9,
+        x: 10,
+        y: 12,
+        facing: 'up',
+        sightRange: 3,
+        rewardGold: 110,
+        dialogue: ['My Wildkin and I love training along West Meadow Lane—care for a friendly spar?'],
+        afterDefeatDialogue: ['Whoa, you and your partner work so well together! Blossom Orchard is just ahead to the west!'],
+        trainerTeam: [
+          { speciesId: 'dewkit', level: 2 },
+          { speciesId: 'sproutkin', level: 2 },
+        ],
+      },
+    ],
+    signs: [
+      { x: 6, y: 8, text: '◄ WEST: Blossom Orchard & Cider House · ► EAST: Sunmeadow Village' },
+      { x: 29, y: 8, text: 'WEST MEADOW LANE — Peaceful footpath connecting Sunmeadow Village to Blossom Orchard.' },
+    ],
+    pickups: [
+      { id: 'orchard_lane_chest_1', x: 27, y: 5, itemId: 'vital_tonic', quantity: 2 },
+      { id: 'orchard_lane_chest_2', x: 8, y: 15, itemId: 'aether_core', quantity: 2 },
+    ],
+    encounters: [
+      { speciesId: 'sproutkin', minLevel: 1, maxLevel: 2, weight: 35 },
+      { speciesId: 'dewkit', minLevel: 1, maxLevel: 2, weight: 30 },
+      { speciesId: 'breezlet', minLevel: 2, maxLevel: 3, weight: 20 },
+      { speciesId: 'pebblet', minLevel: 1, maxLevel: 3, weight: 15 },
+    ],
+  };
+}
+
 /** Major towns & story Wayshrine landmarks that hold a discoverable Fast-Travel Waystone Obelisk */
 export const WAYSTONE_HUBS: Partial<
   Record<MapId, { x: number; y: number; spawnX: number; spawnY: number }>
@@ -5377,6 +5484,7 @@ export const MAPS: Record<MapId, GameMapDef> = {
   healing_clinic: buildHealingClinic(),
   outfitter_shop: buildOutfitterShop(),
   route_1: buildRoute1(),
+  orchard_trail: buildOrchardTrail(),
   sunmeadow_orchard: buildSunmeadowOrchard(),
   orchard_cottage: buildOrchardCottage(),
   orchard_cider_house: buildOrchardCiderHouse(),

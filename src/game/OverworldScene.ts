@@ -11,6 +11,7 @@ import {
   type MapOreNode,
 } from './maps';
 import { gameBus } from './events';
+import { resolveStoryArrowTile, type StoryGuideObjective } from './storyGuide';
 import { FRUIT_TREE_SPECS, type FruitTreeKind } from '../shared/items';
 import {
   renderOrganicGroundCanvas,
@@ -65,6 +66,8 @@ export interface OverworldBridgeState {
   hasHarvestingSkill?: boolean;
   harvestingLevel?: number;
   timeOfDayOverride?: 'auto' | 'day' | 'sunset' | 'night';
+  storyGuideActive?: boolean;
+  storyGuideObjective?: StoryGuideObjective | null;
   paused: boolean;
   dialogueOpen?: boolean;
 }
@@ -114,6 +117,9 @@ export class OverworldScene extends Phaser.Scene {
   private isSittingOnBench = false;
   private benchReturnPos: { x: number; y: number } | null = null;
   private benchBobTweens: Phaser.Tweens.Tween[] = [];
+  private storyArrowGfx?: Phaser.GameObjects.Graphics;
+  private cachedStoryArrowTarget: { mapId: MapId; x: number; y: number } | null = null;
+  private lastStoryArrowKey = '';
   private treeCooldownUntil = new Map<string, number>();
   private mushroomCooldownUntil = new Map<string, number>();
   private doorMarkerOverrides = new Map<string, { x: number; y: number }>();
@@ -338,6 +344,12 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_cottage', '/sprites/prop-cottage.png?v=hd4');
     this.load.image('prop_cottage_3q_left', '/sprites/prop-cottage-3q-left.png?v=25d1');
     this.load.image('prop_cottage_3q_right', '/sprites/prop-cottage-3q-right.png?v=25d1');
+    this.load.image('prop_house_thatch_left', '/sprites/prop-house-thatch-left.png?v=h1');
+    this.load.image('prop_house_slate_right', '/sprites/prop-house-slate-right.png?v=h1');
+    this.load.image('prop_house_redtile_front', '/sprites/prop-house-redtile-front.png?v=h1');
+    this.load.image('prop_house_mossstone_left', '/sprites/prop-house-mossstone-left.png?v=h1');
+    this.load.image('prop_syndicate_relay', '/sprites/prop-syndicate-relay.png?v=h1');
+    this.load.image('prop_crystal_plinth', '/sprites/prop-crystal-plinth.png?v=h1');
     this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
     this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
@@ -1134,7 +1146,7 @@ export class OverworldScene extends Phaser.Scene {
             { key: 'player_custom', frame: base + 2 },
             { key: 'player_custom', frame: base },
           ],
-          frameRate: 9,
+          frameRate: 5,
           repeat: -1,
         });
       });
@@ -1598,6 +1610,90 @@ export class OverworldScene extends Phaser.Scene {
     this.updateFollowerFacing(this.facing);
   }
 
+  private updateStoryGuideArrow(time: number) {
+    if (
+      !this.bridgeState.storyGuideActive ||
+      !this.bridgeState.storyGuideObjective ||
+      !this.playerSprite?.active ||
+      !this.mapDef
+    ) {
+      this.storyArrowGfx?.setVisible(false);
+      return;
+    }
+
+    const obj = this.bridgeState.storyGuideObjective;
+    const key = `${this.mapDef.id}|${obj.targetMap}|${obj.targetNpcId ?? ''}|${obj.targetClueSpotId ?? ''}|${obj.targetPickupId ?? ''}|${this.playerTileX},${this.playerTileY}`;
+    if (key !== this.lastStoryArrowKey) {
+      this.lastStoryArrowKey = key;
+      const tile = resolveStoryArrowTile(this.mapDef.id, this.playerTileX, this.playerTileY, obj);
+      this.cachedStoryArrowTarget = tile ? { mapId: this.mapDef.id, x: tile.x, y: tile.y } : null;
+    }
+
+    const target = this.cachedStoryArrowTarget;
+    if (!target || target.mapId !== this.mapDef.id) {
+      this.storyArrowGfx?.setVisible(false);
+      return;
+    }
+
+    if (!this.storyArrowGfx || !this.storyArrowGfx.scene) {
+      this.storyArrowGfx = this.add.graphics().setDepth(98);
+    }
+
+    const px = this.playerSprite.x;
+    const py = this.playerSprite.y - 2;
+    const tx = target.x * TILE_SIZE + TILE_SIZE / 2;
+    const ty = target.y * TILE_SIZE + TILE_SIZE / 2;
+    const dx = tx - px;
+    const dy = ty - py;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < TILE_SIZE * 0.9) {
+      this.storyArrowGfx.setVisible(false);
+      return;
+    }
+
+    const angle = Math.atan2(dy, dx);
+    const pulse = Math.sin(time * 0.0055) * 2.5;
+    const orbitR = 23 + pulse;
+    const tipX = px + Math.cos(angle) * (orbitR + 9);
+    const tipY = py + Math.sin(angle) * (orbitR + 9) * 0.78;
+    const baseX = px + Math.cos(angle) * orbitR;
+    const baseY = py + Math.sin(angle) * orbitR * 0.78;
+    const perpX = -Math.sin(angle);
+    const perpY = Math.cos(angle) * 0.78;
+
+    const g = this.storyArrowGfx;
+    g.setVisible(true);
+    g.clear();
+    g.setDepth(Math.max(8, this.playerSprite.depth - 1));
+
+    // Subtle golden compass ring at the player's feet
+    g.lineStyle(1.4, 0xfbbf24, 0.34);
+    g.strokeEllipse(px, py + 2, 42, 30);
+
+    // Outer soft glow chevron
+    g.fillStyle(0xf59e0b, 0.32);
+    g.beginPath();
+    g.moveTo(tipX + Math.cos(angle) * 3, tipY + Math.sin(angle) * 2.4);
+    g.lineTo(baseX + perpX * 8.5, baseY + perpY * 8.5);
+    g.lineTo(baseX - Math.cos(angle) * 3, baseY - Math.sin(angle) * 2.4);
+    g.lineTo(baseX - perpX * 8.5, baseY - perpY * 8.5);
+    g.closePath();
+    g.fillPath();
+
+    // Crisp bright gold directional pointer
+    g.fillStyle(0xfef08a, 0.96);
+    g.lineStyle(1.4, 0x92400e, 0.92);
+    g.beginPath();
+    g.moveTo(tipX, tipY);
+    g.lineTo(baseX + perpX * 6, baseY + perpY * 6);
+    g.lineTo(baseX - Math.cos(angle) * 2, baseY - Math.sin(angle) * 1.6);
+    g.lineTo(baseX - perpX * 6, baseY - perpY * 6);
+    g.closePath();
+    g.fillPath();
+    g.strokePath();
+  }
+
   private createFollowerAnims() {
     const dirs: Array<{ name: 'down' | 'left' | 'right' | 'up'; row: number }> = [
       { name: 'down', row: 0 },
@@ -1617,7 +1713,7 @@ export class OverworldScene extends Phaser.Scene {
             start: row * 4,
             end: row * 4 + 3,
           }),
-          frameRate: 9,
+          frameRate: 5,
           repeat: -1,
         });
       }
@@ -2509,66 +2605,66 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 17 * 10 + 1),
       );
 
-      // Keeper Orin's Lore Cottage (NE residential lot: 3/4 front-left cottage, doors at x=28..29, y=7!)
-      this.track(this.add.ellipse(29.8 * TILE_SIZE, 8.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
-      const orinKey = this.textures.exists('prop_cottage_3q_left') ? 'prop_cottage_3q_left' : 'prop_cottage';
+      // Keeper Orin's Lore Cottage (NE residential lot: golden thatched 3/4 front-left cottage, doors at x=28..29, y=7!)
+      this.track(this.add.ellipse(29.7 * TILE_SIZE, 8.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
+      const orinKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
       const orinImg = this.track(
         this.add
-          .image(29.8 * TILE_SIZE, 8.2 * TILE_SIZE, orinKey)
+          .image(29.7 * TILE_SIZE, 8.2 * TILE_SIZE, orinKey)
           .setOrigin(0.5, 0.94)
           .setDepth(100 + 7 * 10 + 1),
       );
-      if (orinKey === 'prop_cottage_3q_left') {
-        orinImg.setDisplaySize(176, 168);
-        const doorPt = { x: 29.8 * TILE_SIZE - 88 + 176 * 0.285, y: 8.2 * TILE_SIZE - 168 * 0.94 + 168 * 0.76 };
+      if (orinKey === 'prop_house_thatch_left') {
+        orinImg.setDisplaySize(176, 171);
+        const doorPt = { x: 29.7 * TILE_SIZE - 88 + 176 * 0.21, y: 8.2 * TILE_SIZE - 171 * 0.94 + 171 * 0.76 };
         this.doorMarkerOverrides.set('28,7', doorPt);
         this.doorMarkerOverrides.set('29,7', doorPt);
       }
 
-      // Baker Talia's Meadow Cottage (east residential lot: 3/4 front-right cottage, doors at x=28..29, y=17!)
-      this.track(this.add.ellipse(27.5 * TILE_SIZE, 18.05 * TILE_SIZE, 180, 50, 0x091c10, 0.36).setDepth(6));
-      const taliaKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
+      // Baker Talia's Village Bakery (east residential lot: warm terracotta-tile front-facing bakery, doors at x=28..29, y=17!)
+      this.track(this.add.ellipse(29.1 * TILE_SIZE, 18.05 * TILE_SIZE, 184, 46, 0x091c10, 0.36).setDepth(6));
+      const taliaKey = this.textures.exists('prop_house_redtile_front') ? 'prop_house_redtile_front' : 'prop_cottage';
       const taliaImg = this.track(
         this.add
-          .image(27.5 * TILE_SIZE, 18.2 * TILE_SIZE, taliaKey)
+          .image(29.1 * TILE_SIZE, 18.18 * TILE_SIZE, taliaKey)
           .setOrigin(0.5, 0.94)
           .setDepth(100 + 17 * 10 + 1),
       );
-      if (taliaKey === 'prop_cottage_3q_right') {
-        taliaImg.setDisplaySize(184, 179);
-        const doorPt = { x: 27.5 * TILE_SIZE - 92 + 184 * 0.75, y: 18.2 * TILE_SIZE - 179 * 0.94 + 179 * 0.82 };
+      if (taliaKey === 'prop_house_redtile_front') {
+        taliaImg.setDisplaySize(188, 156);
+        const doorPt = { x: 29.1 * TILE_SIZE - 94 + 188 * 0.35, y: 18.18 * TILE_SIZE - 156 * 0.94 + 156 * 0.80 };
         this.doorMarkerOverrides.set('28,17', doorPt);
         this.doorMarkerOverrides.set('29,17', doorPt);
       }
 
-      // Carpenter Rowan's Cottage (south-west lane: 3/4 front-right cottage, doors at x=6..7, y=24!)
-      this.track(this.add.ellipse(5.8 * TILE_SIZE, 25.05 * TILE_SIZE, 180, 50, 0x091c10, 0.36).setDepth(6));
-      const rowanKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
+      // Carpenter Rowan's Cottage (south-west lane: blue-slate roof 3/4 front-right cottage, doors at x=6..7, y=24!)
+      this.track(this.add.ellipse(5.8 * TILE_SIZE, 25.05 * TILE_SIZE, 178, 48, 0x091c10, 0.36).setDepth(6));
+      const rowanKey = this.textures.exists('prop_house_slate_right') ? 'prop_house_slate_right' : 'prop_cottage';
       const rowanImg = this.track(
         this.add
           .image(5.8 * TILE_SIZE, 25.2 * TILE_SIZE, rowanKey)
           .setOrigin(0.5, 0.94)
           .setDepth(100 + 24 * 10 + 1),
       );
-      if (rowanKey === 'prop_cottage_3q_right') {
-        rowanImg.setDisplaySize(184, 179);
-        const doorPt = { x: 5.8 * TILE_SIZE - 92 + 184 * 0.75, y: 25.2 * TILE_SIZE - 179 * 0.94 + 179 * 0.82 };
+      if (rowanKey === 'prop_house_slate_right') {
+        rowanImg.setDisplaySize(178, 170);
+        const doorPt = { x: 5.8 * TILE_SIZE - 89 + 178 * 0.79, y: 25.2 * TILE_SIZE - 170 * 0.94 + 170 * 0.76 };
         this.doorMarkerOverrides.set('6,24', doorPt);
         this.doorMarkerOverrides.set('7,24', doorPt);
       }
 
-      // Kael's Family Cottage (south lane: 3/4 front-left cottage, doors at x=13..14, y=24!)
-      this.track(this.add.ellipse(14.8 * TILE_SIZE, 25.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
-      const kaelKey = this.textures.exists('prop_cottage_3q_left') ? 'prop_cottage_3q_left' : 'prop_cottage';
+      // Kael's Family Cottage (south lane: mossy green-shingle stone 3/4 front-left cottage, doors at x=13..14, y=24!)
+      this.track(this.add.ellipse(14.7 * TILE_SIZE, 25.05 * TILE_SIZE, 176, 48, 0x091c10, 0.36).setDepth(6));
+      const kaelKey = this.textures.exists('prop_house_mossstone_left') ? 'prop_house_mossstone_left' : 'prop_cottage';
       const kaelImg = this.track(
         this.add
-          .image(14.8 * TILE_SIZE, 25.2 * TILE_SIZE, kaelKey)
+          .image(14.7 * TILE_SIZE, 25.2 * TILE_SIZE, kaelKey)
           .setOrigin(0.5, 0.94)
           .setDepth(100 + 24 * 10 + 1),
       );
-      if (kaelKey === 'prop_cottage_3q_left') {
-        kaelImg.setDisplaySize(176, 168);
-        const doorPt = { x: 14.8 * TILE_SIZE - 88 + 176 * 0.285, y: 25.2 * TILE_SIZE - 168 * 0.94 + 168 * 0.76 };
+      if (kaelKey === 'prop_house_mossstone_left') {
+        kaelImg.setDisplaySize(176, 163);
+        const doorPt = { x: 14.7 * TILE_SIZE - 88 + 176 * 0.25, y: 25.2 * TILE_SIZE - 163 * 0.94 + 163 * 0.79 };
         this.doorMarkerOverrides.set('13,24', doorPt);
         this.doorMarkerOverrides.set('14,24', doorPt);
       }
@@ -2905,6 +3001,28 @@ export class OverworldScene extends Phaser.Scene {
         [20.5, 31.2, false],
       ] as Array<[number, number, boolean]>) {
         this.placeSolidFallenLog(fx, fy, flip, 0.58);
+      }
+      // Cozy scenic route decorations for West Meadow Lane
+    } else if (mapId === 'orchard_trail') {
+      for (const [bx, by, kind] of [
+        [24.5, 4.5, 'sunapple'],
+        [6.5, 15.5, 'peach'],
+      ] as Array<[number, number, FruitTreeKind]>) {
+        this.placeSolidFruitTree(bx, by, 0.86, kind);
+      }
+      this.placeWildMushroomSpot('lane_mush_1', 29.5, 4.5, 'common');
+      this.placeSolidBench(13.5, 12.6, 0.6);
+      for (const [lx, ly, flipX] of [[14.8, 8.8, false], [19.8, 8.8, true]] as Array<[number, number, boolean]>) {
+        if (this.textures.exists('prop_streetlamp')) {
+          this.track(
+            this.add
+              .image(lx * TILE_SIZE, ly * TILE_SIZE, 'prop_streetlamp')
+              .setOrigin(0.5, 0.94)
+              .setScale(0.74)
+              .setFlipX(flipX)
+              .setDepth(100 + Math.floor(ly) * 10 + 4),
+          );
+        }
       }
     } else if (mapId === 'sunmeadow_orchard') {
       // 2.5D Three-Quarter Mid-Level Prototype (34x28): 3 Spaciously Staggered Hamlet Buildings with exact 1:1 door warps!
@@ -3351,18 +3469,17 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
     } else if (mapId === 'elder_grove') {
-      // Centered dead-on the Elder Moss Hollow Waystone Obelisk at (20, 14)!
+      // Centered dead-on the Elder Moss Hollow Waystone Obelisk at (20, 14)! Natural weathered stone (no neon green tint).
       this.track(
         this.add
           .image(20.5 * TILE_SIZE, 14.55 * TILE_SIZE, 'prop_plaza')
           .setScale(0.92)
-          .setAlpha(0.72)
-          .setTint(0x99f6e4)
+          .setAlpha(0.78)
           .setDepth(4),
       );
-      // Mystical Moss-Draped Ruin Arch & Pillars framing the Firefly Shrine (matches Atlas hollow beside Sunlit Clearing!)
+      // Weathered grey stone ruin arch & mossy pillars framing the Firefly Shrine!
       if (this.textures.exists('prop_ruin_arch')) {
-        this.placeSolidLandmarkProp('prop_ruin_arch', 20.5, 11.4, 0.72, [[-1, 0], [1, 0]], 0x99f6e4);
+        this.placeSolidLandmarkProp('prop_ruin_arch', 20.5, 11.4, 0.72, [[-1, 0], [1, 0]]);
       }
       if (this.textures.exists('prop_ruin_pillar')) {
         for (const [px, py] of [
@@ -3371,7 +3488,7 @@ export class OverworldScene extends Phaser.Scene {
           [16.6, 17.5],
           [24.4, 17.5],
         ]) {
-          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, 0.68, [[0, 0]], 0x99f6e4);
+          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, 0.68, [[0, 0]]);
         }
       }
       for (const [bx, by] of [
@@ -3409,9 +3526,9 @@ export class OverworldScene extends Phaser.Scene {
           .setAlpha(0.7)
           .setDepth(4),
       );
-      // Glowing Spirit Glade Ancient Ruin Monoliths matching the mystical forest heart painted on the Atlas!
+      // Weathered Ancient Ruin Monoliths matching the mystical forest heart painted on the Atlas!
       if (this.textures.exists('prop_ruin_arch')) {
-        this.placeSolidLandmarkProp('prop_ruin_arch', 27.0, 15.8, 0.68, [[-1, 0], [1, 0]], 0xa7f3d0);
+        this.placeSolidLandmarkProp('prop_ruin_arch', 27.0, 15.8, 0.68, [[-1, 0], [1, 0]]);
       }
       if (this.textures.exists('prop_ruin_pillar')) {
         for (const [px, py] of [
@@ -3420,7 +3537,7 @@ export class OverworldScene extends Phaser.Scene {
           [23.2, 23.2],
           [30.8, 23.2],
         ]) {
-          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, 0.66, [[0, 0]], 0xa7f3d0);
+          this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, 0.66, [[0, 0]]);
         }
       }
       for (const [bx, by] of [
@@ -5480,25 +5597,30 @@ export class OverworldScene extends Phaser.Scene {
     this.stopPlayerAnim();
     sfx.blip();
 
-    const seatY = bench.worldY - 12;
-    const playerSeatX = bench.worldX - 11;
+    const seatY = bench.worldY + 4;
+    const playerSeatX = bench.worldX - 10;
     const benchDepth = bench.img.depth + 4;
 
-    // Smoothly hop player onto the left half of the bench seat!
+    // Smoothly settle player onto the left half of the bench seat at exact normal size,
+    // tucking the lower boots slightly behind the seat edge so they genuinely look seated!
     this.playerSprite.setDepth(benchDepth);
     this.tweens.add({
       targets: this.playerSprite,
       x: playerSeatX,
       y: seatY,
-      duration: 210,
-      ease: 'Back.easeOut',
+      duration: 200,
+      ease: 'Quad.easeOut',
       onComplete: () => {
         if (!this.isSittingOnBench || !this.playerSprite?.active) return;
-        this.playerSprite.setScale(1, 0.93);
+        const fw = this.playerSprite.frame?.width ?? 0;
+        const fh = this.playerSprite.frame?.height ?? 0;
+        if (fw > 0 && fh > 0) {
+          this.playerSprite.setCrop(0, 0, fw, Math.round(fh * 0.79));
+        }
         const pBob = this.tweens.add({
           targets: this.playerSprite,
-          y: seatY - 1.5,
-          duration: 900,
+          y: seatY - 1,
+          duration: 1100,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
@@ -5510,9 +5632,9 @@ export class OverworldScene extends Phaser.Scene {
       this.tweens.add({
         targets: this.playerLabel,
         x: playerSeatX,
-        y: seatY - 40,
-        duration: 210,
-        ease: 'Back.easeOut',
+        y: seatY - 46,
+        duration: 200,
+        ease: 'Quad.easeOut',
       });
     }
 
@@ -5586,7 +5708,8 @@ export class OverworldScene extends Phaser.Scene {
     this.benchReturnPos = null;
 
     if (this.playerSprite?.active) {
-      this.playerSprite.setScale(1, 1);
+      this.playerSprite.setCrop();
+      this.playerSprite.setDisplaySize(38, 56);
       this.playerSprite.setPosition(rx, ry);
       this.playerSprite.setDepth(100 + this.playerTileY * 10 + 5);
     }
@@ -6868,12 +6991,12 @@ export class OverworldScene extends Phaser.Scene {
     );
     if (available.length === 0) return;
 
-    // Semi-rare randomized chest spawns: ~38% chance per outdoor zone to find 1 hidden supply chest!
+    // Rare randomized chest spawns: ~18% chance per outdoor zone to find 1 hidden supply chest!
     const mapKey = this.mapDef.id;
     const now = Date.now();
     let roll = this.mapPickupRolls.get(mapKey);
-    if (!roll || now - roll.rolledAt > 12 * 60_000) {
-      const shouldSpawn = Math.random() < 0.38;
+    if (!roll || now - roll.rolledAt > 18 * 60_000) {
+      const shouldSpawn = Math.random() < 0.18;
       const chosen = shouldSpawn
         ? available[Math.floor(Math.random() * available.length)].id
         : null;
@@ -6999,43 +7122,39 @@ export class OverworldScene extends Phaser.Scene {
         objs.push(this.add.ellipse(cx, cy + 4, 18, 10, 0x64748b, 1).setStrokeStyle(1.4, 0x334155).setDepth(depth));
         objs.push(this.add.ellipse(cx, cy - 2, 13, 8, 0x94a3b8, 1).setStrokeStyle(1.3, 0x334155).setDepth(depth + 0.1));
         objs.push(this.add.ellipse(cx, cy - 7, 8, 5, 0xcbd5e1, 1).setStrokeStyle(1.1, 0x475569).setDepth(depth + 0.2));
-      } else if (spot.style === 'plinth') {
-        objs.push(
-          this.add
-            .rectangle(cx, cy + 1, 16, 18, 0x475569, 1)
-            .setStrokeStyle(1.5, 0x1e293b)
-            .setDepth(depth),
-        );
-        objs.push(
-          this.add
-            .triangle(cx, cy - 8, 0, 10, 7, 0, 14, 10, 0x38bdf8, 0.9)
-            .setStrokeStyle(1.2, 0xe0f2fe)
-            .setDepth(depth + 0.2),
-        );
-      } else if (spot.style === 'lockbox') {
-        objs.push(
-          this.add
-            .rectangle(cx, cy + 1, 20, 14, isDone ? 0x57534e : 0x78350f, 1)
-            .setStrokeStyle(1.6, 0xd97706)
-            .setDepth(depth),
-        );
-        objs.push(
-          this.add
-            .rectangle(cx, cy + 1, 5, 5, isDone ? 0x9ca3af : 0xfbbf24, 1)
-            .setDepth(depth + 0.2),
-        );
+      } else if (spot.style === 'plinth' && this.textures.exists('prop_crystal_plinth')) {
+        const img = this.add
+          .image(cx, cy + 7, 'prop_crystal_plinth')
+          .setOrigin(0.5, 0.88)
+          .setDisplaySize(28, 40)
+          .setDepth(depth);
+        if (isDone) img.setTint(0x94a3b8);
+        objs.push(img);
+      } else if (spot.style === 'lockbox' && this.textures.exists('prop_pickup')) {
+        const img = this.add
+          .image(cx, cy + 4, 'prop_pickup')
+          .setOrigin(0.5, 0.78)
+          .setDisplaySize(30, 28)
+          .setDepth(depth);
+        if (isDone) img.setTint(0x94a3b8).setAlpha(0.75);
+        objs.push(img);
+      } else if (this.textures.exists('prop_syndicate_relay')) {
+        // Hand-painted wrought-iron & amethyst Aether Syndicate Listening Relay!
+        const img = this.add
+          .image(cx, cy + 8, 'prop_syndicate_relay')
+          .setOrigin(0.5, 0.88)
+          .setDisplaySize(26, 42)
+          .setDepth(depth);
+        if (isDone) img.setTint(0x64748b);
+        objs.push(img);
       } else {
-        // Syndicate Listening Relay
+        // Fallback HD mooring stone if a texture is still loading
         objs.push(
           this.add
-            .rectangle(cx, cy + 1, 14, 16, 0x9f1239, 1)
-            .setStrokeStyle(1.5, 0xfda4af)
+            .image(cx, cy + 7, 'prop_mooring_stone')
+            .setOrigin(0.5, 0.88)
+            .setDisplaySize(28, 34)
             .setDepth(depth),
-        );
-        objs.push(
-          this.add
-            .circle(cx, cy - 9, 3.2, isDone ? 0x64748b : 0xa855f7, 1)
-            .setDepth(depth + 0.2),
         );
       }
 
@@ -7330,6 +7449,8 @@ export class OverworldScene extends Phaser.Scene {
         });
       }
     }
+
+    this.updateStoryGuideArrow(time);
 
     if (
       this.bridgeState.paused ||
