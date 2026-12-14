@@ -355,6 +355,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_carpenter_shed_25d', '/sprites/prop-carpenter-shed-25d.png?v=t1');
     this.load.image('prop_horse_25d', '/sprites/prop-horse-25d.png?v=t1');
     this.load.image('prop_chicken_25d', '/sprites/prop-chicken-25d.png?v=t1');
+    this.load.image('prop_fountain_25d', '/sprites/prop-fountain-25d.png?v=f1');
     this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
     this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
@@ -2709,34 +2710,43 @@ export class OverworldScene extends Phaser.Scene {
       }
       this.placeWildMushroomSpot('village_mush_ne', 32.8, 3.6, 'common');
 
-      // Living Town Structures in Sunmeadow Village (Horse Stable, Chicken Coop, Carpenter Workshop & Farm Animals!)
-      // 1. Sunmeadow Horse Stable & grazing horse in the spacious northern village green
-      if (this.textures.exists('prop_stable_25d')) {
-        this.track(this.add.ellipse(13.0 * TILE_SIZE, 5.55 * TILE_SIZE, 178, 46, 0x091c10, 0.34).setDepth(6));
-        this.placeSolidLandmarkProp('prop_stable_25d', 13.0, 5.7, 0.68, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]]);
+      // Living Town Structures in Sunmeadow Village (Fountain Courtyard, Chicken Coop, Carpenter Workshop & Pecking Hens!)
+      // 1. Carved Stone Water Fountain Courtyard with animated water sparkles & surrounding benches
+      if (this.textures.exists('prop_fountain_25d')) {
+        const fx = 13.0 * TILE_SIZE;
+        const fy = 5.6 * TILE_SIZE;
+        this.track(this.add.ellipse(fx, fy - 4, 132, 42, 0x091c10, 0.30).setDepth(6));
+        this.placeSolidLandmarkProp('prop_fountain_25d', 13.0, 5.6, 0.62, [[-1, -1], [0, -1], [-1, 0], [0, 0]]);
+        // Subtle animated water sparkles & gentle basin ripples
+        const sparkOffsets: Array<[number, number, number]> = [
+          [-16, -24, 0],
+          [16, -24, 340],
+          [-26, -14, 680],
+          [26, -14, 980],
+          [0, -56, 480],
+        ];
+        for (const [ox, oy, delay] of sparkOffsets) {
+          const drop = this.track(
+            this.add
+              .circle(fx + ox, fy + oy, 2.2, 0xe0f2fe, 0.85)
+              .setDepth(100 + 5 * 10 + 9),
+          );
+          this.tweens.add({
+            targets: drop,
+            y: fy + oy - 7,
+            alpha: { from: 0.9, to: 0 },
+            scale: { from: 0.7, to: 1.45 },
+            duration: 950,
+            delay,
+            repeat: -1,
+            ease: 'Sine.easeOut',
+          });
+        }
       }
-      if (this.textures.exists('prop_horse_25d')) {
-        const hx = 10.6 * TILE_SIZE;
-        const hy = 5.9 * TILE_SIZE;
-        this.track(this.add.ellipse(hx, hy + 2, 42, 14, 0x091c10, 0.32).setDepth(7));
-        const horseImg = this.track(
-          this.add
-            .image(hx, hy, 'prop_horse_25d')
-            .setOrigin(0.5, 0.92)
-            .setScale(0.62)
-            .setDepth(100 + 6 * 10 + 2),
-        );
-        this.tweens.add({
-          targets: horseImg,
-          scaleY: 0.60,
-          y: hy + 1.5,
-          duration: 1850,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-        });
-      }
-      this.placeSolidBench(13.0, 7.6, 0.62);
+      // Cozy sittable benches arranged around the Fountain Courtyard
+      this.placeSolidBench(13.0, 7.6, 0.60);
+      this.placeSolidBench(10.4, 5.5, 0.60);
+      this.placeSolidBench(15.6, 5.5, 0.60);
 
       // 2. Cozy Village Chicken Coop & animated pecking farm hens in the sunny east green
       if (this.textures.exists('prop_chicken_coop_25d')) {

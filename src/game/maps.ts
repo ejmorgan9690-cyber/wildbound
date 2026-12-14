@@ -337,9 +337,8 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 0, 10, 5, 3, TILES.DIRT);
   fillRect(g, 31, 10, 5, 3, TILES.DIRT);
 
-  // Central village cobblestone plaza (terminates cleanly at the Waystone Square; open green for the Horse Stable & Paddock!)
+  // Central village cobblestone plaza (terminates cleanly at the Waystone Square; open green for the Fountain Courtyard!)
   fillRect(g, 11, 8, 4, 8, TILES.COBBLE);
-  g[7][11] = TILES.FENCE; g[7][14] = TILES.FENCE;
   fillRect(g, 5, 10, 26, 3, TILES.COBBLE);
   fillRect(g, 6, 13, 2, 3, TILES.DIRT);
   fillRect(g, 18, 13, 2, 3, TILES.DIRT);
