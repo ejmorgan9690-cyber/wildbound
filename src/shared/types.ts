@@ -135,6 +135,7 @@ export interface WildkinInstance {
   status: StatusEffect;
   isRadiant: boolean;
   bond: number;
+  heldItemId?: string;
   caughtZone: string;
   /** Individual physical height (inches) & weight (pounds) rolled per specimen */
   heightIn?: number;
@@ -154,10 +155,14 @@ export interface CaughtFish {
 export interface ItemDef {
   id: string;
   name: string;
-  category: 'core' | 'medicine' | 'shard' | 'tool' | 'ore' | 'bait';
+  category: 'core' | 'medicine' | 'shard' | 'tool' | 'ore' | 'bait' | 'fruit';
   price: number;
   sellPrice?: number;
   minFishingLevel?: number;
+  /** Minimum Wildkin level required to equip this held orchard fruit */
+  minEquipLevel?: number;
+  /** HP percentage threshold (0..1) at which a Wildkin auto-eats this held fruit in battle */
+  autoHealThreshold?: number;
   description: string;
   catchMultiplier?: number;
   guaranteedCatch?: boolean;

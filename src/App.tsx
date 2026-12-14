@@ -109,7 +109,7 @@ import {
 } from './shared/treasureMaps';
 import type { MapId, OwnedTreasureMap, PlayerAppearance, PlayerProgress } from './shared/types';
 
-type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'bait_shop' | 'waystone' | 'worldmap' | 'quests';
+type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'bait_shop' | 'orchard_shop' | 'waystone' | 'worldmap' | 'quests';
 
 interface DialogueState {
   speaker: string;
@@ -1494,6 +1494,7 @@ export function App() {
       }
 
       if (npc.role === 'merchant' || (npc.id === 'cabin_angler_finn' && hasAnyFishingRod(curr.inventory))) {
+        const isOrchardShop = npc.id.startsWith('orchard_merchant_');
         const isBaitShop = npc.id.startsWith('bait_shop_') || npc.id === 'cabin_angler_finn';
         setDialogue({
           speaker: npc.name,
@@ -1505,7 +1506,8 @@ export function App() {
               ]
             : resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr),
           index: 0,
-          onComplete: () => setActiveModal(isBaitShop ? 'bait_shop' : 'shop'),
+          onComplete: () =>
+            setActiveModal(isOrchardShop ? 'orchard_shop' : isBaitShop ? 'bait_shop' : 'shop'),
         });
         return;
       }
@@ -2047,6 +2049,62 @@ export function App() {
       });
       return { ...prev, party: nextParty };
     });
+  };
+
+  const handleEquipFruit = (partyIdx: number, fruitItemId: string) => {
+    const item = ITEMS[fruitItemId];
+    if (!item || item.category !== 'fruit') return;
+    const kin = progress.party[partyIdx];
+    if (!kin) return;
+    const reqLv = item.minEquipLevel ?? 1;
+    if (kin.level < reqLv) {
+      showToast(`${getDisplayName(kin)} must be Lv.${reqLv}+ to equip ${item.name}!`);
+      return;
+    }
+    sfx.confirm();
+    setProgress((prev) => {
+      const target = prev.party[partyIdx];
+      if (!target) return prev;
+      const slot = prev.inventory.find((s) => s.itemId === fruitItemId && s.quantity > 0);
+      if (!slot) return prev;
+      // Deduct 1 of the newly equipped fruit & return any previously held fruit to inventory
+      let nextInv = prev.inventory
+        .map((s) => (s.itemId === fruitItemId ? { ...s, quantity: s.quantity - 1 } : s))
+        .filter((s) => s.quantity > 0);
+      if (target.heldItemId) {
+        const existing = nextInv.find((s) => s.itemId === target.heldItemId);
+        if (existing) {
+          nextInv = nextInv.map((s) =>
+            s.itemId === target.heldItemId ? { ...s, quantity: s.quantity + 1 } : s,
+          );
+        } else {
+          nextInv = [...nextInv, { itemId: target.heldItemId, quantity: 1 }];
+        }
+      }
+      const nextParty = [...prev.party];
+      nextParty[partyIdx] = { ...target, heldItemId: fruitItemId };
+      return { ...prev, party: nextParty, inventory: nextInv };
+    });
+    showToast(`Equipped ${item.name} on ${getDisplayName(kin)}!`);
+  };
+
+  const handleUnequipFruit = (partyIdx: number) => {
+    const kin = progress.party[partyIdx];
+    if (!kin?.heldItemId) return;
+    const oldId = kin.heldItemId;
+    sfx.blip();
+    setProgress((prev) => {
+      const target = prev.party[partyIdx];
+      if (!target?.heldItemId) return prev;
+      const existing = prev.inventory.find((s) => s.itemId === oldId);
+      const nextInv = existing
+        ? prev.inventory.map((s) => (s.itemId === oldId ? { ...s, quantity: s.quantity + 1 } : s))
+        : [...prev.inventory, { itemId: oldId, quantity: 1 }];
+      const nextParty = [...prev.party];
+      nextParty[partyIdx] = { ...target, heldItemId: undefined };
+      return { ...prev, party: nextParty, inventory: nextInv };
+    });
+    showToast(`Returned ${ITEMS[oldId]?.name ?? 'fruit'} to your Pack.`);
   };
 
   const handleUseMedicine = (partyIdx: number, itemId: string) => {
@@ -2872,6 +2930,8 @@ export function App() {
         onReorderMove={handleReorderMove}
         onUseMedicine={handleUseMedicine}
         onUseShard={handleUseShard}
+        onEquipFruit={handleEquipFruit}
+        onUnequipFruit={handleUnequipFruit}
         onRelearnMove={handleRelearnMove}
         onRenameWildkin={handleRenameWildkin}
         onMoveToVault={handleMoveToVault}
@@ -2884,9 +2944,17 @@ export function App() {
         caughtSpecies={progress.caughtSpecies}
       />
       <ShopBagModal
-        open={activeModal === 'bag' || activeModal === 'shop' || activeModal === 'bait_shop'}
+        open={activeModal === 'bag' || activeModal === 'shop' || activeModal === 'bait_shop' || activeModal === 'orchard_shop'}
         onClose={() => setActiveModal('none')}
-        mode={activeModal === 'bait_shop' ? 'bait_shop' : activeModal === 'shop' ? 'shop' : 'bag'}
+        mode={
+          activeModal === 'orchard_shop'
+            ? 'orchard_shop'
+            : activeModal === 'bait_shop'
+              ? 'bait_shop'
+              : activeModal === 'shop'
+                ? 'shop'
+                : 'bag'
+        }
         gold={progress.gold}
         inventory={progress.inventory}
         bagTier={progress.bagTier}

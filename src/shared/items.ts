@@ -83,19 +83,55 @@ export const ITEMS: Record<string, ItemDef> = {
     iconColor: '#38bdf8',
   },
   willow_rod: {
-    id: 'willow_rod', name: 'Willow Angler Rod', category: 'tool', price: 280, minFishingLevel: 2,
-    description: 'Supple willow rod (Req. Fishing Lv. 2 + Reed Rod). +18% wider reel zone & +15% Rare/Trophy bite odds.',
+    id: 'willow_rod', name: 'Willow Angler Rod', category: 'tool', price: 280, minFishingLevel: 15,
+    description: 'Supple willow rod (Req. Fishing Lv. 15 + Reed Rod). +18% wider reel zone & +15% Rare/Trophy bite odds.',
     iconColor: '#34d399',
   },
   silverstream_rod: {
-    id: 'silverstream_rod', name: 'Silverstream Rod', category: 'tool', price: 750, minFishingLevel: 4,
-    description: 'Silver-ringed river rod (Req. Fishing Lv. 4 + Reed Rod). +32% wider reel zone & +30% Rare/Trophy odds.',
+    id: 'silverstream_rod', name: 'Silverstream Rod', category: 'tool', price: 950, minFishingLevel: 35,
+    description: 'Silver-ringed river rod (Req. Fishing Lv. 35 + Reed Rod). +30% wider reel zone & +30% Rare/Trophy odds.',
     iconColor: '#60a5fa',
   },
   tidecaller_rod: {
-    id: 'tidecaller_rod', name: 'Sovereign Tidecaller Rod', category: 'tool', price: 1800, minFishingLevel: 6,
-    description: 'Masterwork Waystone-core rod (Req. Fishing Lv. 6 + Reed Rod). +48% wider reel zone & +50% Rare/Trophy odds!',
+    id: 'tidecaller_rod', name: 'Sovereign Tidecaller Rod', category: 'tool', price: 2400, minFishingLevel: 60,
+    description: 'Masterwork Waystone-core rod (Req. Fishing Lv. 60 + Reed Rod). +42% wider reel zone & +48% Rare/Trophy odds!',
     iconColor: '#a855f7',
+  },
+  grandmaster_rod: {
+    id: 'grandmaster_rod', name: 'Grandmaster Aether Rod', category: 'tool', price: 4800, minFishingLevel: 80,
+    description: 'Legendary Solara angler rod (Req. Fishing Lv. 80 + Reed Rod). +55% wider reel zone & +70% Rare/Trophy odds!',
+    iconColor: '#fbbf24',
+  },
+  // === ORCHARD HELD FRUITS (Equip on Wildkins — Auto-eaten in battle at low HP, zero turn cost!) ===
+  crisp_sunapple: {
+    id: 'crisp_sunapple', name: 'Crisp Sunapple', category: 'fruit', price: 60, sellPrice: 28,
+    healAmount: 18, minEquipLevel: 1, autoHealThreshold: 0.5,
+    description: 'Equip on a Wildkin (Lv. 1+). Automatically eaten in battle below 50% HP to restore 18 HP without using your turn!',
+    iconColor: '#ef4444',
+  },
+  blossom_peach: {
+    id: 'blossom_peach', name: 'Sweet Blossom Peach', category: 'fruit', price: 160, sellPrice: 75,
+    healAmount: 40, minEquipLevel: 8, autoHealThreshold: 0.5,
+    description: 'Equip on a Wildkin (Lv. 8+). Automatically eaten in battle below 50% HP to restore 40 HP without using your turn!',
+    iconColor: '#f472b6',
+  },
+  golden_pear: {
+    id: 'golden_pear', name: 'Golden Orchard Pear', category: 'fruit', price: 340, sellPrice: 160,
+    healAmount: 75, minEquipLevel: 18, autoHealThreshold: 0.5,
+    description: 'Equip on a Wildkin (Lv. 18+). Automatically eaten in battle below 50% HP to restore 75 HP without using your turn!',
+    iconColor: '#facc15',
+  },
+  honeyed_sunfig: {
+    id: 'honeyed_sunfig', name: 'Honeyed Sunfig', category: 'fruit', price: 680, sellPrice: 320,
+    healAmount: 130, minEquipLevel: 30, autoHealThreshold: 0.45,
+    description: 'Equip on a Wildkin (Lv. 30+). Automatically eaten in battle below 45% HP to restore 130 HP without using your turn!',
+    iconColor: '#a855f7',
+  },
+  sovereign_starfruit: {
+    id: 'sovereign_starfruit', name: 'Sovereign Starfruit', category: 'fruit', price: 1400, sellPrice: 650,
+    healAmount: 240, minEquipLevel: 45, autoHealThreshold: 0.45,
+    description: 'Equip on a Wildkin (Lv. 45+). Automatically eaten in battle below 45% HP to restore 240 HP without using your turn!',
+    iconColor: '#fbbf24',
   },
   // === FISHING BAITS (Sold at Bait & Tackle Shops!) ===
   river_worm: {
@@ -195,8 +231,16 @@ export function getItemSellPrice(itemId: string): number {
   return def.sellPrice ?? Math.max(10, Math.round(def.price * 0.45));
 }
 
+export const MAX_SKILL_LEVEL = 99;
+
+/**
+ * Classic RuneScape-style 1–99 exponential XP curve:
+ * Fast, rewarding early levels (Lv. 1→15), steady mid-game climb (Lv. 15→60),
+ * and prestigious long-term mastery up to Lv. 99!
+ */
 export function skillXpForNextLevel(level: number): number {
-  return 60 + (level - 1) * 45;
+  const lv = Math.max(1, Math.min(MAX_SKILL_LEVEL - 1, Math.floor(level)));
+  return Math.max(83, Math.floor((lv + 300 * Math.pow(2, lv / 7)) / 4));
 }
 
 export function grantSkillXp(
@@ -204,16 +248,27 @@ export function grantSkillXp(
   xp: number,
   gain: number,
 ): { level: number; xp: number; leveledUp: boolean } {
-  let curLv = level;
+  let curLv = Math.max(1, Math.min(MAX_SKILL_LEVEL, level));
   let curXp = xp + gain;
   let leveledUp = false;
-  while (curLv < 20 && curXp >= skillXpForNextLevel(curLv)) {
+  while (curLv < MAX_SKILL_LEVEL && curXp >= skillXpForNextLevel(curLv)) {
     curXp -= skillXpForNextLevel(curLv);
     curLv += 1;
     leveledUp = true;
   }
+  if (curLv >= MAX_SKILL_LEVEL) {
+    curXp = 0;
+  }
   return { level: curLv, xp: curXp, leveledUp };
 }
+
+export const ORCHARD_FRUIT_IDS = [
+  'crisp_sunapple',
+  'blossom_peach',
+  'golden_pear',
+  'honeyed_sunfig',
+  'sovereign_starfruit',
+] as const;
 
 export const SHOP_ITEM_IDS = [
   'bind_core',

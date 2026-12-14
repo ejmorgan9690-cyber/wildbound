@@ -14,6 +14,7 @@ import {
 import {
   BAG_TIERS,
   ITEMS,
+  ORCHARD_FRUIT_IDS,
   SHOP_ITEM_IDS,
   getBagCapacity,
   getItemSellPrice,
@@ -115,6 +116,8 @@ export const PartyModal: React.FC<{
   onReorderMove: (partyIdx: number, fromIdx: number, toIdx: number) => void;
   onUseMedicine: (partyIdx: number, itemId: string) => void;
   onUseShard: (partyIdx: number, shardItemId: string) => void;
+  onEquipFruit?: (partyIdx: number, fruitItemId: string) => void;
+  onUnequipFruit?: (partyIdx: number) => void;
   onRelearnMove?: (partyIdx: number, moveId: string) => void;
   onRenameWildkin: (partyIdx: number, nickname: string) => void;
   onMoveToVault: (partyIdx: number) => void;
@@ -131,6 +134,8 @@ export const PartyModal: React.FC<{
   onReorderMove,
   onUseMedicine,
   onUseShard,
+  onEquipFruit,
+  onUnequipFruit,
   onRelearnMove,
   onRenameWildkin,
   onMoveToVault,
@@ -361,6 +366,68 @@ export const PartyModal: React.FC<{
                     );
                   })()}
                 </div>
+              </div>
+
+              {/* Held Orchard Fruit Slot (Auto-heals in battle without using a turn!) */}
+              <div className="rounded-xl bg-slate-950/75 border border-rose-400/30 p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-bold text-rose-200 flex items-center gap-1.5">
+                    <span>🍎 Held Orchard Fruit</span>
+                    {activeKin.heldItemId && ITEMS[activeKin.heldItemId] ? (
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-white text-[10px]">
+                        {ITEMS[activeKin.heldItemId].name} (+{ITEMS[activeKin.heldItemId].healAmount} HP)
+                      </span>
+                    ) : (
+                      <span className="text-slate-500 font-normal">None equipped</span>
+                    )}
+                  </div>
+                  {activeKin.heldItemId && onUnequipFruit && (
+                    <button
+                      type="button"
+                      onClick={() => onUnequipFruit(selectedIdx)}
+                      className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-slate-200 cursor-pointer"
+                    >
+                      Unequip
+                    </button>
+                  )}
+                </div>
+                {onEquipFruit && (() => {
+                  const ownedFruits = inventory.filter(
+                    (s) => s.quantity > 0 && ITEMS[s.itemId]?.category === 'fruit',
+                  );
+                  if (ownedFruits.length === 0) {
+                    return (
+                      <p className="text-[10px] text-slate-400">
+                        Visit the Blossom Orchard Fruit Stand to buy auto-healing Orchard Fruits!
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="flex flex-wrap gap-1.5">
+                      {ownedFruits.map((slot) => {
+                        const fruit = ITEMS[slot.itemId];
+                        const reqLv = fruit.minEquipLevel ?? 1;
+                        const locked = activeKin.level < reqLv;
+                        return (
+                          <button
+                            key={slot.itemId}
+                            type="button"
+                            disabled={locked}
+                            onClick={() => onEquipFruit(selectedIdx, slot.itemId)}
+                            title={
+                              locked
+                                ? `Requires Wildkin Lv.${reqLv}`
+                                : `Equip ${fruit.name} (Auto-heals +${fruit.healAmount} HP)`
+                            }
+                            className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-rose-950/70 disabled:opacity-40 border border-slate-700 hover:border-rose-400/60 text-[10px] font-bold text-slate-100 cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            {fruit.name} ({slot.quantity}){locked ? ` · Lv.${reqLv}` : ''}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-3 gap-1.5 text-center bg-slate-950/70 rounded-lg p-2">
@@ -719,7 +786,7 @@ export const CodexModal: React.FC<{
 export const ShopBagModal: React.FC<{
   open: boolean;
   onClose: () => void;
-  mode: 'bag' | 'shop' | 'bait_shop';
+  mode: 'bag' | 'shop' | 'bait_shop' | 'orchard_shop';
   gold: number;
   inventory: InventorySlot[];
   bagTier?: 1 | 2 | 3 | 4;
@@ -830,18 +897,22 @@ export const ShopBagModal: React.FC<{
         onClose();
       }}
       title={
-        mode === 'bait_shop'
-          ? 'BAIT & TACKLE SHOP'
-          : mode === 'shop'
-            ? 'OUTFITTER MART & BAG SMITH'
-            : `PACK · ${bagDef.name.toUpperCase()}`
+        mode === 'orchard_shop'
+          ? 'BLOSSOM ORCHARD FRUIT STAND'
+          : mode === 'bait_shop'
+            ? 'BAIT & TACKLE SHOP'
+            : mode === 'shop'
+              ? 'OUTFITTER MART & BAG SMITH'
+              : `PACK · ${bagDef.name.toUpperCase()}`
       }
       subtitle={
-        mode === 'bait_shop'
-          ? `Fishing Lv.${fishingLevel} · Stock specialized baits (Fish-only to 100% Wildkin) & unlock stronger fishing rods!`
-          : mode === 'shop'
-            ? 'Buy supplies, sell mined ores & fish for Gold, or upgrade your Pack for more inventory slots.'
-            : 'Use Tools, Medicine, or Shards directly from your pack. Tools don’t consume bag slots!'
+        mode === 'orchard_shop'
+          ? 'Fresh-picked Orchard Fruits! Equip them on your Wildkins in the Party screen to auto-heal in battle without spending a turn.'
+          : mode === 'bait_shop'
+            ? `Fishing Lv.${fishingLevel} · Stock specialized baits (Fish-only to 100% Wildkin) & unlock stronger fishing rods!`
+            : mode === 'shop'
+              ? 'Buy supplies, sell mined ores & fish for Gold, or upgrade your Pack for more inventory slots.'
+              : 'Use Tools, Medicine, or Shards directly from your pack. Tools don’t consume bag slots!'
       }
     >
       {/* Top Funds & Bag Slot Bar */}
@@ -919,7 +990,50 @@ export const ShopBagModal: React.FC<{
         </div>
       )}
 
-      {mode === 'shop' || mode === 'bait_shop' ? (
+      {mode === 'orchard_shop' ? (
+        <div className="space-y-2.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+            🍎 Fresh Orchard Held Fruits · Auto-Eat in Battle (Free Action)
+          </div>
+          {ORCHARD_FRUIT_IDS.map((fId) => {
+            const item = ITEMS[fId];
+            const owned = inventory.find((s) => s.itemId === fId)?.quantity ?? 0;
+            const bagFullForNew = owned === 0 && usedSlots >= bagCapacity;
+            const canAfford = gold >= item.price && !bagFullForNew;
+            const reqLv = item.minEquipLevel ?? 1;
+            const pct = Math.round((item.autoHealThreshold ?? 0.5) * 100);
+            return (
+              <div
+                key={fId}
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-rose-500/30"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                    <span className="font-bold text-sm text-white">{item.name}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">
+                      +{item.healAmount} HP at ≤{pct}%
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 border border-amber-400/40 text-amber-200">
+                      Equip Lv.{reqLv}+
+                    </span>
+                    <span className="text-[11px] text-slate-400">(Owned: {owned})</span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!canAfford}
+                  onClick={() => onBuy(fId)}
+                  className="px-3 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 disabled:opacity-40 text-white font-bold text-xs shrink-0 cursor-pointer"
+                >
+                  {bagFullForNew ? 'Pack Full' : `${item.price} G`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : mode === 'shop' || mode === 'bait_shop' ? (
         <div className="space-y-3">
           {mode === 'bait_shop' ? (
             <div className="grid grid-cols-2 gap-2">

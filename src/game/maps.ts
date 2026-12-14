@@ -1354,9 +1354,9 @@ function buildSunmeadowOrchard(): GameMapDef {
         spriteRow: 2,
         spriteId: 8,
         x: 12,
-        y: 11,
+        y: 12,
         facing: 'right',
-        wanderRadius: 2,
+        wanderRadius: 1,
         dialogue: [
           'Welcome to Sunmeadow Blossom Orchard! Elder Maeve is inside the north cottage right now—she’s terribly rattled after a red-cloaked stranger ran past the orchard shrine!',
         ],
@@ -1367,6 +1367,19 @@ function buildSunmeadowOrchard(): GameMapDef {
             'Thank you for protecting Blossom Orchard! Stop inside Elder Maeve’s cottage right north of the path—she’ll want to thank you personally!',
           ],
         },
+      },
+      {
+        id: 'orchard_merchant_pippin',
+        name: 'Orchardist Pippin',
+        role: 'merchant',
+        spriteRow: 4,
+        spriteId: 5,
+        x: 13,
+        y: 10,
+        facing: 'down',
+        dialogue: [
+          'Fresh-picked Sunapples, Blossom Peaches, and Golden Pears! Equip them on your Wildkins in your Party screen—they’ll eat them automatically in battle when low on HP!',
+        ],
       },
       {
         id: 'syndicate_ronan',

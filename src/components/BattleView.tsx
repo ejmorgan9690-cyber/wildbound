@@ -420,6 +420,33 @@ export const BattleView: React.FC<BattleViewProps> = ({
     setActiveMoveVfx(null);
   };
 
+  const triggerHeldFruitIfNeeded = async (
+    partyArr: WildkinInstance[],
+    pIdx: number,
+  ): Promise<WildkinInstance[]> => {
+    const kin = partyArr[pIdx];
+    if (!kin || kin.currentHp <= 0 || !kin.heldItemId) return partyArr;
+    const fruit = ITEMS[kin.heldItemId];
+    if (!fruit || fruit.category !== 'fruit' || !fruit.healAmount) return partyArr;
+    const threshold = Math.max(1, Math.floor(kin.maxHp * (fruit.autoHealThreshold ?? 0.5)));
+    if (kin.currentHp > threshold) return partyArr;
+
+    const updated = [...partyArr];
+    const healedKin = { ...kin };
+    const beforeHp = healedKin.currentHp;
+    healedKin.currentHp = Math.min(healedKin.maxHp, healedKin.currentHp + fruit.healAmount);
+    const actualHeal = healedKin.currentHp - beforeHp;
+    healedKin.heldItemId = undefined;
+    updated[pIdx] = healedKin;
+
+    sfx.heal();
+    setParty(updated);
+    setLogText(`✦ ${getDisplayName(healedKin)} automatically ate its ${fruit.name} and restored +${actualHeal} HP!`);
+    await showVfx('player', fruit.iconColor, `+${actualHeal} HP`);
+    await sleep(650);
+    return updated;
+  };
+
   const applyEndOfTurnStatus = async (
     currentParty: WildkinInstance[],
     pIdx: number,
@@ -438,6 +465,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
       setParty(nextParty);
       setLogText(`${getDisplayName(p)} took ${dmg} damage from being ${p.status}!`);
       await sleep(750);
+      const healedStatusParty = await triggerHeldFruitIfNeeded(nextParty, pIdx);
+      nextParty.splice(0, nextParty.length, ...healedStatusParty);
     }
 
     if (e.currentHp > 0 && (e.status === 'Scorched' || e.status === 'Toxified')) {
@@ -631,6 +660,13 @@ export const BattleView: React.FC<BattleViewProps> = ({
     } else if (res.isCrit) {
       setLogText(`A critical strike! (${res.damage} damage)`);
       await sleep(700);
+    }
+
+    // Auto-eat equipped Orchard Held Fruit when HP drops to threshold (zero turn cost!)
+    if (side === 'enemy' && defender.currentHp > 0) {
+      const healedParty = await triggerHeldFruitIfNeeded(nextParty, pIdx);
+      nextParty.splice(0, nextParty.length, ...healedParty);
+      Object.assign(defender, nextParty[pIdx]);
     }
 
     if (defender.currentHp > 0 && move.statusEffect && defender.status === 'None' && Math.random() < move.statusEffect.chance) {

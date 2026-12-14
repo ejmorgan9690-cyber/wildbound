@@ -1,9 +1,9 @@
 import type { CaughtFish, InventorySlot, MapId } from './types';
 
 export interface FishingRodStats {
-  id: 'reed_rod' | 'willow_rod' | 'silverstream_rod' | 'tidecaller_rod';
+  id: 'reed_rod' | 'willow_rod' | 'silverstream_rod' | 'tidecaller_rod' | 'grandmaster_rod';
   name: string;
-  tier: 1 | 2 | 3 | 4;
+  tier: 1 | 2 | 3 | 4 | 5;
   minFishingLevel: number;
   price: number;
   /** Catch-zone width multiplier in the reel-in minigame (wider = easier & calmer!) */
@@ -31,7 +31,7 @@ export const FISHING_ROD_TIERS: FishingRodStats[] = [
     id: 'willow_rod',
     name: 'Willow Angler Rod',
     tier: 2,
-    minFishingLevel: 2,
+    minFishingLevel: 15,
     price: 280,
     zoneWidthBonus: 0.18,
     reelSpeedMult: 1.15,
@@ -42,9 +42,9 @@ export const FISHING_ROD_TIERS: FishingRodStats[] = [
     id: 'silverstream_rod',
     name: 'Silverstream Rod',
     tier: 3,
-    minFishingLevel: 4,
-    price: 750,
-    zoneWidthBonus: 0.32,
+    minFishingLevel: 35,
+    price: 950,
+    zoneWidthBonus: 0.3,
     reelSpeedMult: 1.32,
     rarityBoost: 0.3,
     accentHex: '#60a5fa',
@@ -53,12 +53,23 @@ export const FISHING_ROD_TIERS: FishingRodStats[] = [
     id: 'tidecaller_rod',
     name: 'Sovereign Tidecaller Rod',
     tier: 4,
-    minFishingLevel: 6,
-    price: 1800,
-    zoneWidthBonus: 0.48,
-    reelSpeedMult: 1.5,
-    rarityBoost: 0.5,
+    minFishingLevel: 60,
+    price: 2400,
+    zoneWidthBonus: 0.42,
+    reelSpeedMult: 1.48,
+    rarityBoost: 0.48,
     accentHex: '#a855f7',
+  },
+  {
+    id: 'grandmaster_rod',
+    name: 'Grandmaster Aether Rod',
+    tier: 5,
+    minFishingLevel: 80,
+    price: 4800,
+    zoneWidthBonus: 0.55,
+    reelSpeedMult: 1.65,
+    rarityBoost: 0.7,
+    accentHex: '#fbbf24',
   },
 ];
 
@@ -123,7 +134,8 @@ export function hasAnyFishingRod(inventory: InventorySlot[]): boolean {
       (s.itemId === 'reed_rod' ||
         s.itemId === 'willow_rod' ||
         s.itemId === 'silverstream_rod' ||
-        s.itemId === 'tidecaller_rod'),
+        s.itemId === 'tidecaller_rod' ||
+        s.itemId === 'grandmaster_rod'),
   );
 }
 
