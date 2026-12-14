@@ -3505,7 +3505,7 @@ function buildBogveilMarsh(): GameMapDef {
   fillRect(g, 31, 26, 5, 1, TILES.WALL_WIN);
   g[26][32] = TILES.DOOR;
   g[26][33] = TILES.DOOR;
-  fillRect(g, 31, 27, 5, 2, TILES.BRIDGE);
+  fillRect(g, 29, 27, 7, 2, TILES.BRIDGE); // Connects porch boardwalk cleanly to western marsh shore!
 
   // Moody marsh reed encounter islands
   carveOrganicBlob(g, 6.5, 25, 3.6, 3.8, TILES.TALL_GRASS_A, 10.6, marshOnly);
@@ -4623,7 +4623,7 @@ function buildTaliaCottage(): GameMapDef {
         ],
         giftItem: {
           id: 'talia_bakery_tonic',
-          itemId: 'healing_tonic',
+          itemId: 'herb_tonic',
           quantity: 1,
           introLines: [
             'Wait—are you heading out onto Dewdrop Trail? Here, Mom told me to share a warm Meadow Tonic with any new Wildbound!',
@@ -4713,7 +4713,7 @@ function buildOrchardCottage(): GameMapDef {
         ],
         giftItem: {
           id: 'hazel_orchard_tonic',
-          itemId: 'healing_tonic',
+          itemId: 'herb_tonic',
           quantity: 2,
           introLines: [
             'Welcome into our cottage, Wayfarer! I just bottled a fresh batch of Sunleaf Tonics from the orchard petals—please take two for the road!',

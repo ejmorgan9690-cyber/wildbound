@@ -199,11 +199,20 @@ export class OverworldScene extends Phaser.Scene {
   private trainerRematchReadyAt = new Map<string, number>();
   /** Short per-trainer sight cooldown (epoch ms) so passing a trainer doesn't spam-roll every tile */
   private trainerSightCooldownUntil = new Map<string, number>();
-  private sanctuaryReturnTarget: { mapId: MapId; tileX: number; tileY: number } = {
-    mapId: 'sunmeadow_village',
-    tileX: 18,
-    tileY: 8,
-  };
+  private sanctuaryReturnTarget: { mapId: MapId; tileX: number; tileY: number } = (() => {
+    try {
+      const raw = typeof window !== 'undefined' ? window.localStorage.getItem('wildbound_return_target') : null;
+      if (raw) {
+        const parsed = JSON.parse(raw) as { mapId?: MapId; tileX?: number; tileY?: number };
+        if (parsed.mapId && MAPS[parsed.mapId] && typeof parsed.tileX === 'number' && typeof parsed.tileY === 'number') {
+          return { mapId: parsed.mapId, tileX: parsed.tileX, tileY: parsed.tileY };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { mapId: 'sunmeadow_village' as MapId, tileX: 18, tileY: 8 };
+  })();
   private stepCount = 0;
 
   // OSRS-style click/tap-to-move & click-to-interact state
@@ -6904,6 +6913,11 @@ export class OverworldScene extends Phaser.Scene {
         !this.mapDef.isInterior
       ) {
         this.sanctuaryReturnTarget = { mapId: this.mapDef.id, tileX: x, tileY: y + 1 };
+        try {
+          window.localStorage.setItem('wildbound_return_target', JSON.stringify(this.sanctuaryReturnTarget));
+        } catch {
+          // ignore
+        }
       }
       if (
         this.mapDef.id === 'sanctuary_lodge' ||
