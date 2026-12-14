@@ -1330,7 +1330,7 @@ function buildSunmeadowOrchard(): GameMapDef {
     1.35,
     TILES.DIRT,
   );
-  carveOrganicBlob(g, 13, 12, 3.2, 2.3, TILES.COBBLE, 4.2);
+  carveOrganicBlob(g, 13, 12, 4.1, 2.8, TILES.COBBLE, 4.2);
 
   // Winding lane NW to Elder Maeve's Farmhouse
   carveWindingPath(
@@ -1469,9 +1469,9 @@ function buildSunmeadowOrchard(): GameMapDef {
         role: 'villager',
         spriteRow: 2,
         spriteId: 8,
-        x: 11,
-        y: 12,
-        facing: 'right',
+        x: 15,
+        y: 11,
+        facing: 'left',
         wanderRadius: 1,
         dialogue: [
           'Welcome across the river to Blossom Orchard! Elder Maeve is inside the northwest farmhouse right now—she’s terribly rattled after a red-cloaked stranger ran past the orchard groves!',
@@ -1503,9 +1503,9 @@ function buildSunmeadowOrchard(): GameMapDef {
         role: 'merchant',
         spriteRow: 2,
         spriteId: 7,
-        x: 16,
+        x: 10,
         y: 12,
-        facing: 'left',
+        facing: 'right',
         dialogue: [
           'Welcome to my Mushroom Stand! Equip a rare Woodland Mushroom on your Wildkin before a tough fight—they’ll eat it at battle start for a whole-battle Speed, Defense, Attack, or Crit boost!',
           'You can also sell any wild mushrooms you forage in shady woodland corners right here for Gold!',

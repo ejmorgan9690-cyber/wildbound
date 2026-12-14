@@ -2950,7 +2950,7 @@ export class OverworldScene extends Phaser.Scene {
         this.addChimneySmoke(10.81, 14.36);
       }
 
-      // Hand-Painted Young Growing Orchard Tree Sapling Nurseries tucked beside the cottages!
+      // Hand-Painted Young Growing Orchard Tree Saplings (non-clickable — still growing across the orchard plots!)
       if (this.textures.exists('prop_orchard_sapling')) {
         const saplingRows: Array<[number, number]> = [
           // Nursery Yard between Farmhouse & Sapling Keeper's Cottage
@@ -2958,10 +2958,19 @@ export class OverworldScene extends Phaser.Scene {
           [14.6, 4.0],
           [13.5, 5.2],
           [14.6, 5.2],
-          // Nursery Pocket west of the Cider House
+          // West Headland Growing Orchard Plots (mix of young saplings maturing between the few mature trees!)
+          [3.5, 6.8],
+          [5.2, 6.8],
+          [3.5, 11.8],
+          [5.3, 12.1],
+          [3.4, 13.8],
           [5.4, 16.6],
           [6.4, 16.6],
+          // East Riverbank Growing Saplings
+          [24.8, 7.6],
+          [24.8, 16.4],
           // Southern Sapling Bed overlooking the river mouth
+          [10.4, 20.4],
           [15.0, 19.6],
           [16.2, 19.6],
         ];
@@ -2982,30 +2991,30 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // Central Orchard Harvest Courtyard (Straight South-Facing Fruit Stand, Cider Barrels, Stone Well & Bench)
+      // Spacious Central Orchard Market Square (Open bridge entrance on the east!)
       this.track(
         this.add
-          .image(13.5 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.72)
+          .image(13.2 * TILE_SIZE, 12.2 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.86)
           .setAlpha(0.68)
           .setDepth(4),
       );
       if (this.textures.exists('prop_orchard_stand')) {
-        // North side of Central Market Square: Orchardist Pippin's Fruit Stand (Pippin stands cleanly behind the counter!)
+        // North side of Market Square: Pippin's Fruit Stand behind him so Pippin stands cleanly out in front at (13, 10)!
         this.track(
           this.add
-            .image(13.5 * TILE_SIZE, 10.65 * TILE_SIZE, 'prop_orchard_stand')
+            .image(13.5 * TILE_SIZE, 10.05 * TILE_SIZE, 'prop_orchard_stand')
             .setOrigin(0.5, 0.9)
             .setDisplaySize(86, 68)
-            .setDepth(100 + 10 * 10 + 6),
+            .setDepth(100 + 9 * 10 + 2),
         );
         this.blockedPropTiles.add('13,9');
         this.blockedPropTiles.add('14,9');
       }
       if (this.textures.exists('prop_bakery_barrels')) {
         for (const [bx, by, blockKey] of [
-          [11.0, 10.3, '11,10'],
-          [15.8, 10.3, '15,10'],
+          [11.3, 9.9, '11,9'],
+          [15.6, 9.9, '15,9'],
           [6.4, 17.5, '6,17'],
         ] as const) {
           this.track(
@@ -3030,58 +3039,50 @@ export class OverworldScene extends Phaser.Scene {
       if (this.textures.exists('prop_stone_well')) {
         this.track(
           this.add
-            .image(10.8 * TILE_SIZE, 13.7 * TILE_SIZE, 'prop_stone_well')
+            .image(16.6 * TILE_SIZE, 10.4 * TILE_SIZE, 'prop_stone_well')
             .setOrigin(0.5, 0.88)
             .setDisplaySize(44, 48)
-            .setDepth(100 + 13 * 10 + 2),
+            .setDepth(100 + 10 * 10 + 2),
         );
-        this.blockedPropTiles.add('10,13');
+        this.blockedPropTiles.add('16,10');
       }
-      // East side of Central Market Square: Mycologist Fern's 3/4 Front-Left Mushroom Stall facing INTO the plaza!
+      // West side of Market Square: Mycologist Fern's 3/4 Front-Right Mushroom Stall (Fern stands cleanly out in front at (10, 12)!)
       const mushStandKey = this.textures.exists('prop_mushroom_stand_3q_left')
         ? 'prop_mushroom_stand_3q_left'
         : 'prop_mushroom_stand';
       if (this.textures.exists(mushStandKey)) {
         this.track(
           this.add
-            .image(16.55 * TILE_SIZE, 12.8 * TILE_SIZE, mushStandKey)
+            .image(8.9 * TILE_SIZE, 12.6 * TILE_SIZE, mushStandKey)
             .setOrigin(0.5, 0.9)
-            .setDisplaySize(90, 78)
-            .setDepth(100 + 12 * 10 + 6),
+            .setFlipX(mushStandKey === 'prop_mushroom_stand_3q_left')
+            .setDisplaySize(88, 76)
+            .setDepth(100 + 11 * 10 + 2),
         );
-        this.blockedPropTiles.add('16,11');
-        this.blockedPropTiles.add('17,12');
+        this.blockedPropTiles.add('8,11');
+        this.blockedPropTiles.add('9,11');
+        this.blockedPropTiles.add('8,12');
+        this.blockedPropTiles.add('9,12');
       }
-      // Sittable Market Courtyard Bench cleanly framing the south edge of the plaza!
-      this.placeSolidBench(13.2, 14.3, 0.76);
+      // Sittable Market Courtyard Bench cleanly framing the south edge of the spacious plaza!
+      this.placeSolidBench(13.2, 14.8, 0.76);
 
-      // 5 Distinct Hand-Painted Fruit Tree Species across Blossom Orchard (20 harvestable trees with long per-tree cooldowns!)
+      // Curated Mature Fruit Trees: 4 basic Sunapple Trees + 1 rare specimen of each higher fruit scattered across Blossom Orchard!
       const mulchGfx = this.track(this.add.graphics().setDepth(3));
       const orchardRows: Array<[number, number, number, FruitTreeKind]> = [
-        // Sweeping West Coastal Blossom Headland (Blossom Peach Lv.10 + crowning Starfruit Tree Lv.70 + Sunapples Lv.1)
-        [3.4, 4.6, 0.88, 'peach'],
+        // 4 Mature Sunapple Trees (Lv. 1) scattered across the orchard groves
         [5.4, 4.2, 0.86, 'sunapple'],
-        [7.0, 4.6, 0.84, 'sunapple'],
-        [3.3, 6.8, 0.9, 'peach'],
-        [3.3, 9.2, 0.92, 'starfruit'], // Rare crowning Starfruit Tree on the scenic coastal overlook!
         [5.2, 9.8, 0.84, 'sunapple'],
-        [3.3, 11.6, 0.9, 'peach'],
-        [5.3, 12.1, 0.84, 'sunapple'],
-        [3.2, 13.6, 0.86, 'peach'],
-        [3.6, 17.2, 0.88, 'peach'],
-        // Northern Riverbank & Farmhouse Grove (Honeyed Sunfig Lv.45 + Golden Pear Lv.25)
-        [13.8, 3.0, 0.86, 'sunfig'],
-        [19.4, 3.6, 0.86, 'sunfig'],
-        [20.0, 5.5, 0.84, 'pear'],
-        // East Bank of the Orchard River (Sunapples & Golden Pears greeting you across the bridge!)
-        [24.8, 5.0, 0.88, 'pear'],
-        [24.8, 7.6, 0.88, 'sunapple'],
-        [24.8, 16.4, 0.88, 'sunapple'],
-        [24.8, 19.0, 0.88, 'pear'],
-        // Southern Orchard Grove near the Cider House (Sunapples for Bramwell's intro quest + Blossom Peach!)
         [7.6, 20.4, 0.88, 'sunapple'],
-        [10.4, 20.6, 0.86, 'sunapple'],
-        [17.2, 19.4, 0.88, 'peach'],
+        [24.8, 19.0, 0.88, 'sunapple'],
+        // 1 Blossom Peach Tree (Lv. 10) on the western headland
+        [3.4, 17.2, 0.9, 'peach'],
+        // 1 Golden Pear Tree (Lv. 25) overlooking the eastern river bank
+        [24.8, 5.0, 0.88, 'pear'],
+        // 1 Honeyed Sunfig Tree (Lv. 45) on the sunny northern terrace
+        [19.4, 3.6, 0.86, 'sunfig'],
+        // 1 Sovereign Starfruit Tree (Lv. 70) crowning the western coastal cliff overlook
+        [3.3, 9.2, 0.92, 'starfruit'],
       ];
       for (const [bx, by, sc, kind] of orchardRows) {
         // Soft dark canopy ground shadow + warm mulched tree ring
