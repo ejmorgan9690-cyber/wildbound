@@ -368,8 +368,8 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('player_sit_down', '/sprites/player-sit-down.png?v=s1');
     this.load.image('player_sit_right', '/sprites/player-sit-right.png?v=s1');
     for (const st of ['bramblet', 'blazeling', 'finspark']) {
-      this.load.image(`kin_${st}_sit_down`, `/sprites/${st}-sit-down.png?v=s1`);
-      this.load.image(`kin_${st}_sit_right`, `/sprites/${st}-sit-right.png?v=s1`);
+      this.load.image(`kin_${st}_sit_down`, `/sprites/${st}-sit-down.png?v=s2`);
+      this.load.image(`kin_${st}_sit_right`, `/sprites/${st}-sit-right.png?v=s2`);
     }
     this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
     this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
@@ -5863,7 +5863,7 @@ export class OverworldScene extends Phaser.Scene {
       bench.facing === 'north'
         ? bench.worldY - 2
         : bench.facing === 'east' || bench.facing === 'west'
-          ? bench.worldY - 18
+          ? bench.worldY - 22
           : bench.worldY + 8;
     const playerSeatX =
       bench.facing === 'east'
@@ -5922,15 +5922,15 @@ export class OverworldScene extends Phaser.Scene {
       const fs = this.followerSprite;
       const petSeatX =
         bench.facing === 'east'
-          ? bench.worldX + 2
+          ? bench.worldX + 3
           : bench.facing === 'west'
-            ? bench.worldX - 2
+            ? bench.worldX - 3
             : bench.facing === 'north'
               ? bench.worldX + 14
               : bench.worldX + 12;
       const petSeatY =
         bench.facing === 'east' || bench.facing === 'west'
-          ? bench.worldY - 12
+          ? bench.worldY - 18
           : bench.facing === 'north'
             ? bench.worldY - 8
             : bench.worldY - 3;
@@ -5965,7 +5965,7 @@ export class OverworldScene extends Phaser.Scene {
               fs.setTexture(sitDownKey).setFlipX(false).setDisplaySize(24, 32);
             } else if ((bench.facing === 'east' || bench.facing === 'west') && this.textures.exists(sitSideKey)) {
               fs.anims.stop();
-              fs.setTexture(sitSideKey).setFlipX(bench.facing === 'west').setDisplaySize(30, 31);
+              fs.setTexture(sitSideKey).setFlipX(bench.facing === 'west').setDisplaySize(26, 27);
             }
           }
           // Tiny joyful heart sparkle above your seated Wildkin!
