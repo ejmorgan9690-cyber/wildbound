@@ -1182,7 +1182,10 @@ export class OverworldScene extends Phaser.Scene {
       }
       const clickTx = Math.floor(pointer.worldX / TILE_SIZE);
       const clickTy = Math.floor(pointer.worldY / TILE_SIZE);
-      if (!this.findInteractableAt(clickTx, clickTy)) {
+      const hitDoor =
+        this.mapDef.grid[clickTy]?.[clickTx] === TILES.DOOR ||
+        this.mapDef.grid[clickTy + 1]?.[clickTx] === TILES.DOOR;
+      if (!hitDoor && !this.findInteractableAt(clickTx, clickTy, pointer.worldX, pointer.worldY)) {
         this.isPointerHeld = true;
         this.pointerHoldStartTime = this.time.now;
         this.heldPointerScreenX = pointer.x;
@@ -1204,7 +1207,10 @@ export class OverworldScene extends Phaser.Scene {
       if (this.bridgeState.paused || !this.mapDef || !this.game.canvas) return;
       const tx = Math.floor(pointer.worldX / TILE_SIZE);
       const ty = Math.floor(pointer.worldY / TILE_SIZE);
-      const target = this.findInteractableAt(tx, ty);
+      const hoverDoor =
+        this.mapDef.grid[ty]?.[tx] === TILES.DOOR ||
+        this.mapDef.grid[ty + 1]?.[tx] === TILES.DOOR;
+      const target = hoverDoor || this.findInteractableAt(tx, ty, pointer.worldX, pointer.worldY);
       this.game.canvas.style.cursor = target ? 'pointer' : 'default';
     });
 
@@ -1255,13 +1261,49 @@ export class OverworldScene extends Phaser.Scene {
     });
   }
 
-  private findInteractableAt(tx: number, ty: number): { x: number; y: number } | null {
+  private findInteractableAt(
+    tx: number,
+    ty: number,
+    worldX?: number,
+    worldY?: number,
+  ): { x: number; y: number } | null {
     if (!this.mapDef) return null;
     // Check exact tile first, then tile below (because 32x48 NPC sprites extend 1 tile upward!)
     const checkNpc = (x: number, y: number) =>
       this.npcSprites.some((e) => e.tileX === x && e.tileY === y);
     if (checkNpc(tx, ty)) return { x: tx, y: ty };
     if (checkNpc(tx, ty + 1)) return { x: tx, y: ty + 1 };
+
+    // Check interactive harvestable fruit/blossom trees by their visual canopy & trunk bounds!
+    if (worldX !== undefined && worldY !== undefined && this.harvestableTrees.length > 0) {
+      let bestTree: { tileX: number; tileY: number; distSq: number } | null = null;
+      for (const tree of this.harvestableTrees) {
+        if (!tree.img.active) continue;
+        const b = tree.img.getBounds();
+        // Slightly inset outer transparent margin so clicking the center/canopy/trunk feels exact
+        const padX = b.width * 0.14;
+        const padTop = b.height * 0.1;
+        if (
+          worldX >= b.x + padX &&
+          worldX <= b.right - padX &&
+          worldY >= b.y + padTop &&
+          worldY <= b.bottom
+        ) {
+          const cx = b.centerX;
+          const cy = b.centerY;
+          const d = (worldX - cx) ** 2 + (worldY - cy) ** 2;
+          if (!bestTree || d < bestTree.distSq) {
+            bestTree = { tileX: tree.tileX, tileY: tree.tileY, distSq: d };
+          }
+        }
+      }
+      if (bestTree) return { x: bestTree.tileX, y: bestTree.tileY };
+    } else if (this.harvestableTrees.length > 0) {
+      const hitTree = this.harvestableTrees.find(
+        (t) => t.tileX === tx && (t.tileY === ty || t.tileY === ty + 1),
+      );
+      if (hitTree) return { x: hitTree.tileX, y: hitTree.tileY };
+    }
 
     const checkMythic = (x: number, y: number) =>
       !!this.mapDef.mythics?.some(
@@ -1378,8 +1420,25 @@ export class OverworldScene extends Phaser.Scene {
     const ty = Math.floor(worldY / TILE_SIZE);
     if (tx < 0 || ty < 0 || tx >= this.mapDef.width || ty >= this.mapDef.height) return;
 
-    // 1. Clicked an NPC, Mythic Shrine, Pickup, Sign, or Interactive Object?
-    const interactTarget = this.findInteractableAt(tx, ty);
+    // 0. Clicked directly on a building's wooden doorway (bottom threshold OR upper half of the door)?
+    const directDoor =
+      this.mapDef.grid[ty]?.[tx] === TILES.DOOR
+        ? { x: tx, y: ty }
+        : this.mapDef.grid[ty + 1]?.[tx] === TILES.DOOR
+          ? { x: tx, y: ty + 1 }
+          : null;
+    if (directDoor && this.canWalkToSilent(directDoor.x, directDoor.y)) {
+      const path = this.findPath(this.playerTileX, this.playerTileY, directDoor.x, directDoor.y);
+      if (path && path.length > 0) {
+        this.walkPath = path;
+        this.pendingInteractTarget = null;
+        this.spawnClickMarker(directDoor.x, directDoor.y, 0x38bdf8);
+      }
+      return;
+    }
+
+    // 1. Clicked an NPC, Harvestable Tree, Mythic Shrine, Pickup, Sign, or Interactive Object?
+    const interactTarget = this.findInteractableAt(tx, ty, worldX, worldY);
     if (interactTarget) {
       const dist = Math.abs(interactTarget.x - this.playerTileX) + Math.abs(interactTarget.y - this.playerTileY);
       if (dist === 1 && !this.isMoving) {
@@ -2739,59 +2798,59 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'sunmeadow_orchard') {
-      // 2.5D Three-Quarter Mid-Level Prototype: 3 Varied Staggered Hamlet Buildings with soft grounded shadows!
+      // 2.5D Three-Quarter Mid-Level Prototype: 3 Varied Staggered Hamlet Buildings with doors aligned 1:1 to their warps!
       // 1) NW Ridge: Hazel & Elder Maeve's Orchard Farmhouse (front-facing cottage, doors at x=10..11, y=5 -> orchard_cottage)
       this.track(
         this.add
-          .ellipse(10.8 * TILE_SIZE + 6, 6.0 * TILE_SIZE - 4, 168, 42, 0x091c10, 0.34)
+          .ellipse(11.0 * TILE_SIZE + 4, 6.0 * TILE_SIZE - 4, 168, 42, 0x091c10, 0.34)
           .setDepth(6),
       );
       this.track(
         this.add
-          .image(10.8 * TILE_SIZE, 6.12 * TILE_SIZE, 'prop_cottage')
+          .image(11.0 * TILE_SIZE, 6.12 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setScale(1.06)
           .setDepth(100 + 5 * 10 + 1),
       );
-      this.addChimneySmoke(12.16, 2.2);
+      this.addChimneySmoke(12.36, 2.2);
 
-      // 2) Mid-East Riverbank: Sapling Keeper's Cottage (3/4 angled front-left cottage, door at x=17, y=8 -> orchard_grower_cottage)
+      // 2) Mid-East Riverbank: Sapling Keeper's Cottage (3/4 front-left door aligned squarely over warp tile x=16, y=8!)
       this.track(
         this.add
-          .ellipse(17.7 * TILE_SIZE + 6, 9.05 * TILE_SIZE - 4, 174, 48, 0x091c10, 0.36)
+          .ellipse(17.55 * TILE_SIZE + 4, 9.05 * TILE_SIZE - 4, 174, 48, 0x091c10, 0.36)
           .setDepth(6),
       );
       const growerKey = this.textures.exists('prop_cottage_3q_left') ? 'prop_cottage_3q_left' : 'prop_cottage';
       const growerImg = this.track(
         this.add
-          .image(17.85 * TILE_SIZE, 9.25 * TILE_SIZE, growerKey)
+          .image(17.55 * TILE_SIZE, 9.18 * TILE_SIZE, growerKey)
           .setOrigin(0.5, 0.94)
           .setDepth(100 + 8 * 10 + 1),
       );
       if (growerKey === 'prop_cottage_3q_left') {
         growerImg.setDisplaySize(176, 168);
-        this.addChimneySmoke(17.2, 4.4);
+        this.addChimneySmoke(16.9, 4.35);
       } else {
         growerImg.setTint(0xe3f7e8);
         this.addChimneySmoke(18.81, 5.36);
       }
 
-      // 3) SW Grove: The Orchard Cider House (3/4 angled front-right Cider House with apple emblem & barrel shed, door at x=9, y=17)
+      // 3) SW Grove: The Orchard Cider House (3/4 front-right door aligned squarely over warp tile x=10, y=17!)
       this.track(
         this.add
-          .ellipse(9.2 * TILE_SIZE + 4, 18.05 * TILE_SIZE - 4, 180, 50, 0x091c10, 0.36)
+          .ellipse(9.25 * TILE_SIZE + 4, 18.05 * TILE_SIZE - 4, 180, 50, 0x091c10, 0.36)
           .setDepth(6),
       );
       const ciderKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
       const ciderImg = this.track(
         this.add
-          .image(9.05 * TILE_SIZE, 18.25 * TILE_SIZE, ciderKey)
+          .image(9.25 * TILE_SIZE, 18.18 * TILE_SIZE, ciderKey)
           .setOrigin(0.5, 0.94)
           .setDepth(100 + 17 * 10 + 1),
       );
       if (ciderKey === 'prop_cottage_3q_right') {
         ciderImg.setDisplaySize(184, 179);
-        this.addChimneySmoke(8.15, 13.05);
+        this.addChimneySmoke(8.35, 13.0);
       } else {
         ciderImg.setTint(0xffe7c2);
         this.addChimneySmoke(10.81, 14.36);
@@ -5244,18 +5303,9 @@ export class OverworldScene extends Phaser.Scene {
       this.blockedPropTiles.add(`${trunkX},${trunkY}`);
     }
     // Register as an interactive harvestable fruit/blossom tree!
+    // Click anywhere on the canopy or trunk -> handleWorldClick automatically pathfinds to the trunk & shakes it!
     const treeEntry = { tileX: trunkX, tileY: trunkY, img, cooldownUntil: 0 };
     this.harvestableTrees.push(treeEntry);
-    img.setInteractive({ useHandCursor: true });
-    img.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.button !== 0) return;
-      if (this.bridgeState.paused || this.isMoving || this.isWarping || this.isBusyFieldAction) return;
-      const dist = Math.abs(this.playerTileX - trunkX) + Math.abs(this.playerTileY - trunkY);
-      if (dist <= 2) {
-        this.faceToward(trunkX, trunkY);
-        this.shakeAndHarvestTree(treeEntry);
-      }
-    });
   }
 
   private shakeAndHarvestTree(tree: {

@@ -1419,17 +1419,17 @@ function buildSunmeadowOrchard(): GameMapDef {
   g[5][11] = TILES.DOOR;
   fillRect(g, 9, 6, 3, 1, TILES.DIRT);
 
-  // 2) Mid-East Riverbank: Sapling Keeper's Cottage (door at x=17, y=8 -> orchard_grower_cottage)
+  // 2) Mid-East Riverbank: Sapling Keeper's Cottage (3/4 front-left door at x=16, y=8 -> orchard_grower_cottage)
   fillRect(g, 15, 6, 5, 2, TILES.ROOF_GREEN);
   fillRect(g, 15, 8, 5, 1, TILES.WALL_WIN);
-  g[8][17] = TILES.DOOR;
-  fillRect(g, 16, 9, 3, 1, TILES.DIRT);
+  g[8][16] = TILES.DOOR;
+  fillRect(g, 15, 9, 3, 1, TILES.DIRT);
 
-  // 3) SW Grove: The Orchard Cider House (door at x=9, y=17 -> orchard_cider_house)
+  // 3) SW Grove: The Orchard Cider House (3/4 front-right door at x=10, y=17 -> orchard_cider_house)
   fillRect(g, 7, 15, 5, 2, TILES.ROOF_RED);
   fillRect(g, 7, 17, 5, 1, TILES.WALL_WIN);
-  g[17][9] = TILES.DOOR;
-  fillRect(g, 8, 18, 3, 1, TILES.DIRT);
+  g[17][10] = TILES.DOOR;
+  fillRect(g, 9, 18, 3, 1, TILES.DIRT);
 
   // Rustic wooden bridgehead railings, wildflowers & welcome sign
   g[10][24] = TILES.SIGN;
@@ -1459,8 +1459,8 @@ function buildSunmeadowOrchard(): GameMapDef {
       { x: 27, y: 13, targetMap: 'route_1', targetX: 2, targetY: 23, targetFacing: 'right' },
       { x: 10, y: 5, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 5, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 17, y: 8, targetMap: 'orchard_grower_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 9, y: 17, targetMap: 'orchard_cider_house', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 16, y: 8, targetMap: 'orchard_grower_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 10, y: 17, targetMap: 'orchard_cider_house', targetX: 6, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -1649,7 +1649,7 @@ function buildOrchardCiderHouse(): GameMapDef {
     subtitle: 'Blossom Orchard · Pressing Barn & Cellar',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_orchard',
-    returnX: 9,
+    returnX: 10,
     returnY: 18,
     npcs: [
       {
@@ -1701,7 +1701,7 @@ function buildOrchardGrowerCottage(): GameMapDef {
     subtitle: 'Blossom Orchard · Tree Nursery Home',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_orchard',
-    returnX: 17,
+    returnX: 16,
     returnY: 9,
     npcs: [
       {
