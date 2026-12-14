@@ -58,7 +58,10 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     hasHealing: true,
     hasLab: true,
     landmarks: ['Wildbound Guildhall', 'Sanctuary Lodge', 'Outfitter Shop', 'Home Cottage'],
-    connections: [{ dir: 'N', to: 'route_1' }],
+    connections: [
+      { dir: 'W', to: 'sunmeadow_orchard' },
+      { dir: 'E', to: 'route_1' },
+    ],
   },
   {
     id: 'sunmeadow_orchard',
@@ -68,8 +71,8 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     biome: 'meadow',
     ax: 0.106,
     ay: 0.635,
-    landmarks: ['Orchard Cottage', 'Sakura Groves'],
-    connections: [{ dir: 'E', to: 'route_1' }],
+    landmarks: ['Orchard Cider House', 'Market Square', 'Fruit Groves'],
+    connections: [{ dir: 'E', to: 'sunmeadow_village' }],
   },
   {
     id: 'route_1',
@@ -81,10 +84,9 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     ay: 0.635,
     landmarks: ['Dewdrop Stone Bridge', 'Sunlit Meadows'],
     connections: [
-      { dir: 'S', to: 'sunmeadow_village' },
-      { dir: 'N', to: 'sunlit_clearing' },
-      { dir: 'W', to: 'sunmeadow_orchard' },
-      { dir: 'E', to: 'dewdrop_brook' },
+      { dir: 'W', to: 'sunmeadow_village' },
+      { dir: 'N', to: 'dewdrop_brook' },
+      { dir: 'E', to: 'sunlit_clearing' },
     ],
   },
   {
@@ -96,7 +98,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     ax: 0.248,
     ay: 0.555,
     landmarks: ['Angler Finn’s Cabin', 'River Crossing'],
-    connections: [{ dir: 'W', to: 'route_1' }],
+    connections: [{ dir: 'S', to: 'route_1' }],
   },
   {
     id: 'sunlit_clearing',
@@ -111,7 +113,7 @@ export const SOLARA_WORLD_NODES: WorldMapNode[] = [
     hasWaystone: true,
     landmarks: ['Ancient Waystone Ruins', 'Ranger Outpost'],
     connections: [
-      { dir: 'S', to: 'route_1' },
+      { dir: 'W', to: 'route_1' },
       { dir: 'N', to: 'whispering_woods' },
       { dir: 'W', to: 'glimmer_cavern' },
       { dir: 'E', to: 'elder_grove' },

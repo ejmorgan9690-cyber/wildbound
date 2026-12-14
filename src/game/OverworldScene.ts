@@ -2534,14 +2534,6 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 24 * 10 + 1),
       );
 
-      // Ornate Crimson Route 1 Archway Gate at North Exit (like PokeNexus Image 3!)
-      this.track(
-        this.add
-          .image(13 * TILE_SIZE, 2.3 * TILE_SIZE, 'prop_archway')
-          .setOrigin(0.5, 0.85)
-          .setDepth(100 + 2 * 10 + 6),
-      );
-
       // Sakura Cherry Blossom Trees framing the village buildings & new residential lanes!
       const blossoms: Array<[number, number]> = [
         [3.1, 8.8],

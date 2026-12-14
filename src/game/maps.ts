@@ -333,8 +333,9 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 0, 0, 2, h, TILES.TREE);
   fillRect(g, w - 2, 0, 2, h, TILES.TREE);
 
-  // North exit road to Route 1!
-  fillRect(g, 11, 0, 4, 2, TILES.DIRT);
+  // West exit road to Blossom Orchard (x=0..4, y=10..12) & East exit road to Route 1: Dewdrop Trail (x=31..35, y=10..12)!
+  fillRect(g, 0, 10, 5, 3, TILES.DIRT);
+  fillRect(g, 31, 10, 5, 3, TILES.DIRT);
 
   // Central village cobblestone plaza, East Residential Avenue & South Cottage Boulevard
   fillRect(g, 11, 2, 4, 14, TILES.COBBLE);
@@ -455,10 +456,14 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 7, y: 24, targetMap: 'rowan_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 13, y: 24, targetMap: 'kael_home', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 14, y: 24, targetMap: 'kael_home', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 11, y: 0, targetMap: 'route_1', targetX: 25, targetY: 42, targetFacing: 'up' },
-      { x: 12, y: 0, targetMap: 'route_1', targetX: 26, targetY: 42, targetFacing: 'up' },
-      { x: 13, y: 0, targetMap: 'route_1', targetX: 27, targetY: 42, targetFacing: 'up' },
-      { x: 14, y: 0, targetMap: 'route_1', targetX: 28, targetY: 42, targetFacing: 'up' },
+      // West exit -> Blossom Orchard (matching the Solara Atlas!)
+      { x: 0, y: 10, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 13, targetFacing: 'left' },
+      { x: 0, y: 11, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 14, targetFacing: 'left' },
+      { x: 0, y: 12, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 15, targetFacing: 'left' },
+      // East exit -> Route 1: Dewdrop Trail (matching the Solara Atlas!)
+      { x: 35, y: 10, targetMap: 'route_1', targetX: 1, targetY: 21, targetFacing: 'right' },
+      { x: 35, y: 11, targetMap: 'route_1', targetX: 1, targetY: 22, targetFacing: 'right' },
+      { x: 35, y: 12, targetMap: 'route_1', targetX: 1, targetY: 23, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -623,7 +628,7 @@ function buildSunmeadowVillage(): GameMapDef {
     signs: [
       { x: 9, y: 8, text: 'WILDBOUND GUILDHALL — Guildmaster Aldric’s Bonding Hall & Order Registry.' },
       { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
-      { x: 10, y: 3, text: 'NORTH: Route 1 (Dewdrop Trail) -> Sunlit Clearing. Sworn Initiates and above only!' },
+      { x: 10, y: 3, text: 'SUNMEADOW VILLAGE — ◀ WEST: Blossom Orchard | ▶ EAST: Route 1 (Dewdrop Trail) -> Sunlit Clearing.' },
       { x: 10, y: 25, text: 'SOUTH LANE — Kael’s Family Cottage (East) & Carpenter Rowan’s Workshop (West).' },
       { x: 10, y: 9, text: '✦ SUNMEADOW NOTICE BOARD ✦  • "Bounty: Sightings of Shadow Syndicate scouts near Blossom Orchard — report to Elder Maeve!"  • "Talia’s Hearth Bakery: Fresh Sunberry Tarts every dawn!"  • "Order Registry: Complete your Bonding Rite at the Guildhall to earn Initiate rank."' },
       { x: 22, y: 22, text: 'SUNMEADOW WISHING WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
@@ -1014,8 +1019,7 @@ function buildRoute1(): GameMapDef {
     [40, 42],
   ]);
 
-  // Clean 4-tile N/S and 3-tile W/E trail exit mouths
-  fillRect(g, 25, h - 3, 4, 3, TILES.DIRT);
+  // Clean 4-tile N (Dewdrop Brook) and 3-tile W (Sunmeadow Village) / E (Sunlit Clearing) trail exit mouths!
   fillRect(g, 25, 0, 4, 3, TILES.DIRT);
   fillRect(g, 0, 21, 3, 3, TILES.DIRT);
   fillRect(g, w - 3, 21, 3, 3, TILES.DIRT);
@@ -1064,20 +1068,19 @@ function buildRoute1(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 25, y: 43, targetMap: 'sunmeadow_village', targetX: 11, targetY: 1, targetFacing: 'down' },
-      { x: 26, y: 43, targetMap: 'sunmeadow_village', targetX: 12, targetY: 1, targetFacing: 'down' },
-      { x: 27, y: 43, targetMap: 'sunmeadow_village', targetX: 13, targetY: 1, targetFacing: 'down' },
-      { x: 28, y: 43, targetMap: 'sunmeadow_village', targetX: 14, targetY: 1, targetFacing: 'down' },
-      { x: 25, y: 0, targetMap: 'sunlit_clearing', targetX: 26, targetY: 46, targetFacing: 'up' },
-      { x: 26, y: 0, targetMap: 'sunlit_clearing', targetX: 27, targetY: 46, targetFacing: 'up' },
-      { x: 27, y: 0, targetMap: 'sunlit_clearing', targetX: 28, targetY: 46, targetFacing: 'up' },
-      { x: 28, y: 0, targetMap: 'sunlit_clearing', targetX: 29, targetY: 46, targetFacing: 'up' },
-      { x: 0, y: 21, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 13, targetFacing: 'left' },
-      { x: 0, y: 22, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 14, targetFacing: 'left' },
-      { x: 0, y: 23, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 15, targetFacing: 'left' },
-      { x: 53, y: 21, targetMap: 'dewdrop_brook', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 53, y: 22, targetMap: 'dewdrop_brook', targetX: 1, targetY: 12, targetFacing: 'right' },
-      { x: 53, y: 23, targetMap: 'dewdrop_brook', targetX: 1, targetY: 13, targetFacing: 'right' },
+      // West -> Sunmeadow Village (matching Solara Atlas!)
+      { x: 0, y: 21, targetMap: 'sunmeadow_village', targetX: 34, targetY: 10, targetFacing: 'left' },
+      { x: 0, y: 22, targetMap: 'sunmeadow_village', targetX: 34, targetY: 11, targetFacing: 'left' },
+      { x: 0, y: 23, targetMap: 'sunmeadow_village', targetX: 34, targetY: 12, targetFacing: 'left' },
+      // North -> Dewdrop Brook Hollow (matching Solara Atlas!)
+      { x: 25, y: 0, targetMap: 'dewdrop_brook', targetX: 12, targetY: 22, targetFacing: 'up' },
+      { x: 26, y: 0, targetMap: 'dewdrop_brook', targetX: 13, targetY: 22, targetFacing: 'up' },
+      { x: 27, y: 0, targetMap: 'dewdrop_brook', targetX: 13, targetY: 22, targetFacing: 'up' },
+      { x: 28, y: 0, targetMap: 'dewdrop_brook', targetX: 14, targetY: 22, targetFacing: 'up' },
+      // East -> Sunlit Clearing Foothills (matching Solara Atlas!)
+      { x: 53, y: 21, targetMap: 'sunlit_clearing', targetX: 1, targetY: 41, targetFacing: 'right' },
+      { x: 53, y: 22, targetMap: 'sunlit_clearing', targetX: 1, targetY: 42, targetFacing: 'right' },
+      { x: 53, y: 23, targetMap: 'sunlit_clearing', targetX: 1, targetY: 43, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -1249,8 +1252,8 @@ function buildRoute1(): GameMapDef {
     ],
     signs: [
       { x: 24, y: 40, text: 'ROUTE 1: DEWDROP TRAIL — Wild Pipmouse, Cottontuft, Peepchick, Cloverbug & Dewgrub inhabit the tall meadow grass.' },
-      { x: 22, y: 19, text: 'CROSSROADS — ◀ WEST: Sunmeadow Blossom Orchard | ▶ EAST: Dewdrop Brook Hollow | ▲ NORTH: Sunlit Clearing Ridge.' },
-      { x: 24, y: 3, text: 'NORTH: SUNLIT CLEARING — Foothill Brook, Ranger Outpost & the Elevated Waystone Sanctuary!' },
+      { x: 22, y: 19, text: 'CROSSROADS — ◀ WEST: Sunmeadow Village & Blossom Orchard | ▲ NORTH: Dewdrop Brook Hollow | ▶ EAST: Sunlit Clearing!' },
+      { x: 24, y: 3, text: 'NORTH: DEWDROP BROOK HOLLOW — Sparkling creek, Old Angler Finn’s Cabin & Water Wildkins!' },
     ],
     pickups: [
       { id: 'r1_tonic', x: 46, y: 37, itemId: 'herb_tonic', quantity: 2 },
@@ -1436,7 +1439,7 @@ function buildSunmeadowOrchard(): GameMapDef {
   return {
     id: 'sunmeadow_orchard',
     name: 'Blossom Orchard',
-    subtitle: 'Route 1 West · Riverbank Hamlet & Blossom Headland',
+    subtitle: 'West of Sunmeadow Village · Riverbank Hamlet & Orchard',
     width: w,
     height: h,
     battleBg: 'meadow',
@@ -1444,9 +1447,9 @@ function buildSunmeadowOrchard(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 33, y: 13, targetMap: 'route_1', targetX: 2, targetY: 21, targetFacing: 'right' },
-      { x: 33, y: 14, targetMap: 'route_1', targetX: 2, targetY: 22, targetFacing: 'right' },
-      { x: 33, y: 15, targetMap: 'route_1', targetX: 2, targetY: 23, targetFacing: 'right' },
+      { x: 33, y: 13, targetMap: 'sunmeadow_village', targetX: 1, targetY: 10, targetFacing: 'right' },
+      { x: 33, y: 14, targetMap: 'sunmeadow_village', targetX: 1, targetY: 11, targetFacing: 'right' },
+      { x: 33, y: 15, targetMap: 'sunmeadow_village', targetX: 1, targetY: 12, targetFacing: 'right' },
       { x: 10, y: 5, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 5, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 20, y: 6, targetMap: 'orchard_grower_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -1606,7 +1609,7 @@ function buildSunmeadowOrchard(): GameMapDef {
       },
     ],
     signs: [
-      { x: 29, y: 12, text: 'SUNMEADOW BLOSSOM ORCHARD — Riverbank hamlet, cider press & western blossom headland. ▶ EAST: Dewdrop Trail.' },
+      { x: 29, y: 12, text: 'SUNMEADOW BLOSSOM ORCHARD — Riverbank hamlet, cider press & western blossom headland. ▶ EAST: Sunmeadow Village.' },
     ],
     pickups: [
       { id: 'orchard_super_tonic', x: 5, y: 23, itemId: 'super_tonic', quantity: 2 },
@@ -1759,8 +1762,8 @@ function buildDewdropBrook(): GameMapDef {
   fillRect(g, 0, 0, 2, h, TILES.TREE);
   fillRect(g, w - 2, 0, 2, h, TILES.TREE);
 
-  // West entrance from Route 1
-  fillRect(g, 0, 11, 2, 3, TILES.DIRT);
+  // South entrance from Route 1: Dewdrop Trail (matching the Solara Atlas!)
+  fillRect(g, 12, 19, 3, 5, TILES.DIRT);
 
   // Brookside trails
   fillRect(g, 2, 11, 20, 3, TILES.DIRT);
@@ -1769,12 +1772,13 @@ function buildDewdropBrook(): GameMapDef {
   fillRect(g, 6, 6, 14, 2, TILES.DIRT);
   fillRect(g, 6, 17, 14, 2, TILES.DIRT);
 
-  // Sparkling Dewdrop Creek & Eastern Pool with 3 wooden bridges
-  fillRect(g, 12, 2, 3, 20, TILES.WATER_A);
+  // Sparkling Dewdrop Creek & Eastern Pool with 3 wooden bridges (leaving south approach open!)
+  fillRect(g, 12, 2, 3, 18, TILES.WATER_A);
   fillRect(g, 22, 15, 4, 6, TILES.WATER_A);
   fillRect(g, 12, 6, 3, 2, TILES.BRIDGE);
   fillRect(g, 12, 11, 3, 3, TILES.BRIDGE);
-  fillRect(g, 12, 17, 3, 2, TILES.BRIDGE);
+  fillRect(g, 12, 17, 3, 3, TILES.BRIDGE);
+  fillRect(g, 12, 20, 3, 4, TILES.DIRT);
 
   // Old Angler Finn's Brookside Cabin (North-West bank: centered 2-tile doorway at x=8..9, y=4!)
   fillRect(g, 6, 2, 5, 2, TILES.ROOF_BLUE);
@@ -1796,7 +1800,7 @@ function buildDewdropBrook(): GameMapDef {
   return {
     id: 'dewdrop_brook',
     name: 'Dewdrop Brook Hollow',
-    subtitle: 'Route 1 East · Sparkling Creek',
+    subtitle: 'North of Dewdrop Trail · Sparkling Creek',
     width: w,
     height: h,
     battleBg: 'meadow',
@@ -1804,9 +1808,9 @@ function buildDewdropBrook(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      { x: 0, y: 11, targetMap: 'route_1', targetX: 51, targetY: 21, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'route_1', targetX: 51, targetY: 22, targetFacing: 'left' },
-      { x: 0, y: 13, targetMap: 'route_1', targetX: 51, targetY: 23, targetFacing: 'left' },
+      { x: 12, y: 23, targetMap: 'route_1', targetX: 25, targetY: 1, targetFacing: 'down' },
+      { x: 13, y: 23, targetMap: 'route_1', targetX: 26, targetY: 1, targetFacing: 'down' },
+      { x: 14, y: 23, targetMap: 'route_1', targetX: 27, targetY: 1, targetFacing: 'down' },
       { x: 8, y: 4, targetMap: 'brook_cabin', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 9, y: 4, targetMap: 'brook_cabin', targetX: 7, targetY: 10, targetFacing: 'up' },
     ],
@@ -2031,10 +2035,21 @@ function buildSunlitClearing(): GameMapDef {
     [43, 45],
   ]);
 
-  // Clean 4-tile N/S and 3-tile E exit mouths (West side opens directly into the towering mountain cave mouth!)
-  fillRect(g, 26, h - 3, 4, 3, TILES.DIRT);
+  // Clean North (Whispering Woods), East (Elder Moss Hollow), and West Foothill (Route 1: Dewdrop Trail) exit mouths!
   fillRect(g, 26, 0, 4, 3, TILES.DIRT);
   fillRect(g, w - 3, 26, 3, 3, TILES.DIRT);
+  // West foothill trail connecting Route 1 (west) cleanly into the main valley road!
+  carveWindingPath(
+    g,
+    [
+      [1, 42],
+      [12, 42],
+      [25.5, 41],
+    ],
+    1.4,
+    TILES.DIRT,
+  );
+  fillRect(g, 0, 41, 4, 3, TILES.DIRT);
 
   // Clean sunlit dirt road apron running straight west into the east-facing Glimmerstone Cavern mountain mouth!
   fillRect(g, 5, 26, 5, 3, TILES.DIRT);
@@ -2093,10 +2108,10 @@ function buildSunlitClearing(): GameMapDef {
     ambientTint: 0x0b2a2f,
     grid: g,
     warps: [
-      { x: 26, y: 47, targetMap: 'route_1', targetX: 25, targetY: 2, targetFacing: 'down' },
-      { x: 27, y: 47, targetMap: 'route_1', targetX: 26, targetY: 2, targetFacing: 'down' },
-      { x: 28, y: 47, targetMap: 'route_1', targetX: 27, targetY: 2, targetFacing: 'down' },
-      { x: 29, y: 47, targetMap: 'route_1', targetX: 28, targetY: 2, targetFacing: 'down' },
+      // West foothill road -> Route 1: Dewdrop Trail (matching the Solara Atlas!)
+      { x: 0, y: 41, targetMap: 'route_1', targetX: 52, targetY: 21, targetFacing: 'left' },
+      { x: 0, y: 42, targetMap: 'route_1', targetX: 52, targetY: 22, targetFacing: 'left' },
+      { x: 0, y: 43, targetMap: 'route_1', targetX: 52, targetY: 23, targetFacing: 'left' },
       { x: 26, y: 0, targetMap: 'whispering_woods', targetX: 25, targetY: 42, targetFacing: 'up' },
       { x: 27, y: 0, targetMap: 'whispering_woods', targetX: 26, targetY: 42, targetFacing: 'up' },
       { x: 28, y: 0, targetMap: 'whispering_woods', targetX: 27, targetY: 42, targetFacing: 'up' },
