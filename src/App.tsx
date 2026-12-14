@@ -246,8 +246,8 @@ export function App() {
   // One-time test reset for Harvesting unlock so user can test the new Skill Unlocked Achievement live!
   useEffect(() => {
     try {
-      if (window.localStorage.getItem('wildbound_reset_harvest_test_v1')) return;
-      window.localStorage.setItem('wildbound_reset_harvest_test_v1', 'done');
+      if (window.localStorage.getItem('wildbound_reset_harvest_test_v2')) return;
+      window.localStorage.setItem('wildbound_reset_harvest_test_v2', 'done');
       for (const slot of [1, 2, 3] as SaveSlotId[]) {
         const saved = loadSaveSlot(slot);
         if (!saved) continue;
