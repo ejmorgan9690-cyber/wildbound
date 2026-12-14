@@ -1780,19 +1780,25 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
-  private updateFollowerFacing(dir: 'up' | 'down' | 'left' | 'right', walking = false) {
+  private updateFollowerFacing(
+    dir: 'up' | 'down' | 'left' | 'right',
+    walking = false,
+    forceDir = false,
+  ) {
     if (!this.followerSprite || !this.bridgeState.leadSpeciesId) return;
     const id = this.bridgeState.leadSpeciesId;
 
-    // Always face directly toward the player's tile (or match player's facing if overlapping)
-    const dxToPlayer = this.playerTileX - this.prevTileX;
-    const dyToPlayer = this.playerTileY - this.prevTileY;
+    // Always face directly toward the player's tile unless forceDir is set (e.g. sitting on a bench together!)
     let faceDir: 'up' | 'down' | 'left' | 'right' = dir;
-    if (dxToPlayer !== 0 || dyToPlayer !== 0) {
-      if (Math.abs(dxToPlayer) >= Math.abs(dyToPlayer)) {
-        faceDir = dxToPlayer > 0 ? 'right' : 'left';
-      } else {
-        faceDir = dyToPlayer > 0 ? 'down' : 'up';
+    if (!forceDir) {
+      const dxToPlayer = this.playerTileX - this.prevTileX;
+      const dyToPlayer = this.playerTileY - this.prevTileY;
+      if (dxToPlayer !== 0 || dyToPlayer !== 0) {
+        if (Math.abs(dxToPlayer) >= Math.abs(dyToPlayer)) {
+          faceDir = dxToPlayer > 0 ? 'right' : 'left';
+        } else {
+          faceDir = dyToPlayer > 0 ? 'down' : 'up';
+        }
       }
     }
     this.followerDir = faceDir;
@@ -5901,16 +5907,18 @@ export class OverworldScene extends Phaser.Scene {
           ? bench.worldX + 2
           : bench.facing === 'west'
             ? bench.worldX - 2
-            : bench.worldX + 14;
+            : bench.worldX + 12;
       const petSeatY =
         bench.facing === 'east' || bench.facing === 'west'
-          ? bench.worldY - 22
-          : bench.worldY - 10;
+          ? bench.worldY - 24
+          : bench.facing === 'north'
+            ? bench.worldY - 4
+            : bench.worldY - 2;
       const startX = fs.x;
       const startY = fs.y;
       this.followerShadow?.setVisible(false);
-      this.updateFollowerFacing(sitFacing);
-      fs.setDepth(benchDepth + 1);
+      this.updateFollowerFacing(sitFacing, false, true);
+      fs.setDepth(bench.facing === 'north' ? bench.img.depth - 0.4 : benchDepth + 1);
 
       const hopObj = { t: 0 };
       this.tweens.add({
