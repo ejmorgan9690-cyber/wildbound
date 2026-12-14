@@ -1171,10 +1171,7 @@ export function App() {
       return;
     }
     if (onCooldown) {
-      const mins = Math.floor((waitSec ?? 60) / 60);
-      const secs = (waitSec ?? 60) % 60;
-      const timeLbl = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
-      showToast(`This ${spec.treeName} needs time to bear fresh fruit — check other trees! (~${timeLbl})`);
+      showToast(`This ${spec.treeName} was recently shaken.`);
       return;
     }
     const hLv = p.harvestingLevel ?? 1;
@@ -1236,8 +1233,7 @@ export function App() {
         sfx.levelUp();
         showToast(`Leaves rustled down... ★ Harvesting Lv.${nextHarv.level}!`);
       } else {
-        const pct = Math.round(chance * 100);
-        showToast(`Shook the ${spec.treeName} (${pct}% odds) — nothing fell. Try another tree! (+${totalXp} XP)`);
+        showToast(`Shook the ${spec.treeName} — nothing fell this time. (+${totalXp} Harvesting XP)`);
       }
     }
   };
@@ -1249,9 +1245,7 @@ export function App() {
       return;
     }
     if (onCooldown) {
-      const mins = Math.floor((waitSec ?? 60) / 60);
-      const secs = (waitSec ?? 60) % 60;
-      showToast(`These wild mushrooms were recently foraged — regrowing in ~${mins}m ${secs}s!`);
+      showToast('These wild mushrooms were recently foraged.');
       return;
     }
     const hLv = p.harvestingLevel ?? 1;
