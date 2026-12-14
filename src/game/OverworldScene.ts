@@ -2892,7 +2892,7 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'sunmeadow_orchard') {
-      // 2.5D Three-Quarter Mid-Level Prototype: 3 Varied Staggered Hamlet Buildings with doors aligned 1:1 to their warps!
+      // 2.5D Three-Quarter Mid-Level Prototype (34x28): 3 Spaciously Staggered Hamlet Buildings with exact 1:1 door warps!
       // 1) NW Ridge: Hazel & Elder Maeve's Orchard Farmhouse (front-facing cottage, doors at x=10..11, y=5 -> orchard_cottage)
       this.track(
         this.add
@@ -2908,71 +2908,71 @@ export class OverworldScene extends Phaser.Scene {
       );
       this.addChimneySmoke(12.36, 2.2);
 
-      // 2) Mid-East Riverbank: Sapling Keeper's Cottage (3/4 front-left door aligned squarely over warp tile x=16, y=8!)
+      // 2) NE Riverbank: Sapling Keeper's Cottage (3/4 front-left door squarely over warp x=20, y=6 — spacious yard above Market!)
       this.track(
         this.add
-          .ellipse(17.55 * TILE_SIZE + 4, 9.05 * TILE_SIZE - 4, 174, 48, 0x091c10, 0.36)
+          .ellipse(21.55 * TILE_SIZE + 4, 7.05 * TILE_SIZE - 4, 174, 48, 0x091c10, 0.36)
           .setDepth(6),
       );
       const growerKey = this.textures.exists('prop_cottage_3q_left') ? 'prop_cottage_3q_left' : 'prop_cottage';
       const growerImg = this.track(
         this.add
-          .image(17.55 * TILE_SIZE, 9.18 * TILE_SIZE, growerKey)
+          .image(21.55 * TILE_SIZE, 7.18 * TILE_SIZE, growerKey)
           .setOrigin(0.5, 0.94)
-          .setDepth(100 + 8 * 10 + 1),
+          .setDepth(100 + 6 * 10 + 1),
       );
       if (growerKey === 'prop_cottage_3q_left') {
         growerImg.setDisplaySize(176, 168);
-        this.addChimneySmoke(16.9, 4.35);
+        this.addChimneySmoke(20.9, 2.35);
       } else {
         growerImg.setTint(0xe3f7e8);
-        this.addChimneySmoke(18.81, 5.36);
+        this.addChimneySmoke(22.81, 3.36);
       }
 
-      // 3) SW Grove: The Orchard Cider House (3/4 front-right door aligned squarely over warp tile x=10, y=17!)
+      // 3) SW Grove: The Orchard Cider House (3/4 front-right door squarely over warp x=10, y=21!)
       this.track(
         this.add
-          .ellipse(9.25 * TILE_SIZE + 4, 18.05 * TILE_SIZE - 4, 180, 50, 0x091c10, 0.36)
+          .ellipse(9.25 * TILE_SIZE + 4, 22.05 * TILE_SIZE - 4, 180, 50, 0x091c10, 0.36)
           .setDepth(6),
       );
       const ciderKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
       const ciderImg = this.track(
         this.add
-          .image(9.25 * TILE_SIZE, 18.18 * TILE_SIZE, ciderKey)
+          .image(9.25 * TILE_SIZE, 22.18 * TILE_SIZE, ciderKey)
           .setOrigin(0.5, 0.94)
-          .setDepth(100 + 17 * 10 + 1),
+          .setDepth(100 + 21 * 10 + 1),
       );
       if (ciderKey === 'prop_cottage_3q_right') {
         ciderImg.setDisplaySize(184, 179);
-        this.addChimneySmoke(8.35, 13.0);
+        this.addChimneySmoke(8.35, 17.0);
       } else {
         ciderImg.setTint(0xffe7c2);
-        this.addChimneySmoke(10.81, 14.36);
+        this.addChimneySmoke(10.81, 18.36);
       }
 
       // Hand-Painted Young Growing Orchard Tree Saplings (non-clickable — still growing across the orchard plots!)
       if (this.textures.exists('prop_orchard_sapling')) {
         const saplingRows: Array<[number, number]> = [
           // Nursery Yard between Farmhouse & Sapling Keeper's Cottage
-          [13.5, 4.0],
-          [14.6, 4.0],
-          [13.5, 5.2],
-          [14.6, 5.2],
-          // West Headland Growing Orchard Plots (mix of young saplings maturing between the few mature trees!)
+          [14.2, 4.0],
+          [15.4, 4.0],
+          [17.6, 5.2],
+          [18.5, 5.2],
+          // West Headland Growing Orchard Plots
           [3.5, 6.8],
           [5.2, 6.8],
           [3.5, 11.8],
           [5.3, 12.1],
           [3.4, 13.8],
-          [5.4, 16.6],
-          [6.4, 16.6],
+          [5.2, 19.6],
+          [6.2, 19.6],
           // East Riverbank Growing Saplings
-          [24.8, 7.6],
-          [24.8, 16.4],
+          [29.8, 8.6],
+          [29.8, 18.6],
           // Southern Sapling Bed overlooking the river mouth
-          [10.4, 20.4],
-          [15.0, 19.6],
-          [16.2, 19.6],
+          [15.5, 24.4],
+          [18.8, 24.2],
+          [20.0, 24.2],
         ];
         for (const [sx, sy] of saplingRows) {
           const sap = this.track(
@@ -2991,31 +2991,31 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // Spacious Central Orchard Market Square (Open bridge entrance on the east!)
+      // Spacious Central Orchard Market Square (Wide-open bridge entrance on the east, zero crowding!)
       this.track(
         this.add
-          .image(13.2 * TILE_SIZE, 12.2 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.86)
+          .image(14.2 * TILE_SIZE, 14.2 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.92)
           .setAlpha(0.68)
           .setDepth(4),
       );
       if (this.textures.exists('prop_orchard_stand')) {
-        // North side of Market Square: Pippin's Fruit Stand behind him so Pippin stands cleanly out in front at (13, 10)!
+        // North side of Market Square: Pippin's Fruit Stand behind him so Pippin stands cleanly out in front at (14, 12)!
         this.track(
           this.add
-            .image(13.5 * TILE_SIZE, 10.05 * TILE_SIZE, 'prop_orchard_stand')
+            .image(14.5 * TILE_SIZE, 11.95 * TILE_SIZE, 'prop_orchard_stand')
             .setOrigin(0.5, 0.9)
             .setDisplaySize(86, 68)
-            .setDepth(100 + 9 * 10 + 2),
+            .setDepth(100 + 11 * 10 + 2),
         );
-        this.blockedPropTiles.add('13,9');
-        this.blockedPropTiles.add('14,9');
+        this.blockedPropTiles.add('14,11');
+        this.blockedPropTiles.add('15,11');
       }
       if (this.textures.exists('prop_bakery_barrels')) {
         for (const [bx, by, blockKey] of [
-          [11.3, 9.9, '11,9'],
-          [15.6, 9.9, '15,9'],
-          [6.4, 17.5, '6,17'],
+          [12.2, 11.7, '12,11'],
+          [16.8, 11.7, '16,11'],
+          [6.4, 21.5, '6,21'],
         ] as const) {
           this.track(
             this.add
@@ -3037,35 +3037,36 @@ export class OverworldScene extends Phaser.Scene {
         );
       }
       if (this.textures.exists('prop_stone_well')) {
+        // Cozy open Stone Well in the southwest corner of the Market Square (zero overlap with NE cottage!)
         this.track(
           this.add
-            .image(16.6 * TILE_SIZE, 10.4 * TILE_SIZE, 'prop_stone_well')
+            .image(11.0 * TILE_SIZE, 16.8 * TILE_SIZE, 'prop_stone_well')
             .setOrigin(0.5, 0.88)
             .setDisplaySize(44, 48)
-            .setDepth(100 + 10 * 10 + 2),
+            .setDepth(100 + 16 * 10 + 2),
         );
-        this.blockedPropTiles.add('16,10');
+        this.blockedPropTiles.add('11,16');
       }
-      // West side of Market Square: Mycologist Fern's 3/4 Front-Right Mushroom Stall (Fern stands cleanly out in front at (10, 12)!)
+      // West side of Market Square: Mycologist Fern's 3/4 Front-Right Mushroom Stall (Fern stands cleanly out in front at (10, 14)!)
       const mushStandKey = this.textures.exists('prop_mushroom_stand_3q_left')
         ? 'prop_mushroom_stand_3q_left'
         : 'prop_mushroom_stand';
       if (this.textures.exists(mushStandKey)) {
         this.track(
           this.add
-            .image(8.9 * TILE_SIZE, 12.6 * TILE_SIZE, mushStandKey)
+            .image(8.9 * TILE_SIZE, 14.6 * TILE_SIZE, mushStandKey)
             .setOrigin(0.5, 0.9)
             .setFlipX(mushStandKey === 'prop_mushroom_stand_3q_left')
             .setDisplaySize(88, 76)
-            .setDepth(100 + 11 * 10 + 2),
+            .setDepth(100 + 13 * 10 + 2),
         );
-        this.blockedPropTiles.add('8,11');
-        this.blockedPropTiles.add('9,11');
-        this.blockedPropTiles.add('8,12');
-        this.blockedPropTiles.add('9,12');
+        this.blockedPropTiles.add('8,13');
+        this.blockedPropTiles.add('9,13');
+        this.blockedPropTiles.add('8,14');
+        this.blockedPropTiles.add('9,14');
       }
       // Sittable Market Courtyard Bench cleanly framing the south edge of the spacious plaza!
-      this.placeSolidBench(13.2, 14.8, 0.76);
+      this.placeSolidBench(14.5, 16.9, 0.76);
 
       // Curated Mature Fruit Trees: 4 basic Sunapple Trees + 1 rare specimen of each higher fruit scattered across Blossom Orchard!
       const mulchGfx = this.track(this.add.graphics().setDepth(3));
@@ -3073,14 +3074,14 @@ export class OverworldScene extends Phaser.Scene {
         // 4 Mature Sunapple Trees (Lv. 1) scattered across the orchard groves
         [5.4, 4.2, 0.86, 'sunapple'],
         [5.2, 9.8, 0.84, 'sunapple'],
-        [7.6, 20.4, 0.88, 'sunapple'],
-        [24.8, 19.0, 0.88, 'sunapple'],
+        [7.6, 24.4, 0.88, 'sunapple'],
+        [30.0, 21.5, 0.88, 'sunapple'],
         // 1 Blossom Peach Tree (Lv. 10) on the western headland
-        [3.4, 17.2, 0.9, 'peach'],
+        [3.5, 18.0, 0.9, 'peach'],
         // 1 Golden Pear Tree (Lv. 25) overlooking the eastern river bank
-        [24.8, 5.0, 0.88, 'pear'],
-        // 1 Honeyed Sunfig Tree (Lv. 45) on the sunny northern terrace
-        [19.4, 3.6, 0.86, 'sunfig'],
+        [30.0, 5.5, 0.88, 'pear'],
+        // 1 Honeyed Sunfig Tree (Lv. 45) on the sunny northern riverbank terrace
+        [24.2, 4.0, 0.86, 'sunfig'],
         // 1 Sovereign Starfruit Tree (Lv. 70) crowning the western coastal cliff overlook
         [3.3, 9.2, 0.92, 'starfruit'],
       ];
@@ -3095,17 +3096,17 @@ export class OverworldScene extends Phaser.Scene {
 
       // Sparse Timed Wild Battle Mushroom Clusters tucked in shady orchard corners!
       this.placeWildMushroomSpot('orchard_mush_nw', 5.4, 5.4, 'common');
-      this.placeWildMushroomSpot('orchard_mush_se', 19.1, 16.2, 'common');
-      this.placeWildMushroomSpot('orchard_mush_sw', 5.8, 20.4, 'rare');
+      this.placeWildMushroomSpot('orchard_mush_se', 23.6, 19.6, 'common');
+      this.placeWildMushroomSpot('orchard_mush_sw', 5.8, 24.2, 'rare');
 
-      // Warm Orchard Courtyard & River-Bridge Streetlamps with soft dusk/night light pools
+      // Warm Orchard Market Square & River-Bridge Streetlamps with soft dusk/night light pools
       for (const [lx, ly] of [
-        [10.2, 10.6],
-        [16.0, 10.6],
-        [10.2, 14.2],
-        [19.6, 10.5],
-        [19.6, 14.4],
-        [24.4, 14.4],
+        [10.8, 12.2],
+        [17.8, 12.2],
+        [17.8, 16.6],
+        [24.6, 12.5],
+        [24.6, 16.4],
+        [29.4, 16.4],
       ]) {
         this.track(
           this.add
