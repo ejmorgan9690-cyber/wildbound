@@ -4380,11 +4380,28 @@ export class OverworldScene extends Phaser.Scene {
       f.bobber.setVisible(!hideRod);
       f.bobberTop.setVisible(!hideRod);
 
+      const baseX = f.entry.tileX * TILE_SIZE + TILE_SIZE / 2;
+      const baseY = f.entry.tileY * TILE_SIZE + TILE_SIZE / 2;
+
       if (hideRod) {
         if (f.entry.sprite.texture.key === 'npc_angler_fish_right') {
           this.setNpcFacing(f.entry, f.entry.facing);
+          if (!f.entry.isMoving) {
+            f.entry.sprite.setPosition(baseX, baseY + 2);
+            f.entry.shadow?.setPosition(baseX + 2, baseY - 2);
+            f.entry.label?.setPosition(baseX, baseY - 49);
+            f.entry.marker?.setPosition(baseX, baseY - 66);
+          }
         }
       } else {
+        // Keep the angler's boots planted cleanly on dry grass instead of dipping over the rounded shoreline edge
+        const bankOffX = f.waterDir === 'right' ? -7 : f.waterDir === 'left' ? 7 : 0;
+        const bankOffY = f.waterDir === 'down' ? -12 : f.waterDir === 'up' ? 6 : 0;
+        f.entry.sprite.setPosition(baseX + bankOffX, baseY + 2 + bankOffY);
+        f.entry.shadow?.setPosition(baseX + 2 + bankOffX, baseY - 2 + bankOffY);
+        f.entry.label?.setPosition(baseX + bankOffX, baseY - 58 + bankOffY);
+        f.entry.marker?.setPosition(baseX + bankOffX, baseY - 74 + bankOffY);
+
         // Choose east (3/4 front-right) or west (3/4 front-left) facing so the painted rod arches naturally over the water
         let faceLeft = f.waterDir === 'left';
         if (f.waterDir === 'down' || f.waterDir === 'up') {
