@@ -200,6 +200,12 @@ export class OverworldScene extends Phaser.Scene {
     phase: number;
     nextSparkAt: number;
   }> = [];
+  private animatedFountains: Array<{
+    x: number;
+    y: number;
+    scale: number;
+    gfx: Phaser.GameObjects.Graphics;
+  }> = [];
   private npcSprites: Array<{
     npc: MapNpc;
     spriteId: number;
@@ -1872,6 +1878,8 @@ export class OverworldScene extends Phaser.Scene {
       t.halo.destroy();
     });
     this.standingTorches = [];
+    this.animatedFountains.forEach((f) => f.gfx.destroy());
+    this.animatedFountains = [];
     this.proximityPill?.destroy();
     this.proximityPill = undefined;
     this.lastProximityKey = '';
@@ -2724,37 +2732,13 @@ export class OverworldScene extends Phaser.Scene {
       this.placeWildMushroomSpot('village_mush_ne', 32.8, 3.6, 'common');
 
       // Living Town Structures in Sunmeadow Village (Fountain Courtyard, Chicken Coop, Carpenter Workshop & Pecking Hens!)
-      // 1. Carved Stone Water Fountain Courtyard with animated water sparkles & surrounding benches
+      // 1. Carved Stone Water Fountain Courtyard with realistic flowing water streams, ripples & splashes
       if (this.textures.exists('prop_fountain_25d')) {
         const fx = 13.0 * TILE_SIZE;
         const fy = 5.6 * TILE_SIZE;
         this.track(this.add.ellipse(fx, fy - 4, 132, 42, 0x091c10, 0.30).setDepth(6));
         this.placeSolidLandmarkProp('prop_fountain_25d', 13.0, 5.6, 0.62, [[-1, -1], [0, -1], [-1, 0], [0, 0]]);
-        // Subtle animated water sparkles & gentle basin ripples
-        const sparkOffsets: Array<[number, number, number]> = [
-          [-16, -24, 0],
-          [16, -24, 340],
-          [-26, -14, 680],
-          [26, -14, 980],
-          [0, -56, 480],
-        ];
-        for (const [ox, oy, delay] of sparkOffsets) {
-          const drop = this.track(
-            this.add
-              .circle(fx + ox, fy + oy, 2.2, 0xe0f2fe, 0.85)
-              .setDepth(100 + 5 * 10 + 9),
-          );
-          this.tweens.add({
-            targets: drop,
-            y: fy + oy - 7,
-            alpha: { from: 0.9, to: 0 },
-            scale: { from: 0.7, to: 1.45 },
-            duration: 950,
-            delay,
-            repeat: -1,
-            ease: 'Sine.easeOut',
-          });
-        }
+        this.addAnimatedFountainWater(fx, fy, 0.62, 100 + 5 * 10 + 9);
       }
       // Cozy sittable benches arranged around the Fountain Courtyard — all facing INWARD toward the fountain!
       this.placeSolidBench(13.0, 3.15, 0.58, 'south');
@@ -5596,6 +5580,112 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  private addAnimatedFountainWater(x: number, y: number, scale: number, depth: number) {
+    const gfx = this.track(this.add.graphics().setDepth(depth));
+    this.animatedFountains.push({ x, y, scale, gfx });
+  }
+
+  private updateAnimatedFountains(time: number) {
+    if (this.animatedFountains.length === 0) return;
+    const t = time * 0.001;
+
+    for (const f of this.animatedFountains) {
+      if (!f.gfx.active) continue;
+      const g = f.gfx;
+      g.clear();
+      const s = f.scale / 0.62; // normalized to 0.62 default courtyard scale
+
+      // 1. Shimmering upper bowl water surface ripples
+      const bowlY = f.y - 74 * s;
+      const upperWave = (t * 0.9) % 1;
+      g.lineStyle(1.1, 0xe0f2fe, (1 - upperWave) * 0.55);
+      g.strokeEllipse(f.x, bowlY, (12 + upperWave * 22) * s, (4 + upperWave * 7) * s);
+      const upperWave2 = (t * 0.9 + 0.5) % 1;
+      g.lineStyle(1.0, 0xbae6fd, (1 - upperWave2) * 0.45);
+      g.strokeEllipse(f.x, bowlY, (12 + upperWave2 * 22) * s, (4 + upperWave2 * 7) * s);
+
+      // 2. Gentle crown droplets glistening off the upper finial & rim
+      for (let i = 0; i < 4; i++) {
+        const phase = (t * 1.45 + i * 0.25) % 1;
+        const dir = i % 2 === 0 ? -1 : 1;
+        const spread = (i < 2 ? 7 : 13) * s;
+        const dx = dir * spread * phase;
+        const dy = -12 * s * Math.sin(phase * Math.PI) + 10 * s * phase * phase;
+        const alpha = Math.sin(phase * Math.PI) * 0.78;
+        g.fillStyle(0xe0f2fe, alpha);
+        g.fillCircle(f.x + dx, f.y - 84 * s + dy, 1.45 * s);
+      }
+
+      // 3. Four continuous cascading waterfall streams + falling white foam streaks + splash rings!
+      const streams: Array<{ sx: number; sy: number; ex: number; ey: number; phaseOff: number }> = [
+        { sx: f.x - 27 * s, sy: f.y - 68 * s, ex: f.x - 31 * s, ey: f.y - 31 * s, phaseOff: 0.0 },
+        { sx: f.x - 13 * s, sy: f.y - 61 * s, ex: f.x - 15 * s, ey: f.y - 21 * s, phaseOff: 0.27 },
+        { sx: f.x + 13 * s, sy: f.y - 61 * s, ex: f.x + 15 * s, ey: f.y - 21 * s, phaseOff: 0.53 },
+        { sx: f.x + 27 * s, sy: f.y - 68 * s, ex: f.x + 31 * s, ey: f.y - 31 * s, phaseOff: 0.79 },
+      ];
+
+      for (const st of streams) {
+        // Subtle shimmering continuous translucent water sheen along the stream
+        const sheen = 0.22 + 0.12 * Math.sin(t * 7.5 + st.phaseOff * 6.28);
+        g.lineStyle(2.6 * s, 0xbae6fd, sheen);
+        g.beginPath();
+        g.moveTo(st.sx, st.sy);
+        g.lineTo(st.ex, st.ey);
+        g.strokePath();
+
+        // 3 scrolling falling water streaks per stream (gives unmistakable downward motion!)
+        for (let k = 0; k < 3; k++) {
+          const p = (t * 1.9 + st.phaseOff + k / 3) % 1;
+          const pEnd = Math.min(1, p + 0.24);
+          const x1 = st.sx + (st.ex - st.sx) * p;
+          const y1 = st.sy + (st.ey - st.sy) * p;
+          const x2 = st.sx + (st.ex - st.sx) * pEnd;
+          const y2 = st.sy + (st.ey - st.sy) * pEnd;
+          const a = Math.sin(p * Math.PI) * 0.82;
+          g.lineStyle(1.7 * s, 0xffffff, a);
+          g.beginPath();
+          g.moveTo(x1, y1);
+          g.lineTo(x2, y2);
+          g.strokePath();
+        }
+
+        // Expanding concentric splash ripple rings where each stream hits the lower basin
+        for (let r = 0; r < 2; r++) {
+          const rp = (t * 1.15 + st.phaseOff + r * 0.5) % 1;
+          const ra = (1 - rp) * 0.65;
+          g.lineStyle(1.25 * s, 0xe0f2fe, ra);
+          g.strokeEllipse(st.ex, st.ey, (6 + rp * 18) * s, (2.6 + rp * 7.5) * s);
+        }
+
+        // Tiny bouncing splash foam droplets at the impact point
+        for (let d = 0; d < 2; d++) {
+          const dp = (t * 2.3 + st.phaseOff + d * 0.48) % 1;
+          const dir = d === 0 ? -1 : 1;
+          const bx = st.ex + dir * (2 + dp * 6.5) * s;
+          const by = st.ey - Math.sin(dp * Math.PI) * 6.5 * s;
+          g.fillStyle(0xffffff, Math.sin(dp * Math.PI) * 0.85);
+          g.fillCircle(bx, by, 1.35 * s);
+        }
+      }
+
+      // 4. Gentle sunlit caustic glints dancing across the lower octagonal basin
+      const glints: Array<[number, number, number]> = [
+        [-22, -26, 0.2],
+        [0, -17, 1.4],
+        [24, -25, 2.7],
+        [-8, -32, 4.0],
+        [10, -31, 5.1],
+      ];
+      for (const [gx, gy, ph] of glints) {
+        const ga = Math.max(0, Math.sin(t * 3.1 + ph)) * 0.55;
+        if (ga > 0.05) {
+          g.fillStyle(0xe0f2fe, ga);
+          g.fillEllipse(f.x + gx * s, f.y + gy * s, 5.5 * s, 2.0 * s);
+        }
+      }
+    }
+  }
+
   private addStandingGroundTorch(tileX: number, tileY: number, phase = 0) {
     this.ensureSoftLightTexture();
     const x = tileX * TILE_SIZE;
@@ -7704,6 +7794,7 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     this.updateStoryGuideArrow(time);
+    this.updateAnimatedFountains(time);
 
     if (
       this.bridgeState.paused ||
