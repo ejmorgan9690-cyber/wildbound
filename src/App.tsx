@@ -3044,10 +3044,28 @@ export function App() {
           </div>
         )}
 
-        {/* Toast Notification */}
+        {/* Ornate Medieval Parchment Scroll Notification Banner */}
         {toast && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-bold text-xs shadow-xl border border-white/60">
-            {toast}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 max-w-[90%] pointer-events-none flex items-center drop-shadow-[0_10px_22px_rgba(15,10,4,0.65)]">
+            {/* Left wooden-and-brass scroll roller */}
+            <div className="w-3.5 self-stretch -mr-1.5 z-10 rounded-full bg-gradient-to-r from-[#5c3a1e] via-[#9a6a3a] to-[#4a2d15] border border-[#d6b06b]/70 shadow-md flex flex-col justify-between py-1">
+              <span className="w-full h-1 bg-[#e8c67c]/75 rounded-full" />
+              <span className="w-full h-1 bg-[#e8c67c]/75 rounded-full" />
+            </div>
+            {/* Unrolled warm parchment body */}
+            <div className="relative px-6 py-3 rounded-lg bg-gradient-to-b from-[#fbf2da] via-[#f2e1b6] to-[#e5ca8c] border-y-2 border-[#a87c3e] shadow-inner">
+              <div className="pointer-events-none absolute inset-x-3 inset-y-1 border-y border-[#b88946]/45" />
+              <div className="relative flex items-center gap-2.5 text-[#2d1b0c] font-bold text-xs sm:text-sm tracking-wide leading-snug text-center">
+                <span className="text-[#9e6b24] text-sm shrink-0">✦</span>
+                <span>{toast}</span>
+                <span className="text-[#9e6b24] text-sm shrink-0">✦</span>
+              </div>
+            </div>
+            {/* Right wooden-and-brass scroll roller */}
+            <div className="w-3.5 self-stretch -ml-1.5 z-10 rounded-full bg-gradient-to-r from-[#4a2d15] via-[#9a6a3a] to-[#5c3a1e] border border-[#d6b06b]/70 shadow-md flex flex-col justify-between py-1">
+              <span className="w-full h-1 bg-[#e8c67c]/75 rounded-full" />
+              <span className="w-full h-1 bg-[#e8c67c]/75 rounded-full" />
+            </div>
           </div>
         )}
 
