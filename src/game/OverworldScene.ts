@@ -2706,54 +2706,50 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'sunmeadow_orchard') {
-      // 3-Building Atlas-Faithful Orchard Hamlet along the northern ridge!
-      // 1) North-West: The Orchard Cider House (door at x=5, y=4 -> orchard_cider_house)
+      // 3 Staggered, Organic Atlas-Faithful Orchard Hamlet Buildings (NOT lined up in a row!)
+      // 1) NW Ridge: Hazel & Elder Maeve's Orchard Farmhouse (doors at x=10..11, y=5 -> orchard_cottage)
       this.track(
         this.add
-          .image(5.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .image(10.8 * TILE_SIZE, 6.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
-          .setTint(0xffe7c2)
-          .setDepth(100 + 4 * 10 + 1),
+          .setDepth(100 + 5 * 10 + 1),
       );
-      this.addChimneySmoke(6.81, 1.36);
+      this.addChimneySmoke(12.11, 2.36);
 
-      // 2) North-Center: Hazel & Elder Maeve's Orchard Farmhouse (door at x=13..14, y=4 -> orchard_cottage)
+      // 2) Mid-East Riverbank: Sapling Keeper's Cottage (door at x=17, y=8 -> orchard_grower_cottage)
       this.track(
         this.add
-          .image(14 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
-          .setDepth(100 + 4 * 10 + 1),
-      );
-      this.addChimneySmoke(15.31, 1.36);
-
-      // 3) North-East: Sapling Keeper's Cottage (door at x=21, y=4 -> orchard_grower_cottage)
-      this.track(
-        this.add
-          .image(21.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .image(17.5 * TILE_SIZE, 9.1 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
           .setTint(0xe3f7e8)
-          .setDepth(100 + 4 * 10 + 1),
+          .setDepth(100 + 8 * 10 + 1),
       );
-      this.addChimneySmoke(22.81, 1.36);
+      this.addChimneySmoke(18.81, 5.36);
 
-      // Hand-Painted Young Growing Orchard Tree Sapling Nurseries tucked cleanly between & beside the 3 cottages!
+      // 3) SW Grove: The Orchard Cider House (door at x=9, y=17 -> orchard_cider_house)
+      this.track(
+        this.add
+          .image(9.5 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setTint(0xffe7c2)
+          .setDepth(100 + 17 * 10 + 1),
+      );
+      this.addChimneySmoke(10.81, 14.36);
+
+      // Hand-Painted Young Growing Orchard Tree Sapling Nurseries tucked beside the cottages!
       if (this.textures.exists('prop_orchard_sapling')) {
         const saplingRows: Array<[number, number]> = [
-          // West-Center Nursery Yard (between Cider House & Farmhouse)
-          [8.6, 3.8],
-          [9.9, 3.8],
-          [8.6, 5.0],
-          [9.9, 5.0],
-          // East-Center Nursery Yard (between Farmhouse & Sapling Keeper's Cottage)
-          [17.1, 3.8],
-          [18.4, 3.8],
-          [17.1, 5.0],
-          [18.4, 5.0],
-          // Far East Sapling Yard beside Sapling Keeper's Cottage
-          [24.5, 3.8],
-          [25.6, 3.8],
-          [24.5, 5.0],
-          [25.6, 5.0],
+          // Nursery Yard between Farmhouse & Sapling Keeper's Cottage
+          [13.5, 4.0],
+          [14.6, 4.0],
+          [13.5, 5.2],
+          [14.6, 5.2],
+          // Nursery Pocket west of the Cider House
+          [5.4, 16.6],
+          [6.4, 16.6],
+          // Southern Sapling Bed overlooking the river mouth
+          [15.0, 19.6],
+          [16.2, 19.6],
         ];
         for (const [sx, sy] of saplingRows) {
           const sap = this.track(
@@ -2776,8 +2772,8 @@ export class OverworldScene extends Phaser.Scene {
       this.track(
         this.add
           .image(13.5 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
-          .setAlpha(0.72)
+          .setScale(0.72)
+          .setAlpha(0.68)
           .setDepth(4),
       );
       if (this.textures.exists('prop_orchard_stand')) {
@@ -2795,8 +2791,8 @@ export class OverworldScene extends Phaser.Scene {
       if (this.textures.exists('prop_bakery_barrels')) {
         for (const [bx, by, blockKey] of [
           [11.0, 10.3, '11,10'],
-          [16.0, 10.3, '16,10'],
-          [16.8, 4.7, '16,4'],
+          [15.8, 10.3, '15,10'],
+          [6.4, 17.5, '6,17'],
         ] as const) {
           this.track(
             this.add
@@ -2811,71 +2807,72 @@ export class OverworldScene extends Phaser.Scene {
       if (this.textures.exists('prop_woodpile')) {
         this.track(
           this.add
-            .image(10.2 * TILE_SIZE, 4.7 * TILE_SIZE, 'prop_woodpile')
+            .image(7.4 * TILE_SIZE, 5.6 * TILE_SIZE, 'prop_woodpile')
             .setOrigin(0.5, 0.88)
             .setDisplaySize(34, 28)
-            .setDepth(100 + 4 * 10 + 1),
+            .setDepth(100 + 5 * 10 + 1),
         );
       }
       if (this.textures.exists('prop_stone_well')) {
         this.track(
           this.add
-            .image(11.0 * TILE_SIZE, 13.7 * TILE_SIZE, 'prop_stone_well')
+            .image(10.8 * TILE_SIZE, 13.7 * TILE_SIZE, 'prop_stone_well')
             .setOrigin(0.5, 0.88)
             .setDisplaySize(44, 48)
             .setDepth(100 + 13 * 10 + 2),
         );
-        this.blockedPropTiles.add('11,13');
+        this.blockedPropTiles.add('10,13');
       }
       this.track(
         this.add
-          .image(15.6 * TILE_SIZE, 13.6 * TILE_SIZE, 'prop_bench')
+          .image(15.2 * TILE_SIZE, 13.8 * TILE_SIZE, 'prop_bench')
           .setOrigin(0.5, 0.85)
           .setScale(0.76)
           .setDepth(100 + 13 * 10 + 1),
       );
 
-      // Expanded Cultivated Orchard Groves (22 lush blossom & fruit orchard trees in structured farm rows!)
+      // Sweeping West Blossom Headland & Scenic Riverside Orchard Groves (20 interactive harvestable blossom trees!)
       const mulchGfx = this.track(this.add.graphics().setDepth(3));
       const orchardRows: Array<[number, number, number]> = [
-        // West Orchard Grove (2 structured rows north & south of the irrigation pond)
-        [3.3, 7.2, 0.78],
-        [5.1, 7.2, 0.78],
-        [3.3, 9.1, 0.78],
-        [5.1, 9.1, 0.78],
-        [3.3, 17.5, 0.78],
-        [5.1, 17.5, 0.78],
-        [3.3, 19.8, 0.78],
-        [5.1, 19.8, 0.78],
-        // East Orchard Grove (dense 2x4 cultivated orchard farm rows!)
-        [22.8, 6.6, 0.78],
-        [24.8, 6.6, 0.78],
-        [22.8, 8.8, 0.78],
-        [24.8, 8.8, 0.78],
-        [22.8, 15.8, 0.78],
-        [24.8, 15.8, 0.78],
-        [22.8, 18.0, 0.78],
-        [24.8, 18.0, 0.78],
-        [22.8, 20.4, 0.78],
-        [24.8, 20.4, 0.78],
-        // Southern Orchard Grove flanking the central (13,20) dig meadow
-        [7.8, 20.6, 0.8],
-        [10.2, 20.6, 0.8],
-        [16.8, 20.6, 0.8],
-        [19.2, 20.6, 0.8],
+        // Dense West Coastal Blossom Headland (mirrors the lush pink peninsula on the Solara Atlas!)
+        [3.4, 4.6, 0.80],
+        [5.4, 4.2, 0.78],
+        [7.0, 4.6, 0.78],
+        [3.3, 6.8, 0.80],
+        [3.3, 9.2, 0.80],
+        [5.2, 9.8, 0.78],
+        [3.3, 11.6, 0.82],
+        [5.3, 12.1, 0.78],
+        [3.2, 13.6, 0.78],
+        [3.6, 17.2, 0.80],
+        // Northern Riverbank & Farmhouse Grove
+        [13.8, 3.0, 0.78],
+        [19.4, 3.6, 0.78],
+        [20.0, 5.5, 0.76],
+        // East Bank of the Orchard River (framing the bridge arrival from Route 1!)
+        [24.8, 5.0, 0.80],
+        [24.8, 7.6, 0.80],
+        [24.8, 16.4, 0.80],
+        [24.8, 19.0, 0.80],
+        // Southern Orchard Grove framing the Cider House & (13,20) dig clearing
+        [7.6, 20.4, 0.80],
+        [10.4, 20.6, 0.78],
+        [17.2, 19.4, 0.80],
       ];
       for (const [bx, by, sc] of orchardRows) {
-        mulchGfx.fillStyle(0x6b4423, 0.62);
+        mulchGfx.fillStyle(0x6b4423, 0.56);
         mulchGfx.fillEllipse(bx * TILE_SIZE, by * TILE_SIZE - 4, 24, 11);
         this.placeSolidBlossomTree(bx, by, sc);
       }
 
-      // Warm Orchard Courtyard Streetlamps with real dusk/night light pools
+      // Warm Orchard Courtyard & River-Bridge Streetlamps with soft dusk/night light pools
       for (const [lx, ly] of [
-        [10.2, 10.2],
-        [16.8, 10.2],
-        [10.2, 14.4],
-        [16.8, 14.4],
+        [10.2, 10.6],
+        [16.0, 10.6],
+        [10.2, 14.2],
+        [19.6, 10.5],
+        [19.6, 14.4],
+        [24.4, 14.4],
       ]) {
         this.track(
           this.add

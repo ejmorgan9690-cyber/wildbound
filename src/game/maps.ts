@@ -1288,64 +1288,165 @@ function buildSunmeadowOrchard(): GameMapDef {
   const w = 28, h = 24;
   const g = makeGrid(w, h, TILES.GRASS);
 
+  // Outer woodland rim (north, east, south)
   fillRect(g, 0, 0, w, 2, TILES.TREE);
   fillRect(g, 0, h - 2, w, 2, TILES.TREE);
-  fillRect(g, 0, 0, 2, h, TILES.TREE);
   fillRect(g, w - 2, 0, 2, h, TILES.TREE);
 
-  // East exit back to Route 1 (x=26..27, y=11..13)
-  fillRect(g, w - 2, 11, 2, 3, TILES.DIRT);
+  // Sparkling western coastal ocean & headland inlets (matching the Atlas SW Blossom Headland!)
+  fillRect(g, 0, 0, 2, h, TILES.WATER_A);
+  fillRect(g, 2, 2, 1, 3, TILES.WATER_A);
+  fillRect(g, 2, 17, 1, 7, TILES.WATER_A);
+  fillRect(g, 3, 21, 2, 3, TILES.WATER_A);
 
-  // Orchard farmstead lanes & central harvest courtyard
-  fillRect(g, 11, 11, 15, 3, TILES.DIRT); // Main farm road from Route 1
-  fillRect(g, 10, 9, 7, 6, TILES.COBBLE); // Central Harvest Farmstead Court
-  fillRect(g, 6, 5, 16, 2, TILES.DIRT);   // North farmhouse lane
-  fillRect(g, 6, 17, 16, 2, TILES.DIRT);  // South orchard lane
-  fillRect(g, 6, 5, 2, 14, TILES.DIRT);   // West orchard lane
-  fillRect(g, 20, 5, 2, 14, TILES.DIRT);  // East orchard lane
+  // Winding eastern orchard river curving north-to-south into a wide southern river mouth
+  for (let y = 0; y < h; y++) {
+    const center =
+      y < 6
+        ? 22.5
+        : y < 14
+          ? 22.0 - Math.sin(((y - 6) / 8) * Math.PI) * 0.7
+          : 22.0 - ((y - 14) / 10) * 1.4;
+    const halfWidth = y >= 19 ? 2.4 : y >= 15 ? 1.8 : 1.35;
+    for (let x = Math.floor(center - halfWidth); x <= Math.ceil(center + halfWidth); x++) {
+      if (x >= 2 && x < w - 2) {
+        g[y][x] = TILES.WATER_A;
+      }
+    }
+  }
 
-  // Orchard irrigation pond, split-rail paddock fences & wildflower borders
-  fillRect(g, 3, 10, 2, 4, TILES.WATER_A);
-  fillRect(g, 8, 9, 2, 1, TILES.FENCE);
-  fillRect(g, 8, 14, 2, 1, TILES.FENCE);
-  fillRect(g, 17, 9, 2, 1, TILES.FENCE);
-  fillRect(g, 17, 14, 2, 1, TILES.FENCE);
-  fillRect(g, 22, 10, 4, 1, TILES.FENCE);
-  fillRect(g, 22, 14, 4, 1, TILES.FENCE);
-  g[8][10] = TILES.FLOWERS; g[8][16] = TILES.FLOWERS;
-  g[15][10] = TILES.FLOWERS; g[15][16] = TILES.FLOWERS;
-  g[10][18] = TILES.FLOWERS; g[14][18] = TILES.FLOWERS;
-  g[10][23] = TILES.SIGN;
+  // East exit back to Route 1 (x=26..27, y=11..13) & rustic wooden entrance bridge across the river!
+  fillRect(g, 24, 11, 4, 3, TILES.DIRT);
+  fillRect(g, 20, 11, 5, 3, TILES.BRIDGE);
 
-  // Orchard Hamlet Buildings (3-building Atlas-faithful southwest orchard village!)
-  // 1) North-West: The Orchard Cider House (door at x=5, y=4 -> orchard_cider_house)
-  fillRect(g, 3, 2, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 3, 4, 5, 1, TILES.WALL_WIN);
-  g[4][5] = TILES.DOOR;
-  fillRect(g, 4, 5, 3, 1, TILES.DIRT);
+  // Organic winding dirt lanes & central harvest courtyard (zero rigid square grid!)
+  carveWindingPath(
+    g,
+    [
+      [19, 12],
+      [16, 12],
+      [13, 12],
+    ],
+    1.35,
+    TILES.DIRT,
+  );
+  carveOrganicBlob(g, 13, 12, 3.2, 2.3, TILES.COBBLE, 4.2);
 
-  // 2) North-Center: Hazel & Elder Maeve's Orchard Farmhouse (door at x=13..14, y=4 -> orchard_cottage)
-  fillRect(g, 11, 2, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 11, 4, 5, 1, TILES.WALL_WIN);
-  g[4][13] = TILES.DOOR;
-  g[4][14] = TILES.DOOR;
+  // Winding lane NW to Elder Maeve's Farmhouse
+  carveWindingPath(
+    g,
+    [
+      [12, 10],
+      [11, 8],
+      [10, 6],
+    ],
+    1.15,
+    TILES.DIRT,
+  );
+  // Winding lane NE to Sapling Keeper's Cottage overlooking the river
+  carveWindingPath(
+    g,
+    [
+      [15, 11],
+      [17, 10],
+      [17, 9],
+    ],
+    1.1,
+    TILES.DIRT,
+  );
+  // Winding lane SW to The Orchard Cider House & south dig clearing (13, 20)
+  carveWindingPath(
+    g,
+    [
+      [12, 14],
+      [12, 16],
+      [11, 18],
+      [9, 18],
+    ],
+    1.15,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [12, 18],
+      [13, 19],
+      [13, 20],
+    ],
+    1.1,
+    TILES.DIRT,
+  );
+  // Winding west blossom grove trail to Ronan & (4, 15) Mossy Orchard Cairn
+  carveWindingPath(
+    g,
+    [
+      [10, 12],
+      [7, 12],
+      [5, 14],
+      [4, 15],
+    ],
+    1.05,
+    TILES.DIRT,
+  );
+  carveWindingPath(
+    g,
+    [
+      [7, 12],
+      [7, 9],
+      [8, 7],
+      [10, 6],
+    ],
+    1.0,
+    TILES.DIRT,
+  );
 
-  // 3) North-East: Sapling Keeper's Cottage (door at x=21, y=4 -> orchard_grower_cottage)
-  fillRect(g, 19, 2, 5, 2, TILES.ROOF_GREEN);
-  fillRect(g, 19, 4, 5, 1, TILES.WALL_WIN);
-  g[4][21] = TILES.DOOR;
-  fillRect(g, 20, 5, 3, 1, TILES.DIRT);
+  // Cultivated organic wildflower & tall-grass Wildkin meadows nestled between the groves
+  carveOrganicBlob(g, 16.5, 3.8, 2.5, 1.3, TILES.TALL_GRASS_A, 1.7);
+  carveOrganicBlob(g, 4.8, 7.2, 1.6, 2.1, TILES.TALL_GRASS_A, 2.4);
+  carveOrganicBlob(g, 16.5, 16.2, 2.2, 1.9, TILES.TALL_GRASS_A, 3.1);
+  carveOrganicBlob(g, 5.8, 19.2, 1.8, 1.3, TILES.TALL_GRASS_A, 5.3);
 
-  // Cultivated orchard wildflower & tall-grass meadow strips (leaving clean room for planted orchard tree rows!)
-  fillRect(g, 9, 7, 10, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 9, 15, 10, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 19, 8, 3, TILES.TALL_GRASS_A);
-  fillRect(g, 16, 19, 9, 3, TILES.TALL_GRASS_A);
+  // Re-ensure key trails, clue spot (4,15), and dig spot (13,20) are crisp & walkable
+  g[15][4] = TILES.DIRT;
+  g[20][13] = TILES.DIRT;
+  g[19][5] = TILES.TALL_GRASS_A;
+
+  // 3 Staggered, Organic Atlas-Faithful Orchard Hamlet Buildings (NOT in a straight row!)
+  // 1) NW Ridge: Hazel & Elder Maeve's Orchard Farmhouse (door at x=10..11, y=5 -> orchard_cottage)
+  fillRect(g, 8, 3, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 8, 5, 5, 1, TILES.WALL_WIN);
+  g[5][10] = TILES.DOOR;
+  g[5][11] = TILES.DOOR;
+  fillRect(g, 9, 6, 3, 1, TILES.DIRT);
+
+  // 2) Mid-East Riverbank: Sapling Keeper's Cottage (door at x=17, y=8 -> orchard_grower_cottage)
+  fillRect(g, 15, 6, 5, 2, TILES.ROOF_GREEN);
+  fillRect(g, 15, 8, 5, 1, TILES.WALL_WIN);
+  g[8][17] = TILES.DOOR;
+  fillRect(g, 16, 9, 3, 1, TILES.DIRT);
+
+  // 3) SW Grove: The Orchard Cider House (door at x=9, y=17 -> orchard_cider_house)
+  fillRect(g, 7, 15, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 7, 17, 5, 1, TILES.WALL_WIN);
+  g[17][9] = TILES.DOOR;
+  fillRect(g, 8, 18, 3, 1, TILES.DIRT);
+
+  // Rustic wooden bridgehead railings, wildflowers & welcome sign
+  g[10][24] = TILES.SIGN;
+  g[10][25] = TILES.FENCE;
+  g[14][24] = TILES.FENCE;
+  g[14][25] = TILES.FENCE;
+  g[9][10] = TILES.FLOWERS;
+  g[9][15] = TILES.FLOWERS;
+  g[14][10] = TILES.FLOWERS;
+  g[14][15] = TILES.FLOWERS;
+  g[10][18] = TILES.FLOWERS;
+  g[14][18] = TILES.FLOWERS;
 
   return {
     id: 'sunmeadow_orchard',
     name: 'Blossom Orchard',
-    subtitle: 'Route 1 West · Petal Farmstead & Groves',
+    subtitle: 'Route 1 West · Riverbank Hamlet & Blossom Headland',
     width: w,
     height: h,
     battleBg: 'meadow',
@@ -1356,10 +1457,10 @@ function buildSunmeadowOrchard(): GameMapDef {
       { x: 27, y: 11, targetMap: 'route_1', targetX: 2, targetY: 21, targetFacing: 'right' },
       { x: 27, y: 12, targetMap: 'route_1', targetX: 2, targetY: 22, targetFacing: 'right' },
       { x: 27, y: 13, targetMap: 'route_1', targetX: 2, targetY: 23, targetFacing: 'right' },
-      { x: 5, y: 4, targetMap: 'orchard_cider_house', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 13, y: 4, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 14, y: 4, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 21, y: 4, targetMap: 'orchard_grower_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 10, y: 5, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 11, y: 5, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 17, y: 8, targetMap: 'orchard_grower_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 9, y: 17, targetMap: 'orchard_cider_house', targetX: 6, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -1368,18 +1469,18 @@ function buildSunmeadowOrchard(): GameMapDef {
         role: 'villager',
         spriteRow: 2,
         spriteId: 8,
-        x: 12,
+        x: 11,
         y: 12,
         facing: 'right',
         wanderRadius: 1,
         dialogue: [
-          'Welcome to Sunmeadow Blossom Orchard! Elder Maeve is inside the north cottage right now—she’s terribly rattled after a red-cloaked stranger ran past the orchard shrine!',
+          'Welcome across the river to Blossom Orchard! Elder Maeve is inside the northwest farmhouse right now—she’s terribly rattled after a red-cloaked stranger ran past the orchard groves!',
         ],
         afterDefeatedTrainerDialogue: {
           trainerId: 'syndicate_ronan',
           lines: [
             'I saw that whole battle from the plaza, {name}—you sent that red-cloaked Syndicate scout running for the hills!',
-            'Thank you for protecting Blossom Orchard! Stop inside Elder Maeve’s cottage right north of the path—she’ll want to thank you personally!',
+            'Thank you for protecting Blossom Orchard! Stop inside Elder Maeve’s farmhouse up the northwest lane—she’ll want to thank you personally!',
           ],
         },
       },
@@ -1393,7 +1494,7 @@ function buildSunmeadowOrchard(): GameMapDef {
         y: 10,
         facing: 'down',
         dialogue: [
-          'Fresh-picked Sunapples, Blossom Peaches, and Golden Pears! Equip them on your Wildkins in your Party screen—they’ll eat them automatically in battle when low on HP!',
+          'Fresh-picked Sunapples, Blossom Peaches, and Golden Pears! Equip them on your Wildkins in your Pack—they’ll eat them automatically in battle when low on HP!',
         ],
       },
       {
@@ -1403,16 +1504,16 @@ function buildSunmeadowOrchard(): GameMapDef {
         spriteRow: 3,
         spriteId: 12,
         x: 7,
-        y: 7,
+        y: 9,
         facing: 'down',
         patrolPath: [
-          { x: 7, y: 6 },
-          { x: 7, y: 10 },
+          { x: 7, y: 7 },
+          { x: 7, y: 11 },
         ],
         sightRange: 4,
         challengeChance: 0.9,
         dialogue: [
-          'Tch! One of Aldric’s little Sunmeadow brats tracked me all the way into the orchard?!',
+          'Tch! One of Aldric’s little Sunmeadow brats tracked me all the way across the orchard bridge?!',
           'Commander Vex ordered us to collect every Sunpetal Lens before the Wardens catch on—you’re not taking it back without a fight!',
         ],
         afterDefeatDialogue: [
@@ -1433,23 +1534,23 @@ function buildSunmeadowOrchard(): GameMapDef {
         role: 'trainer',
         spriteRow: 2,
         spriteId: 2,
-        x: 17,
-        y: 6,
-        facing: 'down',
+        x: 16,
+        y: 13,
+        facing: 'right',
         lookAround: true,
         sightRange: 4,
         challengeChance: 0.72,
         dialogue: [
-          'Nothing like a sunny orchard picnic—though that red-cloaked guy near the northwest path gave me the creeps! Let’s lift the mood with a battle!',
+          'Nothing like a sunny riverside orchard picnic—though that red-cloaked guy near the northwest grove gave me the creeps! Let’s lift the mood with a battle!',
         ],
         afterDefeatDialogue: [
-          'That was so fun! Don’t forget to step inside Elder Maeve’s cottage right north of the path!',
+          'That was so fun! Don’t forget to step inside Elder Maeve’s farmhouse up the northwest lane!',
         ],
         afterDefeatedTrainerDialogue: {
           trainerId: 'syndicate_ronan',
           lines: [
             'Whoa, {name}, I can’t believe you actually drove that Syndicate creep right out of the orchard!',
-            'He bolted straight past the trees without even looking back—you and your Wildkins have serious talent!',
+            'He bolted straight past the blossom trees without even looking back—you and your Wildkins have serious talent!',
           ],
         },
         rematchDialogue: [
@@ -1467,27 +1568,27 @@ function buildSunmeadowOrchard(): GameMapDef {
         role: 'trainer',
         spriteRow: 4,
         spriteId: 4,
-        x: 10,
-        y: 17,
-        facing: 'right',
+        x: 13,
+        y: 18,
+        facing: 'left',
         patrolPath: [
-          { x: 8, y: 17 },
-          { x: 14, y: 17 },
+          { x: 11, y: 18 },
+          { x: 15, y: 18 },
         ],
         sightRange: 4,
         challengeChance: 0.7,
         dialogue: [
-          'I’ve been collecting Cloverbug and Dustmoth specimens all morning! Wanna see how strong they are?',
+          'I’ve been collecting Cloverbug and Dustmoth specimens by the Cider House all morning! Wanna see how strong they are?',
         ],
         afterDefeatedTrainerDialogue: {
           trainerId: 'syndicate_ronan',
           lines: [
-            'Word travels fast around Blossom Orchard, {name}! Everyone’s talking about how you routed that Shadow Syndicate scout up by the cottage!',
-            'The whole glade feels peaceful again thanks to you!',
+            'Word travels fast around Blossom Orchard, {name}! Everyone’s talking about how you routed that Shadow Syndicate scout up by the farmhouse!',
+            'The whole hamlet feels peaceful again thanks to you!',
           ],
         },
         afterDefeatDialogue: [
-          'Whoa, nicely battled! Check the corners of the orchard for dropped Wayfarer capsules.',
+          'Whoa, nicely battled! Check the coastal headland and northern riverbank for dropped supplies.',
         ],
         rematchDialogue: [
           'Hey, want to see how my orchard bugs have grown since our last match?',
@@ -1501,11 +1602,11 @@ function buildSunmeadowOrchard(): GameMapDef {
       },
     ],
     signs: [
-      { x: 23, y: 10, text: 'SUNMEADOW BLOSSOM ORCHARD — Quiet side glade rich in meadow & pollen Wildkins. ▶ EAST: Dewdrop Trail.' },
+      { x: 24, y: 10, text: 'SUNMEADOW BLOSSOM ORCHARD — Riverbank hamlet, cider press & western blossom headland. ▶ EAST: Dewdrop Trail.' },
     ],
     pickups: [
-      { id: 'orchard_super_tonic', x: 4, y: 20, itemId: 'super_tonic', quantity: 2 },
-      { id: 'orchard_prime_cores', x: 23, y: 4, itemId: 'prime_core', quantity: 2 },
+      { id: 'orchard_super_tonic', x: 5, y: 19, itemId: 'super_tonic', quantity: 2 },
+      { id: 'orchard_prime_cores', x: 18, y: 4, itemId: 'prime_core', quantity: 2 },
     ],
     clueSpots: [
       {
@@ -1515,7 +1616,7 @@ function buildSunmeadowOrchard(): GameMapDef {
         name: 'Mossy Orchard Cairn',
         style: 'cairn',
         dormantText:
-          'A neat little stack of mossy orchard stones rests south of the garden pond. Without a clue, you see no reason to disturb it.',
+          'A neat little stack of mossy orchard stones rests along the western coastal headland. Without a clue, you see no reason to disturb it.',
         completedText:
           'You already lifted the capstone here and recovered the tarnished brass key and Brookside Cipher.',
       },
@@ -1532,6 +1633,12 @@ function buildSunmeadowOrchard(): GameMapDef {
       { speciesId: 'zephyret', minLevel: 2, maxLevel: 4, weight: 7 },
       { speciesId: 'sparkit', minLevel: 3, maxLevel: 4, weight: 4 },
     ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 2, maxLevel: 4, weight: 32, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 2, maxLevel: 4, weight: 32, minFishingLevel: 1 },
+      { speciesId: 'mudhop', minLevel: 3, maxLevel: 5, weight: 20, minFishingLevel: 2 },
+      { speciesId: 'creeknewt', minLevel: 3, maxLevel: 5, weight: 16, minFishingLevel: 3 },
+    ],
   };
 }
 
@@ -1542,8 +1649,8 @@ function buildOrchardCiderHouse(): GameMapDef {
     subtitle: 'Blossom Orchard · Pressing Barn & Cellar',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_orchard',
-    returnX: 5,
-    returnY: 5,
+    returnX: 9,
+    returnY: 18,
     npcs: [
       {
         id: 'cidermaker_bramwell',
@@ -1594,8 +1701,8 @@ function buildOrchardGrowerCottage(): GameMapDef {
     subtitle: 'Blossom Orchard · Tree Nursery Home',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_orchard',
-    returnX: 21,
-    returnY: 5,
+    returnX: 17,
+    returnY: 9,
     npcs: [
       {
         id: 'sapling_keeper_alder',
@@ -4842,8 +4949,8 @@ function buildOrchardCottage(): GameMapDef {
     subtitle: 'Blossom Orchard Sanctuary',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_orchard',
-    returnX: 13,
-    returnY: 5,
+    returnX: 10,
+    returnY: 6,
     npcs: [
       {
         id: 'orchard_elder_maeve',
