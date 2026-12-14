@@ -1718,8 +1718,8 @@ function buildOrchardGrowerCottage(): GameMapDef {
         y: 5,
         facing: 'down',
         dialogue: [
-          'Every blossom tree in this hamlet started as one of those staked saplings out front! Takes patience—just like leveling your Harvesting skill all the way to 99.',
-          'Once you hit Harvesting Lv. 10, Sweet Blossom Peaches start dropping—and legends say master harvesters can even shake loose a Sovereign Starfruit!',
+          'Every fruit tree in this hamlet started as one of those staked saplings out front! Takes patience and a steady hand to master the craft of Harvesting.',
+          'Once your Harvesting skill grows sharper, you’ll be able to gather Sweet Blossom Peaches, Golden Pears—and legends say true master harvesters can even shake loose a Sovereign Starfruit!',
         ],
       },
       {

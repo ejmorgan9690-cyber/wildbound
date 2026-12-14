@@ -277,16 +277,16 @@ export const QUESTS: Record<string, QuestDef> = {
     },
     offerDialogue: [
       'Ah, welcome to the Orchard Cider House! If you want to gather fruit and wild mushrooms across Solara, you’ll need to learn proper Harvesting first—let me teach you the ropes!',
-      'There are five fruit tree varieties across Solara—Sunapples (Lv. 1), Blossom Peaches (Lv. 10), Golden Pears (Lv. 25), Sunfigs (Lv. 45), and rare Starfruit (Lv. 70). Give a tree a solid click to shake it, then roam to other trees while it rests!',
-      'Also keep your eyes peeled for rare Wild Mushrooms sprouting in shady woodland corners! Equip a mushroom on a Wildkin from your Pack and they’ll eat it at the start of battle for a huge whole-battle Speed, Defense, Attack, or Crit boost—or sell extras to Mycologist Fern at her Mushroom Stand outside!',
-      'I’ve officially unlocked your Harvesting skill! Step outside, shake the red Sunapple Trees until you harvest 1 Crisp Sunapple, and come back to show me!',
+      'There are five kinds of fruit trees growing across Solara—Sunapples, Blossom Peaches, Golden Pears, Honeyed Sunfigs, and the rare Starfruit. Each variety takes a sharper hand and deeper skill to harvest, so start with the red Sunapple Trees—walk right up to a tree and give it a good shake, then wander on to the next while it rests!',
+      'Also keep your eyes peeled for rare Wild Mushrooms sprouting in shady woodland corners! Tuck one in your Wildkin’s gear before a tough fight and they’ll eat it right as battle begins for a lasting boost to Speed, Defense, Attack, or focus—or sell extra caps to Mycologist Fern out at her stand in the square!',
+      'There—I’ve shown you the basics of Harvesting! Head outside, shake the red Sunapple Trees until you gather a fresh Crisp Sunapple, and bring it back to show me!',
     ],
     inProgressDialogue: [
-      'Give the red Sunapple Trees outside a click right in the middle to shake them! If one doesn’t drop fruit, walk over to the next tree—your odds are boosted to 50% for your first harvest!',
+      'Walk right up to the red Sunapple Trees outside and give them a good shake! If nothing drops from one tree, wander over to another while it rests—you’ll have a fresh Sunapple in no time!',
     ],
     completeDialogue: [
-      'Ha! Look at that crisp, gleaming Sunapple—you’re a natural Harvester! As your Harvesting level climbs toward 99, your drop odds soar and you’ll unlock Blossom Peaches, Golden Pears, Sunfigs, and even Sovereign Starfruit!',
-      'Here’s your reward—plus a Swiftcap Mushroom to try equipping on your Wildkin before a tough trainer battle!',
+      'Ha! Look at that crisp, gleaming Sunapple—you’re a natural Harvester! As your skill grows sharper with practice, more fruit will fall from every shake and you’ll be able to harvest Blossom Peaches, Golden Pears, Sunfigs, and even rare Starfruit!',
+      'Here’s your reward—plus a Swiftcap Mushroom to try giving your Wildkin before your next tough battle!',
     ],
     rewardGold: 300,
     rewardItems: [
