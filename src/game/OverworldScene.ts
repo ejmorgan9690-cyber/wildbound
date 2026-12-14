@@ -365,6 +365,8 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_fountain_25d', '/sprites/prop-fountain-25d.png?v=f1');
     this.load.image('prop_bench_north', '/sprites/prop-bench-north.png?v=b1');
     this.load.image('prop_bench_east', '/sprites/prop-bench-east.png?v=b1');
+    this.load.image('player_sit_down', '/sprites/player-sit-down.png?v=s1');
+    this.load.image('player_sit_right', '/sprites/player-sit-right.png?v=s1');
     this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
     this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
@@ -2746,10 +2748,10 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidLandmarkProp('prop_fountain_25d', 13.0, 5.6, 0.62, [[-1, -1], [0, -1], [-1, 0], [0, 0]]);
         this.addAnimatedFountainWater(fx, fy, 0.62, 100 + 5 * 10 + 9);
       }
-      // Cozy sittable benches arranged around the Fountain Courtyard — all facing INWARD toward the fountain!
+      // Cozy sittable benches arranged around the Fountain Courtyard — all matching normal scale & facing INWARD!
       this.placeSolidBench(13.0, 3.15, 0.62, 'south');
-      this.placeSolidBench(10.35, 5.75, 0.68, 'east');
-      this.placeSolidBench(15.65, 5.75, 0.68, 'west');
+      this.placeSolidBench(10.35, 5.75, 0.62, 'east');
+      this.placeSolidBench(15.65, 5.75, 0.62, 'west');
       this.placeSolidBench(13.0, 7.75, 0.62, 'north');
 
       // 2. Cozy Village Chicken Coop & animated pecking farm hens in the sunny east green
@@ -5851,26 +5853,37 @@ export class OverworldScene extends Phaser.Scene {
     this.stopPlayerAnim();
     sfx.blip();
 
-    // Seat the player cleanly onto the bench plank facing the bench's direction,
-    // leaving full side-by-side room for the follower Wildkin!
+    // Seat the player cleanly onto the bench plank using our dedicated SEATED poses
+    // (visually verified side-by-side with the follower Wildkin on all 4 orientations!)
     const seatY =
       bench.facing === 'north'
         ? bench.worldY - 2
         : bench.facing === 'east' || bench.facing === 'west'
-          ? bench.worldY - 19
-          : bench.worldY + 5;
+          ? bench.worldY - 18
+          : bench.worldY + 8;
     const playerSeatX =
       bench.facing === 'east'
-        ? bench.worldX + 3
+        ? bench.worldX + 6
         : bench.facing === 'west'
-          ? bench.worldX - 3
-          : bench.worldX - 13;
+          ? bench.worldX - 6
+          : bench.facing === 'north'
+            ? bench.worldX - 13
+            : bench.worldX - 11;
     // For a north-facing bench, the wooden backrest sits in front of the player's back!
     const benchDepth = bench.facing === 'north' ? bench.img.depth - 0.5 : bench.img.depth + 3;
 
     this.playerSprite.setDepth(benchDepth);
     this.playerSprite.setCrop();
-    this.playerSprite.setDisplaySize(38, 56);
+    if (bench.facing === 'south' && this.textures.exists('player_sit_down')) {
+      this.playerSprite.setTexture('player_sit_down').setFlipX(false).setDisplaySize(26, 50);
+    } else if ((bench.facing === 'east' || bench.facing === 'west') && this.textures.exists('player_sit_right')) {
+      this.playerSprite
+        .setTexture('player_sit_right')
+        .setFlipX(bench.facing === 'west')
+        .setDisplaySize(30, 50);
+    } else {
+      this.playerSprite.setFlipX(false).setDisplaySize(38, 56);
+    }
     this.tweens.add({
       targets: this.playerSprite,
       x: playerSeatX,
@@ -5905,16 +5918,18 @@ export class OverworldScene extends Phaser.Scene {
       const fs = this.followerSprite;
       const petSeatX =
         bench.facing === 'east'
-          ? bench.worldX + 5
+          ? bench.worldX + 2
           : bench.facing === 'west'
-            ? bench.worldX - 5
-            : bench.worldX + 14;
+            ? bench.worldX - 2
+            : bench.facing === 'north'
+              ? bench.worldX + 14
+              : bench.worldX + 12;
       const petSeatY =
         bench.facing === 'east' || bench.facing === 'west'
-          ? bench.worldY + 4
+          ? bench.worldY - 15
           : bench.facing === 'north'
-            ? bench.worldY - 4
-            : bench.worldY - 1;
+            ? bench.worldY - 8
+            : bench.worldY - 6;
       const startX = fs.x;
       const startY = fs.y;
       this.followerShadow?.setVisible(false);
@@ -6060,10 +6075,14 @@ export class OverworldScene extends Phaser.Scene {
     this.benchReturnPos = null;
 
     if (this.playerSprite?.active) {
+      const hasCustom = this.textures.exists('player_custom');
+      this.playerSprite.setTexture(hasCustom ? 'player_custom' : 'characters');
+      this.playerSprite.setFlipX(false);
       this.playerSprite.setCrop();
       this.playerSprite.setDisplaySize(38, 56);
       this.playerSprite.setPosition(rx, ry);
       this.playerSprite.setDepth(100 + this.playerTileY * 10 + 5);
+      this.stopPlayerAnim();
     }
     if (this.playerLabel?.active) {
       this.playerLabel.setPosition(rx, ry - 44);
