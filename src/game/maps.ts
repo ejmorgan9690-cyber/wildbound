@@ -2072,7 +2072,7 @@ function buildSunlitClearing(): GameMapDef {
       { id: 'clearing_salve', x: 41, y: 7, itemId: 'purity_salve', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'clearing_ore_1', x: 10, y: 25, tier: 'surface' },
+      { id: 'clearing_ore_1', x: 18, y: 22, tier: 'surface' },
       { id: 'clearing_ore_2', x: 48, y: 18, tier: 'surface' },
     ],
     clueSpots: [
@@ -2367,12 +2367,11 @@ function buildGlimmerCavern(): GameMapDef {
       { id: 'cavern_revival_dew', x: 11, y: 28, itemId: 'revival_dew', quantity: 1 },
     ],
     oreNodes: [
-      { id: 'cavern_ore_1', x: 33, y: 15, tier: 'cavern' },
-      { id: 'cavern_ore_2', x: 14, y: 7, tier: 'cavern' },
-      { id: 'cavern_ore_3', x: 32, y: 7, tier: 'cavern' },
-      { id: 'cavern_ore_4', x: 11, y: 26, tier: 'cavern' },
-      { id: 'cavern_ore_5', x: 34, y: 27, tier: 'cavern' },
-      { id: 'cavern_ore_6', x: 21, y: 19, tier: 'cavern' },
+      { id: 'cavern_ore_1', x: 34, y: 15, tier: 'cavern' },
+      { id: 'cavern_ore_2', x: 10, y: 9, tier: 'cavern' },
+      { id: 'cavern_ore_3', x: 35, y: 10, tier: 'cavern' },
+      { id: 'cavern_ore_4', x: 10, y: 27, tier: 'cavern' },
+      { id: 'cavern_ore_5', x: 35, y: 26, tier: 'cavern' },
     ],
     clueSpots: [
       {
@@ -2589,7 +2588,7 @@ function buildElderGrove(): GameMapDef {
     ],
     oreNodes: [
       { id: 'grove_ore_1', x: 13, y: 20, tier: 'cavern' },
-      { id: 'grove_ore_2', x: 28, y: 10, tier: 'cavern' },
+      { id: 'grove_ore_2', x: 31, y: 10, tier: 'cavern' },
     ],
     clueSpots: [
       {
@@ -2923,9 +2922,8 @@ function buildWhisperingWoods(): GameMapDef {
       { id: 'woods_dusk_cores', x: 7, y: 37, itemId: 'dusk_core', quantity: 2 },
     ],
     oreNodes: [
-      { id: 'woods_ore_1', x: 21, y: 20, tier: 'cavern' },
-      { id: 'woods_ore_2', x: 34, y: 20, tier: 'cavern' },
-      { id: 'woods_ore_3', x: 35, y: 6, tier: 'cavern' },
+      { id: 'woods_ore_1', x: 10, y: 22, tier: 'cavern' },
+      { id: 'woods_ore_2', x: 35, y: 6, tier: 'cavern' },
     ],
     encounters: [
       { speciesId: 'acornip', minLevel: 5, maxLevel: 8, weight: 13 },
@@ -3429,12 +3427,10 @@ function buildRustcanyonTrail(): GameMapDef {
       { id: 'canyon_terra_cores', x: 22, y: 26, itemId: 'terra_core', quantity: 3 },
     ],
     oreNodes: [
-      { id: 'canyon_ore_1', x: 11, y: 13, tier: 'deep' },
-      { id: 'canyon_ore_2', x: 19, y: 12, tier: 'deep' },
-      { id: 'canyon_ore_3', x: 14, y: 24, tier: 'deep' },
-      { id: 'canyon_ore_4', x: 26, y: 22, tier: 'deep' },
-      { id: 'canyon_ore_5', x: 39, y: 12, tier: 'deep' },
-      { id: 'canyon_ore_6', x: 39, y: 22, tier: 'deep' },
+      { id: 'canyon_ore_1', x: 19, y: 12, tier: 'deep' },
+      { id: 'canyon_ore_2', x: 14, y: 24, tier: 'deep' },
+      { id: 'canyon_ore_3', x: 26, y: 22, tier: 'deep' },
+      { id: 'canyon_ore_4', x: 39, y: 22, tier: 'deep' },
     ],
     encounters: [
       { speciesId: 'kindlekit', minLevel: 11, maxLevel: 14, weight: 12 },
@@ -4261,8 +4257,7 @@ function buildCinderpeakWastes(): GameMapDef {
     oreNodes: [
       { id: 'volcano_ore_1', x: 15, y: 15, tier: 'apex' },
       { id: 'volcano_ore_2', x: 30, y: 15, tier: 'apex' },
-      { id: 'volcano_ore_3', x: 17, y: 21, tier: 'apex' },
-      { id: 'volcano_ore_4', x: 27, y: 21, tier: 'apex' },
+      { id: 'volcano_ore_3', x: 27, y: 21, tier: 'apex' },
     ],
     encounters: [
       { speciesId: 'magmite', minLevel: 36, maxLevel: 42, weight: 20 },

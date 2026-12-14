@@ -142,12 +142,22 @@ export class OverworldScene extends Phaser.Scene {
   private playerLabel?: Phaser.GameObjects.Text;
   private followerSprite?: Phaser.GameObjects.Sprite;
   private followerShadow?: Phaser.GameObjects.Ellipse;
-  private followerTailGlow?: Phaser.GameObjects.Graphics;
+  private followerTailGlow?: Phaser.GameObjects.Image;
   private followerAetherAura?: Phaser.GameObjects.Graphics;
   private followerDir: 'up' | 'down' | 'left' | 'right' = 'down';
   private nextFollowerIdleAt = 0;
   private activeMapPickupIds = new Set<string>();
   private mapPickupRolls = new Map<string, { rolledAt: number; chosenId: string | null }>();
+  private activeOreIds = new Set<string>();
+  private mapOreRolls = new Map<string, { rolledAt: number; ids: string[] }>();
+  private standingTorches: Array<{
+    x: number;
+    y: number;
+    gfx: Phaser.GameObjects.Graphics;
+    halo: Phaser.GameObjects.Image;
+    phase: number;
+    nextSparkAt: number;
+  }> = [];
   private npcSprites: Array<{
     npc: MapNpc;
     spriteId: number;
@@ -676,12 +686,12 @@ export class OverworldScene extends Phaser.Scene {
     const MIN = 60_000;
     const respawnMs =
       tier === 'apex'
-        ? 50 * MIN + Math.floor(Math.random() * 10 * MIN) // 50–60 minutes
+        ? 50 * MIN + Math.floor(Math.random() * 15 * MIN) // 50–65 minutes
         : tier === 'deep'
-          ? 30 * MIN + Math.floor(Math.random() * 12 * MIN) // 30–42 minutes
+          ? 35 * MIN + Math.floor(Math.random() * 10 * MIN) // 35–45 minutes
           : tier === 'cavern'
-            ? 15 * MIN + Math.floor(Math.random() * 7 * MIN) // 15–22 minutes
-            : 5 * MIN + Math.floor(Math.random() * 3 * MIN); // 5–8 minutes
+            ? 18 * MIN + Math.floor(Math.random() * 8 * MIN) // 18–26 minutes
+            : 15 * MIN + Math.floor(Math.random() * 7 * MIN); // 15–22 minutes
     this.oreDepletedUntil.set(veinId, Date.now() + respawnMs);
     this.saveOreRespawns();
     if (rec && rec.img.active) {
@@ -740,7 +750,9 @@ export class OverworldScene extends Phaser.Scene {
       for (const d of adjDirs) {
         const tx = this.playerTileX + d.dx;
         const ty = this.playerTileY + d.dy;
-        const vein = this.mapDef.oreNodes?.find((v) => v.x === tx && v.y === ty);
+        const vein = this.mapDef.oreNodes?.find(
+          (v) => v.x === tx && v.y === ty && this.activeOreIds.has(v.id),
+        );
         if (vein) {
           const until = this.oreDepletedUntil.get(vein.id) ?? 0;
           if (now < until) {
@@ -1242,7 +1254,7 @@ export class OverworldScene extends Phaser.Scene {
     ) {
       return { x: tx, y: ty };
     }
-    if (this.mapDef.oreNodes?.some((v) => v.x === tx && v.y === ty)) {
+    if (this.mapDef.oreNodes?.some((v) => v.x === tx && v.y === ty && this.activeOreIds.has(v.id))) {
       return { x: tx, y: ty };
     }
     if (this.mapDef.clueSpots?.some((c) => c.x === tx && c.y === ty)) {
@@ -1536,6 +1548,11 @@ export class OverworldScene extends Phaser.Scene {
       t.halo.destroy();
     });
     this.npcTorches = [];
+    this.standingTorches.forEach((t) => {
+      t.gfx.destroy();
+      t.halo.destroy();
+    });
+    this.standingTorches = [];
     this.proximityPill?.destroy();
     this.proximityPill = undefined;
     this.lastProximityKey = '';
@@ -2807,8 +2824,9 @@ export class OverworldScene extends Phaser.Scene {
             this.blockedPropTiles.add(`${mx},${my}`);
           }
         }
-        // Subtle glowing cyan cavern shimmer deep inside the shadowed mountain opening
-        this.addLanternLightPool(5.6 * TILE_SIZE, 27.0 * TILE_SIZE, 74, 1.3);
+        // Plant two rustic standing wooden ground torches flanking the outside of the cave mouth (auto-lit with fire at night!)
+        this.addStandingGroundTorch(7.55, 25.45, 0.7);
+        this.addStandingGroundTorch(7.55, 29.05, 2.3);
         // Clean floating cave plaque right above the carved stone archway
         this.track(
           this.add
@@ -4675,42 +4693,113 @@ export class OverworldScene extends Phaser.Scene {
       }
     }
 
-    // 7. Fire-Type Follower Wildkin Tail-Diamond Night Glow (subtle warm ember aura after dark!)
-    const leadId = this.bridgeState.leadSpeciesId;
-    const leadSp = leadId ? SPECIES[leadId] : undefined;
-    const isFireFollower = Boolean(leadSp && leadSp.elements.includes('Fire'));
     const { night, sunset } = this.getTimeOfDayBlend();
     const darkWeight = Math.max(night, sunset * 0.35);
 
-    if (isFireFollower && this.followerSprite?.active && darkWeight > 0.12) {
+    // 6B. Standing Ground Torches (e.g. flanking Glimmerstone Cavern entrance — unlit wood by day, lit with warm flickering fire at dusk/night!)
+    for (const st of this.standingTorches) {
+      if (!st.gfx.active) continue;
+      st.gfx.clear();
+      const tx = st.x;
+      const ty = st.y;
+      const lit = !this.mapDef.isInterior && darkWeight > 0.14;
+
+      // Ground contact shadow + rustic dark-oak stake planted firmly in the earth
+      st.gfx.fillStyle(0x0f172a, 0.34);
+      st.gfx.fillEllipse(tx, ty + 2, 12, 5);
+      st.gfx.lineStyle(3.2, 0x5c3a21, 1);
+      st.gfx.beginPath();
+      st.gfx.moveTo(tx, ty + 1);
+      st.gfx.lineTo(tx, ty - 18);
+      st.gfx.strokePath();
+      st.gfx.lineStyle(1.2, 0x855834, 0.8);
+      st.gfx.beginPath();
+      st.gfx.moveTo(tx - 0.8, ty);
+      st.gfx.lineTo(tx - 0.8, ty - 17);
+      st.gfx.strokePath();
+      // Wrought-iron brazier basket / charred torch head
+      st.gfx.fillStyle(0x27272a, 1);
+      st.gfx.fillRoundedRect(tx - 3.6, ty - 22, 7.2, 5, 1.5);
+      st.gfx.fillStyle(0x1f1917, 1);
+      st.gfx.fillRect(tx - 2.6, ty - 24, 5.2, 2.6);
+
+      if (lit) {
+        const strength = Math.min(1, (darkWeight - 0.14) / 0.55);
+        const flicker =
+          1 + Math.sin(time * 0.015 + st.phase) * 0.14 + Math.cos(time * 0.029 + st.phase * 1.9) * 0.09;
+        const sway = Math.sin(time * 0.011 + st.phase) * 1.2;
+        const fx = tx;
+        const fy = ty - 23;
+
+        // 3-layer realistic flickering torch flame
+        st.gfx.fillStyle(0xea580c, 0.88 * strength);
+        st.gfx.fillTriangle(fx - 4.2, fy + 1, fx + 4.2, fy + 1, fx + sway, fy - 11.5 * flicker);
+        st.gfx.fillStyle(0xf97316, 0.94 * strength);
+        st.gfx.fillTriangle(fx - 3.0, fy + 0.5, fx + 3.0, fy + 0.5, fx + sway * 0.7, fy - 8.5 * flicker);
+        st.gfx.fillStyle(0xfef08a, 0.96 * strength);
+        st.gfx.fillEllipse(fx + sway * 0.25, fy - 2.4, 3.2, 4.4 * flicker);
+
+        st.halo.setVisible(true);
+        st.halo.setPosition(fx, fy - 2);
+        st.halo.setAlpha(0.32 * strength * (0.9 + flicker * 0.1));
+        st.halo.setScale(0.95 + (flicker - 1) * 0.2);
+
+        if (time >= st.nextSparkAt) {
+          st.nextSparkAt = time + 380 + Math.floor(Math.random() * 520);
+          const spark = this.add
+            .circle(fx + (Math.random() - 0.5) * 4, fy - 6, 1.2, 0xfdba74, 0.9)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(st.gfx.depth + 1);
+          this.tweens.add({
+            targets: spark,
+            x: spark.x + (Math.random() - 0.5) * 10,
+            y: spark.y - 16 - Math.random() * 10,
+            alpha: 0,
+            duration: 620 + Math.floor(Math.random() * 340),
+            ease: 'Quad.easeOut',
+            onComplete: () => spark.destroy(),
+          });
+        }
+      } else {
+        st.halo.setVisible(false);
+      }
+    }
+
+    // 7. Fire-Type Follower Wildkin Tail-Diamond Night Glow (very dim, silky-smooth radial ember warmth!)
+    const leadId = this.bridgeState.leadSpeciesId;
+    const leadSp = leadId ? SPECIES[leadId] : undefined;
+    const isFireFollower = Boolean(leadSp && leadSp.elements.includes('Fire'));
+
+    if (isFireFollower && this.followerSprite?.active && darkWeight > 0.14) {
       if (!this.followerTailGlow || !this.followerTailGlow.active) {
+        this.ensureSoftLightTexture();
         this.followerTailGlow = this.track(
-          this.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(615),
+          this.add
+            .image(0, 0, 'fx_soft_light')
+            .setTint(0xff7a1a)
+            .setDisplaySize(22, 22)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(615),
         );
       }
-      this.followerTailGlow.clear();
       this.followerTailGlow.setVisible(true);
 
-      // Position directly over Blazeling's / Fire Wildkin's tail-tip flame based on facing direction!
+      // Anchor subtly right over Blazeling's tail-diamond flame based on facing direction
       const dir = this.followerDir;
-      const offX = dir === 'right' ? -13 : dir === 'left' ? 13 : dir === 'down' ? 10 : 0;
+      const offX = dir === 'right' ? -12.5 : dir === 'left' ? 12.5 : dir === 'down' ? 9.5 : 0;
       const offY = dir === 'up' ? -9 : dir === 'down' ? -15 : -14;
       const gx = this.followerSprite.x + offX;
       const gy = this.followerSprite.y + offY;
 
-      const pulse = 1 + Math.sin(time * 0.011) * 0.1 + Math.cos(time * 0.019) * 0.06;
-      const strength = Math.min(1, (darkWeight - 0.1) / 0.55);
+      const pulse = 1 + Math.sin(time * 0.009) * 0.08 + Math.cos(time * 0.017) * 0.05;
+      const strength = Math.min(1, (darkWeight - 0.14) / 0.55);
+      const sz = 21 * pulse;
 
-      // Soft warm outer ember halo (noticeable cozy glow in the dark, not blinding)
-      this.followerTailGlow.fillStyle(0xea580c, 0.16 * strength * pulse);
-      this.followerTailGlow.fillCircle(gx, gy, 22 * pulse);
-      this.followerTailGlow.fillStyle(0xf97316, 0.24 * strength * pulse);
-      this.followerTailGlow.fillCircle(gx, gy, 13 * pulse);
-      // Bright diamond-flame inner heart
-      this.followerTailGlow.fillStyle(0xfde047, 0.42 * strength * pulse);
-      this.followerTailGlow.fillCircle(gx, gy, 5.5 * pulse);
+      this.followerTailGlow.setPosition(gx, gy);
+      this.followerTailGlow.setDisplaySize(sz, sz);
+      // Very dimly lit warm ember glow — zero harsh rings or blinding center!
+      this.followerTailGlow.setAlpha((0.08 + 0.16 * strength) * pulse);
     } else if (this.followerTailGlow && this.followerTailGlow.active) {
-      this.followerTailGlow.clear();
       this.followerTailGlow.setVisible(false);
     }
 
@@ -4906,6 +4995,33 @@ export class OverworldScene extends Phaser.Scene {
         this.blockedPropTiles.add(`${bx},${by}`);
       }
     }
+  }
+
+  private addStandingGroundTorch(tileX: number, tileY: number, phase = 0) {
+    this.ensureSoftLightTexture();
+    const x = tileX * TILE_SIZE;
+    const y = tileY * TILE_SIZE;
+    const gfx = this.track(
+      this.add.graphics().setDepth(100 + Math.floor(tileY) * 10 + 4),
+    );
+    const halo = this.track(
+      this.add
+        .image(x, y - 24, 'fx_soft_light')
+        .setDisplaySize(108, 92)
+        .setTint(0xff8c2b)
+        .setAlpha(0)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(614)
+        .setVisible(false),
+    );
+    this.standingTorches.push({
+      x,
+      y,
+      gfx,
+      halo,
+      phase,
+      nextSparkAt: this.time.now + 400 + Math.floor(phase * 300),
+    });
   }
 
   private addCavernCrystalGlow(x: number, y: number, radius: number, phase: number, tintColor: number) {
@@ -5938,9 +6054,42 @@ export class OverworldScene extends Phaser.Scene {
   private refreshOreNodes() {
     this.oreSprites.forEach((o) => o.img.destroy());
     this.oreSprites.clear();
-    if (!this.mapDef?.oreNodes) return;
+    this.activeOreIds.clear();
+    if (!this.mapDef?.oreNodes || this.mapDef.oreNodes.length === 0) return;
+
     const now = Date.now();
+    const mapId = this.mapDef.id;
+    const isCave = mapId === 'glimmer_cavern';
+    const isRockyBiome =
+      mapId === 'rustcanyon_trail' ||
+      mapId === 'frostspire_pass' ||
+      mapId === 'cinderpeak_wastes';
+
+    // Rare natural ore spawning: scarce outdoors (~30%, max 1), richer in rocky regions (~40%, max 2),
+    // and noticeably more findable inside caves (~58%, 1-3 veins) — cached per 12-min zone window!
+    const ROLL_TTL_MS = 12 * 60_000;
+    let roll = this.mapOreRolls.get(mapId);
+    if (!roll || now - roll.rolledAt > ROLL_TTL_MS) {
+      const chance = isCave ? 0.58 : isRockyBiome ? 0.4 : 0.3;
+      const maxActive = isCave ? 3 : isRockyBiome ? 2 : 1;
+      const minActive = isCave ? 1 : 0;
+      const shuffled = [...this.mapDef.oreNodes].sort(() => Math.random() - 0.5);
+      const picked: string[] = [];
+      for (const vein of shuffled) {
+        if (picked.length >= maxActive) break;
+        if (Math.random() < chance) picked.push(vein.id);
+      }
+      if (picked.length < minActive && shuffled.length > 0) {
+        picked.push(shuffled[0].id);
+      }
+      roll = { rolledAt: now, ids: picked };
+      this.mapOreRolls.set(mapId, roll);
+    }
+
+    for (const id of roll.ids) this.activeOreIds.add(id);
+
     for (const vein of this.mapDef.oreNodes) {
+      if (!this.activeOreIds.has(vein.id)) continue;
       const depleted = now < (this.oreDepletedUntil.get(vein.id) ?? 0);
       const img = this.add
         .image(
@@ -6571,7 +6720,7 @@ export class OverworldScene extends Phaser.Scene {
     ) {
       return false;
     }
-    if (this.mapDef.oreNodes?.some((v) => v.x === x && v.y === y)) {
+    if (this.mapDef.oreNodes?.some((v) => v.x === x && v.y === y && this.activeOreIds.has(v.id))) {
       return false;
     }
     if (this.mapDef.clueSpots?.some((c) => c.x === x && c.y === y)) {
@@ -6919,7 +7068,7 @@ export class OverworldScene extends Phaser.Scene {
     ) {
       return false;
     }
-    if (this.mapDef.oreNodes?.some((o) => o.x === x && o.y === y)) return false;
+    if (this.mapDef.oreNodes?.some((o) => o.x === x && o.y === y && this.activeOreIds.has(o.id))) return false;
     if (this.mapDef.clueSpots?.some((c) => c.x === x && c.y === y)) return false;
     if (this.worldMapSpawn && this.worldMapSpawn.x === x && this.worldMapSpawn.y === y) return false;
     return true;
@@ -7267,7 +7416,9 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
 
-    const oreVein = this.mapDef.oreNodes?.find((v) => v.x === tx && v.y === ty);
+    const oreVein = this.mapDef.oreNodes?.find(
+      (v) => v.x === tx && v.y === ty && this.activeOreIds.has(v.id),
+    );
     if (oreVein) {
       const now = Date.now();
       const until = this.oreDepletedUntil.get(oreVein.id) ?? 0;
