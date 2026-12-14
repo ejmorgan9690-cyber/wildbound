@@ -2950,29 +2950,17 @@ export class OverworldScene extends Phaser.Scene {
         this.addChimneySmoke(10.81, 18.36);
       }
 
-      // Hand-Painted Young Growing Orchard Tree Saplings (non-clickable — still growing across the orchard plots!)
+      // Hand-Painted Young Growing Orchard Tree Saplings (well-spaced on clean open grass, zero tall weeds or water!)
       if (this.textures.exists('prop_orchard_sapling')) {
         const saplingRows: Array<[number, number]> = [
-          // Nursery Yard between Farmhouse & Sapling Keeper's Cottage
-          [14.2, 4.0],
-          [15.4, 4.0],
-          [17.6, 5.2],
-          [18.5, 5.2],
-          // West Headland Growing Orchard Plots
-          [3.5, 6.8],
-          [5.2, 6.8],
-          [3.5, 11.8],
-          [5.3, 12.1],
-          [3.4, 13.8],
-          [5.2, 19.6],
-          [6.2, 19.6],
-          // East Riverbank Growing Saplings
-          [29.8, 8.6],
-          [29.8, 18.6],
-          // Southern Sapling Bed overlooking the river mouth
-          [15.5, 24.4],
-          [18.8, 24.2],
-          [20.0, 24.2],
+          [13.8, 3.2],
+          [18.2, 3.2],
+          [24.2, 7.4],
+          [19.8, 11.4],
+          [4.2, 16.6],
+          [8.8, 17.6],
+          [12.2, 24.5],
+          [18.2, 23.2],
         ];
         for (const [sx, sy] of saplingRows) {
           const sap = this.track(
@@ -3068,22 +3056,22 @@ export class OverworldScene extends Phaser.Scene {
       // Sittable Market Courtyard Bench cleanly framing the south edge of the spacious plaza!
       this.placeSolidBench(14.5, 16.9, 0.76);
 
-      // Curated Mature Fruit Trees: 4 basic Sunapple Trees + 1 rare specimen of each higher fruit scattered across Blossom Orchard!
+      // Curated Mature Fruit Trees: generously spaced on dry reachable grass (zero water, zero tall weeds!)
       const mulchGfx = this.track(this.add.graphics().setDepth(3));
       const orchardRows: Array<[number, number, number, FruitTreeKind]> = [
-        // 4 Mature Sunapple Trees (Lv. 1) scattered across the orchard groves
-        [5.4, 4.2, 0.86, 'sunapple'],
-        [5.2, 9.8, 0.84, 'sunapple'],
-        [7.6, 24.4, 0.88, 'sunapple'],
-        [30.0, 21.5, 0.88, 'sunapple'],
-        // 1 Blossom Peach Tree (Lv. 10) on the western headland
-        [3.5, 18.0, 0.9, 'peach'],
-        // 1 Golden Pear Tree (Lv. 25) overlooking the eastern river bank
-        [30.0, 5.5, 0.88, 'pear'],
-        // 1 Honeyed Sunfig Tree (Lv. 45) on the sunny northern riverbank terrace
-        [24.2, 4.0, 0.86, 'sunfig'],
-        // 1 Sovereign Starfruit Tree (Lv. 70) crowning the western coastal cliff overlook
-        [3.3, 9.2, 0.92, 'starfruit'],
+        // 4 Mature Sunapple Trees (Lv. 1) spaced widely across the main orchard
+        [5.5, 4.5, 0.86, 'sunapple'],
+        [3.8, 12.2, 0.84, 'sunapple'],
+        [22.8, 10.5, 0.86, 'sunapple'],
+        [15.8, 24.5, 0.88, 'sunapple'],
+        // 1 Blossom Peach Tree (Lv. 10) on the open SW lawn
+        [4.8, 18.2, 0.9, 'peach'],
+        // 1 Golden Pear Tree (Lv. 25) on the open SE riverbank lawn
+        [22.5, 16.8, 0.88, 'pear'],
+        // 1 Honeyed Sunfig Tree (Lv. 45) on the sunny central-north lawn
+        [15.5, 8.5, 0.86, 'sunfig'],
+        // 1 Sovereign Starfruit Tree (Lv. 70) on the scenic SE river-mouth meadow
+        [20.8, 24.5, 0.92, 'starfruit'],
       ];
       for (const [bx, by, sc, kind] of orchardRows) {
         // Soft dark canopy ground shadow + warm mulched tree ring
@@ -3094,10 +3082,10 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidFruitTree(bx, by, sc, kind);
       }
 
-      // Sparse Timed Wild Battle Mushroom Clusters tucked in shady orchard corners!
-      this.placeWildMushroomSpot('orchard_mush_nw', 5.4, 5.4, 'common');
-      this.placeWildMushroomSpot('orchard_mush_se', 23.6, 19.6, 'common');
-      this.placeWildMushroomSpot('orchard_mush_sw', 5.8, 24.2, 'rare');
+      // Sparse Timed Wild Battle Mushroom Clusters tucked on clean shaded open grass (zero tall weeds!)
+      this.placeWildMushroomSpot('orchard_mush_nw', 6.2, 3.2, 'common');
+      this.placeWildMushroomSpot('orchard_mush_ne', 24.4, 3.4, 'common');
+      this.placeWildMushroomSpot('orchard_mush_sw', 9.5, 24.8, 'rare');
 
       // Warm Orchard Market Square & River-Bridge Streetlamps with soft dusk/night light pools
       for (const [lx, ly] of [
