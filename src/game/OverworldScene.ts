@@ -1918,7 +1918,12 @@ export class OverworldScene extends Phaser.Scene {
             const is25dOrchard = mapId === 'sunmeadow_orchard';
             const staggerX = is25dOrchard ? ((x * 7 + y * 11) % 13) - 6 : (y % 2) * 5 - 2;
             const staggerY = is25dOrchard ? ((x * 5 + y * 9) % 7) - 3 : 0;
-            const use25dPine = is25dOrchard && (x * 13 + y * 7) % 3 === 0 && this.textures.exists('prop_pine_25d');
+            const isSouthRim = is25dOrchard && y >= this.mapDef.height - 2;
+            const use25dPine =
+              is25dOrchard &&
+              !isSouthRim &&
+              (x * 13 + y * 7) % 3 === 0 &&
+              this.textures.exists('prop_pine_25d');
             const use25dOak = is25dOrchard && !use25dPine && this.textures.exists('prop_oak_25d');
             const treeKey = use25dPine
               ? 'prop_pine_25d'
@@ -1946,7 +1951,9 @@ export class OverworldScene extends Phaser.Scene {
             const treeScale = use25dPine
               ? 0.56 + ((x * 3 + y * 5) % 4) * 0.035
               : use25dOak
-                ? 0.62 + ((x * 5 + y * 3) % 4) * 0.035
+                ? isSouthRim
+                  ? 0.48 + ((x * 5 + y * 3) % 3) * 0.03
+                  : 0.62 + ((x * 5 + y * 3) % 4) * 0.035
                 : 0.76;
             const treeImg = this.track(
               this.add
