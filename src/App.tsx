@@ -811,6 +811,9 @@ export function App() {
       gameBus.on('interact:water', ({ mapId }) => {
         setActiveFishingMapId(mapId);
       }),
+      gameBus.on('interact:fruit_tree', ({ onCooldown, waitSec }) => {
+        handleHarvestTree(onCooldown, waitSec);
+      }),
       gameBus.on('interact:npc', ({ npc, isRematch }) => {
         handleNpcInteract(npc, isRematch);
       }),
@@ -1103,6 +1106,83 @@ export function App() {
       showToast(`Mined ${qty}× ${oreName}! ★ Mining Lv.${nextSkill.level} — rarer ores unlocked!`);
     } else {
       showToast(`Mined ${qty}× ${oreName}! (+${xpGain} Mining XP)`);
+    }
+  };
+
+  const handleHarvestTree = (onCooldown: boolean, waitSec?: number) => {
+    if (onCooldown) {
+      showToast(`This orchard tree was recently shaken — check back in ~${waitSec ?? 20}s!`);
+      return;
+    }
+    const p = progressRef.current;
+    const hLv = p.harvestingLevel ?? 1;
+
+    // Level-scaled rare drop table (small exciting RuneScape-style odds!)
+    // Higher-tier orchard fruits unlock at Harvesting Lv. 10, 25, 45, 70!
+    const candidates: Array<{ id: string; minLv: number; chance: number; xp: number }> = [
+      { id: 'sovereign_starfruit', minLv: 70, chance: 0.008 + Math.max(0, hLv - 70) * 0.0005, xp: 140 },
+      { id: 'honeyed_sunfig', minLv: 45, chance: 0.02 + Math.max(0, hLv - 45) * 0.0007, xp: 85 },
+      { id: 'golden_pear', minLv: 25, chance: 0.045 + Math.max(0, hLv - 25) * 0.001, xp: 52 },
+      { id: 'blossom_peach', minLv: 10, chance: 0.09 + Math.max(0, hLv - 10) * 0.0012, xp: 34 },
+      { id: 'crisp_sunapple', minLv: 1, chance: Math.min(0.28, 0.16 + (hLv - 1) * 0.0025), xp: 24 },
+    ];
+
+    let droppedId: string | null = null;
+    let dropBonusXp = 0;
+    for (const c of candidates) {
+      if (hLv >= c.minLv && Math.random() < c.chance) {
+        droppedId = c.id;
+        dropBonusXp = c.xp;
+        break;
+      }
+    }
+
+    const totalXp = 16 + dropBonusXp;
+    const nextHarv = grantSkillXp(hLv, p.harvestingXp ?? 0, totalXp);
+
+    if (droppedId) {
+      const item = ITEMS[droppedId];
+      if (!canAddToBag(p.inventory, droppedId, p.bagTier)) {
+        showToast(`A ${item.name} fell, but your Pack is full! (+${totalXp} Harvesting XP)`);
+        setProgress((prev) => ({
+          ...prev,
+          harvestingLevel: nextHarv.level,
+          harvestingXp: nextHarv.xp,
+        }));
+        return;
+      }
+      sfx.pickup();
+      setProgress((prev) => {
+        const exists = prev.inventory.some((s) => s.itemId === droppedId);
+        const nextInv = exists
+          ? prev.inventory.map((s) => (s.itemId === droppedId ? { ...s, quantity: s.quantity + 1 } : s))
+          : [...prev.inventory, { itemId: droppedId!, quantity: 1 }];
+        return {
+          ...prev,
+          inventory: nextInv,
+          harvestingLevel: nextHarv.level,
+          harvestingXp: nextHarv.xp,
+        };
+      });
+      showItemReward(item.name, `Harvested from Orchard Tree (+${totalXp} Harvesting XP)`, 1, 'none');
+      if (nextHarv.leveledUp) {
+        sfx.levelUp();
+        showToast(`🍎 Harvested ${item.name}! · ★ Harvesting Lv.${nextHarv.level}!`);
+      } else {
+        showToast(`🍎 Shook loose a ${item.name}! (+${totalXp} Harvesting XP)`);
+      }
+    } else {
+      setProgress((prev) => ({
+        ...prev,
+        harvestingLevel: nextHarv.level,
+        harvestingXp: nextHarv.xp,
+      }));
+      if (nextHarv.leveledUp) {
+        sfx.levelUp();
+        showToast(`Petals drifted down... ★ Harvesting Lv.${nextHarv.level}!`);
+      } else {
+        showToast(`Shook the branches — only petals fell this time. (+${totalXp} Harvesting XP)`);
+      }
     }
   };
 
@@ -2964,6 +3044,8 @@ export function App() {
         fishingXp={progress.fishingXp}
         diggingLevel={progress.diggingLevel}
         diggingXp={progress.diggingXp}
+        harvestingLevel={progress.harvestingLevel ?? 1}
+        harvestingXp={progress.harvestingXp ?? 0}
         treasureMaps={progress.treasureMaps}
         caughtFish={progress.caughtFish ?? []}
         party={progress.party}
@@ -2979,6 +3061,7 @@ export function App() {
         }}
         onUseMedicine={handleUseMedicine}
         onUseShard={handleUseShard}
+        onEquipFruit={handleEquipFruit}
       />
       <FishingMinigameModal
         open={activeFishingMapId !== null}

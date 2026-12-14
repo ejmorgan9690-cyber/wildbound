@@ -17,6 +17,7 @@ export type GameEventMap = {
   'interact:clue_spot': { spot: MapClueSpot };
   'interact:world_treasure_map': { mapId: MapId; zoneName: string };
   'interact:water': { mapId: MapId; tileX: number; tileY: number };
+  'interact:fruit_tree': { mapId: MapId; onCooldown: boolean; waitSec?: number };
   'action:dig': { mapId: MapId; tileX: number; tileY: number };
   'encounter:wild': { speciesId: string; level: number; battleBg: BattleBgType; zoneName: string; fromFishing?: boolean };
   'dialogue:dismiss': {};

@@ -298,6 +298,8 @@ export interface PlayerProgress {
   activeBaitId?: string;
   diggingLevel: number;
   diggingXp: number;
+  harvestingLevel: number;
+  harvestingXp: number;
   treasureMaps: OwnedTreasureMap[];
   treasuresDug: number;
   /** Individually sized caught fish (non-stacking because each fish has its own weight & length!) */

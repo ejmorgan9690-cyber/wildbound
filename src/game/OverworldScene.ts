@@ -82,9 +82,15 @@ export class OverworldScene extends Phaser.Scene {
   private dayAtmosphereObjs: Array<{ obj: Phaser.GameObjects.Shape; baseAlpha: number }> = [];
   private windSwayProps: Array<{ img: Phaser.GameObjects.Image; phase: number; baseScaleX: number; baseScaleY: number }> = [];
   private windGrassBlades: Array<{ img: Phaser.GameObjects.Image; phase: number }> = [];
+  private harvestableTrees: Array<{
+    tileX: number;
+    tileY: number;
+    img: Phaser.GameObjects.Image;
+    cooldownUntil: number;
+  }> = [];
   private reactiveBirds: Array<{
     container: Phaser.GameObjects.Container;
-    wing: Phaser.GameObjects.Ellipse;
+    wing?: Phaser.GameObjects.Ellipse;
     tileX: number;
     tileY: number;
     scared: boolean;
@@ -318,6 +324,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_bakery_barrels', '/sprites/prop-bakery-barrels.png?v=hd9');
     this.load.image('prop_orchard_stand', '/sprites/prop-orchard-stand.png?v=hd1');
     this.load.image('prop_orchard_sapling', '/sprites/prop-orchard-sapling.png?v=hd1');
+    this.load.image('prop_songbird', '/sprites/prop-songbird.png?v=hd1');
     this.load.image('prop_notice_board', '/sprites/prop-notice-board.png?v=hd6');
     this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd7');
     this.load.image('prop_mooring_stone', '/sprites/prop-mooring-stone.png?v=hd7');
@@ -1549,6 +1556,7 @@ export class OverworldScene extends Phaser.Scene {
     this.dayAtmosphereObjs = [];
     this.windSwayProps = [];
     this.windGrassBlades = [];
+    this.harvestableTrees = [];
     this.reactiveBirds = [];
     this.reactiveFrogs = [];
     this.activeFishermen.forEach((f) => {
@@ -4134,12 +4142,8 @@ export class OverworldScene extends Phaser.Scene {
       });
     }
 
-    // 5. Reactive Perched Songbirds (flutter away when player walks near!)
-    const birdPalette = [
-      { body: 0x3b82f6, wing: 0x1d4ed8 }, // Bluebird
-      { body: 0xef4444, wing: 0xb91c1c }, // Cardinal
-      { body: 0xf59e0b, wing: 0xb45309 }, // Goldfinch
-    ];
+    // 5. Reactive Perched Songbirds (HD hand-painted songbirds — same crisp small size!)
+    const birdTints: Array<number | undefined> = [undefined, 0xffd1d1, 0xfff3b0];
     const isHarshOrCave =
       mapId === 'glimmer_cavern' ||
       mapId === 'cinderpeak_wastes' ||
@@ -4150,15 +4154,23 @@ export class OverworldScene extends Phaser.Scene {
       const pick = birdCandidates[Math.floor((i * birdCandidates.length) / maxBirds)];
       const bx = pick.x * TILE_SIZE + TILE_SIZE / 2;
       const by = pick.y * TILE_SIZE + TILE_SIZE / 2 - 4;
-      const col = birdPalette[i % birdPalette.length];
-      const body = this.add.ellipse(0, 0, 8, 5.5, col.body, 0.96);
-      const head = this.add.circle(4, -2.5, 2.8, col.body, 0.98);
-      const beak = this.add.triangle(7.5, -2.5, 0, -1.5, 3, 0, 0, 1.5, 0xfde047, 0.98);
-      const wing = this.add.ellipse(-1, -1, 6, 3.2, col.wing, 0.96);
-      const tail = this.add.triangle(-5, 0, 0, -1.5, -4.5, -3, -3.5, 1.5, col.wing, 0.96);
-      const container = this.track(
-        this.add.container(bx, by, [tail, body, wing, head, beak]).setDepth(100 + pick.y * 10 + 9),
-      );
+      const shadow = this.add.ellipse(0, 5.5, 10, 3.4, 0x0f172a, 0.3);
+      let container: Phaser.GameObjects.Container;
+      let wing: Phaser.GameObjects.Ellipse | undefined;
+      if (this.textures.exists('prop_songbird')) {
+        const birdImg = this.add.image(0, 0, 'prop_songbird').setDisplaySize(18, 15);
+        const tint = birdTints[i % birdTints.length];
+        if (tint !== undefined) birdImg.setTint(tint);
+        container = this.track(
+          this.add.container(bx, by, [shadow, birdImg]).setDepth(100 + pick.y * 10 + 9),
+        );
+      } else {
+        const body = this.add.ellipse(0, 0, 8, 5.5, 0x3b82f6, 0.96);
+        wing = this.add.ellipse(-1, -1, 6, 3.2, 0x1d4ed8, 0.96);
+        container = this.track(
+          this.add.container(bx, by, [shadow, body, wing]).setDepth(100 + pick.y * 10 + 9),
+        );
+      }
       if (i % 2 === 1) container.setScale(-1, 1);
       // Cute occasional perched hop
       this.tweens.add({
@@ -4395,13 +4407,23 @@ export class OverworldScene extends Phaser.Scene {
         const flyDir = bird.container.x >= this.playerSprite.x ? 1 : -1;
         bird.container.setScale(flyDir, 1);
         bird.container.setDepth(635);
-        this.tweens.add({
-          targets: bird.wing,
-          scaleY: { from: 1, to: -1.4 },
-          duration: 85,
-          yoyo: true,
-          repeat: 12,
-        });
+        if (bird.wing) {
+          this.tweens.add({
+            targets: bird.wing,
+            scaleY: { from: 1, to: -1.4 },
+            duration: 85,
+            yoyo: true,
+            repeat: 12,
+          });
+        } else {
+          this.tweens.add({
+            targets: bird.container,
+            angle: { from: -12, to: 10 },
+            duration: 95,
+            yoyo: true,
+            repeat: 10,
+          });
+        }
         this.tweens.add({
           targets: bird.container,
           x: bird.container.x + flyDir * 170,
@@ -5138,6 +5160,66 @@ export class OverworldScene extends Phaser.Scene {
     if (!isWarp && !isNpc && tile !== TILES.DOOR) {
       this.blockedPropTiles.add(`${trunkX},${trunkY}`);
     }
+    // Register as an interactive harvestable fruit/blossom tree!
+    const treeEntry = { tileX: trunkX, tileY: trunkY, img, cooldownUntil: 0 };
+    this.harvestableTrees.push(treeEntry);
+    img.setInteractive({ useHandCursor: true });
+    img.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.button !== 0) return;
+      if (this.bridgeState.paused || this.isMoving || this.isWarping || this.isBusyFieldAction) return;
+      const dist = Math.abs(this.playerTileX - trunkX) + Math.abs(this.playerTileY - trunkY);
+      if (dist <= 2) {
+        this.faceToward(trunkX, trunkY);
+        this.shakeAndHarvestTree(treeEntry);
+      }
+    });
+  }
+
+  private shakeAndHarvestTree(tree: {
+    tileX: number;
+    tileY: number;
+    img: Phaser.GameObjects.Image;
+    cooldownUntil: number;
+  }) {
+    const now = this.time.now;
+    if (now < tree.cooldownUntil) {
+      const waitSec = Math.max(1, Math.ceil((tree.cooldownUntil - now) / 1000));
+      gameBus.emit('interact:fruit_tree', { mapId: this.mapDef.id, onCooldown: true, waitSec });
+      return;
+    }
+    tree.cooldownUntil = now + 45_000;
+    sfx.blip();
+    const baseX = tree.img.x;
+    this.tweens.add({
+      targets: tree.img,
+      x: { from: baseX - 3, to: baseX + 3 },
+      duration: 60,
+      yoyo: true,
+      repeat: 3,
+      onComplete: () => {
+        if (tree.img.active) tree.img.x = baseX;
+      },
+    });
+    // Burst of pink orchard blossoms & green leaves raining down from the canopy!
+    for (let i = 0; i < 10; i++) {
+      const px = tree.img.x + (Math.random() - 0.5) * 34;
+      const py = tree.img.y - 30 - Math.random() * 18;
+      const petal = this.add
+        .ellipse(px, py, 5, 3, i % 3 === 0 ? 0x4ade80 : 0xf9a8d4, 0.95)
+        .setAngle(Math.random() * 180)
+        .setDepth(tree.img.depth + 2);
+      this.tweens.add({
+        targets: petal,
+        x: px + (Math.random() - 0.5) * 28,
+        y: tree.img.y - 2 + Math.random() * 8,
+        alpha: 0,
+        angle: petal.angle + 120,
+        duration: 620 + Math.random() * 280,
+        ease: 'Quad.easeIn',
+        onComplete: () => petal.destroy(),
+      });
+    }
+    gameBus.emit('interact:fruit_tree', { mapId: this.mapDef.id, onCooldown: false });
   }
 
   private placeSolidFallenLog(fx: number, fy: number, flip: boolean, scale = 0.58) {
@@ -7627,6 +7709,12 @@ export class OverworldScene extends Phaser.Scene {
     const clueSpot = this.mapDef.clueSpots?.find((c) => c.x === tx && c.y === ty);
     if (clueSpot) {
       gameBus.emit('interact:clue_spot', { spot: clueSpot });
+      return;
+    }
+
+    const fruitTree = this.harvestableTrees.find((tr) => tr.tileX === tx && tr.tileY === ty);
+    if (fruitTree) {
+      this.shakeAndHarvestTree(fruitTree);
       return;
     }
 

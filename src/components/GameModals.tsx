@@ -796,6 +796,8 @@ export const ShopBagModal: React.FC<{
   fishingXp?: number;
   diggingLevel?: number;
   diggingXp?: number;
+  harvestingLevel?: number;
+  harvestingXp?: number;
   treasureMaps?: OwnedTreasureMap[];
   caughtFish?: CaughtFish[];
   party?: WildkinInstance[];
@@ -808,6 +810,7 @@ export const ShopBagModal: React.FC<{
   onOpenTreasureMap?: (mapItem: OwnedTreasureMap) => void;
   onUseMedicine?: (partyIdx: number, itemId: string) => void;
   onUseShard?: (partyIdx: number, shardItemId: string) => void;
+  onEquipFruit?: (partyIdx: number, fruitItemId: string) => void;
 }> = ({
   open,
   onClose,
@@ -821,6 +824,8 @@ export const ShopBagModal: React.FC<{
   fishingXp = 0,
   diggingLevel = 1,
   diggingXp = 0,
+  harvestingLevel = 1,
+  harvestingXp = 0,
   treasureMaps = [],
   caughtFish = [],
   party = [],
@@ -833,10 +838,12 @@ export const ShopBagModal: React.FC<{
   onOpenTreasureMap,
   onUseMedicine,
   onUseShard,
+  onEquipFruit,
 }) => {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [shopTab, setShopTab] = useState<'buy' | 'bait' | 'sell' | 'bags'>('buy');
-  const [bagFilter, setBagFilter] = useState<'all' | 'fish' | 'maps' | 'tool' | 'bait' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
+  const [orchardTab, setOrchardTab] = useState<'buy' | 'sell'>('buy');
+  const [bagFilter, setBagFilter] = useState<'all' | 'fish' | 'maps' | 'tool' | 'bait' | 'fruit' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
 
   const hasStarterRod = inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0);
   const effectiveShopTab = mode === 'bait_shop' && (shopTab === 'buy' || shopTab === 'bags') ? 'bait' : shopTab;
@@ -852,6 +859,12 @@ export const ShopBagModal: React.FC<{
   const canApplyItemToKin = (itemId: string, kin: WildkinInstance): { ok: boolean; reason?: string } => {
     const item = ITEMS[itemId];
     if (!item) return { ok: false };
+    if (item.category === 'fruit') {
+      const reqLv = item.minEquipLevel ?? 1;
+      if (kin.level < reqLv) return { ok: false, reason: `Needs Lv.${reqLv}+` };
+      if (kin.heldItemId === itemId) return { ok: false, reason: 'Already holding' };
+      return { ok: true };
+    }
     if (item.category === 'shard') {
       const targetId = SHARD_EVOLUTIONS[kin.speciesId]?.[itemId];
       if (!targetId) return { ok: false, reason: 'Incompatible' };
@@ -939,9 +952,9 @@ export const ShopBagModal: React.FC<{
         </div>
       </div>
 
-      {/* Field Skills Summary (Bag mode) */}
+      {/* Field Skills Summary (Bag mode — 4 RuneScape-style 1–99 Skills!) */}
       {mode === 'bag' && !selectedItem && (
-        <div className="grid grid-cols-3 gap-2 mb-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
           <div className="px-2.5 py-2 rounded-lg bg-slate-900/85 border border-amber-500/30">
             <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-bold">
               <span className="text-amber-300">⛏ Mining</span>
@@ -987,51 +1000,149 @@ export const ShopBagModal: React.FC<{
               {diggingXp}/{skillXpForNextLevel(diggingLevel)} XP
             </div>
           </div>
+          <div className="px-2.5 py-2 rounded-lg bg-slate-900/85 border border-rose-500/30">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-bold">
+              <span className="text-rose-300">🍎 Harvesting</span>
+              <span className="font-mono-num text-white">Lv.{harvestingLevel}</span>
+            </div>
+            <div className="mt-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-rose-400 transition-all"
+                style={{ width: `${Math.min(100, Math.round((harvestingXp / skillXpForNextLevel(harvestingLevel)) * 100))}%` }}
+              />
+            </div>
+            <div className="text-[9px] text-slate-400 mt-0.5 font-mono-num">
+              {harvestingXp}/{skillXpForNextLevel(harvestingLevel)} XP
+            </div>
+          </div>
         </div>
       )}
 
       {mode === 'orchard_shop' ? (
-        <div className="space-y-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
-            🍎 Fresh Orchard Held Fruits · Auto-Eat in Battle (Free Action)
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setOrchardTab('buy')}
+              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                orchardTab === 'buy'
+                  ? 'bg-rose-500/20 border-rose-400 text-rose-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              🍎 Buy Orchard Fruits
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrchardTab('sell')}
+              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                orchardTab === 'sell'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              Sell Harvested Fruits ({inventory.filter((s) => s.quantity > 0 && ITEMS[s.itemId]?.category === 'fruit').length})
+            </button>
           </div>
-          {ORCHARD_FRUIT_IDS.map((fId) => {
-            const item = ITEMS[fId];
-            const owned = inventory.find((s) => s.itemId === fId)?.quantity ?? 0;
-            const bagFullForNew = owned === 0 && usedSlots >= bagCapacity;
-            const canAfford = gold >= item.price && !bagFullForNew;
-            const reqLv = item.minEquipLevel ?? 1;
-            const pct = Math.round((item.autoHealThreshold ?? 0.5) * 100);
-            return (
-              <div
-                key={fId}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-rose-500/30"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
-                    <span className="font-bold text-sm text-white">{item.name}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">
-                      +{item.healAmount} HP at ≤{pct}%
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 border border-amber-400/40 text-amber-200">
-                      Equip Lv.{reqLv}+
-                    </span>
-                    <span className="text-[11px] text-slate-400">(Owned: {owned})</span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
-                </div>
-                <button
-                  type="button"
-                  disabled={!canAfford}
-                  onClick={() => onBuy(fId)}
-                  className="px-3 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 disabled:opacity-40 text-white font-bold text-xs shrink-0 cursor-pointer"
-                >
-                  {bagFullForNew ? 'Pack Full' : `${item.price} G`}
-                </button>
+
+          {orchardTab === 'buy' ? (
+            <div className="space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+                🍎 Fresh Orchard Held Fruits · Auto-Eat in Battle (Free Action)
               </div>
-            );
-          })}
+              {ORCHARD_FRUIT_IDS.map((fId) => {
+                const item = ITEMS[fId];
+                const owned = inventory.find((s) => s.itemId === fId)?.quantity ?? 0;
+                const bagFullForNew = owned === 0 && usedSlots >= bagCapacity;
+                const canAfford = gold >= item.price && !bagFullForNew;
+                const reqLv = item.minEquipLevel ?? 1;
+                const pct = Math.round((item.autoHealThreshold ?? 0.5) * 100);
+                return (
+                  <div
+                    key={fId}
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-rose-500/30"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                        <span className="font-bold text-sm text-white">{item.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">
+                          +{item.healAmount} HP at ≤{pct}%
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 border border-amber-400/40 text-amber-200">
+                          Equip Lv.{reqLv}+
+                        </span>
+                        <span className="text-[11px] text-slate-400">(Owned: {owned})</span>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!canAfford}
+                      onClick={() => onBuy(fId)}
+                      className="px-3 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 disabled:opacity-40 text-white font-bold text-xs shrink-0 cursor-pointer"
+                    >
+                      {bagFullForNew ? 'Pack Full' : `${item.price} G`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(() => {
+                const ownedFruits = inventory.filter(
+                  (s) => s.quantity > 0 && ITEMS[s.itemId]?.category === 'fruit',
+                );
+                if (ownedFruits.length === 0) {
+                  return (
+                    <div className="p-6 text-center rounded-xl bg-slate-900/70 border border-slate-700 text-xs text-slate-400">
+                      Shake fruit &amp; blossom trees around the orchard to harvest fruits, then sell extras here for Gold!
+                    </div>
+                  );
+                }
+                return ownedFruits.map((slot) => {
+                  const item = ITEMS[slot.itemId];
+                  const sellVal = getItemSellPrice(slot.itemId);
+                  return (
+                    <div
+                      key={slot.itemId}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-emerald-500/30"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                          <span className="font-bold text-sm text-white">{item.name}</span>
+                          <span className="text-xs font-mono-num text-amber-300">×{slot.quantity}</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Sells for <strong className="text-emerald-300">{sellVal}G</strong> each
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onSell?.(slot.itemId, 1)}
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer"
+                        >
+                          Sell 1 ({sellVal}G)
+                        </button>
+                        {slot.quantity > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => onSell?.(slot.itemId, slot.quantity)}
+                            className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+                          >
+                            All ({sellVal * slot.quantity}G)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
         </div>
       ) : mode === 'shop' || mode === 'bait_shop' ? (
         <div className="space-y-3">
@@ -1439,7 +1550,10 @@ export const ShopBagModal: React.FC<{
                     type="button"
                     disabled={!check.ok}
                     onClick={() => {
-                      if (selectedItem.category === 'shard') {
+                      if (selectedItem.category === 'fruit') {
+                        onEquipFruit?.(idx, selectedItem.id);
+                        setSelectedItemId(null);
+                      } else if (selectedItem.category === 'shard') {
                         onUseShard?.(idx, selectedItem.id);
                         setSelectedItemId(null);
                       } else {
@@ -1670,7 +1784,8 @@ export const ShopBagModal: React.FC<{
                   const isTool = item.category === 'tool' && Boolean(onUseTool);
                   const isUsableOnKin =
                     (item.category === 'medicine' && Boolean(onUseMedicine)) ||
-                    (item.category === 'shard' && Boolean(onUseShard));
+                    (item.category === 'shard' && Boolean(onUseShard)) ||
+                    (item.category === 'fruit' && Boolean(onEquipFruit));
                   if (isTool) {
                     return (
                       <button
