@@ -94,8 +94,8 @@ export const SolaraSkillsGrid: React.FC<{
   const unlockedCount = slots.filter((s) => s.unlocked).length;
 
   return (
-    <div className="space-y-2.5">
-      <div className="grid grid-cols-2 gap-2">
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-1.5">
         {slots.map((slot) => {
           const isNew = highlightSkillId === slot.id;
           const nextXp = skillXpForNextLevel(Math.max(1, slot.level));
@@ -109,7 +109,7 @@ export const SolaraSkillsGrid: React.FC<{
             <div
               key={slot.id}
               title={slot.unlocked ? `${slot.name} · ${slot.xp}/${nextXp} XP` : slot.unlockHint}
-              className={`relative rounded-xl px-3 py-2 border transition-all ${
+              className={`relative rounded-xl px-2.5 py-1.5 border transition-all ${
                 isNew
                   ? 'bg-gradient-to-br from-amber-500/30 via-yellow-500/20 to-slate-900 border-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.55)] animate-pulse'
                   : slot.unlocked
@@ -118,14 +118,14 @@ export const SolaraSkillsGrid: React.FC<{
               }`}
             >
               {isNew && (
-                <span className="absolute -top-2 right-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black tracking-wider shadow">
+                <span className="absolute -top-2 right-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black tracking-wider shadow">
                   NEW!
                 </span>
               )}
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-1.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm shrink-0 border ${
+                    className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 border ${
                       isNew
                         ? 'bg-amber-400/25 border-amber-300 text-amber-100'
                         : slot.unlocked
@@ -133,18 +133,18 @@ export const SolaraSkillsGrid: React.FC<{
                           : 'bg-slate-900 border-slate-800 text-slate-600'
                     }`}
                   >
-                    {slot.unlocked ? slot.icon : <Lock className="w-3.5 h-3.5 text-slate-600" />}
+                    {slot.unlocked ? slot.icon : <Lock className="w-3 h-3 text-slate-600" />}
                   </span>
                   <div className="min-w-0">
                     <div
-                      className={`text-xs font-bold truncate ${
+                      className={`text-[11px] font-bold truncate leading-tight ${
                         isNew ? 'text-amber-100' : slot.unlocked ? slot.accentText : 'text-slate-500'
                       }`}
                     >
                       {slot.unlocked ? slot.name : '???'}
                     </div>
                     {slot.unlocked && (
-                      <div className="text-[9px] text-slate-400 font-mono-num">
+                      <div className="text-[9px] text-slate-400 font-mono-num leading-tight">
                         {slot.level >= MAX_SKILL_LEVEL ? 'MAXED' : `${slot.xp}/${nextXp} XP`}
                       </div>
                     )}
@@ -155,20 +155,20 @@ export const SolaraSkillsGrid: React.FC<{
                 <div className="text-right font-mono-num leading-none shrink-0">
                   {slot.unlocked ? (
                     <div className="flex items-baseline gap-0.5">
-                      <span className={`text-sm font-black ${isNew ? 'text-amber-200' : 'text-amber-300'}`}>
+                      <span className={`text-xs font-black ${isNew ? 'text-amber-200' : 'text-amber-300'}`}>
                         {slot.level}
                       </span>
-                      <span className="text-[10px] text-slate-500">/</span>
-                      <span className="text-[10px] text-slate-400">{MAX_SKILL_LEVEL}</span>
+                      <span className="text-[9px] text-slate-500">/</span>
+                      <span className="text-[9px] text-slate-400">{MAX_SKILL_LEVEL}</span>
                     </div>
                   ) : (
-                    <span className="text-[11px] text-slate-600 font-bold">— / {MAX_SKILL_LEVEL}</span>
+                    <span className="text-[10px] text-slate-600 font-bold">— / {MAX_SKILL_LEVEL}</span>
                   )}
                 </div>
               </div>
 
               {slot.unlocked && (
-                <div className="mt-1.5 h-1 rounded-full bg-slate-800 overflow-hidden">
+                <div className="mt-1 h-1 rounded-full bg-slate-800 overflow-hidden">
                   <div
                     className={`h-full transition-all ${isNew ? 'bg-amber-300' : slot.accentBar}`}
                     style={{ width: `${Math.max(isNew ? 8 : 0, pct)}%` }}
@@ -181,7 +181,7 @@ export const SolaraSkillsGrid: React.FC<{
       </div>
 
       {/* OSRS-inspired Total Level Footer */}
-      <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950/90 border border-amber-500/35 text-xs">
+      <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-500/35 text-[11px]">
         <span className="text-slate-400 font-semibold">
           Skills Learned: <strong className="text-slate-200">{unlockedCount} / 10</strong>
         </span>
@@ -221,31 +221,31 @@ export const SkillUnlockAchievementModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/75 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-2xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-amber-400/80 shadow-[0_0_50px_rgba(251,191,36,0.28)] overflow-hidden">
+      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-amber-400/80 shadow-[0_0_50px_rgba(251,191,36,0.28)]">
         {/* Golden Achievement Header */}
-        <div className="px-5 pt-5 pb-4 text-center bg-gradient-to-b from-amber-500/20 to-transparent border-b border-amber-400/25">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-black tracking-[0.2em] uppercase mb-2.5">
-            <Sparkles className="w-3.5 h-3.5" /> New Skill Unlocked <Sparkles className="w-3.5 h-3.5" />
+        <div className="px-4 pt-3.5 pb-2.5 text-center bg-gradient-to-b from-amber-500/20 to-transparent border-b border-amber-400/25">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[9px] font-black tracking-[0.2em] uppercase mb-2">
+            <Sparkles className="w-3 h-3" /> New Skill Unlocked <Sparkles className="w-3 h-3" />
           </div>
-          <div className="flex items-center justify-center gap-3">
-            <span className="w-12 h-12 rounded-2xl bg-amber-400/20 border-2 border-amber-300 flex items-center justify-center text-2xl shadow-lg">
+          <div className="flex items-center justify-center gap-2.5">
+            <span className="w-10 h-10 rounded-xl bg-amber-400/20 border-2 border-amber-300 flex items-center justify-center text-xl shadow-lg">
               {info.icon}
             </span>
             <div className="text-left">
-              <h2 className="text-xl font-black text-white tracking-wide">{info.name}</h2>
-              <div className="text-xs font-bold text-amber-300 font-mono-num">LEVEL 1 / 99</div>
+              <h2 className="text-lg font-black text-white tracking-wide leading-tight">{info.name}</h2>
+              <div className="text-[11px] font-bold text-amber-300 font-mono-num">LEVEL 1 / 99</div>
             </div>
           </div>
-          <p className="text-xs text-slate-300 mt-2.5 leading-relaxed">{info.tagline}</p>
+          <p className="text-[11px] text-slate-300 mt-1.5 leading-snug">{info.tagline}</p>
         </div>
 
         {/* 10-Slot Solara Skill Grid with Newly Learned Skill Blinking */}
-        <div className="p-4">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-amber-200/80 mb-2 text-center">
+        <div className="p-3">
+          <div className="text-[9px] font-bold uppercase tracking-widest text-amber-200/80 mb-1.5 text-center">
             Solara Skill Board
           </div>
           <SolaraSkillsGrid progress={progress} highlightSkillId={skillId} />
@@ -253,7 +253,7 @@ export const SkillUnlockAchievementModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="mt-4 w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-sm tracking-wide shadow-lg cursor-pointer transition"
+            className="mt-3 w-full py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-xs sm:text-sm tracking-wide shadow-lg cursor-pointer transition"
           >
             Continue Adventure
           </button>
@@ -275,7 +275,7 @@ export const SkillsPanelModal: React.FC<{
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-amber-400/50 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-amber-400/50 shadow-2xl">
         <div className="flex items-center justify-between px-4 py-3 bg-slate-950/80 border-b border-slate-800">
           <div>
             <h2 className="text-sm font-black tracking-wider text-amber-200 uppercase">
