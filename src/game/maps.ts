@@ -337,8 +337,9 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 0, 10, 5, 3, TILES.DIRT);
   fillRect(g, 31, 10, 5, 3, TILES.DIRT);
 
-  // Central village cobblestone plaza (terminates cleanly at the Waystone Square; open green for the Fountain Courtyard!)
-  fillRect(g, 11, 8, 4, 8, TILES.COBBLE);
+  // Central village cobblestone plaza leading up to and wrapping all the way around the Fountain Courtyard!
+  fillRect(g, 11, 3, 4, 13, TILES.COBBLE);
+  fillRect(g, 10, 4, 6, 4, TILES.COBBLE);
   fillRect(g, 5, 10, 26, 3, TILES.COBBLE);
   fillRect(g, 6, 13, 2, 3, TILES.DIRT);
   fillRect(g, 18, 13, 2, 3, TILES.DIRT);
