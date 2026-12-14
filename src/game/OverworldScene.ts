@@ -325,6 +325,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_ruin_arch', '/sprites/prop-ruin-arch.png?v=hd1');
     this.load.image('prop_ruin_pillar', '/sprites/prop-ruin-pillar.png?v=hd1');
     this.load.image('prop_cave_mouth', '/sprites/prop-cave-mouth.png?v=hd1');
+    this.load.image('prop_mountain_cave_east', '/sprites/prop-mountain-cave-east.png?v=hd1');
     this.load.image('prop_crystal_cluster', '/sprites/prop-crystal-cluster.png?v=hd1');
     this.load.image('prop_mine_beam', '/sprites/prop-mine-beam.png?v=hd1');
     this.load.image('prop_waterwheel', '/sprites/prop-waterwheel.png?v=hd1');
@@ -1625,7 +1626,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v11_${mapId}`;
+        const texKey = `organic_ground_v12_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -2789,29 +2790,29 @@ export class OverworldScene extends Phaser.Scene {
           this.placeSolidLandmarkProp('prop_ruin_pillar', px, py, sc, [[0, 0]]);
         }
       }
-      // Dramatic South-Facing Mountainside Cave Entrance nestled into the western cliffside (walk UP straight into x=4..5, y=24!)
-      if (this.textures.exists('prop_cave_mouth')) {
+      // MASSIVE TOWERING EAST-FACING MOUNTAINSIDE CLIFF WALL along the West Edge (x=0, y=14.5..32.5)
+      // Bleeds seamlessly off the western horizon into the pine forest so you cannot see the end of the mountain!
+      if (this.textures.exists('prop_mountain_cave_east')) {
         this.track(
           this.add
-            .image(5.0 * TILE_SIZE, 25.35 * TILE_SIZE, 'prop_cave_mouth')
-            .setOrigin(0.5, 0.86)
-            .setScale(0.86)
-            .setDepth(100 + 24 * 10 + 1),
+            .image(0, 14.5 * TILE_SIZE, 'prop_mountain_cave_east')
+            .setOrigin(0, 0)
+            .setDisplaySize(315, 576)
+            .setDepth(100 + 25 * 10 + 4),
         );
-        // Solid rock wall flanks around the cave arch (leaving x=4..5, y=24 open to walk directly inside!)
-        for (const [rx, ry] of [
-          [2, 22], [3, 22], [4, 22], [5, 22], [6, 22], [7, 22],
-          [2, 23], [3, 23], [4, 23], [5, 23], [6, 23], [7, 23],
-          [2, 24], [3, 24], [6, 24], [7, 24],
-        ]) {
-          this.blockedPropTiles.add(`${rx},${ry}`);
+        // Solid mountain cliff footprint (leaves x=5..7, y=26..28 open so players walk straight WEST into the dark cavern mouth!)
+        for (let my = 15; my <= 32; my++) {
+          const maxCol = my <= 24 ? 7 : my === 25 ? 6 : my <= 28 ? 4 : my === 29 ? 5 : 6;
+          for (let mx = 0; mx <= maxCol; mx++) {
+            this.blockedPropTiles.add(`${mx},${my}`);
+          }
         }
-        // Subtle glowing cyan crystal shimmer emanating from the dark cave doorway!
-        this.addLanternLightPool(5.0 * TILE_SIZE, 24.4 * TILE_SIZE, 78, 1.3);
-        // Crisp floating cave sign plaque neatly above the mountainside arch
+        // Subtle glowing cyan cavern shimmer deep inside the shadowed mountain opening
+        this.addLanternLightPool(5.6 * TILE_SIZE, 27.0 * TILE_SIZE, 74, 1.3);
+        // Clean floating cave plaque right above the carved stone archway
         this.track(
           this.add
-            .text(5.0 * TILE_SIZE, 20.5 * TILE_SIZE, '▲ Glimmerstone Cavern', {
+            .text(6.4 * TILE_SIZE, 23.6 * TILE_SIZE, '◀ Glimmerstone Cavern', {
               fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
               fontSize: '11px',
               fontStyle: 'bold',
@@ -2823,10 +2824,6 @@ export class OverworldScene extends Phaser.Scene {
             .setResolution(2)
             .setDepth(625),
         );
-      }
-      if (this.textures.exists('prop_crystal_cluster')) {
-        this.placeSolidLandmarkProp('prop_crystal_cluster', 2.4, 25.3, 0.44, [[0, 0]]);
-        this.placeSolidLandmarkProp('prop_crystal_cluster', 7.6, 25.3, 0.42, [[0, 0]]);
       }
       // Mystical blossom trees framing the Elevated Waystone Sanctuary & foothills
       for (const [bx, by] of [
