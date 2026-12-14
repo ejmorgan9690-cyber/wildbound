@@ -90,6 +90,8 @@ export class OverworldScene extends Phaser.Scene {
     kind: FruitTreeKind;
     tileX: number;
     tileY: number;
+    baseX: number;
+    baseY: number;
     img: Phaser.GameObjects.Image;
   }> = [];
   private sittableBenches: Array<{
@@ -104,6 +106,8 @@ export class OverworldScene extends Phaser.Scene {
     rarity: 'common' | 'rare';
     tileX: number;
     tileY: number;
+    worldX: number;
+    worldY: number;
     img: Phaser.GameObjects.Image;
     glow: Phaser.GameObjects.Arc;
   }> = [];
@@ -358,6 +362,7 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_tree_starfruit', '/sprites/prop-tree-starfruit.png?v=25d1');
     this.load.image('prop_mushroom_cluster', '/sprites/prop-mushroom-cluster.png?v=25d1');
     this.load.image('prop_mushroom_stand', '/sprites/prop-mushroom-stand.png?v=25d1');
+    this.load.image('prop_mushroom_stand_3q_left', '/sprites/prop-mushroom-stand-3q-left.png?v=25d1');
     this.load.image('prop_songbird', '/sprites/prop-songbird.png?v=hd1');
     this.load.image('prop_notice_board', '/sprites/prop-notice-board.png?v=hd6');
     this.load.image('prop_stone_well', '/sprites/prop-stone-well.png?v=hd7');
@@ -1264,9 +1269,21 @@ export class OverworldScene extends Phaser.Scene {
     let cx = tx * TILE_SIZE + TILE_SIZE / 2;
     let cy = ty * TILE_SIZE + TILE_SIZE / 2;
 
-    // Snap click ring cleanly to the exact visual center of any building doorway!
+    // Snap click ring cleanly to the exact visual center of any building doorway, tree trunk base, mushroom cluster, or bench!
     const tile = this.mapDef?.grid[ty]?.[tx];
-    if (tile === TILES.DOOR) {
+    const hitTree = this.harvestableTrees.find((tr) => tr.tileX === tx && tr.tileY === ty);
+    const hitMush = this.mushroomSpots.find((m) => m.tileX === tx && m.tileY === ty);
+    const hitBench = this.sittableBenches.find((b) => b.tileX === tx && b.tileY === ty);
+    if (hitTree) {
+      cx = hitTree.baseX;
+      cy = hitTree.baseY;
+    } else if (hitMush) {
+      cx = hitMush.worldX;
+      cy = hitMush.worldY - 3;
+    } else if (hitBench) {
+      cx = hitBench.worldX;
+      cy = hitBench.worldY - 6;
+    } else if (tile === TILES.DOOR) {
       let minX = tx;
       let maxX = tx;
       while (minX > 0 && this.mapDef.grid[ty]?.[minX - 1] === TILES.DOOR) minX--;
@@ -1319,8 +1336,8 @@ export class OverworldScene extends Phaser.Scene {
       }
     }
 
-    // Check wild mushroom foraging spots!
-    if (this.mushroomSpots.length > 0) {
+    // Check wild mushroom foraging spots (completely silent/non-interactive until Harvesting is unlocked!)
+    if (this.bridgeState.hasHarvestingSkill && this.mushroomSpots.length > 0) {
       for (const spot of this.mushroomSpots) {
         if (!spot.img.active) continue;
         if (worldX !== undefined && worldY !== undefined) {
@@ -1334,8 +1351,8 @@ export class OverworldScene extends Phaser.Scene {
       }
     }
 
-    // Check interactive harvestable fruit/blossom trees by their visual canopy & trunk bounds!
-    if (worldX !== undefined && worldY !== undefined && this.harvestableTrees.length > 0) {
+    // Check interactive harvestable fruit/blossom trees (completely silent/non-interactive until Harvesting is unlocked!)
+    if (this.bridgeState.hasHarvestingSkill && worldX !== undefined && worldY !== undefined && this.harvestableTrees.length > 0) {
       let bestTree: { tileX: number; tileY: number; distSq: number } | null = null;
       for (const tree of this.harvestableTrees) {
         if (!tree.img.active) continue;
@@ -1358,7 +1375,7 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
       if (bestTree) return { x: bestTree.tileX, y: bestTree.tileY };
-    } else if (this.harvestableTrees.length > 0) {
+    } else if (this.bridgeState.hasHarvestingSkill && this.harvestableTrees.length > 0) {
       const hitTree = this.harvestableTrees.find(
         (t) => t.tileX === tx && (t.tileY === ty || t.tileY === ty + 1),
       );
@@ -2974,13 +2991,13 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(4),
       );
       if (this.textures.exists('prop_orchard_stand')) {
-        // Straight south-facing Orchard Fruit Stand (Orchard Merchant Pippin stands right behind the counter!)
+        // North side of Central Market Square: Orchardist Pippin's Fruit Stand (Pippin stands cleanly behind the counter!)
         this.track(
           this.add
-            .image(13.5 * TILE_SIZE, 10.55 * TILE_SIZE, 'prop_orchard_stand')
+            .image(13.5 * TILE_SIZE, 10.65 * TILE_SIZE, 'prop_orchard_stand')
             .setOrigin(0.5, 0.9)
             .setDisplaySize(86, 68)
-            .setDepth(100 + 10 * 10 + 3),
+            .setDepth(100 + 10 * 10 + 6),
         );
         this.blockedPropTiles.add('13,9');
         this.blockedPropTiles.add('14,9');
@@ -3020,19 +3037,23 @@ export class OverworldScene extends Phaser.Scene {
         );
         this.blockedPropTiles.add('10,13');
       }
-      // Mycologist Fern's Straight South-Facing Woodland Mushroom Stand (x=16, y=15)
-      if (this.textures.exists('prop_mushroom_stand')) {
+      // East side of Central Market Square: Mycologist Fern's 3/4 Front-Left Mushroom Stall facing INTO the plaza!
+      const mushStandKey = this.textures.exists('prop_mushroom_stand_3q_left')
+        ? 'prop_mushroom_stand_3q_left'
+        : 'prop_mushroom_stand';
+      if (this.textures.exists(mushStandKey)) {
         this.track(
           this.add
-            .image(16.5 * TILE_SIZE, 15.65 * TILE_SIZE, 'prop_mushroom_stand')
+            .image(16.55 * TILE_SIZE, 12.8 * TILE_SIZE, mushStandKey)
             .setOrigin(0.5, 0.9)
-            .setDisplaySize(86, 68)
-            .setDepth(100 + 15 * 10 + 3),
+            .setDisplaySize(90, 78)
+            .setDepth(100 + 12 * 10 + 6),
         );
-        this.blockedPropTiles.add('16,14');
-        this.blockedPropTiles.add('17,14');
+        this.blockedPropTiles.add('16,11');
+        this.blockedPropTiles.add('17,12');
       }
-      this.placeSolidBench(15.2, 13.8, 0.76);
+      // Sittable Market Courtyard Bench cleanly framing the south edge of the plaza!
+      this.placeSolidBench(13.2, 14.3, 0.76);
 
       // 5 Distinct Hand-Painted Fruit Tree Species across Blossom Orchard (20 harvestable trees with long per-tree cooldowns!)
       const mulchGfx = this.track(this.add.graphics().setDepth(3));
@@ -5596,7 +5617,7 @@ export class OverworldScene extends Phaser.Scene {
         ease: 'Sine.easeInOut',
       });
     }
-    this.mushroomSpots.push({ id: spotId, rarity, tileX, tileY, img, glow });
+    this.mushroomSpots.push({ id: spotId, rarity, tileX, tileY, worldX: wx, worldY: wy, img, glow });
   }
 
   private forageMushroomSpot(spot: {
@@ -5674,7 +5695,15 @@ export class OverworldScene extends Phaser.Scene {
       this.blockedPropTiles.add(`${trunkX},${trunkY}`);
     }
     const treeId = `${this.mapDef.id}_tree_${trunkX}_${trunkY}`;
-    const treeEntry = { id: treeId, kind, tileX: trunkX, tileY: trunkY, img };
+    const treeEntry = {
+      id: treeId,
+      kind,
+      tileX: trunkX,
+      tileY: trunkY,
+      baseX: bx * TILE_SIZE,
+      baseY: by * TILE_SIZE - 4,
+      img,
+    };
     this.harvestableTrees.push(treeEntry);
   }
 
@@ -8252,16 +8281,18 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
 
-    const mushSpot = this.mushroomSpots.find((m) => m.tileX === tx && m.tileY === ty);
-    if (mushSpot) {
-      this.forageMushroomSpot(mushSpot);
-      return;
-    }
+    if (this.bridgeState.hasHarvestingSkill) {
+      const mushSpot = this.mushroomSpots.find((m) => m.tileX === tx && m.tileY === ty);
+      if (mushSpot) {
+        this.forageMushroomSpot(mushSpot);
+        return;
+      }
 
-    const fruitTree = this.harvestableTrees.find((tr) => tr.tileX === tx && tr.tileY === ty);
-    if (fruitTree) {
-      this.shakeAndHarvestTree(fruitTree);
-      return;
+      const fruitTree = this.harvestableTrees.find((tr) => tr.tileX === tx && tr.tileY === ty);
+      if (fruitTree) {
+        this.shakeAndHarvestTree(fruitTree);
+        return;
+      }
     }
 
     if (this.worldMapSpawn && this.worldMapSpawn.x === tx && this.worldMapSpawn.y === ty) {
