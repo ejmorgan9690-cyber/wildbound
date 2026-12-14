@@ -2682,11 +2682,14 @@ export class OverworldScene extends Phaser.Scene {
       }
       this.placeWildMushroomSpot('village_mush_ne', 32.8, 3.6, 'common');
 
+      // Northern Village Garden centerpiece (replaces the old north dead-end road!)
+      if (this.textures.exists('prop_well')) {
+        this.placeSolidLandmarkProp('prop_well', 13.0, 5.2, 0.76, [[-1, 0], [0, 0]]);
+      }
+      this.placeSolidBench(13.0, 7.6, 0.62);
+
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
       const lamps: Array<[number, number, boolean]> = [
-        // North approach toward Route 1 Archway
-        [10.55, 5.4, false],
-        [15.45, 5.4, true],
         // Central Sunmeadow Square
         [10.55, 9.8, false],  // Left side of central plaza -> lantern leans right over cobble!
         [15.45, 9.8, true],   // Right side of central plaza -> lantern leans left over cobble!

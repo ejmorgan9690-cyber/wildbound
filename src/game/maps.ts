@@ -337,8 +337,12 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 0, 10, 5, 3, TILES.DIRT);
   fillRect(g, 31, 10, 5, 3, TILES.DIRT);
 
-  // Central village cobblestone plaza, East Residential Avenue & South Cottage Boulevard
-  fillRect(g, 11, 2, 4, 14, TILES.COBBLE);
+  // Central village cobblestone plaza (terminates cleanly at the Waystone Square; lush village garden to the north!)
+  fillRect(g, 11, 8, 4, 8, TILES.COBBLE);
+  fillRect(g, 11, 3, 4, 4, TILES.FLOWERS);
+  g[4][12] = TILES.GRASS; g[4][13] = TILES.GRASS;
+  g[5][12] = TILES.GRASS; g[5][13] = TILES.GRASS;
+  g[7][11] = TILES.FENCE; g[7][14] = TILES.FENCE;
   fillRect(g, 5, 10, 26, 3, TILES.COBBLE);
   fillRect(g, 6, 13, 2, 3, TILES.DIRT);
   fillRect(g, 18, 13, 2, 3, TILES.DIRT);
@@ -424,7 +428,6 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 20, 13, 3, 1, TILES.FENCE);
   g[8][9] = TILES.SIGN;
   g[8][16] = TILES.SIGN;
-  g[3][10] = TILES.SIGN;
   g[25][10] = TILES.SIGN;
 
   // Waystone monument in village square
@@ -630,7 +633,6 @@ function buildSunmeadowVillage(): GameMapDef {
     signs: [
       { x: 9, y: 8, text: 'WILDBOUND GUILDHALL — Guildmaster Aldric’s Bonding Hall & Order Registry.' },
       { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
-      { x: 10, y: 3, text: 'SUNMEADOW VILLAGE — ◀ WEST: Blossom Orchard | ▶ EAST: Route 1 (Dewdrop Trail) -> Sunlit Clearing.' },
       { x: 10, y: 25, text: 'SOUTH LANE — Kael’s Family Cottage (East) & Carpenter Rowan’s Workshop (West).' },
       { x: 10, y: 9, text: '✦ SUNMEADOW NOTICE BOARD ✦  • "Bounty: Sightings of Shadow Syndicate scouts near Blossom Orchard — report to Elder Maeve!"  • "Talia’s Hearth Bakery: Fresh Sunberry Tarts every dawn!"  • "Order Registry: Complete your Bonding Rite at the Guildhall to earn Initiate rank."' },
       { x: 22, y: 22, text: 'SUNMEADOW WISHING WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
@@ -2871,7 +2873,7 @@ function buildElderGrove(): GameMapDef {
         x: 33,
         y: 9,
         name: 'Sealed Surveyor’s Vault',
-        style: 'lockbox',
+        style: 'stone',
         dormantText:
           'A carved stone capstone sits flush with the moss just north of the eastern spring pond. Without the surveyor’s rubbing, its concealed latch won’t budge.',
         completedText:
@@ -5435,8 +5437,8 @@ function buildOrchardTrail(): GameMapDef {
         dialogue: ['My Wildkin and I love training along West Meadow Lane—care for a friendly spar?'],
         afterDefeatDialogue: ['Whoa, you and your partner work so well together! Blossom Orchard is just ahead to the west!'],
         trainerTeam: [
-          { speciesId: 'dewkit', level: 2 },
-          { speciesId: 'sproutkin', level: 2 },
+          { speciesId: 'cottontuft', level: 2 },
+          { speciesId: 'twigsprout', level: 2 },
         ],
       },
     ],
@@ -5449,10 +5451,16 @@ function buildOrchardTrail(): GameMapDef {
       { id: 'orchard_lane_chest_2', x: 8, y: 15, itemId: 'aether_core', quantity: 2 },
     ],
     encounters: [
-      { speciesId: 'sproutkin', minLevel: 1, maxLevel: 2, weight: 35 },
-      { speciesId: 'dewkit', minLevel: 1, maxLevel: 2, weight: 30 },
-      { speciesId: 'breezlet', minLevel: 2, maxLevel: 3, weight: 20 },
-      { speciesId: 'pebblet', minLevel: 1, maxLevel: 3, weight: 15 },
+      { speciesId: 'pipmouse', minLevel: 1, maxLevel: 2, weight: 24 },
+      { speciesId: 'cottontuft', minLevel: 1, maxLevel: 2, weight: 22 },
+      { speciesId: 'peepchick', minLevel: 1, maxLevel: 2, weight: 20 },
+      { speciesId: 'twigsprout', minLevel: 1, maxLevel: 3, weight: 18 },
+      { speciesId: 'fluffseed', minLevel: 2, maxLevel: 3, weight: 16 },
+    ],
+    waterEncounters: [
+      { speciesId: 'puddletad', minLevel: 1, maxLevel: 2, weight: 45, minFishingLevel: 1 },
+      { speciesId: 'dewsnail', minLevel: 1, maxLevel: 2, weight: 35, minFishingLevel: 1 },
+      { speciesId: 'nibblefin', minLevel: 2, maxLevel: 3, weight: 20, minFishingLevel: 2 },
     ],
   };
 }
