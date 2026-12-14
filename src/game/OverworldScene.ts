@@ -116,6 +116,7 @@ export class OverworldScene extends Phaser.Scene {
   private benchBobTweens: Phaser.Tweens.Tween[] = [];
   private treeCooldownUntil = new Map<string, number>();
   private mushroomCooldownUntil = new Map<string, number>();
+  private doorMarkerOverrides = new Map<string, { x: number; y: number }>();
   private reactiveBirds: Array<{
     container: Phaser.GameObjects.Container;
     wing?: Phaser.GameObjects.Ellipse;
@@ -1284,12 +1285,18 @@ export class OverworldScene extends Phaser.Scene {
       cx = hitBench.worldX;
       cy = hitBench.worldY - 6;
     } else if (tile === TILES.DOOR) {
-      let minX = tx;
-      let maxX = tx;
-      while (minX > 0 && this.mapDef.grid[ty]?.[minX - 1] === TILES.DOOR) minX--;
-      while (maxX < this.mapDef.width - 1 && this.mapDef.grid[ty]?.[maxX + 1] === TILES.DOOR) maxX++;
-      cx = ((minX + maxX) / 2) * TILE_SIZE + TILE_SIZE / 2;
-      cy = ty * TILE_SIZE + TILE_SIZE * 0.62;
+      const override = this.doorMarkerOverrides.get(`${tx},${ty}`);
+      if (override) {
+        cx = override.x;
+        cy = override.y;
+      } else {
+        let minX = tx;
+        let maxX = tx;
+        while (minX > 0 && this.mapDef.grid[ty]?.[minX - 1] === TILES.DOOR) minX--;
+        while (maxX < this.mapDef.width - 1 && this.mapDef.grid[ty]?.[maxX + 1] === TILES.DOOR) maxX++;
+        cx = ((minX + maxX) / 2) * TILE_SIZE + TILE_SIZE / 2;
+        cy = ty * TILE_SIZE + TILE_SIZE * 0.62;
+      }
     }
 
     const ring = this.add
@@ -1702,6 +1709,7 @@ export class OverworldScene extends Phaser.Scene {
     this.harvestableTrees = [];
     this.sittableBenches = [];
     this.mushroomSpots = [];
+    this.doorMarkerOverrides.clear();
     this.isSittingOnBench = false;
     this.benchReturnPos = null;
     this.benchBobTweens.forEach((tw) => tw.stop());
@@ -2924,6 +2932,11 @@ export class OverworldScene extends Phaser.Scene {
       if (growerKey === 'prop_cottage_3q_left') {
         growerImg.setDisplaySize(176, 168);
         this.addChimneySmoke(20.9, 2.35);
+        // Exact visual center of the 3/4 front-left arched wooden door
+        this.doorMarkerOverrides.set('20,6', {
+          x: 21.55 * TILE_SIZE - 88 + 176 * 0.285,
+          y: 7.18 * TILE_SIZE - 168 * 0.94 + 168 * 0.76,
+        });
       } else {
         growerImg.setTint(0xe3f7e8);
         this.addChimneySmoke(22.81, 3.36);
@@ -2945,6 +2958,11 @@ export class OverworldScene extends Phaser.Scene {
       if (ciderKey === 'prop_cottage_3q_right') {
         ciderImg.setDisplaySize(184, 179);
         this.addChimneySmoke(8.35, 17.0);
+        // Exact visual center of the 3/4 front-right arched wooden door
+        this.doorMarkerOverrides.set('10,21', {
+          x: 9.25 * TILE_SIZE - 92 + 184 * 0.75,
+          y: 22.18 * TILE_SIZE - 179 * 0.94 + 179 * 0.82,
+        });
       } else {
         ciderImg.setTint(0xffe7c2);
         this.addChimneySmoke(10.81, 18.36);
