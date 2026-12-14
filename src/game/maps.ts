@@ -1317,11 +1317,24 @@ function buildSunmeadowOrchard(): GameMapDef {
   g[10][18] = TILES.FLOWERS; g[14][18] = TILES.FLOWERS;
   g[10][23] = TILES.SIGN;
 
-  // Hazel & Elder Maeve's Orchard Farmhouse (North-Center: centered 2-tile doorway at x=13..14, y=4!)
+  // Orchard Hamlet Buildings (3-building Atlas-faithful southwest orchard village!)
+  // 1) North-West: The Orchard Cider House (door at x=5, y=4 -> orchard_cider_house)
+  fillRect(g, 3, 2, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 3, 4, 5, 1, TILES.WALL_WIN);
+  g[4][5] = TILES.DOOR;
+  fillRect(g, 4, 5, 3, 1, TILES.DIRT);
+
+  // 2) North-Center: Hazel & Elder Maeve's Orchard Farmhouse (door at x=13..14, y=4 -> orchard_cottage)
   fillRect(g, 11, 2, 5, 2, TILES.ROOF_RED);
   fillRect(g, 11, 4, 5, 1, TILES.WALL_WIN);
   g[4][13] = TILES.DOOR;
   g[4][14] = TILES.DOOR;
+
+  // 3) North-East: Sapling Keeper's Cottage (door at x=21, y=4 -> orchard_grower_cottage)
+  fillRect(g, 19, 2, 5, 2, TILES.ROOF_GREEN);
+  fillRect(g, 19, 4, 5, 1, TILES.WALL_WIN);
+  g[4][21] = TILES.DOOR;
+  fillRect(g, 20, 5, 3, 1, TILES.DIRT);
 
   // Cultivated orchard wildflower & tall-grass meadow strips (leaving clean room for planted orchard tree rows!)
   fillRect(g, 9, 7, 10, 2, TILES.TALL_GRASS_A);
@@ -1343,8 +1356,10 @@ function buildSunmeadowOrchard(): GameMapDef {
       { x: 27, y: 11, targetMap: 'route_1', targetX: 2, targetY: 21, targetFacing: 'right' },
       { x: 27, y: 12, targetMap: 'route_1', targetX: 2, targetY: 22, targetFacing: 'right' },
       { x: 27, y: 13, targetMap: 'route_1', targetX: 2, targetY: 23, targetFacing: 'right' },
+      { x: 5, y: 4, targetMap: 'orchard_cider_house', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 13, y: 4, targetMap: 'orchard_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 14, y: 4, targetMap: 'orchard_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 21, y: 4, targetMap: 'orchard_grower_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
     ],
     npcs: [
       {
@@ -1518,6 +1533,110 @@ function buildSunmeadowOrchard(): GameMapDef {
       { speciesId: 'sparkit', minLevel: 3, maxLevel: 4, weight: 4 },
     ],
   };
+}
+
+function buildOrchardCiderHouse(): GameMapDef {
+  return buildCozyInterior({
+    id: 'orchard_cider_house',
+    name: 'Orchard Cider House',
+    subtitle: 'Blossom Orchard · Pressing Barn & Cellar',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_orchard',
+    returnX: 5,
+    returnY: 5,
+    npcs: [
+      {
+        id: 'cidermaker_bramwell',
+        name: 'Cidermaker Bramwell',
+        role: 'villager',
+        spriteRow: 4,
+        spriteId: 5,
+        x: 5,
+        y: 5,
+        facing: 'down',
+        dialogue: [
+          'Smell that sweet spiced apple press? Every barrel of Sunmeadow Cider starts right here in Blossom Orchard!',
+          'Try shaking the pink blossom trees outside—with a bit of Harvesting skill, you can shake loose Crisp Sunapples, Blossom Peaches, and even Golden Pears!',
+        ],
+      },
+      {
+        id: 'cider_apprentice_mira',
+        name: 'Press-Hand Calla',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 9,
+        x: 9,
+        y: 6,
+        facing: 'left',
+        dialogue: [
+          'Orchardist Pippin out at the Fruit Stand will buy any extra fruit you harvest from the groves—or you can equip them on your Wildkins in your Pack!',
+        ],
+      },
+      {
+        id: 'cider_pet_cottontuft',
+        name: 'Puff (Barn Pet)',
+        role: 'villager',
+        spriteRow: 2,
+        petSpeciesId: 'cottontuft',
+        x: 3,
+        y: 8,
+        facing: 'right',
+        dialogue: ['Puff sniffs a basket of warm apples and lets out a cozy chirp!'],
+      },
+    ],
+  });
+}
+
+function buildOrchardGrowerCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'orchard_grower_cottage',
+    name: 'Sapling Keeper’s Cottage',
+    subtitle: 'Blossom Orchard · Tree Nursery Home',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_orchard',
+    returnX: 21,
+    returnY: 5,
+    npcs: [
+      {
+        id: 'sapling_keeper_alder',
+        name: 'Sapling Keeper Alder',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 3,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        dialogue: [
+          'Every blossom tree in this hamlet started as one of those staked saplings out front! Takes patience—just like leveling your Harvesting skill all the way to 99.',
+          'Once you hit Harvesting Lv. 10, Sweet Blossom Peaches start dropping—and legends say master harvesters can even shake loose a Sovereign Starfruit!',
+        ],
+      },
+      {
+        id: 'grower_kid_tobi',
+        name: 'Little Tobi',
+        role: 'villager',
+        spriteRow: 0,
+        spriteId: 4,
+        x: 9,
+        y: 7,
+        facing: 'left',
+        dialogue: [
+          'I watched a sparkling Starlight Wildkin glide right over our orchard roof last night! My dad says they love the blossom petals!',
+        ],
+      },
+      {
+        id: 'grower_pet_fluffseed',
+        name: 'Sprout (House Pet)',
+        role: 'villager',
+        spriteRow: 2,
+        petSpeciesId: 'fluffseed',
+        x: 4,
+        y: 8,
+        facing: 'right',
+        dialogue: ['Sprout wiggles its tiny leaf-ears happily beside the hearth!'],
+      },
+    ],
+  });
 }
 
 function buildDewdropBrook(): GameMapDef {
@@ -5119,6 +5238,8 @@ export const MAPS: Record<MapId, GameMapDef> = {
   route_1: buildRoute1(),
   sunmeadow_orchard: buildSunmeadowOrchard(),
   orchard_cottage: buildOrchardCottage(),
+  orchard_cider_house: buildOrchardCiderHouse(),
+  orchard_grower_cottage: buildOrchardGrowerCottage(),
   dewdrop_brook: buildDewdropBrook(),
   brook_cabin: buildBrookCabin(),
   sunlit_clearing: buildSunlitClearing(),

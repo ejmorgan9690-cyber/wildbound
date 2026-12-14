@@ -372,6 +372,8 @@ export function App() {
       'sanctuary_lodge',
       'outfitter_shop',
       'orchard_cottage',
+      'orchard_cider_house',
+      'orchard_grower_cottage',
       'brook_cabin',
       'millbrook_town',
       'healing_clinic',

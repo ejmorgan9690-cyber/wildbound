@@ -193,6 +193,8 @@ export type MapId =
   | 'route_1'
   | 'sunmeadow_orchard'
   | 'orchard_cottage'
+  | 'orchard_cider_house'
+  | 'orchard_grower_cottage'
   | 'dewdrop_brook'
   | 'brook_cabin'
   | 'sunlit_clearing'

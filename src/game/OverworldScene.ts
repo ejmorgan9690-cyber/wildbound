@@ -2706,7 +2706,18 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'sunmeadow_orchard') {
-      // Hazel & Elder Maeve's Orchard Farmhouse (north-center x: 11..16, y: 2..5; 2-tile door at x=13..14)
+      // 3-Building Atlas-Faithful Orchard Hamlet along the northern ridge!
+      // 1) North-West: The Orchard Cider House (door at x=5, y=4 -> orchard_cider_house)
+      this.track(
+        this.add
+          .image(5.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setTint(0xffe7c2)
+          .setDepth(100 + 4 * 10 + 1),
+      );
+      this.addChimneySmoke(6.81, 1.36);
+
+      // 2) North-Center: Hazel & Elder Maeve's Orchard Farmhouse (door at x=13..14, y=4 -> orchard_cottage)
       this.track(
         this.add
           .image(14 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
@@ -2715,23 +2726,34 @@ export class OverworldScene extends Phaser.Scene {
       );
       this.addChimneySmoke(15.31, 1.36);
 
-      // Hand-Painted Young Growing Orchard Tree Sapling Nurseries (Northwest & Northeast of the Farmhouse!)
+      // 3) North-East: Sapling Keeper's Cottage (door at x=21, y=4 -> orchard_grower_cottage)
+      this.track(
+        this.add
+          .image(21.5 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
+          .setOrigin(0.5, 0.96)
+          .setTint(0xe3f7e8)
+          .setDepth(100 + 4 * 10 + 1),
+      );
+      this.addChimneySmoke(22.81, 1.36);
+
+      // Hand-Painted Young Growing Orchard Tree Sapling Nurseries tucked cleanly between & beside the 3 cottages!
       if (this.textures.exists('prop_orchard_sapling')) {
         const saplingRows: Array<[number, number]> = [
-          // Northwest Sapling Nursery (2 neat rows of young staked fruit saplings!)
-          [3.6, 3.8],
-          [5.4, 3.8],
-          [7.2, 3.8],
-          [4.5, 5.0],
-          [6.3, 5.0],
-          // Northeast Sapling Nursery (2 neat rows of young staked fruit saplings!)
-          [19.2, 3.8],
-          [21.0, 3.8],
-          [22.8, 3.8],
-          [24.6, 3.8],
-          [20.1, 5.0],
-          [21.9, 5.0],
-          [23.7, 5.0],
+          // West-Center Nursery Yard (between Cider House & Farmhouse)
+          [8.6, 3.8],
+          [9.9, 3.8],
+          [8.6, 5.0],
+          [9.9, 5.0],
+          // East-Center Nursery Yard (between Farmhouse & Sapling Keeper's Cottage)
+          [17.1, 3.8],
+          [18.4, 3.8],
+          [17.1, 5.0],
+          [18.4, 5.0],
+          // Far East Sapling Yard beside Sapling Keeper's Cottage
+          [24.5, 3.8],
+          [25.6, 3.8],
+          [24.5, 5.0],
+          [25.6, 5.0],
         ];
         for (const [sx, sy] of saplingRows) {
           const sap = this.track(
@@ -5278,6 +5300,8 @@ export class OverworldScene extends Phaser.Scene {
       mapId === 'talia_cottage' ||
       mapId === 'rowan_cottage' ||
       mapId === 'orchard_cottage' ||
+      mapId === 'orchard_cider_house' ||
+      mapId === 'orchard_grower_cottage' ||
       mapId === 'brook_cabin' ||
       mapId === 'clearing_outpost' ||
       mapId === 'woods_hermit_cabin' ||
@@ -6024,6 +6048,8 @@ export class OverworldScene extends Phaser.Scene {
       talia_cottage: { rugMain: 0xbe185d, rugBorder: 0xfbcfe8, quilt: 0xe11d48, curtain: 0xf472b6, accent: 0xfef08a, hasBed: true },
       rowan_cottage: { rugMain: 0x065f46, rugBorder: 0x6ee7b7, quilt: 0x15803d, curtain: 0x10b981, accent: 0xdcfce7, hasBed: true },
       orchard_cottage: { rugMain: 0xbe185d, rugBorder: 0xfbcfe8, quilt: 0x16a34a, curtain: 0xf472b6, accent: 0xfef08a, hasBed: true },
+      orchard_cider_house: { rugMain: 0x9a3412, rugBorder: 0xfdba74, quilt: 0xb45309, curtain: 0xea580c, accent: 0xfef3c7, hasBed: false },
+      orchard_grower_cottage: { rugMain: 0x15803d, rugBorder: 0x86efac, quilt: 0xd946ef, curtain: 0x4ade80, accent: 0xfbcfe8, hasBed: true },
       brook_cabin: { rugMain: 0x1d4ed8, rugBorder: 0x93c5fd, quilt: 0x0284c7, curtain: 0x38bdf8, accent: 0xe0f2fe, hasBed: true },
       clearing_outpost: { rugMain: 0x065f46, rugBorder: 0x6ee7b7, quilt: 0x334155, curtain: 0x10b981, accent: 0xa7f3d0, hasBed: false },
       woods_hermit_cabin: { rugMain: 0x4d7c0f, rugBorder: 0xd9f99d, quilt: 0x7c2d12, curtain: 0x84cc16, accent: 0xfef08a, hasBed: true },

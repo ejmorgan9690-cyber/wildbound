@@ -290,7 +290,9 @@ export function resolveOverworldMapId(mapId: MapId): MapId {
   ) {
     return 'sunmeadow_village';
   }
-  if (mapId === 'orchard_cottage') return 'sunmeadow_orchard';
+  if (mapId === 'orchard_cottage' || mapId === 'orchard_cider_house' || mapId === 'orchard_grower_cottage') {
+    return 'sunmeadow_orchard';
+  }
   if (mapId === 'brook_cabin') return 'dewdrop_brook';
   if (mapId === 'clearing_outpost') return 'sunlit_clearing';
   if (mapId === 'woods_hermit_cabin') return 'whispering_woods';
