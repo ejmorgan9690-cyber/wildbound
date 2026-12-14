@@ -514,6 +514,7 @@ export function renderOrganicGroundCanvas(
   // 1. CONTINUOUS HAND-PAINTED BASE GROUND (zero tile seams!)
   const isCavern = map.id === 'glimmer_cavern';
   const isAstral = map.id === 'astral_summit';
+  const is25dPrototype = map.id === 'sunmeadow_orchard';
   const basePat = pal.useForestTex ? patForest ?? patMeadow : patMeadow;
   if (isCavern) {
     // Deep hand-painted subterranean slate floor with subtle mineral mottling & crystal dust
@@ -622,15 +623,119 @@ export function renderOrganicGroundCanvas(
           const rad = S * (1.4 + hash2(tx, ty, 314) * 1.4);
           const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
           if (h > 0.8) {
-            grad.addColorStop(0, 'rgba(254, 249, 195, 0.14)');
+            grad.addColorStop(0, is25dPrototype ? 'rgba(254, 240, 138, 0.22)' : 'rgba(254, 249, 195, 0.14)');
             grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
           } else {
-            grad.addColorStop(0, 'rgba(15, 42, 24, 0.10)');
+            grad.addColorStop(0, is25dPrototype ? 'rgba(12, 42, 20, 0.18)' : 'rgba(15, 42, 24, 0.10)');
             grad.addColorStop(1, 'rgba(15, 42, 24, 0)');
           }
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  // 1C. 2.5D PAINTERLY FOREST-FLOOR UNDERGROWTH SHADE & MEADOW SCATTER (Blossom Orchard Prototype!)
+  if (is25dPrototype) {
+    // Deep emerald canopy shade pools beneath every perimeter treeline tile so tall 2.5D trees sit in rich forest shade!
+    for (let ty = 0; ty < map.height; ty++) {
+      for (let tx = 0; tx < map.width; tx++) {
+        if (getTile(tx, ty) !== TILES.TREE) continue;
+        const cx = (tx + 0.5) * S;
+        const cy = (ty + 0.55) * S;
+        const grad = ctx.createRadialGradient(cx, cy, S * 0.15, cx, cy, S * 1.45);
+        grad.addColorStop(0, 'rgba(8, 34, 16, 0.56)');
+        grad.addColorStop(0.55, 'rgba(14, 48, 22, 0.28)');
+        grad.addColorStop(1, 'rgba(14, 48, 22, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, S * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Painterly ground scatter on open meadow grass: multi-blade grass tufts, tiny mushrooms, mossy pebbles & twigs!
+    for (let ty = 1; ty < map.height - 1; ty++) {
+      for (let tx = 2; tx < map.width - 2; tx++) {
+        if (getTile(tx, ty) !== TILES.GRASS) continue;
+        const px = tx * S;
+        const py = ty * S;
+        const r1 = hash2(tx, ty, 811);
+        const r2 = hash2(tx, ty, 812);
+        const r3 = hash2(tx, ty, 813);
+
+        // Delicate 3-blade hand-painted grass tuft
+        if (r1 > 0.32) {
+          const gx = px + S * (0.18 + r2 * 0.64);
+          const gy = py + S * (0.24 + r3 * 0.56);
+          ctx.save();
+          ctx.strokeStyle = r1 > 0.68 ? 'rgba(42, 92, 34, 0.72)' : 'rgba(132, 184, 58, 0.68)';
+          ctx.lineWidth = 2.1;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.quadraticCurveTo(gx - 5, gy - 6, gx - 8, gy - 11);
+          ctx.moveTo(gx, gy);
+          ctx.quadraticCurveTo(gx + 1, gy - 7, gx + 1, gy - 13);
+          ctx.moveTo(gx, gy);
+          ctx.quadraticCurveTo(gx + 5, gy - 6, gx + 8, gy - 10);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Occasional tiny mossy field pebble or cozy forest mushroom cluster
+        if (r2 > 0.86) {
+          const mx = px + S * (0.2 + r1 * 0.6);
+          const my = py + S * (0.25 + r3 * 0.5);
+          if (r3 > 0.55) {
+            // Tiny brown/cream woodland mushroom pair
+            ctx.fillStyle = 'rgba(15, 30, 15, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(mx, my + 4, 8, 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#efe5cf';
+            ctx.fillRect(mx - 2.2, my - 3, 4.4, 6);
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath();
+            ctx.ellipse(mx, my - 3.5, 6.2, 4.2, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef3c7';
+            ctx.beginPath();
+            ctx.arc(mx - 2, my - 5, 1.1, 0, Math.PI * 2);
+            ctx.arc(mx + 2, my - 4.5, 1.0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Mossy meadow stone pebble
+            ctx.fillStyle = 'rgba(15, 30, 15, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(mx + 1, my + 3, 9, 4.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#8b9588';
+            ctx.beginPath();
+            ctx.ellipse(mx, my, 8, 5.2, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#b7c2b3';
+            ctx.beginPath();
+            ctx.ellipse(mx - 2, my - 1.5, 4.2, 2.2, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (r3 > 0.82) {
+          // Tiny sunlit white/yellow meadow clover blossom
+          const fx = px + S * (0.18 + r2 * 0.64);
+          const fy = py + S * (0.2 + r1 * 0.6);
+          ctx.fillStyle = r1 > 0.5 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(254, 240, 138, 0.85)';
+          for (let p = 0; p < 4; p++) {
+            const a = (p / 4) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(fx + Math.cos(a) * 2.5, fy + Math.sin(a) * 2.5, 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 1.5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -650,32 +755,61 @@ export function renderOrganicGroundCanvas(
     { wobblePx: 6, chaikinPasses: 2, seed: 53 },
   );
   if (dirtLoops.length > 0) {
-    // Soft feathered earthen rim around all trails
-    ctx.save();
-    traceLoopsOnContext(ctx, dirtLoops);
-    ctx.shadowColor = 'rgba(72, 48, 22, 0.44)';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = 'rgba(92, 62, 32, 0.32)';
-    ctx.fill();
-    ctx.restore();
+    if (is25dPrototype) {
+      // Soft airbrushed painterly dirt path blending (melts organically into grass with zero hard edges!)
+      ctx.save();
+      traceLoopsOnContext(ctx, dirtLoops);
+      ctx.filter = 'blur(9px)';
+      ctx.fillStyle = 'rgba(148, 128, 62, 0.58)';
+      ctx.fill();
+      ctx.restore();
 
-    // Painted sandy dirt texture fill clipped cleanly to the organic curved trail!
-    ctx.save();
-    traceLoopsOnContext(ctx, dirtLoops);
-    ctx.clip();
-    ctx.fillStyle = patDirt ?? pal.dirtBase;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (pal.dirtTint) {
-      ctx.fillStyle = pal.dirtTint;
-      ctx.globalAlpha = 0.52;
+      ctx.save();
+      traceLoopsOnContext(ctx, dirtLoops);
+      ctx.filter = 'blur(4px)';
+      ctx.fillStyle = patDirt ?? pal.dirtBase;
+      ctx.globalAlpha = 0.88;
+      ctx.fill();
+      ctx.restore();
+
+      // Warm sunlit golden-ochre worn center track
+      ctx.save();
+      traceLoopsOnContext(ctx, dirtLoops);
+      ctx.clip();
+      ctx.fillStyle = patDirt ?? pal.dirtBase;
+      ctx.globalAlpha = 0.72;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(234, 196, 114, 0.22)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    } else {
+      // Soft feathered earthen rim around all trails
+      ctx.save();
+      traceLoopsOnContext(ctx, dirtLoops);
+      ctx.shadowColor = 'rgba(72, 48, 22, 0.44)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = 'rgba(92, 62, 32, 0.32)';
+      ctx.fill();
+      ctx.restore();
+
+      // Painted sandy dirt texture fill clipped cleanly to the organic curved trail!
+      ctx.save();
+      traceLoopsOnContext(ctx, dirtLoops);
+      ctx.clip();
+      ctx.fillStyle = patDirt ?? pal.dirtBase;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (pal.dirtTint) {
+        ctx.fillStyle = pal.dirtTint;
+        ctx.globalAlpha = 0.52;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+      }
+      // Warm sunlit center-path highlight + soft shadowed edge
+      ctx.strokeStyle = 'rgba(74, 52, 26, 0.28)';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.restore();
     }
-    // Warm sunlit center-path highlight + soft shadowed edge
-    ctx.strokeStyle = 'rgba(74, 52, 26, 0.28)';
-    ctx.lineWidth = 8;
-    ctx.stroke();
-    ctx.restore();
   }
 
   // 3. ORGANIC SWEEPING COBBLESTONE PLAZAS & WALKWAYS (Zero grid seams, natural curved stone borders!)

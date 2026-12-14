@@ -307,6 +307,10 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_clinic', '/sprites/prop-clinic.png?v=hd8');
     this.load.image('prop_shop', '/sprites/prop-shop.png?v=hd5');
     this.load.image('prop_cottage', '/sprites/prop-cottage.png?v=hd4');
+    this.load.image('prop_cottage_3q_left', '/sprites/prop-cottage-3q-left.png?v=25d1');
+    this.load.image('prop_cottage_3q_right', '/sprites/prop-cottage-3q-right.png?v=25d1');
+    this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
+    this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
     this.load.image('prop_int_display_case', '/sprites/prop-int-display-case.png?v=hd3');
     this.load.image('prop_int_bed', '/sprites/prop-int-bed.png?v=hd3');
@@ -1667,7 +1671,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v14_${mapId}`;
+        const texKey = `organic_ground_v15_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -1852,28 +1856,53 @@ export class OverworldScene extends Phaser.Scene {
 
           // Render biome-matched overlapping HD trees & rock spires!
           if (tileId === TILES.TREE || tileId === TILES.PINE) {
-            const staggerX = (y % 2) * 5 - 2;
-            const treeKey =
-              mapId === 'frostspire_pass'
-                ? 'prop_snow'
-                : mapId === 'bogveil_marsh'
-                  ? 'prop_marsh'
-                  : tileId === TILES.PINE
-                    ? 'prop_pine'
-                    : 'prop_oak';
+            const is25dOrchard = mapId === 'sunmeadow_orchard';
+            const staggerX = is25dOrchard ? ((x * 7 + y * 11) % 13) - 6 : (y % 2) * 5 - 2;
+            const staggerY = is25dOrchard ? ((x * 5 + y * 9) % 7) - 3 : 0;
+            const use25dPine = is25dOrchard && (x * 13 + y * 7) % 3 === 0 && this.textures.exists('prop_pine_25d');
+            const use25dOak = is25dOrchard && !use25dPine && this.textures.exists('prop_oak_25d');
+            const treeKey = use25dPine
+              ? 'prop_pine_25d'
+              : use25dOak
+                ? 'prop_oak_25d'
+                : mapId === 'frostspire_pass'
+                  ? 'prop_snow'
+                  : mapId === 'bogveil_marsh'
+                    ? 'prop_marsh'
+                    : tileId === TILES.PINE
+                      ? 'prop_pine'
+                      : 'prop_oak';
             this.track(
               this.add
-                .ellipse(x * TILE_SIZE + TILE_SIZE / 2 + staggerX + 4, y * TILE_SIZE + TILE_SIZE - 4, 44, 14, 0x0b1f14, 0.34)
+                .ellipse(
+                  x * TILE_SIZE + TILE_SIZE / 2 + staggerX + 4,
+                  y * TILE_SIZE + TILE_SIZE - 4 + staggerY,
+                  is25dOrchard ? 58 : 44,
+                  is25dOrchard ? 20 : 14,
+                  0x071a0e,
+                  is25dOrchard ? 0.44 : 0.34,
+                )
                 .setDepth(5),
             );
+            const treeScale = use25dPine
+              ? 0.56 + ((x * 3 + y * 5) % 4) * 0.035
+              : use25dOak
+                ? 0.62 + ((x * 5 + y * 3) % 4) * 0.035
+                : 0.76;
             const treeImg = this.track(
               this.add
-                .image(x * TILE_SIZE + TILE_SIZE / 2 + staggerX, y * TILE_SIZE + TILE_SIZE - 2, treeKey)
-                .setOrigin(0.5, 0.9)
-                .setScale(0.76)
-                .setDepth(100 + y * 10),
+                .image(
+                  x * TILE_SIZE + TILE_SIZE / 2 + staggerX,
+                  y * TILE_SIZE + TILE_SIZE - 2 + staggerY,
+                  treeKey,
+                )
+                .setOrigin(0.5, 0.92)
+                .setScale(treeScale)
+                .setDepth(100 + y * 10 + (use25dPine ? 2 : 0)),
             );
-            if ((x * 7 + y * 13) % 5 === 0 && treeKey === 'prop_oak') treeImg.setTint(0xe8ffe8);
+            if ((x * 7 + y * 13) % 5 === 0 && (treeKey === 'prop_oak' || treeKey === 'prop_oak_25d')) {
+              treeImg.setTint(0xe8ffe8);
+            }
             if (!this.mapDef.isInterior) {
               this.windSwayProps.push({
                 img: treeImg,
@@ -2164,6 +2193,10 @@ export class OverworldScene extends Phaser.Scene {
     if (this.mapDef.isInterior) {
       const fitZoom = Math.min((viewW * 0.88) / worldW, (viewH * 0.88) / worldH);
       zoom = Math.max(1.5, Math.min(2.35, fitZoom));
+    } else if (this.mapDef.id === 'sunmeadow_orchard') {
+      // Wider 2.5D three-quarter mid-level camera framing for the Blossom Orchard prototype!
+      const coverZoom = Math.max(viewW / worldW, viewH / worldH);
+      zoom = Math.max(1.08, Math.min(2.2, coverZoom * 0.84));
     } else {
       const coverZoom = Math.max(viewW / worldW, viewH / worldH);
       zoom = Math.max(1.35, Math.min(2.8, coverZoom));
@@ -2706,35 +2739,63 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'sunmeadow_orchard') {
-      // 3 Staggered, Organic Atlas-Faithful Orchard Hamlet Buildings (NOT lined up in a row!)
-      // 1) NW Ridge: Hazel & Elder Maeve's Orchard Farmhouse (doors at x=10..11, y=5 -> orchard_cottage)
+      // 2.5D Three-Quarter Mid-Level Prototype: 3 Varied Staggered Hamlet Buildings with soft grounded shadows!
+      // 1) NW Ridge: Hazel & Elder Maeve's Orchard Farmhouse (front-facing cottage, doors at x=10..11, y=5 -> orchard_cottage)
       this.track(
         this.add
-          .image(10.8 * TILE_SIZE, 6.1 * TILE_SIZE, 'prop_cottage')
+          .ellipse(10.8 * TILE_SIZE + 6, 6.0 * TILE_SIZE - 4, 168, 42, 0x091c10, 0.34)
+          .setDepth(6),
+      );
+      this.track(
+        this.add
+          .image(10.8 * TILE_SIZE, 6.12 * TILE_SIZE, 'prop_cottage')
           .setOrigin(0.5, 0.96)
+          .setScale(1.06)
           .setDepth(100 + 5 * 10 + 1),
       );
-      this.addChimneySmoke(12.11, 2.36);
+      this.addChimneySmoke(12.16, 2.2);
 
-      // 2) Mid-East Riverbank: Sapling Keeper's Cottage (door at x=17, y=8 -> orchard_grower_cottage)
+      // 2) Mid-East Riverbank: Sapling Keeper's Cottage (3/4 angled front-left cottage, door at x=17, y=8 -> orchard_grower_cottage)
       this.track(
         this.add
-          .image(17.5 * TILE_SIZE, 9.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
-          .setTint(0xe3f7e8)
+          .ellipse(17.7 * TILE_SIZE + 6, 9.05 * TILE_SIZE - 4, 174, 48, 0x091c10, 0.36)
+          .setDepth(6),
+      );
+      const growerKey = this.textures.exists('prop_cottage_3q_left') ? 'prop_cottage_3q_left' : 'prop_cottage';
+      const growerImg = this.track(
+        this.add
+          .image(17.85 * TILE_SIZE, 9.25 * TILE_SIZE, growerKey)
+          .setOrigin(0.5, 0.94)
           .setDepth(100 + 8 * 10 + 1),
       );
-      this.addChimneySmoke(18.81, 5.36);
+      if (growerKey === 'prop_cottage_3q_left') {
+        growerImg.setDisplaySize(176, 168);
+        this.addChimneySmoke(17.2, 4.4);
+      } else {
+        growerImg.setTint(0xe3f7e8);
+        this.addChimneySmoke(18.81, 5.36);
+      }
 
-      // 3) SW Grove: The Orchard Cider House (door at x=9, y=17 -> orchard_cider_house)
+      // 3) SW Grove: The Orchard Cider House (3/4 angled front-right Cider House with apple emblem & barrel shed, door at x=9, y=17)
       this.track(
         this.add
-          .image(9.5 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
-          .setTint(0xffe7c2)
+          .ellipse(9.2 * TILE_SIZE + 4, 18.05 * TILE_SIZE - 4, 180, 50, 0x091c10, 0.36)
+          .setDepth(6),
+      );
+      const ciderKey = this.textures.exists('prop_cottage_3q_right') ? 'prop_cottage_3q_right' : 'prop_cottage';
+      const ciderImg = this.track(
+        this.add
+          .image(9.05 * TILE_SIZE, 18.25 * TILE_SIZE, ciderKey)
+          .setOrigin(0.5, 0.94)
           .setDepth(100 + 17 * 10 + 1),
       );
-      this.addChimneySmoke(10.81, 14.36);
+      if (ciderKey === 'prop_cottage_3q_right') {
+        ciderImg.setDisplaySize(184, 179);
+        this.addChimneySmoke(8.15, 13.05);
+      } else {
+        ciderImg.setTint(0xffe7c2);
+        this.addChimneySmoke(10.81, 14.36);
+      }
 
       // Hand-Painted Young Growing Orchard Tree Sapling Nurseries tucked beside the cottages!
       if (this.textures.exists('prop_orchard_sapling')) {
@@ -2831,36 +2892,39 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 13 * 10 + 1),
       );
 
-      // Sweeping West Blossom Headland & Scenic Riverside Orchard Groves (20 interactive harvestable blossom trees!)
+      // Sweeping West Blossom Headland & Scenic Riverside Orchard Groves (20 interactive tall 2.5D harvestable blossom trees!)
       const mulchGfx = this.track(this.add.graphics().setDepth(3));
       const orchardRows: Array<[number, number, number]> = [
         // Dense West Coastal Blossom Headland (mirrors the lush pink peninsula on the Solara Atlas!)
-        [3.4, 4.6, 0.80],
-        [5.4, 4.2, 0.78],
-        [7.0, 4.6, 0.78],
-        [3.3, 6.8, 0.80],
-        [3.3, 9.2, 0.80],
-        [5.2, 9.8, 0.78],
-        [3.3, 11.6, 0.82],
-        [5.3, 12.1, 0.78],
-        [3.2, 13.6, 0.78],
-        [3.6, 17.2, 0.80],
+        [3.4, 4.6, 0.92],
+        [5.4, 4.2, 0.90],
+        [7.0, 4.6, 0.88],
+        [3.3, 6.8, 0.92],
+        [3.3, 9.2, 0.92],
+        [5.2, 9.8, 0.88],
+        [3.3, 11.6, 0.94],
+        [5.3, 12.1, 0.88],
+        [3.2, 13.6, 0.88],
+        [3.6, 17.2, 0.92],
         // Northern Riverbank & Farmhouse Grove
-        [13.8, 3.0, 0.78],
-        [19.4, 3.6, 0.78],
-        [20.0, 5.5, 0.76],
+        [13.8, 3.0, 0.90],
+        [19.4, 3.6, 0.90],
+        [20.0, 5.5, 0.86],
         // East Bank of the Orchard River (framing the bridge arrival from Route 1!)
-        [24.8, 5.0, 0.80],
-        [24.8, 7.6, 0.80],
-        [24.8, 16.4, 0.80],
-        [24.8, 19.0, 0.80],
+        [24.8, 5.0, 0.92],
+        [24.8, 7.6, 0.92],
+        [24.8, 16.4, 0.92],
+        [24.8, 19.0, 0.92],
         // Southern Orchard Grove framing the Cider House & (13,20) dig clearing
-        [7.6, 20.4, 0.80],
-        [10.4, 20.6, 0.78],
-        [17.2, 19.4, 0.80],
+        [7.6, 20.4, 0.92],
+        [10.4, 20.6, 0.90],
+        [17.2, 19.4, 0.92],
       ];
       for (const [bx, by, sc] of orchardRows) {
-        mulchGfx.fillStyle(0x6b4423, 0.56);
+        // Soft dark canopy ground shadow + warm mulched tree ring
+        mulchGfx.fillStyle(0x092012, 0.28);
+        mulchGfx.fillEllipse(bx * TILE_SIZE + 4, by * TILE_SIZE - 2, 56, 22);
+        mulchGfx.fillStyle(0x6b4423, 0.52);
         mulchGfx.fillEllipse(bx * TILE_SIZE, by * TILE_SIZE - 4, 24, 11);
         this.placeSolidBlossomTree(bx, by, sc);
       }
