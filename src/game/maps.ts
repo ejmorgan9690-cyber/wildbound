@@ -1293,43 +1293,46 @@ function buildSunmeadowOrchard(): GameMapDef {
   fillRect(g, 0, 0, 2, h, TILES.TREE);
   fillRect(g, w - 2, 0, 2, h, TILES.TREE);
 
-  // East exit back to Route 1
+  // East exit back to Route 1 (x=26..27, y=11..13)
   fillRect(g, w - 2, 11, 2, 3, TILES.DIRT);
 
-  // Orchard paths & cobblestone petal court
-  fillRect(g, 11, 11, 15, 3, TILES.DIRT);
-  fillRect(g, 10, 9, 6, 6, TILES.COBBLE);
-  fillRect(g, 6, 5, 16, 2, TILES.DIRT);
-  fillRect(g, 6, 17, 16, 2, TILES.DIRT);
-  fillRect(g, 6, 5, 2, 14, TILES.DIRT);
-  fillRect(g, 20, 5, 2, 14, TILES.DIRT);
+  // Orchard farmstead lanes & central harvest courtyard
+  fillRect(g, 11, 11, 15, 3, TILES.DIRT); // Main farm road from Route 1
+  fillRect(g, 10, 9, 7, 6, TILES.COBBLE); // Central Harvest Farmstead Court
+  fillRect(g, 6, 5, 16, 2, TILES.DIRT);   // North farmhouse lane
+  fillRect(g, 6, 17, 16, 2, TILES.DIRT);  // South orchard lane
+  fillRect(g, 6, 5, 2, 14, TILES.DIRT);   // West orchard lane
+  fillRect(g, 20, 5, 2, 14, TILES.DIRT);  // East orchard lane
 
-  // Orchard garden pond & wildflower beds
+  // Orchard irrigation pond, split-rail paddock fences & wildflower borders
   fillRect(g, 3, 10, 2, 4, TILES.WATER_A);
-  g[8][10] = TILES.FLOWERS; g[8][15] = TILES.FLOWERS;
-  g[15][10] = TILES.FLOWERS; g[15][15] = TILES.FLOWERS;
+  fillRect(g, 8, 9, 2, 1, TILES.FENCE);
+  fillRect(g, 8, 14, 2, 1, TILES.FENCE);
+  fillRect(g, 17, 9, 2, 1, TILES.FENCE);
+  fillRect(g, 17, 14, 2, 1, TILES.FENCE);
+  fillRect(g, 22, 10, 4, 1, TILES.FENCE);
+  fillRect(g, 22, 14, 4, 1, TILES.FENCE);
+  g[8][10] = TILES.FLOWERS; g[8][16] = TILES.FLOWERS;
+  g[15][10] = TILES.FLOWERS; g[15][16] = TILES.FLOWERS;
   g[10][18] = TILES.FLOWERS; g[14][18] = TILES.FLOWERS;
-  fillRect(g, 8, 11, 2, 1, TILES.FENCE);
   g[10][23] = TILES.SIGN;
 
-  // Hazel & Elder Maeve's Orchard Cottage (North-Center: centered 2-tile doorway at x=13..14, y=4!)
+  // Hazel & Elder Maeve's Orchard Farmhouse (North-Center: centered 2-tile doorway at x=13..14, y=4!)
   fillRect(g, 11, 2, 5, 2, TILES.ROOF_RED);
   fillRect(g, 11, 4, 5, 1, TILES.WALL_WIN);
   g[4][13] = TILES.DOOR;
   g[4][14] = TILES.DOOR;
 
-  // Blossom orchard tall grass glades
+  // Cultivated orchard wildflower & tall-grass meadow strips (leaving clean room for planted orchard tree rows!)
   fillRect(g, 9, 7, 10, 2, TILES.TALL_GRASS_A);
   fillRect(g, 9, 15, 10, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 3, 3, 6, 2, TILES.TALL_GRASS_A);
-  fillRect(g, 18, 3, 7, 2, TILES.TALL_GRASS_A);
   fillRect(g, 3, 19, 8, 3, TILES.TALL_GRASS_A);
   fillRect(g, 16, 19, 9, 3, TILES.TALL_GRASS_A);
 
   return {
     id: 'sunmeadow_orchard',
     name: 'Blossom Orchard',
-    subtitle: 'Route 1 West · Petal Glade',
+    subtitle: 'Route 1 West · Petal Farmstead & Groves',
     width: w,
     height: h,
     battleBg: 'meadow',

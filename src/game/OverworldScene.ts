@@ -2696,7 +2696,7 @@ export class OverworldScene extends Phaser.Scene {
         this.placeSolidFallenLog(fx, fy, flip, 0.58);
       }
     } else if (mapId === 'sunmeadow_orchard') {
-      // Hazel & Elder Maeve's Orchard Cottage (north-center x: 11..16, y: 2..5; 2-tile door at x=13..14 -> midpoint 14.0!)
+      // Hazel & Elder Maeve's Orchard Farmhouse (north-center x: 11..16, y: 2..5; 2-tile door at x=13..14)
       this.track(
         this.add
           .image(14 * TILE_SIZE, 5.1 * TILE_SIZE, 'prop_cottage')
@@ -2704,35 +2704,133 @@ export class OverworldScene extends Phaser.Scene {
           .setDepth(100 + 4 * 10 + 1),
       );
       this.addChimneySmoke(15.31, 1.36);
+
+      // Cultivated Tilled Farm Planting Beds (West & East of the Farmhouse + flanking the harvest yard!)
+      const farmGfx = this.track(this.add.graphics().setDepth(3));
+      const drawTilledPlot = (tx: number, ty: number, cols: number, rows: number) => {
+        const px = tx * TILE_SIZE + 3;
+        const py = ty * TILE_SIZE + 3;
+        const pw = cols * TILE_SIZE - 6;
+        const ph = rows * TILE_SIZE - 6;
+        // Raised timber garden border + rich dark tilled loam
+        farmGfx.fillStyle(0x5c3a21, 0.92);
+        farmGfx.fillRoundedRect(px - 3, py - 3, pw + 6, ph + 6, 5);
+        farmGfx.fillStyle(0x6b4423, 0.95);
+        farmGfx.fillRoundedRect(px, py, pw, ph, 4);
+        // Neat horizontal plowed furrows + lush sprouting blossom herb tufts!
+        for (let r = 0; r < rows * 2; r++) {
+          const fy = py + 7 + r * 14;
+          if (fy > py + ph - 6) break;
+          farmGfx.fillStyle(0x4a2e16, 0.85);
+          farmGfx.fillRect(px + 5, fy, pw - 10, 4);
+          for (let sx = px + 10; sx < px + pw - 10; sx += 16) {
+            farmGfx.fillStyle(0x22c55e, 0.95);
+            farmGfx.fillCircle(sx, fy - 1, 3.6);
+            farmGfx.fillStyle(r % 2 === 0 ? 0xf9a8d4 : 0xfde047, 0.95);
+            farmGfx.fillCircle(sx + 1, fy - 2, 1.8);
+          }
+        }
+      };
+      drawTilledPlot(3, 3, 5, 2);   // Northwest herb & blossom bed
+      drawTilledPlot(19, 3, 6, 2);  // Northeast herb & blossom bed
+
+      // Central Orchard Harvest Courtyard (Market Stall, Cider Barrels, Stone Well & Cozy Bench)
       this.track(
         this.add
-          .image(13 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.72)
-          .setAlpha(0.76)
+          .image(13.5 * TILE_SIZE, 12 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.76)
+          .setAlpha(0.72)
           .setDepth(4),
       );
-      // Lush cherry blossom orchard canopy (kept cleanly off Forager Theo's y=17 dirt path & the (4,15) Orchard Cairn!)
-      for (const [bx, by] of [
-        [5.2, 7.8],
-        [9.2, 4.4],
-        [16.4, 4.4],
-        [23.2, 8.2],
-        [7.2, 19.6],
-        [16.8, 19.6],
-        [23.2, 16.4],
-      ]) {
-        this.placeSolidBlossomTree(bx, by, 0.84);
+      if (this.textures.exists('prop_market_stall')) {
+        // Wooden Orchard Harvest & Cider Stand right in the center-north of the courtyard!
+        this.track(
+          this.add
+            .image(13.5 * TILE_SIZE, 10.1 * TILE_SIZE, 'prop_market_stall')
+            .setOrigin(0.5, 0.88)
+            .setDisplaySize(76, 62)
+            .setDepth(100 + 10 * 10 + 1),
+        );
+        this.blockedPropTiles.add('13,9');
+        this.blockedPropTiles.add('14,9');
+      }
+      if (this.textures.exists('prop_bakery_barrels')) {
+        for (const [bx, by, blockKey] of [
+          [11.0, 10.3, '11,10'],
+          [16.0, 10.3, '16,10'],
+          [16.8, 4.7, '16,4'],
+        ] as const) {
+          this.track(
+            this.add
+              .image(bx * TILE_SIZE, by * TILE_SIZE, 'prop_bakery_barrels')
+              .setOrigin(0.5, 0.88)
+              .setDisplaySize(34, 34)
+              .setDepth(100 + Math.floor(by) * 10 + 1),
+          );
+          this.blockedPropTiles.add(blockKey);
+        }
+      }
+      if (this.textures.exists('prop_woodpile')) {
+        this.track(
+          this.add
+            .image(10.2 * TILE_SIZE, 4.7 * TILE_SIZE, 'prop_woodpile')
+            .setOrigin(0.5, 0.88)
+            .setDisplaySize(34, 28)
+            .setDepth(100 + 4 * 10 + 1),
+        );
+      }
+      if (this.textures.exists('prop_stone_well')) {
+        this.track(
+          this.add
+            .image(11.0 * TILE_SIZE, 13.7 * TILE_SIZE, 'prop_stone_well')
+            .setOrigin(0.5, 0.88)
+            .setDisplaySize(44, 48)
+            .setDepth(100 + 13 * 10 + 2),
+        );
+        this.blockedPropTiles.add('11,13');
       }
       this.track(
         this.add
-          .image(13 * TILE_SIZE, 10.2 * TILE_SIZE, 'prop_bench')
+          .image(15.6 * TILE_SIZE, 13.6 * TILE_SIZE, 'prop_bench')
           .setOrigin(0.5, 0.85)
-          .setScale(0.8)
-          .setDepth(100 + 10 * 10 + 1),
+          .setScale(0.76)
+          .setDepth(100 + 13 * 10 + 1),
       );
+
+      // Cultivated, evenly spaced Orchard Tree Rows (with mulched earthen rings beneath each trunk!)
+      // Carefully placed cleanly off all dirt lanes, Forager Theo's y=17 patrol, the (4,15) Cairn & (13,20) dig spot!
+      const orchardRows: Array<[number, number, number]> = [
+        // West Orchard Grove (structured farm rows)
+        [3.4, 7.6, 0.78],
+        [5.2, 7.6, 0.78],
+        [3.4, 17.6, 0.78],
+        [5.2, 17.6, 0.78],
+        // East Orchard Grove (structured 2x3 cultivated rows)
+        [23.0, 6.8, 0.78],
+        [25.0, 6.8, 0.78],
+        [23.0, 9.2, 0.78],
+        [25.0, 9.2, 0.78],
+        [23.0, 16.0, 0.78],
+        [25.0, 16.0, 0.78],
+        [23.0, 18.6, 0.78],
+        [25.0, 18.6, 0.78],
+        // Southern Orchard Row flanking the dig meadow
+        [8.5, 20.6, 0.8],
+        [18.2, 20.6, 0.8],
+      ];
+      for (const [bx, by, sc] of orchardRows) {
+        // Mulched earthen orchard ring under each planted tree trunk
+        farmGfx.fillStyle(0x6b4423, 0.65);
+        farmGfx.fillEllipse(bx * TILE_SIZE, by * TILE_SIZE - 4, 24, 11);
+        this.placeSolidBlossomTree(bx, by, sc);
+      }
+
+      // Warm Orchard Courtyard Streetlamps with real dusk/night light pools
       for (const [lx, ly] of [
         [10.2, 10.2],
-        [15.8, 10.2],
+        [16.8, 10.2],
+        [10.2, 14.4],
+        [16.8, 14.4],
       ]) {
         this.track(
           this.add
@@ -2741,6 +2839,7 @@ export class OverworldScene extends Phaser.Scene {
             .setScale(0.72)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
+        this.addLanternLightPool(lx * TILE_SIZE, ly * TILE_SIZE - 8, 56, lx * 0.5 + ly * 0.3);
       }
     } else if (mapId === 'dewdrop_brook') {
       // Old Angler Finn's Brookside Cabin (north-west bank x: 6..11, y: 2..5; 2-tile door at x=8..9 -> midpoint 9.0!)
