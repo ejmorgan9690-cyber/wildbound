@@ -350,6 +350,8 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('tex_cobble', '/terrain/tex-cobble.jpg?v=p3');
     this.load.image('tex_water', '/terrain/tex-water.jpg?v=p3');
     this.load.image('tex_forest_moss', '/terrain/tex-forest-moss.jpg?v=p3');
+    this.load.image('tex_cliff_ledge', '/terrain/tex-cliff-ledge.jpg?v=hd1');
+    this.load.image('tex_stone_stairs', '/terrain/tex-stone-stairs.jpg?v=hd1');
     this.load.image('prop_tall_grass', '/sprites/prop-tall-grass.png?v=p3');
     this.load.image('prop_bridge_v', '/sprites/prop-bridge-v.png?v=p3');
     this.load.image('prop_boulder', '/sprites/prop-boulder.png?v=p3');
@@ -1643,7 +1645,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v12_${mapId}`;
+        const texKey = `organic_ground_v13_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -1662,6 +1664,8 @@ export class OverworldScene extends Phaser.Scene {
             flowerBushProp: getSrc('prop_flower_bush'),
             signpostProp: getSrc('prop_signpost'),
             fenceProp: getSrc('prop_fence'),
+            cliffLedgeTex: getSrc('tex_cliff_ledge'),
+            stoneStairsTex: getSrc('tex_stone_stairs'),
           };
           const groundCanvas = renderOrganicGroundCanvas(this.mapDef, pack);
           this.textures.addCanvas(texKey, groundCanvas);

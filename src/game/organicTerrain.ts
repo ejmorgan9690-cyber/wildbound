@@ -17,6 +17,8 @@ export interface PaintedTerrainPack {
   flowerBushProp?: HTMLImageElement | HTMLCanvasElement;
   signpostProp?: HTMLImageElement | HTMLCanvasElement;
   fenceProp?: HTMLImageElement | HTMLCanvasElement;
+  cliffLedgeTex?: HTMLImageElement | HTMLCanvasElement;
+  stoneStairsTex?: HTMLImageElement | HTMLCanvasElement;
 }
 
 function hash2(x: number, y: number, salt = 0): number {
@@ -928,81 +930,115 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 6. TERRACED GRASSY ROCK CLIFFS & CARVED STONE STAIRCASES
+  // 6. HAND-PAINTED TERRACED GRASSY GRANITE CLIFFS & CARVED MOSSY STONE STAIRCASES
+  const drawnCliff = new Set<string>();
+  const drawnStairs = new Set<string>();
   for (let ty = 0; ty < map.height; ty++) {
     for (let tx = 0; tx < map.width; tx++) {
       const t = getTile(tx, ty);
-      const px = tx * S;
-      const py = ty * S;
-      if (t === TILES.CLIFF) {
-        const cliffAbove = getTile(tx, ty - 1) === TILES.CLIFF;
-        const cliffBelow = getTile(tx, ty + 1) === TILES.CLIFF;
-        // Deep cast drop shadow onto lower ground below cliff foot
-        if (!cliffBelow) {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-          ctx.fillRect(px, py + S - 4, S, 12);
+      const key = `${tx},${ty}`;
+
+      if (t === TILES.CLIFF && !drawnCliff.has(key) && getTile(tx, ty - 1) !== TILES.CLIFF) {
+        // Measure vertical cliff thickness (typically 2 tiles) and contiguous horizontal run!
+        let rows = 1;
+        while (ty + rows < map.height && getTile(tx, ty + rows) === TILES.CLIFF) rows++;
+        let x1 = tx;
+        while (
+          x1 + 1 < map.width &&
+          getTile(x1 + 1, ty) === TILES.CLIFF &&
+          getTile(x1 + 1, ty - 1) !== TILES.CLIFF
+        ) {
+          x1++;
         }
-        // Sculpted layered sandstone/earth cliff body
-        ctx.fillStyle = pal.cliffMain;
-        ctx.fillRect(px, py + (cliffAbove ? 0 : 12), S, S - (cliffAbove ? 0 : 12));
-        for (let i = 0; i < 3; i++) {
-          const rx = px + i * 21 + 2;
-          const ry = py + (cliffAbove ? 4 : 18);
-          const rh = S - (cliffAbove ? 8 : 22);
-          ctx.fillStyle = (tx + i) % 2 === 0 ? pal.cliffDark : pal.cliffMain;
-          drawRoundedMask(ctx, rx, ry, 18, rh, 5, 5, 5, 5);
-          ctx.fill();
-          // Warm sunlit rock facet bevel on top-left of each stone block
-          ctx.fillStyle = pal.cliffHighlight;
-          ctx.globalAlpha = 0.45;
-          drawRoundedMask(ctx, rx + 2, ry + 2, 10, 7, 3, 3, 3, 3);
-          ctx.fill();
-          ctx.globalAlpha = 1;
+        for (let cy = ty; cy < ty + rows; cy++) {
+          for (let cx = tx; cx <= x1; cx++) drawnCliff.add(`${cx},${cy}`);
         }
-        // Overhanging lush painted grass lip along the top rim of the cliff!
-        if (!cliffAbove) {
+        const rx = tx * S;
+        const ry = ty * S;
+        const rw = (x1 - tx + 1) * S;
+        const rh = rows * S;
+
+        // Soft cast drop shadow onto lower ground below the cliff foot
+        const shadowGrad = ctx.createLinearGradient(0, ry + rh - 6, 0, ry + rh + 14);
+        shadowGrad.addColorStop(0, 'rgba(15, 23, 42, 0.44)');
+        shadowGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = shadowGrad;
+        ctx.fillRect(rx, ry + rh - 6, rw, 20);
+
+        if (pack.cliffLedgeTex) {
+          // Tile the hand-painted seamless grassy granite cliff strip across the entire ridge!
+          const srcW = pack.cliffLedgeTex.width || 512;
+          const srcH = pack.cliffLedgeTex.height || 288;
+          const tileDrawW = Math.round(rh * (srcW / srcH));
           ctx.save();
           ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(px + S, py);
-          ctx.lineTo(px + S, py + 15);
-          for (let i = 3; i >= 0; i--) {
-            const cx = px + i * 16 + 8;
-            const dip = 16 + (hash2(tx, ty, 200 + i) > 0.5 ? 6 : 2);
-            ctx.quadraticCurveTo(cx, py + dip + 5, px + i * 16, py + 15);
+          ctx.rect(rx, ry - 4, rw, rh + 6);
+          ctx.clip();
+          for (let dx = rx; dx < rx + rw; dx += tileDrawW) {
+            ctx.drawImage(pack.cliffLedgeTex, dx, ry - 4, tileDrawW + 1, rh + 6);
           }
-          ctx.closePath();
-          ctx.fillStyle = basePat ?? pal.cliffTop;
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(28, 56, 24, 0.55)';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
+          // Soft top-edge feathering so the painted cliff grass melts into the upper meadow!
+          const topFade = ctx.createLinearGradient(0, ry - 4, 0, ry + 12);
+          topFade.addColorStop(0, pal.grassBase);
+          topFade.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = topFade;
+          ctx.fillRect(rx, ry - 4, rw, 16);
           ctx.restore();
+        } else {
+          // Fallback procedural cliff
+          ctx.fillStyle = pal.cliffMain;
+          ctx.fillRect(rx, ry + 10, rw, rh - 10);
+          ctx.fillStyle = pal.cliffTop;
+          ctx.fillRect(rx, ry, rw, 14);
         }
-      } else if (t === TILES.STAIRS) {
-        // Carved weathered stone staircase ascending the terraced cliff!
-        ctx.fillStyle = '#6b6557';
-        ctx.fillRect(px, py, S, S);
-        for (let step = 0; step < 4; step++) {
-          const sy = py + step * 16;
-          ctx.fillStyle = step % 2 === 0 ? '#d4cab3' : '#c7bda6';
-          drawRoundedMask(ctx, px + 5, sy + 1, S - 10, 11, 2, 2, 2, 2);
-          ctx.fill();
-          ctx.fillStyle = '#877f6d';
-          ctx.fillRect(px + 5, sy + 12, S - 10, 4);
+      } else if (t === TILES.STAIRS && !drawnStairs.has(key) && getTile(tx, ty - 1) !== TILES.STAIRS) {
+        // Measure the full contiguous staircase span (width x height) so the carved stone staircase draws as one cohesive unit!
+        let rows = 1;
+        while (ty + rows < map.height && getTile(tx, ty + rows) === TILES.STAIRS) rows++;
+        let x1 = tx;
+        while (
+          x1 + 1 < map.width &&
+          getTile(x1 + 1, ty) === TILES.STAIRS &&
+          getTile(x1 + 1, ty - 1) !== TILES.STAIRS
+        ) {
+          x1++;
         }
-        // Flanking carved stone parapet walls on left/right outer edges
-        if (getTile(tx - 1, ty) !== TILES.STAIRS) {
-          ctx.fillStyle = '#8c8370';
-          ctx.fillRect(px, py, 7, S);
-          ctx.fillStyle = '#bfb6a1';
-          ctx.fillRect(px + 1.5, py, 3, S);
+        for (let sy = ty; sy < ty + rows; sy++) {
+          for (let sx = tx; sx <= x1; sx++) drawnStairs.add(`${sx},${sy}`);
         }
-        if (getTile(tx + 1, ty) !== TILES.STAIRS) {
-          ctx.fillStyle = '#8c8370';
-          ctx.fillRect(px + S - 7, py, 7, S);
-          ctx.fillStyle = '#bfb6a1';
-          ctx.fillRect(px + S - 4.5, py, 3, S);
+        const rx = tx * S;
+        const ry = ty * S;
+        const rw = (x1 - tx + 1) * S;
+        const rh = rows * S;
+
+        // Soft cast shadow at the foot of the stairs + ambient occlusion edges against the adjacent cliff rock
+        const footGrad = ctx.createLinearGradient(0, ry + rh - 4, 0, ry + rh + 12);
+        footGrad.addColorStop(0, 'rgba(15, 23, 42, 0.36)');
+        footGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = footGrad;
+        ctx.fillRect(rx - 4, ry + rh - 4, rw + 8, 16);
+
+        if (pack.stoneStairsTex) {
+          ctx.save();
+          drawRoundedMask(ctx, rx - 3, ry - 2, rw + 6, rh + 4, 4, 4, 4, 4);
+          ctx.clip();
+          ctx.drawImage(pack.stoneStairsTex, rx - 3, ry - 2, rw + 6, rh + 4);
+          // Subtle warm dirt-blend dust on the top and bottom lips so the staircase joins the dirt trail naturally!
+          const topDust = ctx.createLinearGradient(0, ry - 2, 0, ry + 10);
+          topDust.addColorStop(0, 'rgba(186, 152, 102, 0.48)');
+          topDust.addColorStop(1, 'rgba(186, 152, 102, 0)');
+          ctx.fillStyle = topDust;
+          ctx.fillRect(rx - 3, ry - 2, rw + 6, 12);
+          const botDust = ctx.createLinearGradient(0, ry + rh - 8, 0, ry + rh + 2);
+          botDust.addColorStop(0, 'rgba(186, 152, 102, 0)');
+          botDust.addColorStop(1, 'rgba(186, 152, 102, 0.45)');
+          ctx.fillStyle = botDust;
+          ctx.fillRect(rx - 3, ry + rh - 8, rw + 6, 10);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#6b6557';
+          ctx.fillRect(rx, ry, rw, rh);
         }
       }
     }
