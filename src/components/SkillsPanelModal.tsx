@@ -263,6 +263,144 @@ export const SkillUnlockAchievementModal: React.FC<{
   );
 };
 
+export interface SkillLevelUpEvent {
+  skillId: UnlockableSkillId;
+  prevLevel: number;
+  newLevel: number;
+}
+
+function getSkillLevelUnlockNote(skillId: UnlockableSkillId, level: number): string | null {
+  if (skillId === 'harvesting') {
+    if (level === 10) return 'You can now harvest Blossom Peach Trees!';
+    if (level === 22) return 'You can now harvest Golden Pear Trees!';
+    if (level === 38) return 'You can now harvest Twilight Sunfig Trees!';
+    if (level === 55) return 'You can now harvest Radiant Starfruit Trees!';
+    if (level === 8) return 'Rare Embercap Truffles can now be foraged from wild mushrooms!';
+    if (level === 15) return 'Rare Focuscap Shrooms can now be foraged from wild mushrooms!';
+    return 'Your fruit drop odds and foraging mastery have grown stronger!';
+  }
+  if (skillId === 'fishing') {
+    if (level === 15) return 'You can now wield the Oak Rod from Bait & Tackle shops!';
+    if (level === 35) return 'You can now wield the Silverline Rod!';
+    if (level === 60) return 'You can now wield the Master Aether Rod!';
+    return 'Your catch rate and reel control have improved!';
+  }
+  if (skillId === 'mining') {
+    if (level === 10) return 'Higher chance to extract Iron & Silver ore veins!';
+    if (level === 25) return 'Higher chance to uncover rare Quartz & Aetherite!';
+    return 'Your pickaxe strikes yield richer mineral veins!';
+  }
+  return null;
+}
+
+export const SkillLevelUpModal: React.FC<{
+  event: SkillLevelUpEvent | null;
+  onClose: () => void;
+}> = ({ event, onClose }) => {
+  if (!event) return null;
+
+  const meta: Record<
+    UnlockableSkillId,
+    { name: string; icon: string; badgeBg: string; ring: string; accent: string }
+  > = {
+    harvesting: {
+      name: 'Harvesting',
+      icon: '🍎',
+      badgeBg: 'from-rose-500/30 via-amber-500/25 to-emerald-500/20',
+      ring: 'border-rose-300 shadow-[0_0_28px_rgba(251,113,133,0.45)]',
+      accent: 'text-rose-200',
+    },
+    mining: {
+      name: 'Mining',
+      icon: '⛏',
+      badgeBg: 'from-amber-500/30 via-yellow-500/25 to-orange-500/20',
+      ring: 'border-amber-300 shadow-[0_0_28px_rgba(251,191,36,0.45)]',
+      accent: 'text-amber-200',
+    },
+    fishing: {
+      name: 'Fishing',
+      icon: '🎣',
+      badgeBg: 'from-sky-500/30 via-cyan-500/25 to-blue-500/20',
+      ring: 'border-sky-300 shadow-[0_0_28px_rgba(56,189,248,0.45)]',
+      accent: 'text-sky-200',
+    },
+  };
+  const info = meta[event.skillId];
+  const unlockNote = getSkillLevelUnlockNote(event.skillId, event.newLevel);
+
+  return (
+    <div
+      className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-sm rounded-2xl bg-gradient-to-b from-[#1a2234] via-[#121928] to-[#0b101b] border-2 border-amber-400/90 shadow-[0_0_60px_rgba(251,191,36,0.35)] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top celebratory shimmer bar */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 via-yellow-200 to-amber-500" />
+
+        <div className={`px-5 pt-5 pb-4 text-center bg-gradient-to-b ${info.badgeBg} to-transparent`}>
+          <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/70 text-amber-200 text-[10px] font-black tracking-[0.22em] uppercase mb-3">
+            <Sparkles className="w-3 h-3" /> Level Up! <Sparkles className="w-3 h-3" />
+          </div>
+
+          <div className="flex flex-col items-center">
+            <div
+              className={`w-16 h-16 rounded-2xl bg-slate-900/90 border-2 ${info.ring} flex items-center justify-center text-3xl mb-3`}
+            >
+              {info.icon}
+            </div>
+
+            <h2 className="text-lg font-black text-white tracking-wide">
+              Congratulations!
+            </h2>
+            <p className="text-xs text-slate-200 mt-1">
+              You just advanced a <span className={`font-bold ${info.accent}`}>{info.name}</span> level!
+            </p>
+
+            {/* Big gilded level progression badge */}
+            <div className="mt-3.5 inline-flex items-center gap-3 px-4 py-2 rounded-xl bg-slate-950/90 border border-amber-400/60 shadow-inner">
+              <div className="text-center">
+                <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">From</div>
+                <div className="font-mono-num text-base font-bold text-slate-300">Lv.{event.prevLevel}</div>
+              </div>
+              <span className="text-amber-400 font-black text-lg">→</span>
+              <div className="text-center">
+                <div className="text-[9px] uppercase tracking-wider text-amber-300 font-bold">Now</div>
+                <div className="font-mono-num text-2xl font-black text-amber-300 leading-none">
+                  Lv.{event.newLevel}
+                </div>
+              </div>
+            </div>
+
+            {unlockNote && (
+              <div className="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/35 text-[11px] text-amber-100 leading-snug">
+                ✦ {unlockNote}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="px-5 pb-4 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-xs sm:text-sm tracking-wide shadow-lg cursor-pointer transition"
+          >
+            Continue
+          </button>
+          <div className="text-center text-[10px] text-slate-500 mt-1.5">
+            Click anywhere outside to close
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const SkillsPanelModal: React.FC<{
   open: boolean;
   onClose: () => void;

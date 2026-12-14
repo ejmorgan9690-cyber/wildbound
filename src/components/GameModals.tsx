@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUpDown, Award, Coins, Compass, Edit3, Fish, Heart, MapPin, Search, Shield, Sparkles, Star } from 'lucide-react';
 import { RpgDialog } from './RpgDialog';
+import { ItemIcon } from './ItemIcon';
 import { CODEX_100 } from '../shared/codex100';
 import { ELEMENT_META } from '../shared/elements';
 import { formatHeightFtIn, getDisplayName, getRelearnableMoves, getWildkinBodyMetrics } from '../shared/engine';
@@ -1918,6 +1919,7 @@ export const ShopBagModal: React.FC<{
                     (item.category === 'medicine' && Boolean(onUseMedicine)) ||
                     (item.category === 'shard' && Boolean(onUseShard)) ||
                     ((item.category === 'fruit' || item.category === 'mushroom') && Boolean(onEquipFruit));
+                  const goldVal = getItemSellPrice(slot.itemId) || item.price || 0;
                   if (isTool) {
                     return (
                       <button
@@ -1932,17 +1934,22 @@ export const ShopBagModal: React.FC<{
                             onUseTool?.(slot.itemId);
                           }
                         }}
-                      className="p-3 rounded-xl bg-sky-950/45 hover:bg-sky-900/55 border border-sky-400/60 hover:border-sky-300 text-left flex items-start justify-between gap-2 transition cursor-pointer group"
+                      className="p-2.5 rounded-xl bg-sky-950/45 hover:bg-sky-900/55 border border-sky-400/60 hover:border-sky-300 text-left flex items-start justify-between gap-2.5 transition cursor-pointer group"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                      <ItemIcon item={item} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center flex-wrap gap-1.5">
                           <span className="font-bold text-sm text-white">{item.name}</span>
                           <span className="px-1.5 py-0.5 rounded bg-sky-500/25 border border-sky-400/60 text-[10px] font-bold text-sky-200">
                             Use Tool ▸
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 mt-1">{item.description}</p>
+                        <p className="text-xs text-slate-300 mt-0.5 leading-snug">{item.description}</p>
+                        {goldVal > 0 && (
+                          <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono-num font-bold text-amber-300/90">
+                            <Coins className="w-3 h-3" /> Value: {goldVal}G
+                          </div>
+                        )}
                       </div>
                       <span className="text-[10px] font-bold text-sky-300 shrink-0">TOOL</span>
                     </button>
@@ -1954,41 +1961,51 @@ export const ShopBagModal: React.FC<{
                       key={slot.itemId}
                       type="button"
                       onClick={() => setSelectedItemId(slot.itemId)}
-                      className="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800/95 border border-emerald-500/45 hover:border-emerald-300 text-left flex items-start justify-between gap-2 transition cursor-pointer group"
+                      className="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/95 border border-emerald-500/45 hover:border-emerald-300 text-left flex items-start justify-between gap-2.5 transition cursor-pointer group"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                      <ItemIcon item={item} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center flex-wrap gap-1.5">
                           <span className="font-bold text-sm text-white">{item.name}</span>
                           <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 group-hover:bg-emerald-500/35">
                             Use ▸
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 mt-1">{item.description}</p>
+                        <p className="text-xs text-slate-400 mt-0.5 leading-snug">{item.description}</p>
+                        {goldVal > 0 && (
+                          <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono-num font-bold text-amber-300/90">
+                            <Coins className="w-3 h-3" /> {goldVal}G each
+                          </div>
+                        )}
                       </div>
                       <span className="font-mono-num font-bold text-sm text-amber-300 shrink-0">×{slot.quantity}</span>
                     </button>
                   );
                 }
-                const sellVal = item.category === 'ore' ? getItemSellPrice(slot.itemId) : 0;
+                const sellVal = getItemSellPrice(slot.itemId);
                 return (
                   <div
                     key={slot.itemId}
-                    className={`p-3 rounded-xl border flex items-start justify-between gap-2 ${
+                    className={`p-2.5 rounded-xl border flex items-start justify-between gap-2.5 ${
                       item.category === 'ore'
                         ? 'bg-amber-950/25 border-amber-500/40'
                         : 'bg-slate-900/75 border-slate-700/80'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                    <ItemIcon item={item} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center flex-wrap gap-1.5">
                         <span className="font-bold text-sm text-white">{item.name}</span>
                         <span className="text-[10px] text-amber-300/85 font-medium">
-                          {item.category === 'ore' ? `Sells: ${sellVal}G` : 'Battle item'}
+                          {item.category === 'ore' ? 'Ore' : 'Battle item'}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-1">{item.description}</p>
+                      <p className="text-xs text-slate-400 mt-0.5 leading-snug">{item.description}</p>
+                      {(sellVal > 0 || goldVal > 0) && (
+                        <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono-num font-bold text-amber-300/90">
+                          <Coins className="w-3 h-3" /> {sellVal > 0 ? `Sells: ${sellVal}G` : `Value: ${goldVal}G`}
+                        </div>
+                      )}
                     </div>
                     <span className="font-mono-num font-bold text-sm text-amber-300 shrink-0">×{slot.quantity}</span>
                   </div>

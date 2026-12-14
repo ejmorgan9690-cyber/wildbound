@@ -37,8 +37,10 @@ import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
 import { QuestLogModal } from './components/QuestLogModal';
 import {
+  SkillLevelUpModal,
   SkillUnlockAchievementModal,
   SkillsPanelModal,
+  type SkillLevelUpEvent,
   type UnlockableSkillId,
 } from './components/SkillsPanelModal';
 import { RankUpBanner } from './components/RankUpBanner';
@@ -282,6 +284,17 @@ export function App() {
   }, [started]);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [unlockedSkillBanner, setUnlockedSkillBanner] = useState<UnlockableSkillId | null>(null);
+  const [skillLevelUpEvent, setSkillLevelUpEvent] = useState<SkillLevelUpEvent | null>(null);
+  const triggerSkillLevelUp = useCallback(
+    (skillId: UnlockableSkillId, prevLevel: number, newLevel: number) => {
+      sfx.skillLevelUp();
+      sceneRef.current?.playSkillLevelUpEffect(skillId, newLevel);
+      window.setTimeout(() => {
+        setSkillLevelUpEvent({ skillId, prevLevel, newLevel });
+      }, 650);
+    },
+    [],
+  );
   const [battle, setBattle] = useState<BattleConfig | null>(null);
   const [activeCutscene, setActiveCutscene] = useState<{ scene: StoryCutscene; onDone?: () => void } | null>(null);
   const [evolutionQueue, setEvolutionQueue] = useState<
@@ -290,10 +303,8 @@ export function App() {
   const [postEvoMoveQueue, setPostEvoMoveQueue] = useState<
     Array<{ wildkinUid: string; moveId: string }>
   >([]);
-  const [showTouchPad, setShowTouchPad] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.innerWidth < 1024 || window.matchMedia('(pointer: coarse)').matches;
-  });
+  // Virtual on-screen controller is OFF by default — players toggle it manually with the gamepad icon!
+  const [showTouchPad, setShowTouchPad] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const userExitedFullscreenRef = useRef<boolean>(false);
   const [touchSprint, setTouchSprint] = useState<boolean>(false);
@@ -598,6 +609,7 @@ export function App() {
       paused:
         activeModal !== 'none' ||
         unlockedSkillBanner !== null ||
+        skillLevelUpEvent !== null ||
         activeFishingMapId !== null ||
         activeClueId !== null ||
         activeTreasureMap !== null ||
@@ -621,7 +633,7 @@ export function App() {
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, timeOfDayMode, storyGuideOn, activeStoryObjective, activeModal, unlockedSkillBanner, activeFishingMapId, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, timeOfDayMode, storyGuideOn, activeStoryObjective, activeModal, unlockedSkillBanner, skillLevelUpEvent, activeFishingMapId, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -1180,8 +1192,8 @@ export function App() {
       sfx.pickup();
       showToast(`Mined ${qty}× ${oreName} + ★ Found a ${TREASURE_TIER_META[foundMap.tier].name}!`);
     } else if (nextSkill.leveledUp) {
-      sfx.levelUp();
-      showToast(`Mined ${qty}× ${oreName}! ★ Mining Lv.${nextSkill.level} — rarer ores unlocked!`);
+      triggerSkillLevelUp('mining', p.miningLevel, nextSkill.level);
+      showToast(`Mined ${qty}× ${oreName}!`);
     } else {
       showToast(`Mined ${qty}× ${oreName}! (+${xpGain} Mining XP)`);
     }
@@ -1242,8 +1254,8 @@ export function App() {
       });
       showItemReward(item.name, `Harvested from ${spec.treeName} (+${totalXp} Harvesting XP)`, 1, 'none');
       if (nextHarv.leveledUp) {
-        sfx.levelUp();
-        showToast(`🍎 Harvested ${item.name}! · ★ Harvesting Lv.${nextHarv.level}!`);
+        triggerSkillLevelUp('harvesting', hLv, nextHarv.level);
+        showToast(`🍎 Shook loose a ${item.name}!`);
       } else {
         showToast(`🍎 Shook loose a ${item.name}! (+${totalXp} Harvesting XP)`);
       }
@@ -1254,8 +1266,7 @@ export function App() {
         harvestingXp: nextHarv.xp,
       }));
       if (nextHarv.leveledUp) {
-        sfx.levelUp();
-        showToast(`Leaves rustled down... ★ Harvesting Lv.${nextHarv.level}!`);
+        triggerSkillLevelUp('harvesting', hLv, nextHarv.level);
       } else {
         showToast(`Shook the ${spec.treeName} — nothing fell this time. (+${totalXp} Harvesting XP)`);
       }
@@ -1307,8 +1318,8 @@ export function App() {
     });
     showItemReward(item.name, `Foraged Wild Battle Mushroom (+${xpGain} Harvesting XP)`, 1, 'none');
     if (nextHarv.leveledUp) {
-      sfx.levelUp();
-      showToast(`🍄 Foraged ${item.name}! · ★ Harvesting Lv.${nextHarv.level}!`);
+      triggerSkillLevelUp('harvesting', hLv, nextHarv.level);
+      showToast(`🍄 Foraged ${item.name}!`);
     } else {
       showToast(`🍄 Foraged ${item.name}! Equip it in your Pack before battle! (+${xpGain} XP)`);
     }
@@ -1381,10 +1392,8 @@ export function App() {
           `Caught a ${weightText} ${fishDef.name}${trophyTag} + ★ Bottled ${TREASURE_TIER_META[fishedMap.tier].name}!`,
         );
       } else if (nextFishSkill.leveledUp) {
-        sfx.levelUp();
-        showToast(
-          `Caught a ${weightText} ${fishDef.name}${trophyTag} · ★ Fishing Lv.${nextFishSkill.level}!`,
-        );
+        triggerSkillLevelUp('fishing', p.fishingLevel, nextFishSkill.level);
+        showToast(`Caught a ${weightText} ${fishDef.name}${trophyTag}!`);
       } else {
         showToast(
           `Reeled in a ${weightText} (${fish.lengthIn}") ${fishDef.name}${trophyTag}! (+${fXpGain} Fishing XP)`,
@@ -1424,8 +1433,8 @@ export function App() {
       sfx.pickup();
       showToast(`★ Reeled up a bottled ${TREASURE_TIER_META[fishedMap.tier].name} & a wild bite!`);
     } else if (nextFish.leveledUp) {
-      sfx.levelUp();
-      showToast(`★ Fishing Lv.${nextFish.level}! Rarer Water Wildkins can now bite!${bonusGold ? ` (+${bonusGold}G found!)` : ''}`);
+      triggerSkillLevelUp('fishing', p.fishingLevel, nextFish.level);
+      showToast(`Reeled up a wild bite!${bonusGold ? ` (+${bonusGold}G found!)` : ''}`);
     } else if (bonusGold > 0) {
       showToast(`Reeled up a sunken coin pouch (+${bonusGold}G) & a wild bite!`);
     }
@@ -3344,6 +3353,11 @@ export function App() {
         skillId={unlockedSkillBanner}
         progress={progress}
         onClose={() => setUnlockedSkillBanner(null)}
+      />
+
+      <SkillLevelUpModal
+        event={skillLevelUpEvent}
+        onClose={() => setSkillLevelUpEvent(null)}
       />
       <QuestLogModal
         open={activeModal === 'quests'}

@@ -350,6 +350,11 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_house_mossstone_left', '/sprites/prop-house-mossstone-left.png?v=h1');
     this.load.image('prop_syndicate_relay', '/sprites/prop-syndicate-relay.png?v=h1');
     this.load.image('prop_crystal_plinth', '/sprites/prop-crystal-plinth.png?v=h1');
+    this.load.image('prop_stable_25d', '/sprites/prop-stable-25d.png?v=t1');
+    this.load.image('prop_chicken_coop_25d', '/sprites/prop-chicken-coop-25d.png?v=t1');
+    this.load.image('prop_carpenter_shed_25d', '/sprites/prop-carpenter-shed-25d.png?v=t1');
+    this.load.image('prop_horse_25d', '/sprites/prop-horse-25d.png?v=t1');
+    this.load.image('prop_chicken_25d', '/sprites/prop-chicken-25d.png?v=t1');
     this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
     this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
@@ -1539,6 +1544,28 @@ export class OverworldScene extends Phaser.Scene {
     // 1. Clicked an NPC, Harvestable Tree, Mythic Shrine, Pickup, Sign, or Interactive Object?
     const interactTarget = this.findInteractableAt(tx, ty, worldX, worldY);
     if (interactTarget) {
+      const clickedBench = this.sittableBenches.find(
+        (b) => b.tileX === interactTarget.x && b.tileY === interactTarget.y,
+      );
+      if (clickedBench) {
+        const frontX = clickedBench.tileX;
+        const frontY = clickedBench.tileY + 1;
+        if (this.playerTileX === frontX && this.playerTileY === frontY && !this.isMoving) {
+          this.clearWalkPath();
+          this.sitOnBench(clickedBench);
+          return;
+        }
+        if (this.canWalkToSilent(frontX, frontY)) {
+          const path = this.findPath(this.playerTileX, this.playerTileY, frontX, frontY);
+          if (path && path.length > 0) {
+            this.walkPath = path;
+            this.pendingInteractTarget = { x: clickedBench.tileX, y: clickedBench.tileY };
+            this.spawnClickMarker(clickedBench.tileX, clickedBench.tileY, 0xfbbf24);
+          }
+        }
+        return;
+      }
+
       const dist = Math.abs(interactTarget.x - this.playerTileX) + Math.abs(interactTarget.y - this.playerTileY);
       if (dist === 1 && !this.isMoving) {
         this.clearWalkPath();
@@ -2682,11 +2709,76 @@ export class OverworldScene extends Phaser.Scene {
       }
       this.placeWildMushroomSpot('village_mush_ne', 32.8, 3.6, 'common');
 
-      // Northern Village Garden centerpiece (replaces the old north dead-end road!)
-      if (this.textures.exists('prop_well')) {
-        this.placeSolidLandmarkProp('prop_well', 13.0, 5.2, 0.76, [[-1, 0], [0, 0]]);
+      // Living Town Structures in Sunmeadow Village (Horse Stable, Chicken Coop, Carpenter Workshop & Farm Animals!)
+      // 1. Sunmeadow Horse Stable & grazing horse in the spacious northern village green
+      if (this.textures.exists('prop_stable_25d')) {
+        this.track(this.add.ellipse(13.0 * TILE_SIZE, 5.55 * TILE_SIZE, 178, 46, 0x091c10, 0.34).setDepth(6));
+        this.placeSolidLandmarkProp('prop_stable_25d', 13.0, 5.7, 0.68, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]]);
+      }
+      if (this.textures.exists('prop_horse_25d')) {
+        const hx = 10.6 * TILE_SIZE;
+        const hy = 5.9 * TILE_SIZE;
+        this.track(this.add.ellipse(hx, hy + 2, 42, 14, 0x091c10, 0.32).setDepth(7));
+        const horseImg = this.track(
+          this.add
+            .image(hx, hy, 'prop_horse_25d')
+            .setOrigin(0.5, 0.92)
+            .setScale(0.62)
+            .setDepth(100 + 6 * 10 + 2),
+        );
+        this.tweens.add({
+          targets: horseImg,
+          scaleY: 0.60,
+          y: hy + 1.5,
+          duration: 1850,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
       }
       this.placeSolidBench(13.0, 7.6, 0.62);
+
+      // 2. Cozy Village Chicken Coop & animated pecking farm hens in the sunny east green
+      if (this.textures.exists('prop_chicken_coop_25d')) {
+        this.track(this.add.ellipse(23.8 * TILE_SIZE, 15.1 * TILE_SIZE, 92, 28, 0x091c10, 0.30).setDepth(6));
+        this.placeSolidLandmarkProp('prop_chicken_coop_25d', 23.8, 15.2, 0.64, [[-1, 0], [0, 0]]);
+      }
+      if (this.textures.exists('prop_chicken_25d')) {
+        const hens: Array<[number, number, boolean, number]> = [
+          [22.3, 16.3, false, 0],
+          [24.9, 16.5, true, 520],
+        ];
+        for (const [cx, cy, flip, delay] of hens) {
+          const wx = cx * TILE_SIZE;
+          const wy = cy * TILE_SIZE;
+          this.track(this.add.ellipse(wx, wy + 2, 16, 6, 0x091c10, 0.28).setDepth(7));
+          const hen = this.track(
+            this.add
+              .image(wx, wy, 'prop_chicken_25d')
+              .setOrigin(0.5, 0.92)
+              .setScale(0.54)
+              .setFlipX(flip)
+              .setDepth(100 + Math.floor(cy) * 10 + 3),
+          );
+          this.tweens.add({
+            targets: hen,
+            y: wy - 2.5,
+            angle: flip ? -5 : 5,
+            duration: 620,
+            delay,
+            yoyo: true,
+            repeat: -1,
+            repeatDelay: 900,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      }
+
+      // 3. Carpenter Rowan's Open-Air Woodworking Shed on the south-east village green
+      if (this.textures.exists('prop_carpenter_shed_25d')) {
+        this.track(this.add.ellipse(21.6 * TILE_SIZE, 22.8 * TILE_SIZE, 148, 40, 0x091c10, 0.34).setDepth(6));
+        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 21.6, 22.9, 0.66, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]]);
+      }
 
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
       const lamps: Array<[number, number, boolean]> = [
@@ -5595,31 +5687,35 @@ export class OverworldScene extends Phaser.Scene {
     if (!this.playerSprite || !this.playerSprite.active || this.isSittingOnBench) return;
     this.clearWalkPath();
     this.isSittingOnBench = true;
-    this.benchReturnPos = { x: this.playerSprite.x, y: this.playerSprite.y };
+    // Always return/exit cleanly to the FRONT of the bench (tileY + 1) — never behind the backrest!
+    const frontTileX = bench.tileX;
+    const frontTileY = bench.tileY + 1;
+    this.playerTileX = frontTileX;
+    this.playerTileY = frontTileY;
+    this.benchReturnPos = {
+      x: frontTileX * TILE_SIZE + TILE_SIZE / 2,
+      y: frontTileY * TILE_SIZE + TILE_SIZE - 4,
+    };
     this.facing = 'down';
     this.stopPlayerAnim();
     sfx.blip();
 
-    const seatY = bench.worldY + 4;
+    // Seat the player cleanly onto the bench plank with FULL visible legs hanging over the front edge!
+    const seatY = bench.worldY + 5;
     const playerSeatX = bench.worldX - 10;
     const benchDepth = bench.img.depth + 4;
 
-    // Smoothly settle player onto the left half of the bench seat at exact normal size,
-    // tucking the lower boots slightly behind the seat edge so they genuinely look seated!
     this.playerSprite.setDepth(benchDepth);
+    this.playerSprite.setCrop();
+    this.playerSprite.setDisplaySize(38, 56);
     this.tweens.add({
       targets: this.playerSprite,
       x: playerSeatX,
       y: seatY,
-      duration: 200,
+      duration: 210,
       ease: 'Quad.easeOut',
       onComplete: () => {
         if (!this.isSittingOnBench || !this.playerSprite?.active) return;
-        const fw = this.playerSprite.frame?.width ?? 0;
-        const fh = this.playerSprite.frame?.height ?? 0;
-        if (fw > 0 && fh > 0) {
-          this.playerSprite.setCrop(0, 0, fw, Math.round(fh * 0.79));
-        }
         const pBob = this.tweens.add({
           targets: this.playerSprite,
           y: seatY - 1,
@@ -5635,8 +5731,8 @@ export class OverworldScene extends Phaser.Scene {
       this.tweens.add({
         targets: this.playerLabel,
         x: playerSeatX,
-        y: seatY - 46,
-        duration: 200,
+        y: seatY - 48,
+        duration: 210,
         ease: 'Quad.easeOut',
       });
     }
@@ -5698,6 +5794,86 @@ export class OverworldScene extends Phaser.Scene {
         },
       });
     }
+  }
+
+  /** OSRS-inspired in-world magical firework & golden aura celebration right around the player! */
+  public playSkillLevelUpEffect(skillId: 'harvesting' | 'mining' | 'fishing', newLevel: number) {
+    if (!this.playerSprite?.active) return;
+    const px = this.playerSprite.x;
+    const py = this.playerSprite.y - 20;
+    const palette =
+      skillId === 'harvesting'
+        ? [0xfbbf24, 0xfb7185, 0x4ade80, 0xfef08a]
+        : skillId === 'fishing'
+          ? [0x38bdf8, 0xfbbf24, 0x67e8f9, 0xfef08a]
+          : [0xf59e0b, 0xfde047, 0xf97316, 0xffffff];
+
+    // Rising golden aura ring at the player's feet
+    const ring = this.add
+      .ellipse(px, this.playerSprite.y - 2, 22, 12, 0xfbbf24, 0.25)
+      .setStrokeStyle(2.5, 0xfef08a, 0.95)
+      .setDepth(640);
+    this.tweens.add({
+      targets: ring,
+      scaleX: 2.6,
+      scaleY: 2.6,
+      y: py - 24,
+      alpha: 0,
+      duration: 720,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+
+    // Two staggered firework bursts above the player (classic OSRS feel!)
+    const launchBurst = (burstX: number, burstY: number, delay: number) => {
+      this.time.delayedCall(delay, () => {
+        for (let i = 0; i < 16; i++) {
+          const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.2;
+          const dist = 24 + Math.random() * 28;
+          const col = palette[i % palette.length];
+          const spark = this.add
+            .star(burstX, burstY, 4, 1.8, 4.4, col, 1)
+            .setDepth(650);
+          this.tweens.add({
+            targets: spark,
+            x: burstX + Math.cos(ang) * dist,
+            y: burstY + Math.sin(ang) * dist + 10,
+            alpha: 0,
+            scale: 0.25,
+            angle: 180,
+            duration: 620 + Math.random() * 220,
+            ease: 'Quad.easeOut',
+            onComplete: () => spark.destroy(),
+          });
+        }
+      });
+    };
+
+    launchBurst(px, py - 26, 40);
+    launchBurst(px - 16, py - 38, 220);
+    launchBurst(px + 16, py - 34, 340);
+
+    // Floating gilded "LEVEL UP!" overhead banner
+    const label = this.add
+      .text(px, py - 42, `★ LV.${newLevel} ★`, {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#fef08a',
+        stroke: '#78350f',
+        strokeThickness: 4,
+        resolution: CRISP_TEXT_RES,
+      })
+      .setOrigin(0.5)
+      .setDepth(660);
+    this.tweens.add({
+      targets: label,
+      y: py - 74,
+      alpha: 0,
+      duration: 1200,
+      ease: 'Quad.easeOut',
+      onComplete: () => label.destroy(),
+    });
   }
 
   private standUpFromBench() {

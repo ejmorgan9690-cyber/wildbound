@@ -279,6 +279,31 @@ class RetroSoundEngine {
     });
   }
 
+  /** Classic OSRS-inspired celebratory skill level-up fanfare with magical firework sparkles! */
+  skillLevelUp() {
+    // Soft firework launch crackle
+    this.noiseBurst(0.16, 'highpass', 2400, 0.07, 0.02, 1.4);
+    this.noiseBurst(0.18, 'highpass', 3200, 0.08, 0.36, 1.6);
+    // Iconic triumphant rising medieval brass + bell arpeggio (C5 - E5 - G5 - C6 - G5 - C6 - E6!)
+    const melody: Array<[number, number, number]> = [
+      [523.25, 0.0, 0.12],
+      [659.25, 0.11, 0.12],
+      [783.99, 0.22, 0.14],
+      [1046.5, 0.35, 0.20],
+      [783.99, 0.54, 0.12],
+      [1046.5, 0.66, 0.48],
+    ];
+    for (const [freq, delay, dur] of melody) {
+      this.tone(freq, dur, 'triangle', 0.13, delay);
+      this.tone(freq * 0.5, dur * 0.9, 'sine', 0.07, delay);
+      if (delay >= 0.35) {
+        this.tone(freq * 1.5, dur * 0.85, 'sine', 0.055, delay + 0.025);
+      }
+    }
+    // High magical shimmer tail
+    this.tone(1567.98, 0.32, 'sine', 0.05, 0.72, 2093.0);
+  }
+
   evolve() {
     const notes = [392, 493.88, 587.33, 783.99, 659.25, 783.99, 1046.5];
     notes.forEach((n, i) => this.tone(n, i === 6 ? 0.45 : 0.12, 'triangle', 0.09, i * 0.11));
