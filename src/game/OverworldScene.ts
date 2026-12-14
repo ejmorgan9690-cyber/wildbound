@@ -1648,7 +1648,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v13_${mapId}`;
+        const texKey = `organic_ground_v14_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -4394,9 +4394,9 @@ export class OverworldScene extends Phaser.Scene {
           }
         }
       } else {
-        // Keep the angler's boots planted cleanly on dry grass instead of dipping over the rounded shoreline edge
-        const bankOffX = f.waterDir === 'right' ? -7 : f.waterDir === 'left' ? 7 : 0;
-        const bankOffY = f.waterDir === 'down' ? -12 : f.waterDir === 'up' ? 6 : 0;
+        // Keep the angler's boots planted cleanly on dry grass right near the bank
+        const bankOffX = f.waterDir === 'right' ? -4 : f.waterDir === 'left' ? 4 : 0;
+        const bankOffY = f.waterDir === 'down' ? -4 : f.waterDir === 'up' ? 3 : 0;
         f.entry.sprite.setPosition(baseX + bankOffX, baseY + 2 + bankOffY);
         f.entry.shadow?.setPosition(baseX + 2 + bankOffX, baseY - 2 + bankOffY);
         f.entry.label?.setPosition(baseX + bankOffX, baseY - 58 + bankOffY);

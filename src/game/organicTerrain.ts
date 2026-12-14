@@ -309,11 +309,12 @@ function traceOrganicLoops(
   height: number,
   tileScale: number,
   isMember: (tx: number, ty: number) => boolean,
-  opts: { wobblePx?: number; chaikinPasses?: number; seed?: number } = {},
+  opts: { wobblePx?: number; chaikinPasses?: number; seed?: number; insetPx?: number } = {},
 ): Point2D[][] {
   const wobblePx = opts.wobblePx ?? 5.5;
   const passes = opts.chaikinPasses ?? 2;
   const seed = opts.seed ?? 41;
+  const insetPx = opts.insetPx ?? 0;
 
   // 1. Collect directed boundary half-edges (clockwise around filled regions)
   const outEdges = new Map<string, Array<{ x1: number; y1: number; x2: number; y2: number; used: boolean }>>();
@@ -381,12 +382,35 @@ function traceOrganicLoops(
 
   const smoothLoops: Point2D[][] = [];
   for (const rLoop of rawLoops) {
-    let pts: Point2D[] = rLoop.map(({ gx, gy }) => {
-      const px = gx * tileScale;
-      const py = gy * tileScale;
-      if (gx === 0 || gy === 0 || gx === width || gy === height || wobblePx <= 0) {
+    const nRaw = rLoop.length;
+    let pts: Point2D[] = rLoop.map(({ gx, gy }, idx) => {
+      let px = gx * tileScale;
+      let py = gy * tileScale;
+      if (gx === 0 || gy === 0 || gx === width || gy === height) {
         return { x: px, y: py };
       }
+      // Optional inward shoreline inset along the clockwise inward edge normals so organic
+      // water/lava contours and corner sweeps stay strictly inside solid water tiles!
+      if (insetPx !== 0 && nRaw >= 3) {
+        const prev = rLoop[(idx - 1 + nRaw) % nRaw];
+        const next = rLoop[(idx + 1) % nRaw];
+        const dx1 = gx - prev.gx;
+        const dy1 = gy - prev.gy;
+        const len1 = Math.hypot(dx1, dy1) || 1;
+        const dx2 = next.gx - gx;
+        const dy2 = next.gy - gy;
+        const len2 = Math.hypot(dx2, dy2) || 1;
+        // Clockwise loop around filled region -> inward normal of (dx, dy) is (-dy, dx)
+        const nx1 = -dy1 / len1;
+        const ny1 = dx1 / len1;
+        const nx2 = -dy2 / len2;
+        const ny2 = dx2 / len2;
+        // Sum the two edge normals: straight edge has length 2 (scale 0.5 -> 1*insetPx),
+        // 90° corner shifts both axes by 1*insetPx so diagonal Chaikin cuts never invade dry land!
+        px += (nx1 + nx2) * 0.5 * insetPx * (Math.abs(nx1 + nx2) < 1.5 && Math.abs(ny1 + ny2) < 1.5 ? 1.42 : 1.0);
+        py += (ny1 + ny2) * 0.5 * insetPx * (Math.abs(nx1 + nx2) < 1.5 && Math.abs(ny1 + ny2) < 1.5 ? 1.42 : 1.0);
+      }
+      if (wobblePx <= 0) return { x: px, y: py };
       const wx = (hash2(gx, gy, seed) - 0.5) * 2 * wobblePx;
       const wy = (hash2(gx, gy, seed + 17) - 0.5) * 2 * wobblePx;
       return { x: px + wx, y: py + wy };
@@ -724,16 +748,17 @@ export function renderOrganicGroundCanvas(
       if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
       return isWaterTile(map.grid[ty][tx]);
     },
-    { wobblePx: 9, chaikinPasses: 2, seed: 109 },
+    // Inset slightly inside water tiles so players & NPCs walking along any shoreline always stay cleanly on dry land!
+    { wobblePx: 4.5, chaikinPasses: 2, seed: 109, insetPx: 12 },
   );
   if (waterLoops.length > 0) {
     // 4A. Soft feathered grassy-earth & pebble bank rim surrounding the curved pond
     ctx.save();
     traceLoopsOnContext(ctx, waterLoops);
-    ctx.shadowColor = 'rgba(28, 44, 24, 0.38)';
-    ctx.shadowBlur = 12;
+    ctx.shadowColor = 'rgba(28, 44, 24, 0.36)';
+    ctx.shadowBlur = 10;
     ctx.strokeStyle = pal.bankEarth;
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 10;
     ctx.lineJoin = 'round';
     ctx.stroke();
     ctx.restore();
@@ -809,7 +834,7 @@ export function renderOrganicGroundCanvas(
       if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
       return isLavaTile(map.grid[ty][tx]);
     },
-    { wobblePx: 8, chaikinPasses: 2, seed: 131 },
+    { wobblePx: 4.5, chaikinPasses: 2, seed: 131, insetPx: 12 },
   );
   if (lavaLoops.length > 0) {
     ctx.save();
