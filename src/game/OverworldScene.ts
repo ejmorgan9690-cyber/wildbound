@@ -367,6 +367,10 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_bench_east', '/sprites/prop-bench-east.png?v=b1');
     this.load.image('player_sit_down', '/sprites/player-sit-down.png?v=s1');
     this.load.image('player_sit_right', '/sprites/player-sit-right.png?v=s1');
+    for (const st of ['bramblet', 'blazeling', 'finspark']) {
+      this.load.image(`kin_${st}_sit_down`, `/sprites/${st}-sit-down.png?v=s1`);
+      this.load.image(`kin_${st}_sit_right`, `/sprites/${st}-sit-right.png?v=s1`);
+    }
     this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
     this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
     this.load.image('prop_int_desk', '/sprites/prop-int-desk.png?v=hd3');
@@ -5926,10 +5930,10 @@ export class OverworldScene extends Phaser.Scene {
               : bench.worldX + 12;
       const petSeatY =
         bench.facing === 'east' || bench.facing === 'west'
-          ? bench.worldY - 15
+          ? bench.worldY - 12
           : bench.facing === 'north'
             ? bench.worldY - 8
-            : bench.worldY - 6;
+            : bench.worldY - 3;
       const startX = fs.x;
       const startY = fs.y;
       this.followerShadow?.setVisible(false);
@@ -5951,6 +5955,19 @@ export class OverworldScene extends Phaser.Scene {
         onComplete: () => {
           if (!this.isSittingOnBench || !fs.active) return;
           fs.setPosition(petSeatX, petSeatY);
+          // Switch starter Wildkin into its dedicated true SEATED pose on south/east/west benches!
+          const leadId = this.bridgeState.leadSpeciesId;
+          if (leadId) {
+            const sitDownKey = `kin_${leadId}_sit_down`;
+            const sitSideKey = `kin_${leadId}_sit_right`;
+            if (bench.facing === 'south' && this.textures.exists(sitDownKey)) {
+              fs.anims.stop();
+              fs.setTexture(sitDownKey).setFlipX(false).setDisplaySize(24, 32);
+            } else if ((bench.facing === 'east' || bench.facing === 'west') && this.textures.exists(sitSideKey)) {
+              fs.anims.stop();
+              fs.setTexture(sitSideKey).setFlipX(bench.facing === 'west').setDisplaySize(30, 31);
+            }
+          }
           // Tiny joyful heart sparkle above your seated Wildkin!
           const heart = this.add
             .text(petSeatX, petSeatY - 22, '♥', {
@@ -6090,6 +6107,13 @@ export class OverworldScene extends Phaser.Scene {
     if (this.followerSprite?.active && this.followerSprite.visible) {
       const fx = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
       const fy = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
+      const leadId = this.bridgeState.leadSpeciesId;
+      if (leadId && this.textures.exists(`kin_${leadId}_walk`)) {
+        this.followerSprite
+          .setTexture(`kin_${leadId}_walk`, this.getFollowerIdleFrame(this.followerDir))
+          .setFlipX(false)
+          .setDisplaySize(36, 36);
+      }
       this.followerSprite.setPosition(fx, fy).setDepth(100 + this.prevTileY * 10 + 4);
       this.followerShadow?.setPosition(fx, fy - 2).setVisible(true);
     }
