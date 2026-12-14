@@ -28,6 +28,7 @@ import { voice } from './game/voice';
 import { BattleView, type BattleConfig, type PendingEvolutionItem } from './components/BattleView';
 import { ClueParchmentModal } from './components/ClueParchmentModal';
 import { EvolutionOverlay } from './components/EvolutionOverlay';
+import { FishingMinigameModal } from './components/FishingMinigameModal';
 import { TreasureChestModal } from './components/TreasureChestModal';
 import { TreasureMapModal } from './components/TreasureMapModal';
 import { GameMenuModal } from './components/GameMenuModal';
@@ -61,10 +62,14 @@ import {
   type SaveSlotId,
 } from './shared/engine';
 import {
+  FISHING_BAIT_DEFS,
   FISH_SPECIES,
   formatFishWeight,
+  getBestFishingRod,
   getFishSellPrice,
+  hasAnyFishingRod,
   rollCaughtFish,
+  type FishingBaitStats,
 } from './shared/fish';
 import {
   BAG_TIERS,
@@ -104,7 +109,7 @@ import {
 } from './shared/treasureMaps';
 import type { MapId, OwnedTreasureMap, PlayerAppearance, PlayerProgress } from './shared/types';
 
-type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'waystone' | 'worldmap' | 'quests';
+type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'bait_shop' | 'waystone' | 'worldmap' | 'quests';
 
 interface DialogueState {
   speaker: string;
@@ -135,6 +140,7 @@ export function App() {
     subtitle: MAPS[progress.mapId].subtitle,
   });
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
+  const [activeFishingMapId, setActiveFishingMapId] = useState<MapId | null>(null);
   const [activeClueId, setActiveClueId] = useState<string | null>(null);
   const [timeOfDayMode, setTimeOfDayMode] = useState<'auto' | 'day' | 'sunset' | 'night'>('auto');
   const [activeTreasureMap, setActiveTreasureMap] = useState<OwnedTreasureMap | null>(null);
@@ -532,12 +538,13 @@ export function App() {
       questLeadNpcIds: getActiveLeadNpcIds(progress),
       activeClueSpotIds: getActiveClueSpotIds(progress),
       inspectedClues: progress.inspectedClues,
-      hasFishingRod: progress.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
+      hasFishingRod: hasAnyFishingRod(progress.inventory),
       hasPickaxe: progress.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       hasShovel: progress.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0),
       timeOfDayOverride: timeOfDayMode,
       paused:
         activeModal !== 'none' ||
+        activeFishingMapId !== null ||
         activeClueId !== null ||
         activeTreasureMap !== null ||
         activeTrade !== null ||
@@ -550,6 +557,7 @@ export function App() {
       dialogueOpen:
         dialogue !== null &&
         activeModal === 'none' &&
+        activeFishingMapId === null &&
         activeClueId === null &&
         activeTreasureMap === null &&
         activeTrade === null &&
@@ -559,7 +567,7 @@ export function App() {
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, timeOfDayMode, activeModal, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, timeOfDayMode, activeModal, activeFishingMapId, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -595,7 +603,7 @@ export function App() {
       questLeadNpcIds: getActiveLeadNpcIds(p),
       activeClueSpotIds: getActiveClueSpotIds(p),
       inspectedClues: p.inspectedClues,
-      hasFishingRod: p.inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0),
+      hasFishingRod: hasAnyFishingRod(p.inventory),
       hasPickaxe: p.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0),
       hasShovel: p.inventory.some((s) => s.itemId === 'iron_shovel' && s.quantity > 0),
       paused: false,
@@ -801,7 +809,7 @@ export function App() {
         handleShovelDig(mapId, tileX, tileY);
       }),
       gameBus.on('interact:water', ({ mapId }) => {
-        handleFishingBite(mapId);
+        setActiveFishingMapId(mapId);
       }),
       gameBus.on('interact:npc', ({ npc, isRematch }) => {
         handleNpcInteract(npc, isRematch);
@@ -1098,7 +1106,7 @@ export function App() {
     }
   };
 
-  const handleFishingBite = (mapId: MapId) => {
+  const handleFishingBite = (mapId: MapId, usedBaitId: FishingBaitStats['id'] = 'none') => {
     const p = progressRef.current;
     const map = MAPS[mapId];
     const pool = (map?.waterEncounters ?? []).filter((e) => (e.minFishingLevel ?? 1) <= p.fishingLevel);
@@ -1107,17 +1115,30 @@ export function App() {
       return;
     }
 
+    const rod = getBestFishingRod(p.inventory);
+    const hasBait =
+      usedBaitId !== 'none' && p.inventory.some((s) => s.itemId === usedBaitId && s.quantity > 0);
+    const effectiveBaitId: FishingBaitStats['id'] = hasBait ? usedBaitId : 'none';
+    const bait = FISHING_BAIT_DEFS[effectiveBaitId];
+    const totalRarityBoost = rod.rarityBoost + bait.rarityBoost;
+
+    const consumeBait = (inv: PlayerProgress['inventory']) => {
+      if (effectiveBaitId === 'none') return inv;
+      return inv
+        .map((s) => (s.itemId === effectiveBaitId ? { ...s, quantity: s.quantity - 1 } : s))
+        .filter((s) => s.quantity > 0);
+    };
+
     const hasWaterWildkins = pool.length > 0 && p.starterChosen;
-    // 55% chance to reel in one of 10 realistic fish species (unique weight & length!), 45% chance to hook a Water Wildkin!
-    const catchRealFish = !hasWaterWildkins || Math.random() < 0.55;
+    const catchRealFish = !hasWaterWildkins || Math.random() < bait.fishChance;
 
     if (catchRealFish) {
-      const fish = rollCaughtFish(mapId, p.fishingLevel, map.name);
+      const fish = rollCaughtFish(mapId, p.fishingLevel, map.name, totalRarityBoost);
       const fishDef = FISH_SPECIES[fish.speciesId];
       const fXpGain = 22 + Math.min(24, p.fishingLevel * 2) + (fish.isTrophy ? 18 : 0);
       const nextFishSkill = grantSkillXp(p.fishingLevel, p.fishingXp, fXpGain);
       const fishedMap =
-        Math.random() < 0.045
+        Math.random() < 0.045 + totalRarityBoost * 0.04
           ? createRandomTreasureMap({
               contextLevel: Math.max(4, p.fishingLevel * 4),
               diggingLevel: p.diggingLevel,
@@ -1130,6 +1151,7 @@ export function App() {
       sfx.fishCatch(fish.isTrophy);
       setProgress((prev) => ({
         ...prev,
+        inventory: consumeBait(prev.inventory),
         fishingLevel: nextFishSkill.level,
         fishingXp: nextFishSkill.xp,
         caughtFish: [fish, ...(prev.caughtFish ?? [])],
@@ -1183,6 +1205,7 @@ export function App() {
 
     setProgress((prev) => ({
       ...prev,
+      inventory: consumeBait(prev.inventory),
       gold: prev.gold + bonusGold,
       fishingLevel: nextFish.level,
       fishingXp: nextFish.xp,
@@ -1470,12 +1493,19 @@ export function App() {
         return;
       }
 
-      if (npc.role === 'merchant') {
+      if (npc.role === 'merchant' || (npc.id === 'cabin_angler_finn' && hasAnyFishingRod(curr.inventory))) {
+        const isBaitShop = npc.id.startsWith('bait_shop_') || npc.id === 'cabin_angler_finn';
         setDialogue({
           speaker: npc.name,
-          lines: resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr),
+          lines: isBaitShop
+            ? [
+                npc.id === 'cabin_angler_finn'
+                  ? 'Good to see that Reed Rod getting some water time! Browse my specialized baits and upgradeable rods whenever you need an edge!'
+                  : resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr)[0],
+              ]
+            : resolveNpcDialogueForRank(npc.dialogue, npc.dialogueByRank, curr),
           index: 0,
-          onComplete: () => setActiveModal('shop'),
+          onComplete: () => setActiveModal(isBaitShop ? 'bait_shop' : 'shop'),
         });
         return;
       }
@@ -2854,9 +2884,9 @@ export function App() {
         caughtSpecies={progress.caughtSpecies}
       />
       <ShopBagModal
-        open={activeModal === 'bag' || activeModal === 'shop'}
+        open={activeModal === 'bag' || activeModal === 'shop' || activeModal === 'bait_shop'}
         onClose={() => setActiveModal('none')}
-        mode={activeModal === 'shop' ? 'shop' : 'bag'}
+        mode={activeModal === 'bait_shop' ? 'bait_shop' : activeModal === 'shop' ? 'shop' : 'bag'}
         gold={progress.gold}
         inventory={progress.inventory}
         bagTier={progress.bagTier}
@@ -2881,6 +2911,24 @@ export function App() {
         }}
         onUseMedicine={handleUseMedicine}
         onUseShard={handleUseShard}
+      />
+      <FishingMinigameModal
+        open={activeFishingMapId !== null}
+        mapId={activeFishingMapId ?? progress.mapId}
+        zoneName={MAPS[activeFishingMapId ?? progress.mapId]?.name ?? 'Solara Waters'}
+        fishingLevel={progress.fishingLevel}
+        inventory={progress.inventory}
+        activeBaitId={(progress.activeBaitId as FishingBaitStats['id']) ?? 'none'}
+        onChangeBait={(baitId) => setProgress((prev) => ({ ...prev, activeBaitId: baitId }))}
+        onCatch={(usedBaitId) => {
+          const targetMap = activeFishingMapId ?? progress.mapId;
+          setActiveFishingMapId(null);
+          handleFishingBite(targetMap, usedBaitId);
+        }}
+        onCancel={() => {
+          sfx.blip();
+          setActiveFishingMapId(null);
+        }}
       />
       <WaystoneModal
         open={activeModal === 'waystone'}

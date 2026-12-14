@@ -3552,6 +3552,19 @@ function buildBogveilMarsh(): GameMapDef {
         dialogue: ['The bog air is thick with spores—let my herbal mist heal your whole party right here on Mirehaven’s boardwalk!'],
       },
       {
+        id: 'bait_shop_mirehaven',
+        name: 'Bayou Baitmaster Maren',
+        role: 'merchant',
+        spriteRow: 2,
+        spriteId: 11,
+        x: 24,
+        y: 17,
+        facing: 'down',
+        dialogue: [
+          'Welcome to Mirehaven’s Bait & Tackle dock! Stock up on River Worms, Shimmer Lures, Aether Essence Bait, or upgrade your fishing rod!',
+        ],
+      },
+      {
         id: 'trainer_corin',
         name: 'Bayou Herbalist Corin',
         role: 'trainer',
@@ -3736,6 +3749,19 @@ function buildSunkenCoast(): GameMapDef {
         y: 19,
         facing: 'up',
         dialogue: ['Need Tide Cores or Apex Cores before approaching the Abyssal Shrine? Step right up to Tideport’s Harbor Market!'],
+      },
+      {
+        id: 'bait_shop_tideport',
+        name: 'Harbor Baitmaster Talia',
+        role: 'merchant',
+        spriteRow: 2,
+        spriteId: 9,
+        x: 25,
+        y: 19,
+        facing: 'down',
+        dialogue: [
+          'Tideport’s finest Bait & Tackle! Grab Fish-only worms, 100% Wildkin Aether Bait, or a high-tier rod for deep coastal lunkers!',
+        ],
       },
       {
         id: 'trainer_orso',

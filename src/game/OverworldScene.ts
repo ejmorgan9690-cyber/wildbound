@@ -5090,29 +5090,137 @@ export class OverworldScene extends Phaser.Scene {
     const g = this.track(this.add.graphics().setDepth(6));
     const fg = this.track(this.add.graphics().setDepth(45));
 
+    // Regional biome interior palette for shared Outfitter Shops & Sanctuary Lodges!
+    const regionId = this.sanctuaryReturnTarget?.mapId ?? 'sunmeadow_village';
+    const regionThemes: Record<
+      string,
+      {
+        shopTitle: string;
+        sanctuaryTitle: string;
+        wallShop: number;
+        trimShop: number;
+        bannerShop: number;
+        wallSanc: number;
+        trimSanc: number;
+        bannerSanc: number;
+        floorTint: number;
+        floorAlpha: number;
+      }
+    > = {
+      sunmeadow_village: {
+        shopTitle: '✦ SUNMEADOW OUTFITTER ✦',
+        sanctuaryTitle: '✚ SUNMEADOW SANCTUARY ✚',
+        wallShop: 0x451a03,
+        trimShop: 0xb45309,
+        bannerShop: 0x78350f,
+        wallSanc: 0x7c2d12,
+        trimSanc: 0xfca5a5,
+        bannerSanc: 0x991b1b,
+        floorTint: 0x000000,
+        floorAlpha: 0,
+      },
+      millbrook_town: {
+        shopTitle: '✦ MILLBROOK TIMBER MART ✦',
+        sanctuaryTitle: '✚ MILLBROOK SANCTUARY ✚',
+        wallShop: 0x14532d,
+        trimShop: 0x4ade80,
+        bannerShop: 0x166534,
+        wallSanc: 0x064e3b,
+        trimSanc: 0x6ee7b7,
+        bannerSanc: 0x047857,
+        floorTint: 0x10b981,
+        floorAlpha: 0.08,
+      },
+      rustcanyon_trail: {
+        shopTitle: '✦ REDMESA ADOBE GOODS ✦',
+        sanctuaryTitle: '✚ REDMESA SANCTUARY ✚',
+        wallShop: 0x7c2d12,
+        trimShop: 0xfb923c,
+        bannerShop: 0x9a3412,
+        wallSanc: 0x7f1d1d,
+        trimSanc: 0xfdba74,
+        bannerSanc: 0xb45309,
+        floorTint: 0xd97706,
+        floorAlpha: 0.12,
+      },
+      bogveil_marsh: {
+        shopTitle: '✦ MIREHAVEN BAYOU MART ✦',
+        sanctuaryTitle: '✚ MIREHAVEN LOTUS LODGE ✚',
+        wallShop: 0x134e4a,
+        trimShop: 0x2dd4bf,
+        bannerShop: 0x115e59,
+        wallSanc: 0x1e3a3a,
+        trimSanc: 0x5eead4,
+        bannerSanc: 0x0f766e,
+        floorTint: 0x14b8a6,
+        floorAlpha: 0.11,
+      },
+      sunken_coast: {
+        shopTitle: '✦ TIDEPORT HARBOR MART ✦',
+        sanctuaryTitle: '✚ TIDEPORT SANCTUARY ✚',
+        wallShop: 0x1e3a8a,
+        trimShop: 0x38bdf8,
+        bannerShop: 0x1d4ed8,
+        wallSanc: 0x0c4a6e,
+        trimSanc: 0x7dd3fc,
+        bannerSanc: 0x0369a1,
+        floorTint: 0x0284c7,
+        floorAlpha: 0.1,
+      },
+      frostspire_pass: {
+        shopTitle: '✦ FROSTHEARTH OUTFITTER ✦',
+        sanctuaryTitle: '✚ FROSTHEARTH SANCTUARY ✚',
+        wallShop: 0x1e293b,
+        trimShop: 0x93c5fd,
+        bannerShop: 0x334155,
+        wallSanc: 0x172554,
+        trimSanc: 0xbfdbfe,
+        bannerSanc: 0x1e40af,
+        floorTint: 0x38bdf8,
+        floorAlpha: 0.11,
+      },
+      cinderpeak_wastes: {
+        shopTitle: '✦ EMBERFORGE ARMORY ✦',
+        sanctuaryTitle: '✚ EMBERFORGE SANCTUARY ✚',
+        wallShop: 0x292524,
+        trimShop: 0xf97316,
+        bannerShop: 0x450a0a,
+        wallSanc: 0x450a0a,
+        trimSanc: 0xfbbf24,
+        bannerSanc: 0x991b1b,
+        floorTint: 0xea580c,
+        floorAlpha: 0.12,
+      },
+    };
+    const rTheme = regionThemes[regionId] ?? regionThemes.sunmeadow_village;
+
     // Dedicated Fantasy RPG Merchant Shop interior for Outfitter Supply Shop!
     if (mapId === 'outfitter_shop') {
       const counterG = this.track(this.add.graphics().setDepth(147));
+      if (rTheme.floorAlpha > 0) {
+        g.fillStyle(rTheme.floorTint, rTheme.floorAlpha);
+        g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 9 * TILE_SIZE);
+      }
 
-      // Warm timber wainscoting along the back wall + subtle floor shadow along walls
-      fg.fillStyle(0x451a03, 0.94);
+      // Regional timber/stone wainscoting along the back wall + subtle floor shadow
+      fg.fillStyle(rTheme.wallShop, 0.94);
       fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
-      fg.lineStyle(2, 0xb45309, 0.9);
+      fg.lineStyle(2, rTheme.trimShop, 0.9);
       fg.lineBetween(TILE_SIZE, TILE_SIZE * 1.45, 13 * TILE_SIZE, TILE_SIZE * 1.45);
       g.fillStyle(0x0f172a, 0.16);
       g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 8);
 
-      // Center Wooden Shop Sign Banner ("OUTFITTER SUPPLY") above Merchant Bram
-      const bx = 4.6 * TILE_SIZE;
+      // Regional Wooden Shop Sign Banner above the counter
+      const bx = 4.2 * TILE_SIZE;
       const by = 8;
-      const bw = 4.8 * TILE_SIZE;
-      fg.fillStyle(0x78350f, 1);
+      const bw = 5.6 * TILE_SIZE;
+      fg.fillStyle(rTheme.bannerShop, 1);
       fg.fillRoundedRect(bx, by, bw, 28, 5);
       fg.lineStyle(2, 0xfbbf24, 0.95);
       fg.strokeRoundedRect(bx + 2, by + 2, bw - 4, 24, 4);
       this.track(
         this.add
-          .text(bx + bw / 2, by + 14, '✦ OUTFITTER SUPPLY ✦', {
+          .text(bx + bw / 2, by + 14, rTheme.shopTitle, {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '9px',
             fontStyle: 'bold',
@@ -5431,27 +5539,31 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
 
-    // Dedicated Apothecary & Healing Sanctuary interior (Healer Mira's Lodge)
+    // Dedicated Apothecary & Healing Sanctuary interior (themed per regional settlement!)
     if (mapId === 'sanctuary_lodge') {
-      // Warm cream-and-cedar wainscoting along the back wall
-      fg.fillStyle(0x7c2d12, 0.9);
+      if (rTheme.floorAlpha > 0) {
+        g.fillStyle(rTheme.floorTint, rTheme.floorAlpha);
+        g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 9 * TILE_SIZE);
+      }
+      // Regional wainscoting along the back wall
+      fg.fillStyle(rTheme.wallSanc, 0.9);
       fg.fillRect(TILE_SIZE, TILE_SIZE * 1.45, 12 * TILE_SIZE, TILE_SIZE * 0.55);
-      fg.lineStyle(2, 0xfca5a5, 0.85);
+      fg.lineStyle(2, rTheme.trimSanc, 0.85);
       fg.lineBetween(TILE_SIZE, TILE_SIZE * 1.45, 13 * TILE_SIZE, TILE_SIZE * 1.45);
       g.fillStyle(0x0f172a, 0.14);
       g.fillRect(TILE_SIZE, 2 * TILE_SIZE, 12 * TILE_SIZE, 8);
 
-      // Sanctuary Banner ("✚ SUNMEADOW SANCTUARY ✚")
-      const bx = 4.2 * TILE_SIZE;
+      // Regional Sanctuary Banner
+      const bx = 4.0 * TILE_SIZE;
       const by = 8;
-      const bw = 5.6 * TILE_SIZE;
-      fg.fillStyle(0x991b1b, 1);
+      const bw = 6.0 * TILE_SIZE;
+      fg.fillStyle(rTheme.bannerSanc, 1);
       fg.fillRoundedRect(bx, by, bw, 28, 5);
       fg.lineStyle(2, 0xfef3c7, 0.92);
       fg.strokeRoundedRect(bx + 2, by + 2, bw - 4, 24, 4);
       this.track(
         this.add
-          .text(bx + bw / 2, by + 14, '✚ SUNMEADOW SANCTUARY ✚', {
+          .text(bx + bw / 2, by + 14, rTheme.sanctuaryTitle, {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '9px',
             fontStyle: 'bold',

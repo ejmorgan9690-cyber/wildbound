@@ -4,7 +4,13 @@ import { RpgDialog } from './RpgDialog';
 import { CODEX_100 } from '../shared/codex100';
 import { ELEMENT_META } from '../shared/elements';
 import { formatHeightFtIn, getDisplayName, getRelearnableMoves, getWildkinBodyMetrics } from '../shared/engine';
-import { FISH_SPECIES, formatFishWeight, getFishSellPrice } from '../shared/fish';
+import {
+  FISHING_BAIT_DEFS,
+  FISHING_ROD_TIERS,
+  FISH_SPECIES,
+  formatFishWeight,
+  getFishSellPrice,
+} from '../shared/fish';
 import {
   BAG_TIERS,
   ITEMS,
@@ -713,7 +719,7 @@ export const CodexModal: React.FC<{
 export const ShopBagModal: React.FC<{
   open: boolean;
   onClose: () => void;
-  mode: 'bag' | 'shop';
+  mode: 'bag' | 'shop' | 'bait_shop';
   gold: number;
   inventory: InventorySlot[];
   bagTier?: 1 | 2 | 3 | 4;
@@ -762,8 +768,11 @@ export const ShopBagModal: React.FC<{
   onUseShard,
 }) => {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
-  const [shopTab, setShopTab] = useState<'buy' | 'sell' | 'bags'>('buy');
-  const [bagFilter, setBagFilter] = useState<'all' | 'fish' | 'maps' | 'tool' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
+  const [shopTab, setShopTab] = useState<'buy' | 'bait' | 'sell' | 'bags'>('buy');
+  const [bagFilter, setBagFilter] = useState<'all' | 'fish' | 'maps' | 'tool' | 'bait' | 'ore' | 'medicine' | 'core' | 'shard'>('all');
+
+  const hasStarterRod = inventory.some((s) => s.itemId === 'reed_rod' && s.quantity > 0);
+  const effectiveShopTab = mode === 'bait_shop' && (shopTab === 'buy' || shopTab === 'bags') ? 'bait' : shopTab;
 
   const bagCapacity = getBagCapacity(bagTier);
   const usedSlots = getUsedBagSlots(inventory);
@@ -820,11 +829,19 @@ export const ShopBagModal: React.FC<{
         setSelectedItemId(null);
         onClose();
       }}
-      title={mode === 'shop' ? 'OUTFITTER MART & BAG SMITH' : `PACK · ${bagDef.name.toUpperCase()}`}
+      title={
+        mode === 'bait_shop'
+          ? 'BAIT & TACKLE SHOP'
+          : mode === 'shop'
+            ? 'OUTFITTER MART & BAG SMITH'
+            : `PACK · ${bagDef.name.toUpperCase()}`
+      }
       subtitle={
-        mode === 'shop'
-          ? 'Buy supplies, sell mined ores for Gold, or upgrade your Pack for more inventory slots.'
-          : 'Use Tools, Medicine, or Shards directly from your pack. Tools don’t consume bag slots!'
+        mode === 'bait_shop'
+          ? `Fishing Lv.${fishingLevel} · Stock specialized baits (Fish-only to 100% Wildkin) & unlock stronger fishing rods!`
+          : mode === 'shop'
+            ? 'Buy supplies, sell mined ores & fish for Gold, or upgrade your Pack for more inventory slots.'
+            : 'Use Tools, Medicine, or Shards directly from your pack. Tools don’t consume bag slots!'
       }
     >
       {/* Top Funds & Bag Slot Bar */}
@@ -902,45 +919,181 @@ export const ShopBagModal: React.FC<{
         </div>
       )}
 
-      {mode === 'shop' ? (
+      {mode === 'shop' || mode === 'bait_shop' ? (
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => setShopTab('buy')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                shopTab === 'buy'
-                  ? 'bg-amber-400/20 border-amber-400 text-amber-200'
-                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-              }`}
-            >
-              Buy Supplies
-            </button>
-            <button
-              type="button"
-              onClick={() => setShopTab('sell')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                shopTab === 'sell'
-                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-              }`}
-            >
-              Sell Ores &amp; Fish ({sellableSlots.length + caughtFish.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setShopTab('bags')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                shopTab === 'bags'
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-              }`}
-            >
-              Upgrade Bag
-            </button>
-          </div>
+          {mode === 'bait_shop' ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setShopTab('bait')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                  effectiveShopTab === 'bait'
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                🎣 Bait &amp; Fishing Rods
+              </button>
+              <button
+                type="button"
+                onClick={() => setShopTab('sell')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                  effectiveShopTab === 'sell'
+                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                Sell Catch ({caughtFish.length + sellableSlots.length})
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => setShopTab('buy')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                  effectiveShopTab === 'buy'
+                    ? 'bg-amber-400/20 border-amber-400 text-amber-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                Buy Supplies
+              </button>
+              <button
+                type="button"
+                onClick={() => setShopTab('bait')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                  effectiveShopTab === 'bait'
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                Bait &amp; Rods
+              </button>
+              <button
+                type="button"
+                onClick={() => setShopTab('sell')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                  effectiveShopTab === 'sell'
+                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                Sell ({sellableSlots.length + caughtFish.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setShopTab('bags')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                  effectiveShopTab === 'bags'
+                    ? 'bg-indigo-500/20 border-indigo-400 text-indigo-200'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                Upgrade Bag
+              </button>
+            </div>
+          )}
 
-          {shopTab === 'buy' && (
+          {effectiveShopTab === 'bait' && (
+            <div className="space-y-4">
+              {/* Specialized Fishing Baits */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  Fishing Baits · Control Fish vs. Water Wildkin Odds
+                </div>
+                {(['river_worm', 'honey_grub', 'shimmer_lure', 'aether_bait'] as const).map((bId) => {
+                  const item = ITEMS[bId];
+                  const baitDef = FISHING_BAIT_DEFS[bId];
+                  const owned = inventory.find((s) => s.itemId === bId)?.quantity ?? 0;
+                  const bagFullForNew = owned === 0 && usedSlots >= bagCapacity;
+                  const canAfford = gold >= item.price && !bagFullForNew;
+                  return (
+                    <div
+                      key={bId}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-slate-700"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.iconColor }} />
+                          <span className="font-bold text-sm text-white">{item.name}</span>
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 border"
+                            style={{ color: baitDef.accentHex, borderColor: baitDef.accentHex }}
+                          >
+                            {baitDef.tagline}
+                          </span>
+                          <span className="text-[11px] text-slate-400">(Owned: {owned})</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canAfford}
+                        onClick={() => onBuy(bId)}
+                        className="px-3 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-bold text-xs shrink-0 cursor-pointer"
+                      >
+                        {bagFullForNew ? 'Pack Full' : `${item.price} G`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Tiered Upgradeable Fishing Rods */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  <span>Upgradeable Fishing Rods</span>
+                  <span className="font-mono-num text-sky-300">Your Fishing Lv.{fishingLevel}</span>
+                </div>
+                {FISHING_ROD_TIERS.filter((r) => r.tier > 1).map((rod) => {
+                  const item = ITEMS[rod.id];
+                  const owned = inventory.some((s) => s.itemId === rod.id && s.quantity > 0);
+                  const missingStarter = !hasStarterRod;
+                  const levelLocked = fishingLevel < rod.minFishingLevel;
+                  const canBuy = !owned && !missingStarter && !levelLocked && gold >= rod.price;
+                  return (
+                    <div
+                      key={rod.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/85 border border-slate-700"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: rod.accentHex }} />
+                          <span className="font-bold text-sm text-white">{rod.name}</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-sky-300 border border-sky-500/40">
+                            Req. Fishing Lv.{rod.minFishingLevel}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">{item.description}</p>
+                        {missingStarter && !owned && (
+                          <p className="text-[11px] text-amber-300 mt-1 font-semibold">
+                            Earn the starter Reed Fishing Rod from Old Angler Finn’s quest first!
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canBuy}
+                        onClick={() => onBuy(rod.id)}
+                        className="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-slate-950 font-bold text-xs shrink-0 cursor-pointer"
+                      >
+                        {owned
+                          ? 'OWNED ✓'
+                          : missingStarter
+                            ? 'Needs Reed Rod'
+                            : levelLocked
+                              ? `Lv.${rod.minFishingLevel} Req`
+                              : `${rod.price} G`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {effectiveShopTab === 'buy' && (
             <div className="space-y-2">
               {SHOP_ITEM_IDS.map((id) => {
                 const item = ITEMS[id];
@@ -974,7 +1127,7 @@ export const ShopBagModal: React.FC<{
             </div>
           )}
 
-          {shopTab === 'sell' && (
+          {effectiveShopTab === 'sell' && (
             <div className="space-y-3">
               {/* Caught Fish Selling Section (Individually Weighted, Non-Stacking!) */}
               {caughtFish.length > 0 && (
@@ -1092,7 +1245,7 @@ export const ShopBagModal: React.FC<{
             </div>
           )}
 
-          {shopTab === 'bags' && (
+          {effectiveShopTab === 'bags' && (
             <div className="space-y-2.5">
               {([2, 3, 4] as const).map((tierNum) => {
                 const tier = BAG_TIERS[tierNum];

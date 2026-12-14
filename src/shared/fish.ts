@@ -1,4 +1,141 @@
-import type { CaughtFish, MapId } from './types';
+import type { CaughtFish, InventorySlot, MapId } from './types';
+
+export interface FishingRodStats {
+  id: 'reed_rod' | 'willow_rod' | 'silverstream_rod' | 'tidecaller_rod';
+  name: string;
+  tier: 1 | 2 | 3 | 4;
+  minFishingLevel: number;
+  price: number;
+  /** Catch-zone width multiplier in the reel-in minigame (wider = easier & calmer!) */
+  zoneWidthBonus: number;
+  /** Progress fill speed multiplier */
+  reelSpeedMult: number;
+  /** Bonus to Rare/Trophy fish weight & rare Wildkin bite odds */
+  rarityBoost: number;
+  accentHex: string;
+}
+
+export const FISHING_ROD_TIERS: FishingRodStats[] = [
+  {
+    id: 'reed_rod',
+    name: 'Reed Fishing Rod',
+    tier: 1,
+    minFishingLevel: 1,
+    price: 0,
+    zoneWidthBonus: 0,
+    reelSpeedMult: 1.0,
+    rarityBoost: 0,
+    accentHex: '#38bdf8',
+  },
+  {
+    id: 'willow_rod',
+    name: 'Willow Angler Rod',
+    tier: 2,
+    minFishingLevel: 2,
+    price: 280,
+    zoneWidthBonus: 0.18,
+    reelSpeedMult: 1.15,
+    rarityBoost: 0.15,
+    accentHex: '#34d399',
+  },
+  {
+    id: 'silverstream_rod',
+    name: 'Silverstream Rod',
+    tier: 3,
+    minFishingLevel: 4,
+    price: 750,
+    zoneWidthBonus: 0.32,
+    reelSpeedMult: 1.32,
+    rarityBoost: 0.3,
+    accentHex: '#60a5fa',
+  },
+  {
+    id: 'tidecaller_rod',
+    name: 'Sovereign Tidecaller Rod',
+    tier: 4,
+    minFishingLevel: 6,
+    price: 1800,
+    zoneWidthBonus: 0.48,
+    reelSpeedMult: 1.5,
+    rarityBoost: 0.5,
+    accentHex: '#a855f7',
+  },
+];
+
+export interface FishingBaitStats {
+  id: 'none' | 'river_worm' | 'honey_grub' | 'shimmer_lure' | 'aether_bait';
+  name: string;
+  /** Probability (0..1) of reeling in a real fish vs a Water Wildkin */
+  fishChance: number;
+  /** Extra Rare/Trophy fish & rare Wildkin boost */
+  rarityBoost: number;
+  tagline: string;
+  accentHex: string;
+}
+
+export const FISHING_BAIT_DEFS: Record<FishingBaitStats['id'], FishingBaitStats> = {
+  none: {
+    id: 'none',
+    name: 'Bare Hook (No Bait)',
+    fishChance: 0.6,
+    rarityBoost: 0,
+    tagline: '60% Fish · 40% Wildkin',
+    accentHex: '#94a3b8',
+  },
+  river_worm: {
+    id: 'river_worm',
+    name: 'River Worms',
+    fishChance: 1.0,
+    rarityBoost: 0.08,
+    tagline: '100% Fish Only',
+    accentHex: '#f97316',
+  },
+  honey_grub: {
+    id: 'honey_grub',
+    name: 'Honeyed Grub',
+    fishChance: 0.75,
+    rarityBoost: 0.22,
+    tagline: '75% Fish · 25% Wildkin (+Rare/Trophy)',
+    accentHex: '#fbbf24',
+  },
+  shimmer_lure: {
+    id: 'shimmer_lure',
+    name: 'Shimmer Lure',
+    fishChance: 0.5,
+    rarityBoost: 0.32,
+    tagline: '50% Fish · 50% Wildkin (+Rare Odds)',
+    accentHex: '#38bdf8',
+  },
+  aether_bait: {
+    id: 'aether_bait',
+    name: 'Aether Essence Bait',
+    fishChance: 0.0,
+    rarityBoost: 0.25,
+    tagline: '100% Water Wildkin',
+    accentHex: '#c084fc',
+  },
+};
+
+export function hasAnyFishingRod(inventory: InventorySlot[]): boolean {
+  return inventory.some(
+    (s) =>
+      s.quantity > 0 &&
+      (s.itemId === 'reed_rod' ||
+        s.itemId === 'willow_rod' ||
+        s.itemId === 'silverstream_rod' ||
+        s.itemId === 'tidecaller_rod'),
+  );
+}
+
+export function getBestFishingRod(inventory: InventorySlot[]): FishingRodStats {
+  let best = FISHING_ROD_TIERS[0];
+  for (const rod of FISHING_ROD_TIERS) {
+    if (inventory.some((s) => s.itemId === rod.id && s.quantity > 0) && rod.tier > best.tier) {
+      best = rod;
+    }
+  }
+  return best;
+}
 
 export type FishRarity = 'Common' | 'Uncommon' | 'Rare' | 'Trophy Rare';
 
@@ -228,13 +365,24 @@ export function getFishSellPrice(fish: CaughtFish): number {
  * Most catches cluster around the realistic typical size, with rare exciting lunkers
  * (e.g., 10 lb Largemouth Bass or 30 lb Channel Catfish!).
  */
-export function rollCaughtFish(mapId: MapId, fishingLevel: number, mapName: string): CaughtFish {
+export function rollCaughtFish(
+  mapId: MapId,
+  fishingLevel: number,
+  mapName: string,
+  rarityBoost = 0,
+): CaughtFish {
   const eligible = FISH_SPECIES_LIST.filter((f) => f.minFishingLevel <= Math.max(1, fishingLevel));
   const pool = eligible.length > 0 ? eligible : [FISH_SPECIES.sunmeadow_minnow];
 
   const weighted = pool.map((f) => {
     const habitatBoost = f.preferredMaps?.includes(mapId) ? 2.1 : 0.7;
-    return { def: f, w: f.weight * habitatBoost };
+    const rareBonus =
+      rarityBoost > 0 && (f.rarity === 'Rare' || f.rarity === 'Trophy Rare')
+        ? 1 + rarityBoost * 1.4
+        : rarityBoost > 0 && f.rarity === 'Uncommon'
+          ? 1 + rarityBoost * 0.6
+          : 1;
+    return { def: f, w: f.weight * habitatBoost * rareBonus };
   });
   const totalW = weighted.reduce((acc, e) => acc + e.w, 0);
   let r = Math.random() * totalW;
@@ -248,9 +396,9 @@ export function rollCaughtFish(mapId: MapId, fishingLevel: number, mapName: stri
   }
 
   // Right-skewed biological size roll:
-  // Average of 3 uniforms nudged slightly upward by fishing skill, with occasional 5% monster spike!
-  const skillBonus = Math.min(0.14, (fishingLevel - 1) * 0.02);
-  const isMonsterRoll = Math.random() < 0.06 + skillBonus * 0.3;
+  // Average of 3 uniforms nudged upward by fishing skill & rod/bait rarityBoost!
+  const skillBonus = Math.min(0.18, (fishingLevel - 1) * 0.02 + rarityBoost * 0.14);
+  const isMonsterRoll = Math.random() < 0.06 + skillBonus * 0.38;
   let t: number;
   if (isMonsterRoll) {
     t = 0.72 + Math.random() * 0.28;

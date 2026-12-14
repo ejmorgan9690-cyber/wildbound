@@ -154,9 +154,10 @@ export interface CaughtFish {
 export interface ItemDef {
   id: string;
   name: string;
-  category: 'core' | 'medicine' | 'shard' | 'tool' | 'ore';
+  category: 'core' | 'medicine' | 'shard' | 'tool' | 'ore' | 'bait';
   price: number;
   sellPrice?: number;
+  minFishingLevel?: number;
   description: string;
   catchMultiplier?: number;
   guaranteedCatch?: boolean;
@@ -289,6 +290,7 @@ export interface PlayerProgress {
   miningXp: number;
   fishingLevel: number;
   fishingXp: number;
+  activeBaitId?: string;
   diggingLevel: number;
   diggingXp: number;
   treasureMaps: OwnedTreasureMap[];

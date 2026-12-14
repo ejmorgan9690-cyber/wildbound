@@ -78,9 +78,45 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   // === FIELD TOOLS ===
   reed_rod: {
-    id: 'reed_rod', name: 'Reed Fishing Rod', category: 'tool', price: 0,
-    description: 'Stand next to any brook, pond, or shoreline and cast your line to reel in aquatic Wildkins! Levels up your Fishing skill.',
+    id: 'reed_rod', name: 'Reed Fishing Rod', category: 'tool', price: 0, minFishingLevel: 1,
+    description: 'Starter fishing pole earned from Old Angler Finn. Stand next to any pond, brook, or shore to fish!',
     iconColor: '#38bdf8',
+  },
+  willow_rod: {
+    id: 'willow_rod', name: 'Willow Angler Rod', category: 'tool', price: 280, minFishingLevel: 2,
+    description: 'Supple willow rod (Req. Fishing Lv. 2 + Reed Rod). +18% wider reel zone & +15% Rare/Trophy bite odds.',
+    iconColor: '#34d399',
+  },
+  silverstream_rod: {
+    id: 'silverstream_rod', name: 'Silverstream Rod', category: 'tool', price: 750, minFishingLevel: 4,
+    description: 'Silver-ringed river rod (Req. Fishing Lv. 4 + Reed Rod). +32% wider reel zone & +30% Rare/Trophy odds.',
+    iconColor: '#60a5fa',
+  },
+  tidecaller_rod: {
+    id: 'tidecaller_rod', name: 'Sovereign Tidecaller Rod', category: 'tool', price: 1800, minFishingLevel: 6,
+    description: 'Masterwork Waystone-core rod (Req. Fishing Lv. 6 + Reed Rod). +48% wider reel zone & +50% Rare/Trophy odds!',
+    iconColor: '#a855f7',
+  },
+  // === FISHING BAITS (Sold at Bait & Tackle Shops!) ===
+  river_worm: {
+    id: 'river_worm', name: 'River Worms', category: 'bait', price: 15, sellPrice: 7,
+    description: '100% Fish Only — pure angling bait for reeling in fish, Trophy lunkers & Gold (0% Wildkin encounters).',
+    iconColor: '#f97316',
+  },
+  honey_grub: {
+    id: 'honey_grub', name: 'Honeyed Grub', category: 'bait', price: 30, sellPrice: 15,
+    description: '75% Fish / 25% Wildkin — sweet meadow bait that boosts Rare & Trophy fish size odds.',
+    iconColor: '#fbbf24',
+  },
+  shimmer_lure: {
+    id: 'shimmer_lure', name: 'Shimmer Lure', category: 'bait', price: 45, sellPrice: 22,
+    description: '50% Fish / 50% Wildkin — gleaming lure that attracts Rare species & Trophy catches.',
+    iconColor: '#38bdf8',
+  },
+  aether_bait: {
+    id: 'aether_bait', name: 'Aether Essence Bait', category: 'bait', price: 75, sellPrice: 35,
+    description: '100% Water Wildkin — infused with Waystone Aether to draw aquatic Wildkins every single cast!',
+    iconColor: '#c084fc',
   },
   iron_pickaxe: {
     id: 'iron_pickaxe', name: 'Guild Pickaxe', category: 'tool', price: 0,
