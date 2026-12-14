@@ -130,27 +130,21 @@ export const ClueParchmentModal: React.FC<ClueParchmentModalProps> = ({ clueId, 
         <div className="p-4 sm:p-5 space-y-3.5">
           {clue.kind === 'map' && mapCfg ? (
             <div className="space-y-2">
-              <div className="relative rounded-2xl overflow-hidden border-[3px] border-[#6e4a24] shadow-[0_14px_34px_rgba(0,0,0,0.5)] aspect-[16/11] w-full bg-[#e6cea0]">
-                {/* Authentic crinkled hand-aged parchment texture */}
-                <img
-                  src="/sprites/treasure-parchment.jpg?v=hd1"
-                  alt="Aged parchment scroll"
-                  className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+              <div className="relative rounded-2xl overflow-hidden border-[3px] border-[#6e4a24] shadow-[0_14px_34px_rgba(0,0,0,0.55)] w-full bg-[#1f160f]">
+                {/* Authentic overhead snapshot of the real hand-painted overworld terrain with X marks the spot */}
+                <ParchmentMapCanvas
+                  mapId={mapCfg.mapId}
+                  targetX={mapCfg.targetX}
+                  targetY={mapCfg.targetY}
+                  waxColor={clue.waxColor}
+                  regionStamp={mapCfg.regionStamp}
+                  callouts={mapCfg.landmarkCallouts}
+                  viewW={22}
+                  viewH={15}
                 />
-                {/* Hand-painted organic watercolor/ink cartography blended seamlessly into the parchment */}
-                <div className="absolute inset-[9%] sm:inset-[8.5%] flex items-center justify-center">
-                  <ParchmentMapCanvas
-                    mapId={mapCfg.mapId}
-                    targetX={mapCfg.targetX}
-                    targetY={mapCfg.targetY}
-                    waxColor={clue.waxColor}
-                    regionStamp={mapCfg.regionStamp}
-                    callouts={mapCfg.landmarkCallouts}
-                  />
-                </div>
               </div>
               <div className="text-[11px] italic text-amber-950/80 text-center font-medium">
-                Match the inked landmarks in Solara and inspect the spot marked with the crimson ✕.
+                Match the real terrain landmarks in Solara and inspect the spot marked with the crimson ✕.
               </div>
             </div>
           ) : (

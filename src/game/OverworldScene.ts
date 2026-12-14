@@ -361,6 +361,7 @@ export class OverworldScene extends Phaser.Scene {
     for (let i = 1; i <= 16; i++) {
       this.load.image(`npc_hd_${i}`, `/sprites/npc-${i}-down.png?v=hd3`);
     }
+    this.load.image('npc_angler_fish_right', '/sprites/npc-angler-fish-right.png?v=hd1');
     for (const sp of SPECIES_LIST) {
       this.load.image(`kin_${sp.id}`, `/sprites/${sp.spriteKey}.png?v=${v}`);
     }
@@ -997,9 +998,11 @@ export class OverworldScene extends Phaser.Scene {
     if (this.textures.exists(sheetKey)) {
       entry.sprite.anims.stop();
       entry.sprite.setFlipX(false);
+      entry.sprite.setOrigin(0.5, 0.92);
       entry.sprite.setTexture(sheetKey, this.getDirIdleFrame(dir));
       entry.sprite.setDisplaySize(38, 56);
     } else {
+      entry.sprite.setOrigin(0.5, 0.92);
       entry.sprite.setFlipX(dir === 'left');
     }
   }
@@ -1953,8 +1956,8 @@ export class OverworldScene extends Phaser.Scene {
         const sprite = isPet && this.textures.exists(petTexKey)
           ? this.add
               .sprite(px, py + 2, petTexKey)
-              .setOrigin(0.5, 0.94)
-              .setDisplaySize(24, 24)
+              .setOrigin(0.5, 0.92)
+              .setDisplaySize(30, 30)
               .setDepth(100 + npc.y * 10 + 4)
           : this.add
               .sprite(
@@ -1967,12 +1970,11 @@ export class OverworldScene extends Phaser.Scene {
               .setDisplaySize(38, 56)
               .setDepth(100 + npc.y * 10 + 4);
         if (isPet) {
-          // Subtle grounded breathing squish with feet firmly planted on the floor shadow
+          // Gentle vertical bob without fractional scale warping so crisp outlines never shimmer/crawl
           this.tweens.add({
             targets: sprite,
-            scaleY: sprite.scaleY * 0.94,
-            scaleX: sprite.scaleX * 1.03,
-            duration: 1200 + Math.floor(Math.random() * 400),
+            y: py + 0.5,
+            duration: 1350 + Math.floor(Math.random() * 350),
             yoyo: true,
             repeat: -1,
             ease: 'Sine.easeInOut',
@@ -1982,7 +1984,7 @@ export class OverworldScene extends Phaser.Scene {
         }
 
         const label = this.add
-          .text(px, isPet ? py - 26 : py - 49, npc.name, {
+          .text(px, isPet ? py - 32 : py - 49, npc.name, {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '8.5px',
             fontStyle: 'bold',
@@ -4360,16 +4362,17 @@ export class OverworldScene extends Phaser.Scene {
       }
     }
 
-    // 5. Living Fishermen: draw rod + line + bobbing cork + occasional natural shoreline spot-shift!
+    // 5. Living Fishermen: dedicated painted two-handed fishing pose + exact rod-tip line + bobbing cork + shoreline shift!
     const isWater = (tx: number, ty: number) => {
       const t = this.mapDef.grid[ty]?.[tx];
       return t === TILES.WATER_A || t === TILES.WATER_B;
     };
+    const hasFishingPose = this.textures.exists('npc_angler_fish_right');
     for (const f of this.activeFishermen) {
       if (!f.entry.sprite.active || !f.rodGfx.active) continue;
       f.rodGfx.clear();
 
-      // Hide rod while shifting spots, moving, or turned away talking to the player
+      // Resume facing water after chatting with player
       if (!f.isShifting && !f.entry.isMoving && !this.bridgeState.paused && f.entry.facing !== f.waterDir && time >= f.entry.nextMoveAt) {
         this.setNpcFacing(f.entry, f.waterDir);
       }
@@ -4377,145 +4380,72 @@ export class OverworldScene extends Phaser.Scene {
       f.bobber.setVisible(!hideRod);
       f.bobberTop.setVisible(!hideRod);
 
-      if (!hideRod) {
-        const sx = f.entry.sprite.x;
-        const sy = f.entry.sprite.y - 16;
+      if (hideRod) {
+        if (f.entry.sprite.texture.key === 'npc_angler_fish_right') {
+          this.setNpcFacing(f.entry, f.entry.facing);
+        }
+      } else {
+        // Choose east (3/4 front-right) or west (3/4 front-left) facing so the painted rod arches naturally over the water
+        let faceLeft = f.waterDir === 'left';
+        if (f.waterDir === 'down' || f.waterDir === 'up') {
+          const waterRight = isWater(f.waterX + 1, f.waterY);
+          const waterLeft = isWater(f.waterX - 1, f.waterY);
+          if (!waterRight && waterLeft) faceLeft = true;
+        }
 
-        // Subtle bobbing motion + occasional fish nibble dip!
+        // Subtle bobbing motion + occasional fish nibble dip
         const nibble = Math.sin(time * 0.0017 + f.phase) > 0.94 ? Math.sin(time * 0.032) * 2.4 : 0;
         const bobY = Math.sin(time * 0.004 + f.phase) * 1.3 + nibble;
-        const bx = f.waterX * TILE_SIZE + TILE_SIZE / 2 + Math.cos(time * 0.0018 + f.phase) * 1.4;
-        const by = f.waterY * TILE_SIZE + TILE_SIZE / 2 + bobY;
+
+        // Place bobber smoothly under/out from the painted arched rod tip over real water
+        let castTileX = f.waterX;
+        let castTileY = f.waterY;
+        if (f.waterDir === 'down') {
+          const shiftX = faceLeft ? -1 : 1;
+          if (isWater(f.waterX + shiftX, f.waterY)) {
+            castTileX = f.waterX + shiftX * 0.9;
+            castTileY = f.waterY + 0.15;
+          }
+        } else if (f.waterDir === 'right') {
+          castTileX = f.waterX + 0.15;
+          castTileY = f.waterY + 0.05;
+        } else if (f.waterDir === 'left') {
+          castTileX = f.waterX - 0.15;
+          castTileY = f.waterY + 0.05;
+        }
+        const bx = castTileX * TILE_SIZE + TILE_SIZE / 2 + Math.cos(time * 0.0018 + f.phase) * 1.3;
+        const by = castTileY * TILE_SIZE + TILE_SIZE / 2 + bobY;
         f.bobber.setPosition(bx, by);
         f.bobberTop.setPosition(bx, by - 1.3);
 
-        // Two-handed natural fishing stance: both hands grip the cork rod handle in front of the waist/chest,
-        // with a long slender fiberglass/bamboo rod arching gracefully upward & outward over the water!
-        const tipFlex = Math.sin(time * 0.0028 + f.phase) * 1.4 + nibble * 0.85;
-        let buttX = sx;
-        let buttY = sy;
-        let gripX = sx;
-        let gripY = sy;
-        let ctrlX = sx;
-        let ctrlY = sy;
-        let tipX = sx;
-        let tipY = sy;
-        let handLX = sx;
-        let handLY = sy;
-        let handRX = sx;
-        let handRY = sy;
+        let tipX = f.entry.sprite.x + (faceLeft ? -29.5 : 29.5);
+        let tipY = f.entry.sprite.y - 50.0;
 
-        if (f.waterDir === 'down') {
-          // Facing water south: hold rod across center waist with both hands, arching smoothly diagonally up-right & out over the water!
-          buttX = sx - 5;
-          buttY = sy + 2;
-          gripX = sx + 2;
-          gripY = sy + 0;
-          ctrlX = sx + 20;
-          ctrlY = sy - 11;
-          tipX = sx + 32;
-          tipY = sy + 3 + tipFlex;
-          handLX = sx - 2;
-          handLY = sy + 1;
-          handRX = sx + 3;
-          handRY = sy + 0;
-        } else if (f.waterDir === 'up') {
-          // Facing water north: hands forward holding rod arching gracefully up & right over the water
-          buttX = sx - 2;
-          buttY = sy - 2;
-          gripX = sx + 3;
-          gripY = sy - 6;
-          ctrlX = sx + 14;
-          ctrlY = sy - 25;
-          tipX = sx + 16;
-          tipY = sy - 42 + tipFlex;
-          handLX = sx + 0;
-          handLY = sy - 4;
-          handRX = sx + 4;
-          handRY = sy - 6;
-        } else if (f.waterDir === 'right') {
-          // Facing water east: classic side-profile two-handed arch out over the water
-          buttX = sx + 1;
-          buttY = sy + 2;
-          gripX = sx + 7;
-          gripY = sy - 1;
-          ctrlX = sx + 26;
-          ctrlY = sy - 17;
-          tipX = sx + 44;
-          tipY = sy - 7 + tipFlex;
-          handLX = sx + 4;
-          handLY = sy + 1;
-          handRX = sx + 8;
-          handRY = sy - 1;
-        } else {
-          // Facing water west: mirrored side-profile two-handed arch
-          buttX = sx - 1;
-          buttY = sy + 2;
-          gripX = sx - 7;
-          gripY = sy - 1;
-          ctrlX = sx - 26;
-          ctrlY = sy - 17;
-          tipX = sx - 44;
-          tipY = sy - 7 + tipFlex;
-          handLX = sx - 4;
-          handLY = sy + 1;
-          handRX = sx - 8;
-          handRY = sy - 1;
+        if (hasFishingPose) {
+          // Use the dedicated hand-painted two-handed fishing pose sprite (feet anchored dead-center on shadow!)
+          const fishW = 44;
+          const fishH = 54;
+          f.entry.sprite.anims.stop();
+          if (f.entry.sprite.texture.key !== 'npc_angler_fish_right') {
+            f.entry.sprite.setTexture('npc_angler_fish_right');
+          }
+          f.entry.sprite.setFlipX(faceLeft);
+          f.entry.sprite.setOrigin(faceLeft ? 0.68 : 0.32, 0.95);
+          f.entry.sprite.setDisplaySize(fishW, fishH);
+          // Exact measured painted rod tip in normalized sprite coords: (0.9908, 0.0239)
+          const tipOffX = (0.9908 - 0.32) * fishW;
+          const tipOffY = (0.0239 - 0.95) * fishH;
+          tipX = f.entry.sprite.x + (faceLeft ? -tipOffX : tipOffX);
+          tipY = f.entry.sprite.y + tipOffY;
         }
 
-        const rodDepth =
-          f.waterDir === 'up'
-            ? 100 + f.entry.tileY * 10 + 1
-            : 100 + Math.max(f.entry.tileY, f.waterY) * 10 + 7;
+        const rodDepth = 100 + Math.max(f.entry.tileY, f.waterY) * 10 + 7;
         f.rodGfx.setDepth(rodDepth);
 
-        // Dark cork grip & butt end
-        f.rodGfx.lineStyle(3.0, 0x3b1d0a, 0.98);
-        f.rodGfx.beginPath();
-        f.rodGfx.moveTo(buttX, buttY);
-        f.rodGfx.lineTo(gripX, gripY);
-        f.rodGfx.strokePath();
-
-        // Both gripping hands wrapped neatly on the handle (visible when facing down/left/right)
-        if (f.waterDir !== 'up') {
-          f.rodGfx.fillStyle(0x472816, 0.9);
-          f.rodGfx.fillCircle(handLX, handLY, 2.7);
-          f.rodGfx.fillCircle(handRX, handRY, 2.7);
-          f.rodGfx.fillStyle(0xf1c29b, 0.98);
-          f.rodGfx.fillCircle(handLX, handLY, 1.9);
-          f.rodGfx.fillCircle(handRX, handRY, 1.9);
-        }
-
-        // Crisp metallic spinning reel beneath the grip
-        f.rodGfx.fillStyle(0x94a3b8, 0.98);
-        f.rodGfx.fillCircle(gripX + (f.waterDir === 'left' ? -2.5 : 2.5), gripY + 2.4, 2.2);
-        f.rodGfx.fillStyle(0xfef08a, 0.9);
-        f.rodGfx.fillCircle(gripX + (f.waterDir === 'left' ? -2.5 : 2.5), gripY + 2.4, 0.9);
-
-        // Smooth 8-segment tapered gracefully bowed fishing rod (quadratic Bezier arch!)
-        const segs = 8;
-        let prevX = gripX;
-        let prevY = gripY;
-        for (let s = 1; s <= segs; s++) {
-          const t = s / segs;
-          const omt = 1 - t;
-          const nx = omt * omt * gripX + 2 * omt * t * ctrlX + t * t * tipX;
-          const ny = omt * omt * gripY + 2 * omt * t * ctrlY + t * t * tipY;
-          const width = 2.2 - t * 1.25;
-          const col = t < 0.45 ? 0x6b3a17 : t < 0.8 ? 0x9a5b25 : 0xd6b072;
-          f.rodGfx.lineStyle(width, col, 0.98);
-          f.rodGfx.beginPath();
-          f.rodGfx.moveTo(prevX, prevY);
-          f.rodGfx.lineTo(nx, ny);
-          f.rodGfx.strokePath();
-          prevX = nx;
-          prevY = ny;
-        }
-
-        // Fine silver-white taut fishing line arcing smoothly from bowed rod tip down to bobber
-        const lineMidX = (tipX + bx) * 0.5;
-        const lineMidY = (tipY + by) * 0.5 + 4;
-        f.rodGfx.lineStyle(1.0, 0xf8fafc, 0.8);
+        // Fine silver-white taut fishing line arcing smoothly from the painted rod tip down to the bobber
+        const lineMidX = (tipX + bx) * 0.5 + (faceLeft ? -2 : 2);
+        const lineMidY = (tipY + by) * 0.5 + 3.5;
+        f.rodGfx.lineStyle(1.15, 0xf8fafc, 0.85);
         f.rodGfx.beginPath();
         f.rodGfx.moveTo(tipX, tipY);
         f.rodGfx.lineTo(lineMidX, lineMidY);
@@ -4571,6 +4501,7 @@ export class OverworldScene extends Phaser.Scene {
         if (spotOptions.length > 0) {
           const pick = spotOptions[Math.floor(Math.random() * spotOptions.length)];
           f.isShifting = true;
+          this.setNpcFacing(f.entry, pick.stepDir);
           this.moveNpcOneTile(f.entry, pick.nx, pick.ny, pick.stepDir, 300);
           this.time.delayedCall(340, () => {
             f.waterDir = pick.waterDir;

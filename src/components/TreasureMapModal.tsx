@@ -82,31 +82,23 @@ export const TreasureMapModal: React.FC<TreasureMapModalProps> = ({
           </button>
         </div>
 
-        {/* Scrollable Crinkled Antique Parchment Map Body */}
+        {/* Scrollable Real-Terrain Explorer Map Body */}
         <div className="p-3.5 sm:p-4 space-y-3 overflow-y-auto">
-          <div className="relative rounded-xl overflow-hidden border border-amber-900/70 shadow-[0_12px_32px_rgba(0,0,0,0.7)] aspect-[16/11] max-h-[50vh] mx-auto w-full bg-[#e6cea0]">
-            {/* Realistic crinkled, torn-edge folded antique parchment background */}
-            <img
-              src="/sprites/treasure-parchment.jpg?v=hd1"
-              alt="Crinkled antique treasure parchment"
-              className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
-            />
-            {/* Inked Region & Sector Banner so players immediately know where to look */}
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 px-3 py-0.5 rounded-full bg-[#3b2610]/85 border border-amber-300/50 text-[10px] font-bold tracking-wide text-amber-100 whitespace-nowrap shadow">
+          <div className="relative rounded-xl overflow-hidden border-2 border-amber-700/80 shadow-[0_12px_32px_rgba(0,0,0,0.78)] mx-auto w-full bg-[#1f160f]">
+            {/* Region & Sector Banner so players immediately know where to look */}
+            <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-full bg-slate-950/85 border border-amber-400/55 text-[11px] font-bold tracking-wide text-amber-100 whitespace-nowrap shadow-lg">
               {gameMap.name} · {sectorLabel}
             </div>
-            {/* Hand-painted organic watercolor/ink cartography blended into the parchment */}
-            <div className="absolute inset-[10%] sm:inset-[9%] flex items-center justify-center">
-              <ParchmentMapCanvas
-                mapId={spot.mapId}
-                targetX={spot.x}
-                targetY={spot.y}
-                waxColor="#b91c1c"
-                regionStamp={gameMap.name}
-                viewW={17}
-                viewH={13}
-              />
-            </div>
+            {/* Authentic overhead snapshot of the real hand-painted overworld terrain with X marks the spot */}
+            <ParchmentMapCanvas
+              mapId={spot.mapId}
+              targetX={spot.x}
+              targetY={spot.y}
+              waxColor="#dc2626"
+              regionStamp={gameMap.name}
+              viewW={22}
+              viewH={15}
+            />
           </div>
 
           <div className="px-3.5 py-2.5 rounded-lg bg-amber-950/55 border border-amber-700/45 space-y-1">

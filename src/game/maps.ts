@@ -3134,10 +3134,10 @@ function buildMillbrookTown(): GameMapDef {
       },
       {
         id: 'millbrook_angler',
-        name: 'Riverfolk Mae',
+        name: 'Riverfolk Clem',
         role: 'villager',
-        spriteRow: 2,
-        spriteId: 7,
+        spriteRow: 5,
+        spriteId: 9,
         x: 34,
         y: 19,
         facing: 'down',
