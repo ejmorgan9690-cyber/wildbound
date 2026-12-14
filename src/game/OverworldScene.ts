@@ -5688,8 +5688,13 @@ export class OverworldScene extends Phaser.Scene {
     const img = this.add
       .image(bx * TILE_SIZE, by * TILE_SIZE, texKey)
       .setOrigin(0.5, 0.9)
-      .setScale(texKey === 'prop_blossom' ? scale : scale * 0.68)
       .setDepth(100 + Math.floor(by - 0.15) * 10 + 1);
+    if (texKey === 'prop_blossom') {
+      // Scale pink Blossom Peach trees up to match the full lush 2.5D stature of the other mature fruit trees!
+      img.setScale(scale * 1.38);
+    } else {
+      img.setScale(scale * 0.68);
+    }
     if (tint !== undefined) img.setTint(tint);
     this.track(img);
 
