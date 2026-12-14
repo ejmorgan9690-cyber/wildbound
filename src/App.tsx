@@ -35,6 +35,11 @@ import { GameMenuModal } from './components/GameMenuModal';
 import { MobileControls } from './components/MobileControls';
 import { MoveLearnModal } from './components/MoveLearnModal';
 import { QuestLogModal } from './components/QuestLogModal';
+import {
+  SkillUnlockAchievementModal,
+  SkillsPanelModal,
+  type UnlockableSkillId,
+} from './components/SkillsPanelModal';
 import { RankUpBanner } from './components/RankUpBanner';
 import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
 import { TitleScreen } from './components/TitleScreen';
@@ -112,7 +117,7 @@ import {
 } from './shared/treasureMaps';
 import type { MapId, OwnedTreasureMap, PlayerAppearance, PlayerProgress } from './shared/types';
 
-type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'bait_shop' | 'orchard_shop' | 'mushroom_shop' | 'waystone' | 'worldmap' | 'quests';
+type ActiveModal = 'none' | 'menu' | 'starter' | 'party' | 'vault' | 'codex' | 'bag' | 'shop' | 'bait_shop' | 'orchard_shop' | 'mushroom_shop' | 'waystone' | 'worldmap' | 'quests' | 'skills';
 
 interface DialogueState {
   speaker: string;
@@ -237,7 +242,43 @@ export function App() {
       // Ignore storage errors
     }
   }, [started]);
+
+  // One-time test reset for Harvesting unlock so user can test the new Skill Unlocked Achievement live!
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('wildbound_reset_harvest_test_v1')) return;
+      window.localStorage.setItem('wildbound_reset_harvest_test_v1', 'done');
+      for (const slot of [1, 2, 3] as SaveSlotId[]) {
+        const saved = loadSaveSlot(slot);
+        if (!saved) continue;
+        saveProgressToSlot(slot, {
+          ...saved,
+          hasHarvestingSkill: false,
+          harvestingLevel: 1,
+          harvestingXp: 0,
+          harvestedFruitsCount: 0,
+          activeQuests: (saved.activeQuests ?? []).filter((id) => id !== 'side_orchard_harvest'),
+          completedQuests: (saved.completedQuests ?? []).filter((id) => id !== 'side_orchard_harvest'),
+        });
+      }
+      setSaveSlots(loadAllSaveSlots());
+      const resetCurr: PlayerProgress = {
+        ...progressRef.current,
+        hasHarvestingSkill: false,
+        harvestingLevel: 1,
+        harvestingXp: 0,
+        harvestedFruitsCount: 0,
+        activeQuests: progressRef.current.activeQuests.filter((id) => id !== 'side_orchard_harvest'),
+        completedQuests: progressRef.current.completedQuests.filter((id) => id !== 'side_orchard_harvest'),
+      };
+      progressRef.current = resetCurr;
+      setProgress(resetCurr);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [started]);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
+  const [unlockedSkillBanner, setUnlockedSkillBanner] = useState<UnlockableSkillId | null>(null);
   const [battle, setBattle] = useState<BattleConfig | null>(null);
   const [activeCutscene, setActiveCutscene] = useState<{ scene: StoryCutscene; onDone?: () => void } | null>(null);
   const [evolutionQueue, setEvolutionQueue] = useState<
@@ -551,6 +592,7 @@ export function App() {
       timeOfDayOverride: timeOfDayMode,
       paused:
         activeModal !== 'none' ||
+        unlockedSkillBanner !== null ||
         activeFishingMapId !== null ||
         activeClueId !== null ||
         activeTreasureMap !== null ||
@@ -574,7 +616,7 @@ export function App() {
         evolutionQueue.length === 0 &&
         postEvoMoveQueue.length === 0,
     });
-  }, [progress, timeOfDayMode, activeModal, activeFishingMapId, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
+  }, [progress, timeOfDayMode, activeModal, unlockedSkillBanner, activeFishingMapId, activeClueId, activeTreasureMap, activeTrade, chestReward, dialogue, battle, activeCutscene, evolutionQueue.length, postEvoMoveQueue.length]);
 
   // Mount Phaser 3 Overworld when started
   useEffect(() => {
@@ -1464,7 +1506,13 @@ export function App() {
             lines: formatRankDialogue(quest.offerDialogue, curr),
             index: 0,
             onComplete: () => {
-              sfx.confirm();
+              const unlockingHarvest =
+                quest.id === 'side_orchard_harvest' && !progressRef.current.hasHarvestingSkill;
+              if (unlockingHarvest) {
+                sfx.levelUp();
+              } else {
+                sfx.confirm();
+              }
               setProgress((prev) => ({
                 ...prev,
                 activeQuests: prev.activeQuests.includes(quest.id)
@@ -1476,11 +1524,11 @@ export function App() {
                 hasHarvestingSkill:
                   quest.id === 'side_orchard_harvest' ? true : prev.hasHarvestingSkill,
               }));
-              showToast(
-                quest.id === 'side_orchard_harvest'
-                  ? `🍎 Harvesting Skill Unlocked! Quest Accepted: ${quest.title}!`
-                  : `Quest Accepted: ${quest.title}!`,
-              );
+              if (unlockingHarvest) {
+                setUnlockedSkillBanner('harvesting');
+              } else {
+                showToast(`Quest Accepted: ${quest.title}!`);
+              }
               if (initialClueId) {
                 setActiveClueId(initialClueId);
               }
@@ -1494,7 +1542,18 @@ export function App() {
             lines: quest.completeDialogue,
             index: 0,
             onComplete: () => {
-              sfx.captureSuccess();
+              const hadRodBefore = hasAnyFishingRod(progressRef.current.inventory);
+              const hadPickBefore = progressRef.current.inventory.some(
+                (s) => s.itemId === 'iron_pickaxe' && s.quantity > 0,
+              );
+              const grantsRod = Boolean(quest.rewardItems?.some((r) => r.itemId === 'reed_rod'));
+              const grantsPick = Boolean(quest.rewardItems?.some((r) => r.itemId === 'iron_pickaxe'));
+              if ((grantsRod && !hadRodBefore) || (grantsPick && !hadPickBefore)) {
+                sfx.levelUp();
+                setUnlockedSkillBanner(grantsRod && !hadRodBefore ? 'fishing' : 'mining');
+              } else {
+                sfx.captureSuccess();
+              }
               setProgress((prev) => {
                 if (prev.completedQuests.includes(quest.id)) return prev;
                 let nextInv = [...prev.inventory];
@@ -2738,6 +2797,24 @@ export function App() {
           <button
             type="button"
             disabled={battle !== null}
+            onClick={() => { sfx.blip(); setActiveModal('skills'); }}
+            title="Solara Skills Board"
+            aria-label="Solara Skills Board"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-emerald-500/45 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+            <span className="hidden md:inline">Skills</span>
+            <span className="font-mono-num text-[11px] text-emerald-300">
+              {(progress.hasHarvestingSkill ? progress.harvestingLevel ?? 1 : 0) +
+                (progress.inventory.some((s) => s.itemId === 'iron_pickaxe' && s.quantity > 0)
+                  ? progress.miningLevel ?? 1
+                  : 0) +
+                (hasAnyFishingRod(progress.inventory) ? progress.fishingLevel ?? 1 : 0)}
+            </span>
+          </button>
+          <button
+            type="button"
+            disabled={battle !== null}
             onClick={() => { sfx.blip(); setActiveModal('quests'); }}
             title="Wildbound Chronicle & Quests"
             aria-label="Wildbound Chronicle & Quests"
@@ -3185,6 +3262,16 @@ export function App() {
         unlockedWaystones={progress.unlockedWaystones ?? []}
         starterChosen={progress.starterChosen}
         onTravel={handleWorldMapTravel}
+      />
+      <SkillsPanelModal
+        open={activeModal === 'skills'}
+        onClose={() => setActiveModal('none')}
+        progress={progress}
+      />
+      <SkillUnlockAchievementModal
+        skillId={unlockedSkillBanner}
+        progress={progress}
+        onClose={() => setUnlockedSkillBanner(null)}
       />
       <QuestLogModal
         open={activeModal === 'quests'}
