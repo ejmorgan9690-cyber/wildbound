@@ -18,6 +18,7 @@ import {
   traceOrganicWaterLoops,
   type PaintedTerrainPack,
 } from './organicTerrain';
+import { WorldChunkStreamer } from './chunkStreamer';
 import { sfx } from './sound';
 import { SPECIES, SPECIES_LIST } from '../shared/species';
 import { BACK_SPRITES, RIGHT_FACING_SPRITES } from '../shared/spriteFacing';
@@ -75,6 +76,9 @@ export interface OverworldBridgeState {
 export class OverworldScene extends Phaser.Scene {
   private mapDef!: GameMapDef;
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
+  private chunkStreamer?: WorldChunkStreamer;
+  private currentRegionZoneId = '';
+  private regionBannerContainer?: Phaser.GameObjects.Container;
   private animTiles: Array<{ img: Phaser.GameObjects.Image; frameA: number; frameB: number }> = [];
   private waterOverlays: Array<{ sprite: Phaser.GameObjects.TileSprite; speedX: number; phase: number }> = [];
   private sunsetOverlay?: Phaser.GameObjects.Rectangle;
@@ -1851,8 +1855,89 @@ export class OverworldScene extends Phaser.Scene {
     this.followerSprite.setFlipX(this.followerFacingRight !== naturallyFacesRight);
   }
 
+  /**
+   * Detects seamless open-world sub-region crossings (e.g. Sunmeadow Village <-> Sunmeadow Farmlands)
+   * and displays a sleek gilded RPG Region Banner + updates the HUD zone title with zero loading screen!
+   */
+  private updateActiveRegionZone(tx: number, ty: number, announce: boolean) {
+    const zones = this.mapDef?.regionZones;
+    if (!zones || zones.length === 0) return;
+    const hit = zones.find((z) => tx >= z.minX && tx <= z.maxX && ty >= z.minY && ty <= z.maxY);
+    if (!hit || hit.id === this.currentRegionZoneId) return;
+    this.currentRegionZoneId = hit.id;
+    if (!announce) return;
+
+    gameBus.emit('map:changed', {
+      mapId: this.mapDef.id,
+      name: hit.name,
+      subtitle: hit.subtitle,
+    });
+
+    this.regionBannerContainer?.destroy();
+    const cam = this.cameras.main;
+    const cx = cam.width * 0.5;
+    const topY = 58;
+    const bg = this.add.graphics();
+    bg.fillStyle(0x140e08, 0.86);
+    bg.fillRoundedRect(-145, -24, 290, 48, 12);
+    bg.lineStyle(1.6, 0xfbbf24, 0.85);
+    bg.strokeRoundedRect(-145, -24, 290, 48, 12);
+
+    const titleTxt = this.add
+      .text(0, -6, `✦ ${hit.name.toUpperCase()} ✦`, {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#fef08a',
+        resolution: CRISP_TEXT_RES,
+      })
+      .setOrigin(0.5);
+    const subTxt = this.add
+      .text(0, 11, hit.subtitle, {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '9.5px',
+        color: '#e2e8f0',
+        resolution: CRISP_TEXT_RES,
+      })
+      .setOrigin(0.5);
+
+    const banner = this.add
+      .container(cx, topY - 12, [bg, titleTxt, subTxt])
+      .setScrollFactor(0)
+      .setDepth(920)
+      .setAlpha(0);
+    this.regionBannerContainer = banner;
+
+    this.tweens.add({
+      targets: banner,
+      y: topY,
+      alpha: 1,
+      duration: 320,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        this.time.delayedCall(2100, () => {
+          if (!banner.active) return;
+          this.tweens.add({
+            targets: banner,
+            y: topY - 10,
+            alpha: 0,
+            duration: 420,
+            ease: 'Quad.easeIn',
+            onComplete: () => {
+              if (banner.active) banner.destroy();
+              if (this.regionBannerContainer === banner) this.regionBannerContainer = undefined;
+            },
+          });
+        });
+      },
+    });
+  }
+
   private clearMap() {
     this.clearWalkPath();
+    this.chunkStreamer?.destroy();
+    this.chunkStreamer = undefined;
+    this.currentRegionZoneId = '';
     this.worldObjects.forEach((o) => o.destroy());
     this.worldObjects = [];
     this.animTiles = [];
@@ -1981,43 +2066,49 @@ export class OverworldScene extends Phaser.Scene {
       else if (facing === 'left') this.followerFacingRight = false;
       this.isMoving = false;
 
-      // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
+      // 1. Base Ground Layer (Chunked 24x24 Streamer for Large Seamless Worlds; Single 2x Canvas for Smaller Zones)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v25_${mapId}`;
-        if (!this.textures.exists(texKey)) {
-          const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
-            if (!this.textures.exists(k)) return undefined;
-            const img = this.textures.get(k).getSourceImage();
-            return img instanceof HTMLImageElement || img instanceof HTMLCanvasElement ? img : undefined;
-          };
-          const pack: PaintedTerrainPack = {
-            meadowGrass: getSrc('tex_meadow_grass'),
-            dirtTrail: getSrc('tex_dirt_trail'),
-            cobble: getSrc('tex_cobble'),
-            water: getSrc('tex_water'),
-            forestMoss: getSrc('tex_forest_moss'),
-            tallGrassProp: getSrc('prop_tall_grass'),
-            boulderProp: getSrc('prop_boulder'),
-            canyonRockProp: getSrc('prop_canyon_rock'),
-            flowerBushProp: getSrc('prop_flower_bush'),
-            signpostProp: getSrc('prop_signpost'),
-            fenceProp: getSrc('prop_fence'),
-            cliffLedgeTex: getSrc('tex_cliff_ledge'),
-            stoneStairsTex: getSrc('tex_stone_stairs'),
-            flagstonePath: getSrc('tex_flagstone_path'),
-            troddenEarth: getSrc('tex_trodden_earth'),
-          };
-          const groundCanvas = renderOrganicGroundCanvas(this.mapDef, pack);
-          this.textures.addCanvas(texKey, groundCanvas);
+        const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
+          if (!this.textures.exists(k)) return undefined;
+          const img = this.textures.get(k).getSourceImage();
+          return img instanceof HTMLImageElement || img instanceof HTMLCanvasElement ? img : undefined;
+        };
+        const pack: PaintedTerrainPack = {
+          meadowGrass: getSrc('tex_meadow_grass'),
+          dirtTrail: getSrc('tex_dirt_trail'),
+          cobble: getSrc('tex_cobble'),
+          water: getSrc('tex_water'),
+          forestMoss: getSrc('tex_forest_moss'),
+          tallGrassProp: getSrc('prop_tall_grass'),
+          boulderProp: getSrc('prop_boulder'),
+          canyonRockProp: getSrc('prop_canyon_rock'),
+          flowerBushProp: getSrc('prop_flower_bush'),
+          signpostProp: getSrc('prop_signpost'),
+          fenceProp: getSrc('prop_fence'),
+          cliffLedgeTex: getSrc('tex_cliff_ledge'),
+          stoneStairsTex: getSrc('tex_stone_stairs'),
+          flagstonePath: getSrc('tex_flagstone_path'),
+          troddenEarth: getSrc('tex_trodden_earth'),
+        };
+
+        const useChunkedWorld = this.mapDef.width > 44 || this.mapDef.height > 44;
+        if (useChunkedWorld) {
+          this.chunkStreamer = new WorldChunkStreamer(this, this.mapDef, pack, 'organic_chunk_v1');
+        } else {
+          const texKey = `organic_ground_v26_${mapId}`;
+          if (!this.textures.exists(texKey)) {
+            const groundCanvas = renderOrganicGroundCanvas(this.mapDef, pack);
+            this.textures.addCanvas(texKey, groundCanvas);
+          }
+          this.track(
+            this.add
+              .image(0, 0, texKey)
+              .setOrigin(0, 0)
+              .setDisplaySize(this.mapDef.width * TILE_SIZE, this.mapDef.height * TILE_SIZE)
+              .setDepth(1),
+          );
         }
-        this.track(
-          this.add
-            .image(0, 0, texKey)
-            .setOrigin(0, 0)
-            .setDisplaySize(this.mapDef.width * TILE_SIZE, this.mapDef.height * TILE_SIZE)
-            .setDepth(1),
-        );
 
         // Calm, gently swaying animated water clipped strictly to the smooth curved pond contour!
         if (this.textures.exists('tex_water')) {
@@ -2469,11 +2560,23 @@ export class OverworldScene extends Phaser.Scene {
 
       // 8. Responsive HD-2D Camera Layout (fills full widescreen on PC with zero void, stays crisp on mobile)
       this.updateCameraLayout();
+      if (this.chunkStreamer) {
+        this.cameras.main.centerOn(ppx, ppy);
+        this.chunkStreamer.updateAroundCamera(this.cameras.main, true);
+      }
+      this.updateActiveRegionZone(this.playerTileX, this.playerTileY, false);
 
+      const initialZone = this.mapDef.regionZones?.find(
+        (z) =>
+          this.playerTileX >= z.minX &&
+          this.playerTileX <= z.maxX &&
+          this.playerTileY >= z.minY &&
+          this.playerTileY <= z.maxY,
+      );
       gameBus.emit('map:changed', {
         mapId: this.mapDef.id,
-        name: this.mapDef.name,
-        subtitle: this.mapDef.subtitle,
+        name: initialZone?.name ?? this.mapDef.name,
+        subtitle: initialZone?.subtitle ?? this.mapDef.subtitle,
       });
       gameBus.emit('player:moved', {
         mapId: this.mapDef.id,
@@ -2719,7 +2822,7 @@ export class OverworldScene extends Phaser.Scene {
       }
 
       // Kael's Family Cottage (south lane: mossy green-shingle stone 3/4 front-left cottage, doors at x=13..14, y=24!)
-      this.track(this.add.ellipse(14.7 * TILE_SIZE, 25.05 * TILE_SIZE, 176, 48, 0x091c10, 0.36).setDepth(6));
+      this.track(this.add.ellipse(14.7 * TILE_SIZE, 25.05 * TILE_SIZE, 162, 42, 0x091c10, 0.22).setDepth(6));
       const kaelKey = this.textures.exists('prop_house_mossstone_left') ? 'prop_house_mossstone_left' : 'prop_cottage';
       const kaelImg = this.track(
         this.add
@@ -2734,20 +2837,24 @@ export class OverworldScene extends Phaser.Scene {
         this.doorMarkerOverrides.set('14,24', doorPt);
       }
 
-      // Curated Sunmeadow Village fruit trees (mix of Sunapple & Blossom Peach!) + 1 shaded wild mushroom spot
+      // Curated Sunmeadow Village & Farmlands fruit trees (mix of Sunapple & Blossom Peach!) + shaded wild mushroom spots
       const villageTrees: Array<[number, number, FruitTreeKind]> = [
         [3.2, 8.8, 'sunapple'],
         [15.8, 4.4, 'peach'],
         [23.4, 7.6, 'sunapple'],
         [32.6, 8.0, 'peach'],
         [24.2, 23.6, 'sunapple'],
+        [37.2, 13.8, 'peach'],
+        [44.5, 13.4, 'sunapple'],
+        [32.5, 31.8, 'sunapple'],
+        [15.2, 32.0, 'peach'],
       ];
       for (const [bx, by, kind] of villageTrees) {
         this.placeSolidFruitTree(bx, by, 0.84, kind);
       }
       this.placeWildMushroomSpot('village_mush_ne', 32.8, 3.6, 'common');
 
-      // Living Town Structures in Sunmeadow Village (Fountain Courtyard, Chicken Coop, Carpenter Workshop & Pecking Hens!)
+      // Living Town & Farmlands Structures in Seamless Sunmeadow Valley!
       // 1. Carved Stone Water Fountain Courtyard with realistic flowing water streams, ripples & splashes
       if (this.textures.exists('prop_fountain_25d')) {
         const fx = 13.0 * TILE_SIZE;
@@ -2762,15 +2869,56 @@ export class OverworldScene extends Phaser.Scene {
       this.placeSolidBench(15.65, 5.75, 0.62, 'west');
       this.placeSolidBench(13.0, 7.75, 0.62, 'north');
 
-      // 2. Cozy Village Chicken Coop & animated pecking farm hens in the sunny east green
+      // 2. SUNMEADOW FARMLANDS (South) — Barn & Horse Stable + Grazing Horses in fenced pasture!
+      if (this.textures.exists('prop_stable_25d')) {
+        this.track(this.add.ellipse(10.5 * TILE_SIZE, 34.8 * TILE_SIZE, 190, 48, 0x091c10, 0.34).setDepth(6));
+        this.placeSolidLandmarkProp('prop_stable_25d', 10.5, 35.0, 0.72, [
+          [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2],
+          [-2, -1], [-1, -1], [0, -1], [1, -1], [2, -1],
+          [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0],
+        ]);
+      }
+      if (this.textures.exists('prop_horse_25d')) {
+        const horses: Array<[number, number, boolean, number]> = [
+          [8.6, 39.4, false, 0],
+          [13.0, 40.8, true, 900],
+        ];
+        for (const [hx, hy, flip, delay] of horses) {
+          const wx = hx * TILE_SIZE;
+          const wy = hy * TILE_SIZE;
+          this.track(this.add.ellipse(wx, wy + 3, 44, 14, 0x091c10, 0.30).setDepth(7));
+          const horse = this.track(
+            this.add
+              .image(wx, wy, 'prop_horse_25d')
+              .setOrigin(0.5, 0.92)
+              .setScale(0.68)
+              .setFlipX(flip)
+              .setDepth(100 + Math.floor(hy) * 10 + 3),
+          );
+          this.blockedPropTiles.add(`${Math.floor(hx)},${Math.floor(hy)}`);
+          this.tweens.add({
+            targets: horse,
+            y: wy - 2.2,
+            duration: 1400,
+            delay,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      }
+
+      // 3. SUNMEADOW FARMLANDS — Cozy Chicken Coop & 4 animated pecking hens on dry sunny farmyard grass!
       if (this.textures.exists('prop_chicken_coop_25d')) {
-        this.track(this.add.ellipse(23.8 * TILE_SIZE, 15.1 * TILE_SIZE, 92, 28, 0x091c10, 0.30).setDepth(6));
-        this.placeSolidLandmarkProp('prop_chicken_coop_25d', 23.8, 15.2, 0.64, [[-1, 0], [0, 0]]);
+        this.track(this.add.ellipse(26.0 * TILE_SIZE, 33.4 * TILE_SIZE, 96, 28, 0x091c10, 0.30).setDepth(6));
+        this.placeSolidLandmarkProp('prop_chicken_coop_25d', 26.0, 33.5, 0.66, [[-1, 0], [0, 0]]);
       }
       if (this.textures.exists('prop_chicken_25d')) {
         const hens: Array<[number, number, boolean, number]> = [
-          [24.3, 15.9, false, 0],
-          [25.2, 16.7, true, 520],
+          [24.6, 34.4, false, 0],
+          [25.9, 34.9, true, 420],
+          [27.2, 34.4, false, 810],
+          [26.6, 35.3, true, 1180],
         ];
         for (const [cx, cy, flip, delay] of hens) {
           const wx = cx * TILE_SIZE;
@@ -2798,10 +2946,10 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // 3. Carpenter Rowan's Open-Air Woodworking Shed on the south village green (open front facing toward the lane, with worn dirt work yard!)
+      // 4. SUNMEADOW FARMLANDS — Carpenter Rowan's Open-Air Woodworking Workshop & Timber Yard!
       if (this.textures.exists('prop_carpenter_shed_25d')) {
-        this.track(this.add.ellipse(21.4 * TILE_SIZE, 24.2 * TILE_SIZE, 148, 40, 0x091c10, 0.34).setDepth(6));
-        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 21.4, 24.3, 0.66, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]], undefined, false);
+        this.track(this.add.ellipse(37.5 * TILE_SIZE, 35.4 * TILE_SIZE, 152, 42, 0x091c10, 0.34).setDepth(6));
+        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 37.5, 35.5, 0.68, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]], undefined, false);
       }
 
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
@@ -2907,21 +3055,21 @@ export class OverworldScene extends Phaser.Scene {
         this.blockedPropTiles.add('10,9');
       }
 
-      // Medieval Stone Wishing Well in South Meadow Garden (tile (24, 20) — clear of carpenter shed & inspectable!)
+      // Medieval Stone Wishing Well in Sunmeadow Farmlands (tile (24, 36) — right beside the Chicken Coop & Crop Plots!)
       if (this.textures.exists('prop_stone_well')) {
         this.track(
           this.add
-            .ellipse(24.2 * TILE_SIZE, 20.68 * TILE_SIZE, 40, 14, 0x0f172a, 0.34)
-            .setDepth(100 + 20 * 10),
+            .ellipse(24.5 * TILE_SIZE, 36.8 * TILE_SIZE, 40, 14, 0x0f172a, 0.34)
+            .setDepth(100 + 36 * 10),
         );
         this.track(
           this.add
-            .image(24.2 * TILE_SIZE, 20.68 * TILE_SIZE, 'prop_stone_well')
+            .image(24.5 * TILE_SIZE, 36.8 * TILE_SIZE, 'prop_stone_well')
             .setOrigin(0.5, 0.88)
             .setDisplaySize(46, 62)
-            .setDepth(100 + 20 * 10 + 3),
+            .setDepth(100 + 36 * 10 + 3),
         );
-        this.blockedPropTiles.add('24,20');
+        this.blockedPropTiles.add('24,36');
       }
 
       // Cozy drifting chimney smoke wisps rising directly out of the TOP flue mouth of each stone chimney!
@@ -7848,6 +7996,7 @@ export class OverworldScene extends Phaser.Scene {
 
     this.updateStoryGuideArrow(time);
     this.updateAnimatedFountains(time);
+    this.chunkStreamer?.updateAroundCamera(this.cameras.main);
 
     if (
       this.bridgeState.paused ||
@@ -8352,6 +8501,7 @@ export class OverworldScene extends Phaser.Scene {
       tileY: y,
       facing: this.facing,
     });
+    this.updateActiveRegionZone(x, y, true);
     this.checkWaystoneProximity();
     this.updateProximityHints();
 

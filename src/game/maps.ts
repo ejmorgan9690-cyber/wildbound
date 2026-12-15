@@ -190,6 +190,18 @@ export interface MapMythicBoss {
   introLine: string;
 }
 
+export interface WorldRegionZone {
+  id: string;
+  name: string;
+  subtitle: string;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  encounters?: EncounterEntry[];
+  battleBg?: BattleBgType;
+}
+
 export interface GameMapDef {
   id: MapId;
   name: string;
@@ -210,6 +222,10 @@ export interface GameMapDef {
   clueSpots?: MapClueSpot[];
   encounters: EncounterEntry[];
   waterEncounters?: WaterEncounterEntry[];
+  /** Seamless open-world sub-regions for live region banners & per-region wild encounters */
+  regionZones?: WorldRegionZone[];
+  /** Tilled farm crop plots rendered directly into the organic terrain */
+  farmPlots?: Array<{ x: number; y: number; w: number; h: number }>;
 }
 
 function makeGrid(w: number, h: number, fill: number): number[][] {
@@ -324,20 +340,52 @@ function buildCliffRidge(
 }
 
 function buildSunmeadowVillage(): GameMapDef {
-  const w = 36, h = 30;
+  const w = 56, h = 54;
   const g = makeGrid(w, h, TILES.GRASS);
 
-  // Lush tree borders
-  fillRect(g, 0, 0, w, 2, TILES.TREE);
-  fillRect(g, 0, h - 2, w, 2, TILES.TREE);
-  fillRect(g, 0, 0, 2, h, TILES.TREE);
-  fillRect(g, w - 2, 0, 2, h, TILES.TREE);
+  // Organic irregular valley treelines (NO boxy GameBoy square tree walls!)
+  for (let x = 0; x < w; x++) {
+    g[0][x] = TILES.TREE;
+    g[h - 1][x] = TILES.TREE;
+    // Irregular natural northern forest edge (1..3 tiles deep, clear around Fountain Courtyard x=9..17)
+    if (x < 3 || (x > 22 && x < 26) || x > 33) {
+      g[1][x] = TILES.TREE;
+      if ((x * 7) % 3 === 0 && x > 34) g[2][x] = TILES.TREE;
+    } else if (x < 9 || x > 16) {
+      g[1][x] = TILES.TREE;
+    }
+    // Irregular rolling southern forest edge beyond the Farmlands
+    if (x < 6 || x > 44 || (x * 5) % 4 === 0) {
+      g[h - 2][x] = TILES.TREE;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    g[y][0] = TILES.TREE;
+    g[y][w - 1] = TILES.TREE;
+    if (y < 9 || y > 13) {
+      g[y][1] = TILES.TREE;
+      if ((y * 3) % 5 === 0 && y > 26 && y < 48) g[y][2] = TILES.TREE;
+    }
+    if (y < 9 || y > 13) {
+      g[y][w - 2] = TILES.TREE;
+      if ((y * 7) % 4 === 0 && y > 15 && y < 48) g[y][w - 3] = TILES.TREE;
+    }
+  }
+  // Natural scattered woodland groves framing the rolling eastern meadows & farmlands (organic clusters, not walls!)
+  for (const [gx, gy] of [
+    [38, 4], [39, 4], [40, 5], [44, 5], [45, 5], [46, 6], [50, 4], [51, 5],
+    [49, 16], [50, 17], [51, 16], [48, 25], [49, 26], [50, 25],
+    [46, 36], [47, 37], [48, 36], [45, 44], [46, 45],
+    [3, 30], [4, 31], [3, 41], [4, 42],
+  ]) {
+    if (g[gy]?.[gx] !== undefined) g[gy][gx] = TILES.TREE;
+  }
 
-  // West exit road to Blossom Orchard (x=0..2, y=10..12) & East exit road to Route 1: Dewdrop Trail (x=33..35, y=10..12)
+  // West exit road to West Meadow Lane (x=0..2, y=10..12) & East country road to Route 1: Dewdrop Trail (x=33..55, y=10..12)
   fillRect(g, 0, 10, 3, 3, TILES.DIRT);
-  fillRect(g, 33, 10, 3, 3, TILES.DIRT);
+  fillRect(g, 33, 10, 23, 3, TILES.DIRT);
 
-  // Main East-West Cobblestone Boulevard running cleanly across the entire village + circular Waystone Plaza + Fountain Courtyard!
+  // Main East-West Cobblestone Boulevard across Sunmeadow Village + circular Waystone Plaza + Fountain Courtyard!
   fillRect(g, 3, 10, 30, 3, TILES.COBBLE);
   carveOrganicBlob(g, 12.5, 11.2, 3.8, 3.2, TILES.COBBLE, 7.1); // Circular cobblestone Waystone square
   fillRect(g, 11, 3, 4, 7, TILES.COBBLE); // Walkway north to Fountain Courtyard
@@ -349,7 +397,7 @@ function buildSunmeadowVillage(): GameMapDef {
   g[9][28] = TILES.DIRT; g[8][28] = TILES.DIRT; // -> Keeper Orin's angled front door (x=28, y=7)
   fillRect(g, 18, 13, 2, 2, TILES.DIRT); // -> Wooden pond bridge north approach
   fillRect(g, 19, 19, 1, 7, TILES.DIRT); // -> South bridge garden footpath
-  fillRect(g, 6, 19, 23, 1, TILES.DIRT); // -> Winding mid-village garden footpath from Outfitter to Talia's Bakery
+  fillRect(g, 6, 19, 23, 1, TILES.DIRT); // -> Mid-village garden footpath from Outfitter to Talia's Bakery
   g[18][6] = TILES.DIRT;                 // -> Outfitter Shop front doorstep spur (x=6, y=17)
   g[18][12] = TILES.DIRT; g[18][13] = TILES.DIRT; // -> Your Home Cottage front doorstep spur (x=12..13, y=17)
   g[18][28] = TILES.DIRT; g[18][29] = TILES.DIRT; // -> Baker Talia's Hearth Bakery front porch spur (x=28..29, y=17)
@@ -362,6 +410,8 @@ function buildSunmeadowVillage(): GameMapDef {
   g[16][4] = TILES.FLOWERS; g[16][6] = TILES.FLOWERS; g[15][8] = TILES.FLOWERS;
   g[22][21] = TILES.FLOWERS; g[23][22] = TILES.FLOWERS; g[22][23] = TILES.FLOWERS; g[23][24] = TILES.FLOWERS;
   g[13][25] = TILES.FLOWERS; g[13][31] = TILES.FLOWERS;
+  g[15][37] = TILES.FLOWERS; g[16][38] = TILES.FLOWERS; g[22][36] = TILES.FLOWERS;
+  g[32][18] = TILES.FLOWERS; g[33][20] = TILES.FLOWERS; g[41][33] = TILES.FLOWERS;
 
   // Wildbound Guildhall (Northwest building: blue roof!)
   fillRect(g, 4, 4, 6, 2, TILES.ROOF_BLUE);
@@ -412,7 +462,6 @@ function buildSunmeadowVillage(): GameMapDef {
 
   // Village Brook & Natural Organic Pond (Center-South) with unified timber bridge!
   fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
-  // Sculpt natural organic pond banks instead of a flat rectangle
   g[15][16] = TILES.GRASS;
   g[15][22] = TILES.FLOWERS;
   g[18][16] = TILES.FLOWERS;
@@ -421,29 +470,80 @@ function buildSunmeadowVillage(): GameMapDef {
   g[17][23] = TILES.WATER_A;
   fillRect(g, 18, 15, 2, 4, TILES.BRIDGE);
 
-  // Decorative fences & signs
+  // =========================================================================
+  // SEAMLESS SUNMEADOW FARMLANDS (South of Village: y=27..52, zero loading screen!)
+  // =========================================================================
+  // Horse Pasture Wooden Paddock Fences (x=5..16, y=36..43, wide open east entrance gate at x=16, y=38..39!)
+  fillRect(g, 5, 36, 12, 1, TILES.FENCE);
+  fillRect(g, 5, 43, 12, 1, TILES.FENCE);
+  fillRect(g, 5, 36, 1, 8, TILES.FENCE);
+  fillRect(g, 16, 36, 1, 2, TILES.FENCE);
+  fillRect(g, 16, 40, 1, 4, TILES.FENCE);
+  // South Farm Irrigation Pond (x=35..41, y=42..46)
+  carveOrganicBlob(g, 38.0, 44.0, 3.4, 2.2, TILES.WATER_A, 19.3);
+
+  // Decorative village fences & signs
   fillRect(g, 3, 13, 3, 1, TILES.FENCE);
   fillRect(g, 16, 13, 2, 1, TILES.FENCE);
   fillRect(g, 20, 13, 3, 1, TILES.FENCE);
   g[8][9] = TILES.SIGN;
   g[8][16] = TILES.SIGN;
   g[25][10] = TILES.SIGN;
+  g[30][20] = TILES.SIGN; // Sunmeadow Farmlands welcome signpost!
 
   // Waystone monument in village square
   g[11][12] = TILES.WAYSTONE;
 
-  // Starter-friendly practice grass meadow in southeast village outskirts
-  fillRect(g, 26, 21, 6, 3, TILES.TALL_GRASS_A);
+  // Starter-friendly wild meadow tall grass patches (East Sunmeadow Outskirts & South Farmland Pastures!)
+  fillRect(g, 38, 16, 7, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 41, 24, 6, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 6, 46, 9, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 34, 48, 8, 3, TILES.TALL_GRASS_A);
 
   return {
     id: 'sunmeadow_village',
-    name: 'Sunmeadow Village',
-    subtitle: 'Breezy Starter Haven',
+    name: 'Sunmeadow Valley',
+    subtitle: 'Village & Southern Farmlands',
     width: w,
     height: h,
     battleBg: 'meadow',
     isInterior: false,
     grid: g,
+    regionZones: [
+      {
+        id: 'sunmeadow_village',
+        name: 'Sunmeadow Village',
+        subtitle: 'Breezy Starter Haven',
+        minX: 0,
+        maxX: 35,
+        minY: 0,
+        maxY: 27,
+      },
+      {
+        id: 'sunmeadow_farmlands',
+        name: 'Sunmeadow Farmlands',
+        subtitle: 'Pastures, Crops & Timber Yard',
+        minX: 0,
+        maxX: 48,
+        minY: 28,
+        maxY: 53,
+      },
+      {
+        id: 'sunmeadow_meadows',
+        name: 'Sunmeadow Meadows',
+        subtitle: 'Rolling Eastern Outskirts',
+        minX: 36,
+        maxX: 55,
+        minY: 0,
+        maxY: 27,
+      },
+    ],
+    farmPlots: [
+      { x: 19, y: 39, w: 5, h: 4 },
+      { x: 26, y: 39, w: 5, h: 4 },
+      { x: 19, y: 45, w: 5, h: 4 },
+      { x: 26, y: 45, w: 5, h: 4 },
+    ],
     warps: [
       { x: 6, y: 7, targetMap: 'wayfarer_lab', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 7, y: 7, targetMap: 'wayfarer_lab', targetX: 7, targetY: 10, targetFacing: 'up' },
@@ -464,10 +564,10 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 0, y: 10, targetMap: 'orchard_trail', targetX: 34, targetY: 9, targetFacing: 'left' },
       { x: 0, y: 11, targetMap: 'orchard_trail', targetX: 34, targetY: 10, targetFacing: 'left' },
       { x: 0, y: 12, targetMap: 'orchard_trail', targetX: 34, targetY: 11, targetFacing: 'left' },
-      // East exit -> Route 1: Dewdrop Trail (matching the Solara Atlas!)
-      { x: 35, y: 10, targetMap: 'route_1', targetX: 1, targetY: 21, targetFacing: 'right' },
-      { x: 35, y: 11, targetMap: 'route_1', targetX: 1, targetY: 22, targetFacing: 'right' },
-      { x: 35, y: 12, targetMap: 'route_1', targetX: 1, targetY: 23, targetFacing: 'right' },
+      // East exit -> Route 1: Dewdrop Trail (seamless edge at x=55!)
+      { x: 55, y: 10, targetMap: 'route_1', targetX: 1, targetY: 21, targetFacing: 'right' },
+      { x: 55, y: 11, targetMap: 'route_1', targetX: 1, targetY: 22, targetFacing: 'right' },
+      { x: 55, y: 12, targetMap: 'route_1', targetX: 1, targetY: 23, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -619,22 +719,53 @@ function buildSunmeadowVillage(): GameMapDef {
         role: 'villager',
         spriteRow: 1,
         spriteId: 4,
-        x: 15,
-        y: 25,
-        facing: 'up',
+        x: 34,
+        y: 36,
+        facing: 'right',
         lookAround: true,
         dialogue: [
-          'Built half the roofs in Sunmeadow with these two hands—including Kael’s family cottage right here on South Lane!',
-          'If you’re heading out into the wilds, watch your footing around fallen hollow logs and rocky bluffs.',
+          'Moved my woodworking shed down here to the South Farmlands so I’ve got proper room to stack timber and saw beams!',
+          'Built half the roofs in Sunmeadow with these two hands—stop by the horse paddock or crop beds while you’re down here!',
+        ],
+      },
+      {
+        id: 'farm_milo',
+        name: 'Farmhand Milo',
+        role: 'villager',
+        spriteRow: 4,
+        spriteId: 6,
+        x: 17,
+        y: 38,
+        facing: 'left',
+        lookAround: true,
+        dialogue: [
+          'Welcome to Sunmeadow Farmlands! Our horses love stretching their legs out here in the south pasture.',
+          'You’ll even spot Pipmouse and Cottontuft darting through the tall pasture grass south of the paddock!',
+        ],
+      },
+      {
+        id: 'farm_greta',
+        name: 'Farmer Greta',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 7,
+        x: 25,
+        y: 43,
+        facing: 'down',
+        wanderRadius: 1,
+        dialogue: [
+          'The spring soil down here in the valley grows the sweetest turnips and sunberries in all of Solara!',
+          'We moved the chicken coop down here by the crop beds too—much quieter for the hens than being next to the town pond.',
         ],
       },
     ],
     signs: [
       { x: 9, y: 8, text: 'WILDBOUND GUILDHALL — Guildmaster Aldric’s Bonding Hall & Order Registry.' },
       { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
-      { x: 10, y: 25, text: 'SOUTH LANE — Kael’s Family Cottage (East) & Carpenter Rowan’s Workshop (West).' },
+      { x: 10, y: 25, text: 'SOUTH LANE — Carpenter Rowan’s Cottage (West), Kael’s Cottage (East) & ▼ SOUTH: Sunmeadow Farmlands.' },
+      { x: 20, y: 30, text: 'SUNMEADOW FARMLANDS — Horse Stables (West), Crop Fields & Chicken Coop (Center), Woodworking Yard (East).' },
       { x: 10, y: 9, text: '✦ SUNMEADOW NOTICE BOARD ✦  • "Bounty: Sightings of Shadow Syndicate scouts near Blossom Orchard — report to Elder Maeve!"  • "Talia’s Hearth Bakery: Fresh Sunberry Tarts every dawn!"  • "Order Registry: Complete your Bonding Rite at the Guildhall to earn Initiate rank."' },
-      { x: 24, y: 20, text: 'SUNMEADOW WISHING WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
+      { x: 24, y: 36, text: 'SUNMEADOW FARM WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
     ],
     pickups: [
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
@@ -1071,10 +1202,10 @@ function buildRoute1(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      // West -> Sunmeadow Village (matching Solara Atlas!)
-      { x: 0, y: 21, targetMap: 'sunmeadow_village', targetX: 34, targetY: 10, targetFacing: 'left' },
-      { x: 0, y: 22, targetMap: 'sunmeadow_village', targetX: 34, targetY: 11, targetFacing: 'left' },
-      { x: 0, y: 23, targetMap: 'sunmeadow_village', targetX: 34, targetY: 12, targetFacing: 'left' },
+      // West -> Sunmeadow Valley (seamless eastern road edge at x=54!)
+      { x: 0, y: 21, targetMap: 'sunmeadow_village', targetX: 54, targetY: 10, targetFacing: 'left' },
+      { x: 0, y: 22, targetMap: 'sunmeadow_village', targetX: 54, targetY: 11, targetFacing: 'left' },
+      { x: 0, y: 23, targetMap: 'sunmeadow_village', targetX: 54, targetY: 12, targetFacing: 'left' },
       // North -> Dewdrop Brook Hollow (matching Solara Atlas!)
       { x: 25, y: 0, targetMap: 'dewdrop_brook', targetX: 12, targetY: 22, targetFacing: 'up' },
       { x: 26, y: 0, targetMap: 'dewdrop_brook', targetX: 13, targetY: 22, targetFacing: 'up' },

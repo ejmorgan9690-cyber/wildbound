@@ -485,15 +485,35 @@ export function traceOrganicWaterLoops(
  * Uses Chaikin-smoothed organic Bezier contour splines for ponds, brooks, dirt trails, and cobblestone
  * plazas so there are zero boxy 90° tile stair-steps anywhere in the world!
  */
+export interface OrganicChunkRegion {
+  startX: number;
+  startY: number;
+  tilesW: number;
+  tilesH: number;
+}
+
 export function renderOrganicGroundCanvas(
   map: GameMapDef,
   pack: PaintedTerrainPack = {},
+  chunkRegion?: OrganicChunkRegion,
 ): HTMLCanvasElement {
+  const startX = chunkRegion?.startX ?? 0;
+  const startY = chunkRegion?.startY ?? 0;
+  const tilesW = chunkRegion?.tilesW ?? map.width;
+  const tilesH = chunkRegion?.tilesH ?? map.height;
+  const ox = startX * S;
+  const oy = startY * S;
+
   const canvas = document.createElement('canvas');
-  canvas.width = map.width * S;
-  canvas.height = map.height * S;
+  canvas.width = tilesW * S;
+  canvas.height = tilesH * S;
   const ctx = canvas.getContext('2d')!;
   const pal = getBiomePalette(map);
+
+  ctx.save();
+  if (ox !== 0 || oy !== 0) {
+    ctx.translate(-ox, -oy);
+  }
 
   // Create scaled seamless hand-painted texture patterns!
   const patMeadow = makeScaledPattern(ctx, pack.meadowGrass, 256);
@@ -533,12 +553,12 @@ export function renderOrganicGroundCanvas(
   if (isCavern) {
     // Deep hand-painted subterranean slate floor with subtle mineral mottling & crystal dust
     ctx.fillStyle = pal.grassBase;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(ox, oy, canvas.width, canvas.height);
     if (patCobble) {
       ctx.save();
       ctx.globalAlpha = 0.16;
       ctx.fillStyle = patCobble;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
       ctx.restore();
     }
     for (let ty = 0; ty < map.height; ty++) {
@@ -562,16 +582,16 @@ export function renderOrganicGroundCanvas(
     }
   } else if (basePat) {
     ctx.fillStyle = basePat;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(ox, oy, canvas.width, canvas.height);
     if (pal.grassTint && pal.grassTintAlpha) {
       ctx.fillStyle = pal.grassTint;
       ctx.globalAlpha = pal.grassTintAlpha;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
       ctx.globalAlpha = 1;
     }
   } else {
     ctx.fillStyle = pal.grassBase;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(ox, oy, canvas.width, canvas.height);
   }
 
   // Mossy woodland / marsh / ice / astral regional ground patches with organic rounded blending
@@ -762,7 +782,7 @@ export function renderOrganicGroundCanvas(
   const isVillageFootpathTile = (tx: number, ty: number) =>
     isVillageFootpathMap &&
     tx >= 3 &&
-    tx <= map.width - 4 &&
+    tx <= 32 &&
     getTile(tx, ty) === TILES.DIRT;
 
   const dirtLoops = traceOrganicLoops(
@@ -801,9 +821,9 @@ export function renderOrganicGroundCanvas(
       ctx.clip();
       ctx.fillStyle = patDirt ?? pal.dirtBase;
       ctx.globalAlpha = 0.72;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
       ctx.fillStyle = 'rgba(234, 196, 114, 0.22)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
       ctx.restore();
     } else {
       // Soft feathered earthen rim around all trails
@@ -820,11 +840,11 @@ export function renderOrganicGroundCanvas(
       traceLoopsOnContext(ctx, dirtLoops);
       ctx.clip();
       ctx.fillStyle = patDirt ?? pal.dirtBase;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
       if (pal.dirtTint) {
         ctx.fillStyle = pal.dirtTint;
         ctx.globalAlpha = 0.52;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(ox, oy, canvas.width, canvas.height);
         ctx.globalAlpha = 1;
       }
       // Warm sunlit center-path highlight + soft shadowed edge
@@ -843,6 +863,9 @@ export function renderOrganicGroundCanvas(
     maskCvs.width = canvas.width;
     maskCvs.height = canvas.height;
     const mctx = maskCvs.getContext('2d');
+    if (mctx && (ox !== 0 || oy !== 0)) {
+      mctx.translate(-ox, -oy);
+    }
 
     const edgeTuftPoints: Array<{ x: number; y: number; nx: number; ny: number; seed: number }> = [];
 
@@ -1004,55 +1027,79 @@ export function renderOrganicGroundCanvas(
       paintNaturalPath(
         [
           [9.55, 24.05],
-          [11.3, 24.65],
-          [12.7, 24.65],
-          [13.5, 24.15], // Kael's Cottage angled front stone doorsteps!
+          [11.2, 24.9],
+          [12.5, 25.05],
+          [13.15, 24.95], // Kael's Cottage angled front stone doorsteps (visibly meets the bottom step!)
         ],
         R_DOOR,
         32,
         1.2,
-        1.2,
+        1.35,
       );
 
-      // 5. Carpenter Workshop access footpath + worn trodden-earth work yard around the shed & Wishing Well!
+      // 5. SEAMLESS SUNMEADOW FARMLANDS — Natural country dirt lanes descending south from the village to the Barn, Crops, Coop & Timber Yard!
+      // West Farm Lane -> curves south from South Lane straight down to the Horse Barn & Pasture Gate!
+      paintNaturalPath(
+        [
+          [9.55, 24.3],
+          [9.8, 28.2],
+          [11.2, 32.0],
+          [11.0, 35.4],
+          [17.2, 38.2], // Curves around to the open eastern Horse Pasture gate
+        ],
+        R_LANE,
+        40,
+        1.1,
+        1.15,
+      );
+      // Central Farm Lane -> winds south from the pond bridge past the Farmlands sign to the Chicken Coop, Farm Well & Crop Fields!
       paintNaturalPath(
         [
           [19.0, 19.35],
-          [18.8, 21.6],
-          [19.3, 23.6],
-          [20.4, 24.6], // Leads cleanly from south bridge landing into the open front of the woodworking shed!
+          [19.1, 24.5],
+          [20.6, 29.5],
+          [23.2, 33.8],
+          [25.0, 37.8],
+          [25.0, 44.5],
+          [25.0, 49.0],
         ],
-        R_DOOR,
+        R_LANE,
         41,
         1.15,
-        1.3,
+        1.1,
       );
-      // Organic trodden-earth work yard wrapping around the woodworking shed so it looks actively worked-on
+      // East Timber Yard Spur -> branches east from the Farm Yard straight into Carpenter Rowan's Open-Air Woodworking Yard!
+      paintNaturalPath(
+        [
+          [24.5, 35.8],
+          [29.8, 35.6],
+          [34.8, 36.2],
+          [36.5, 36.4],
+        ],
+        R_DOOR,
+        42,
+        1.2,
+        1.35,
+      );
+      // Organic trodden-earth work yards around Carpenter Rowan's Timber Yard, Horse Stable front, Chicken Coop & Farm Well!
       mctx.fillStyle = '#ffffff';
       const yardCenters: Array<[number, number, number, number]> = [
-        [21.1, 24.4, 2.25 * S, 1.45 * S],
-        [20.2, 24.9, 1.35 * S, 0.85 * S],
-        [22.3, 24.1, 1.25 * S, 0.95 * S],
-        [21.4, 23.3, 1.55 * S, 0.85 * S],
-        // Natural worn-earth circle around the Stone Wishing Well
-        [24.2, 20.6, 0.95 * S, 0.65 * S],
+        // Carpenter Rowan's Southern Timber & Lumber Yard (37.5, 35.5)
+        [37.2, 36.0, 2.5 * S, 1.55 * S],
+        [35.6, 36.6, 1.45 * S, 1.0 * S],
+        [38.5, 35.3, 1.35 * S, 1.0 * S],
+        // Barn & Stable front apron (10.5, 35.0)
+        [10.8, 35.5, 1.85 * S, 0.95 * S],
+        // Chicken Coop front yard (26.0, 33.5)
+        [25.8, 34.3, 1.45 * S, 0.85 * S],
+        // Farm Wishing Well circle (24.5, 36.8)
+        [24.5, 36.8, 0.95 * S, 0.65 * S],
       ];
       for (const [yx, yy, rx, ry] of yardCenters) {
         mctx.beginPath();
         mctx.ellipse(yx * S, yy * S, rx, ry, 0, 0, Math.PI * 2);
         mctx.fill();
       }
-      // Subtle short worn path from the mid-village lane down to the Stone Wishing Well
-      paintNaturalPath(
-        [
-          [24.0, 19.35],
-          [24.15, 20.45],
-        ],
-        15,
-        42,
-        1.15,
-        1.15,
-      );
 
       // Layer 1: Subtle warm earthy-grass transition halo around the ragged border
       const vergeCvs = document.createElement('canvas');
@@ -1066,7 +1113,7 @@ export function renderOrganicGroundCanvas(
         vctx.globalCompositeOperation = 'source-in';
         vctx.fillStyle = 'rgba(104, 88, 38, 0.54)';
         vctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(vergeCvs, 0, 0);
+        ctx.drawImage(vergeCvs, ox, oy);
       }
 
       // Layer 2: Crisp dark-shadowed recessed soil rim for genuine 2.5D depth against the bright meadow grass
@@ -1081,7 +1128,7 @@ export function renderOrganicGroundCanvas(
         rctx.globalCompositeOperation = 'source-in';
         rctx.fillStyle = 'rgba(58, 36, 18, 0.52)';
         rctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(rimCvs, 0, 0);
+        ctx.drawImage(rimCvs, ox, oy);
       }
 
       // Layer 3: Rich hand-painted Option E Trodden Country Brown Earth (`tex-trodden-earth.jpg`)!
@@ -1094,9 +1141,12 @@ export function renderOrganicGroundCanvas(
         pctx.drawImage(maskCvs, 0, 0);
         pctx.filter = 'none';
         pctx.globalCompositeOperation = 'source-in';
+        pctx.save();
+        if (ox !== 0 || oy !== 0) pctx.translate(-ox, -oy);
         pctx.fillStyle = patTroddenEarth ?? patDirt ?? pal.dirtBase;
-        pctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(pathFillCvs, 0, 0);
+        pctx.fillRect(ox, oy, canvas.width, canvas.height);
+        pctx.restore();
+        ctx.drawImage(pathFillCvs, ox, oy);
       }
 
       // Layer 4: Wispy meadow grass blades & tiny clover tufts creeping organically over the ragged dirt borders (Option E!)
@@ -1156,11 +1206,11 @@ export function renderOrganicGroundCanvas(
     traceLoopsOnContext(ctx, cobbleLoops);
     ctx.clip();
     ctx.fillStyle = patCobble ?? '#c4b89f';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(ox, oy, canvas.width, canvas.height);
     if (pal.cobbleTint && pal.cobbleTintAlpha) {
       ctx.fillStyle = pal.cobbleTint;
       ctx.globalAlpha = pal.cobbleTintAlpha;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
       ctx.globalAlpha = 1;
     }
     ctx.strokeStyle = isCavern ? 'rgba(15, 23, 42, 0.55)' : 'rgba(65, 58, 44, 0.32)';
@@ -1219,11 +1269,11 @@ export function renderOrganicGroundCanvas(
     traceLoopsOnContext(ctx, waterLoops);
     ctx.clip();
     ctx.fillStyle = patWater ?? pal.waterDeep;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(ox, oy, canvas.width, canvas.height);
     if (pal.waterTint) {
       ctx.fillStyle = pal.waterTint;
       ctx.globalAlpha = 0.36;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
       ctx.globalAlpha = 1;
     }
     // Shallow translucent turquoise-cyan water rim fading organically into deeper center water
@@ -1550,11 +1600,11 @@ export function renderOrganicGroundCanvas(
     if (patForest) {
       ctx.globalAlpha = 0.52;
       ctx.fillStyle = patForest;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(ox, oy, canvas.width, canvas.height);
     }
     ctx.globalAlpha = 0.38;
     ctx.fillStyle = pal.tallBed;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(ox, oy, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
 
     // Pass 7b: Dense, seamless interlocking grass carpet — OR glowing bioluminescent crystal-lichen inside Glimmerstone Cavern!
@@ -1637,7 +1687,7 @@ export function renderOrganicGroundCanvas(
       if (pal.tallTint && pal.tallTintAlpha) {
         ctx.fillStyle = pal.tallTint;
         ctx.globalAlpha = pal.tallTintAlpha;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(ox, oy, canvas.width, canvas.height);
         ctx.globalAlpha = 1;
       }
     } else {
@@ -1881,5 +1931,64 @@ export function renderOrganicGroundCanvas(
     }
   }
 
+  // 8B. HAND-PAINTED TILLED FARM CROP PLOTS (Sunmeadow Farmlands!)
+  if (map.farmPlots && map.farmPlots.length > 0) {
+    for (const plot of map.farmPlots) {
+      const fx = plot.x * S;
+      const fy = plot.y * S;
+      const fw = plot.w * S;
+      const fh = plot.h * S;
+      // Soft dark earthy border shadow
+      ctx.save();
+      ctx.fillStyle = 'rgba(42, 24, 10, 0.38)';
+      ctx.beginPath();
+      ctx.roundRect(fx - 4, fy - 2, fw + 8, fh + 6, 14);
+      ctx.fill();
+      // Rich plowed soil bed
+      ctx.fillStyle = '#5c3b20';
+      ctx.beginPath();
+      ctx.roundRect(fx, fy, fw, fh, 12);
+      ctx.fill();
+      ctx.clip();
+      if (patTroddenEarth) {
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = patTroddenEarth;
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.globalAlpha = 1;
+      }
+      // Horizontal plowed soil furrows + sprouting lush leafy crops!
+      const rowStep = 26;
+      for (let ry = fy + 14; ry < fy + fh - 10; ry += rowStep) {
+        ctx.fillStyle = 'rgba(34, 18, 7, 0.42)';
+        ctx.fillRect(fx + 8, ry + 5, fw - 16, 6);
+        ctx.fillStyle = 'rgba(138, 92, 50, 0.32)';
+        ctx.fillRect(fx + 8, ry - 3, fw - 16, 5);
+        // Cute sprouting green crop rosettes along each furrow
+        for (let rx = fx + 22; rx < fx + fw - 18; rx += 26) {
+          const h = hash2(Math.round(rx), Math.round(ry), 881);
+          ctx.fillStyle = 'rgba(15, 36, 12, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(rx + 1, ry + 3, 9, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = h > 0.5 ? '#3d8b37' : '#4fa842';
+          ctx.beginPath();
+          ctx.ellipse(rx - 4, ry, 6, 3.8, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(rx + 4, ry, 6, 3.8, 0.4, 0, Math.PI * 2);
+          ctx.ellipse(rx, ry - 3, 5.5, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Occasional tiny golden blossom or baby carrot/turnip bud
+          if (h > 0.72) {
+            ctx.fillStyle = h > 0.86 ? '#facc15' : '#fb923c';
+            ctx.beginPath();
+            ctx.arc(rx, ry - 1, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
   return canvas;
 }
