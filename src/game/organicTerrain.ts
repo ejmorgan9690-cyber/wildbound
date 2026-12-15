@@ -754,6 +754,12 @@ export function renderOrganicGroundCanvas(
 
   // 2. ORGANIC SWEEPING HAND-PAINTED DIRT TRAILS & BEACH SAND (Chaikin Bezier spline contours!)
   const isVillageFootpathMap = map.id === 'sunmeadow_village';
+  const isVillageFootpathTile = (tx: number, ty: number) =>
+    isVillageFootpathMap &&
+    tx >= 3 &&
+    tx <= map.width - 4 &&
+    getTile(tx, ty) === TILES.DIRT;
+
   const dirtLoops = traceOrganicLoops(
     map.width,
     map.height,
@@ -761,14 +767,10 @@ export function renderOrganicGroundCanvas(
     (tx, ty) => {
       if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
       const t = map.grid[ty][tx];
+      if (isVillageFootpathTile(tx, ty)) return false;
       return isPathTile(t) || isCobbleTile(t);
     },
-    {
-      wobblePx: isVillageFootpathMap ? 10.5 : 6,
-      chaikinPasses: 2,
-      seed: 53,
-      insetPx: isVillageFootpathMap ? 5 : 0,
-    },
+    { wobblePx: 6, chaikinPasses: 2, seed: 53 },
   );
   if (dirtLoops.length > 0) {
     if (is25dPrototype) {
@@ -784,7 +786,7 @@ export function renderOrganicGroundCanvas(
       traceLoopsOnContext(ctx, dirtLoops);
       ctx.filter = 'blur(4px)';
       ctx.fillStyle = patDirt ?? pal.dirtBase;
-      ctx.globalAlpha = isVillageFootpathMap ? 0.78 : 0.88;
+      ctx.globalAlpha = 0.88;
       ctx.fill();
       ctx.restore();
 
@@ -793,76 +795,11 @@ export function renderOrganicGroundCanvas(
       traceLoopsOnContext(ctx, dirtLoops);
       ctx.clip();
       ctx.fillStyle = patDirt ?? pal.dirtBase;
-      ctx.globalAlpha = isVillageFootpathMap ? 0.64 : 0.72;
+      ctx.globalAlpha = 0.72;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(234, 196, 114, 0.20)';
+      ctx.fillStyle = 'rgba(234, 196, 114, 0.22)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
-
-      // Cozy village garden walkways: hand-painted flat stepping stones, scattered pebbles & encroaching grass tufts!
-      if (isVillageFootpathMap) {
-        for (let ty = 1; ty < map.height - 1; ty++) {
-          for (let tx = 3; tx < map.width - 3; tx++) {
-            if (getTile(tx, ty) !== TILES.DIRT) continue;
-            const cx = (tx + 0.5) * S;
-            const cy = (ty + 0.5) * S;
-            const h1 = hash2(tx, ty, 501);
-            const h2 = hash2(tx, ty, 502);
-            const h3 = hash2(tx, ty, 503);
-
-            // 1-2 organically shaped weathered limestone/sandstone stepping stones nestled in the dirt path
-            const stoneCount = h1 > 0.42 ? 2 : 1;
-            for (let s = 0; s < stoneCount; s++) {
-              const hs = hash2(tx * 3 + s, ty * 5 + s, 509);
-              const hs2 = hash2(tx * 7 + s, ty * 3 + s, 513);
-              const ox = stoneCount === 2 ? (s === 0 ? -11 : 11) + (hs - 0.5) * 8 : (hs - 0.5) * 14;
-              const oy = stoneCount === 2 ? (s === 0 ? -9 : 10) + (hs2 - 0.5) * 8 : (hs2 - 0.5) * 14;
-              const rx = 9.5 + hs * 5.5;
-              const ry = 6.2 + hs2 * 3.8;
-              const rot = (hs - 0.5) * 0.65;
-
-              // Earthy embedded rim shadow
-              ctx.fillStyle = 'rgba(62, 44, 24, 0.34)';
-              ctx.beginPath();
-              ctx.ellipse(cx + ox + 1.2, cy + oy + 2.0, rx + 1.2, ry + 1.0, rot, 0, Math.PI * 2);
-              ctx.fill();
-
-              // Warm weathered garden flagstone base
-              const stonePalette = ['#c5bba6', '#b8ae98', '#cfc6b2', '#aba391'];
-              ctx.fillStyle = stonePalette[Math.floor(hs * stonePalette.length) % stonePalette.length];
-              ctx.beginPath();
-              ctx.ellipse(cx + ox, cy + oy, rx, ry, rot, 0, Math.PI * 2);
-              ctx.fill();
-
-              // Subtle sunlit top bevel highlight
-              ctx.fillStyle = 'rgba(255, 250, 235, 0.32)';
-              ctx.beginPath();
-              ctx.ellipse(cx + ox - 1.5, cy + oy - 1.5, rx * 0.58, ry * 0.48, rot, 0, Math.PI * 2);
-              ctx.fill();
-            }
-
-            // Tiny stray pebbles & subtle encroaching grass blades along the borders of the garden path
-            const bordersGrass =
-              getTile(tx - 1, ty) === TILES.GRASS ||
-              getTile(tx + 1, ty) === TILES.GRASS ||
-              getTile(tx, ty - 1) === TILES.GRASS ||
-              getTile(tx, ty + 1) === TILES.GRASS;
-            if (bordersGrass && h2 > 0.32) {
-              const gx = cx + (h3 - 0.5) * 34;
-              const gy = cy + (h2 - 0.5) * 34;
-              ctx.strokeStyle = '#3f762b';
-              ctx.lineWidth = 2.0;
-              ctx.lineCap = 'round';
-              ctx.beginPath();
-              ctx.moveTo(gx, gy);
-              ctx.lineTo(gx - 3, gy - 6);
-              ctx.moveTo(gx + 1, gy);
-              ctx.lineTo(gx + 3, gy - 5);
-              ctx.stroke();
-            }
-          }
-        }
-      }
     } else {
       // Soft feathered earthen rim around all trails
       ctx.save();
@@ -890,6 +827,155 @@ export function renderOrganicGroundCanvas(
       ctx.lineWidth = 8;
       ctx.stroke();
       ctx.restore();
+    }
+  }
+
+  // 2B. COZY THIN MEANDERING VILLAGE DIRT FOOTPATHS (Sunmeadow Village residential paths!)
+  // Uses an offscreen painterly variable-width brush mask + real HD dirt texture (zero straight grid lines, zero drawn rocks!)
+  if (isVillageFootpathMap) {
+    const maskCvs = document.createElement('canvas');
+    maskCvs.width = canvas.width;
+    maskCvs.height = canvas.height;
+    const mctx = maskCvs.getContext('2d');
+
+    const treadCvs = document.createElement('canvas');
+    treadCvs.width = canvas.width;
+    treadCvs.height = canvas.height;
+    const tctx = treadCvs.getContext('2d');
+
+    if (mctx && tctx) {
+      const isConnectable = (tx: number, ty: number) => {
+        const t = getTile(tx, ty);
+        return (
+          isVillageFootpathTile(tx, ty) ||
+          t === TILES.COBBLE ||
+          t === TILES.BRIDGE ||
+          t === TILES.DOOR
+        );
+      };
+      // Seeded organic meander offset for each footpath node (pinned cleanly at doors, bridges & cobble junctions!)
+      const nodePos = (tx: number, ty: number): Point2D => {
+        const cx = (tx + 0.5) * S;
+        const cy = (ty + 0.5) * S;
+        const t = getTile(tx, ty);
+        if (t === TILES.DOOR) return { x: cx, y: cy + S * 0.35 };
+        if (t === TILES.COBBLE || t === TILES.BRIDGE) return { x: cx, y: cy };
+        const nearPin =
+          getTile(tx, ty - 1) === TILES.DOOR ||
+          getTile(tx, ty + 1) === TILES.DOOR ||
+          getTile(tx, ty - 1) === TILES.COBBLE ||
+          getTile(tx, ty + 1) === TILES.COBBLE ||
+          getTile(tx, ty - 1) === TILES.BRIDGE ||
+          getTile(tx, ty + 1) === TILES.BRIDGE;
+        const amp = nearPin ? 4.5 : 11.5;
+        const ox = (hash2(tx, ty, 611) - 0.5) * 2 * amp;
+        const oy = (hash2(tx, ty, 619) - 0.5) * 2 * amp;
+        return { x: cx + ox, y: cy + oy };
+      };
+
+      // Paint variable-width organic dabs along a curved segment between two connected path tiles
+      const dabSegment = (a: Point2D, b: Point2D, seedBase: number) => {
+        const mx = (a.x + b.x) * 0.5 + (hash2(Math.round(a.x), Math.round(b.y), seedBase) - 0.5) * 10;
+        const my = (a.y + b.y) * 0.5 + (hash2(Math.round(b.x), Math.round(a.y), seedBase + 7) - 0.5) * 10;
+        const steps = 14;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const omt = 1 - u;
+          const px = omt * omt * a.x + 2 * omt * u * mx + u * u * b.x;
+          const py = omt * omt * a.y + 2 * omt * u * my + u * u * b.y;
+          const wobble = Math.sin(u * Math.PI * 2 + seedBase) * 3.2;
+          const mainR = 14.5 + wobble + (hash2(i, seedBase, 623) - 0.5) * 3.5; // ~29px thin footpath (~14.5 world px!)
+          mctx.fillStyle = '#ffffff';
+          mctx.beginPath();
+          mctx.arc(px, py, mainR, 0, Math.PI * 2);
+          mctx.fill();
+
+          const treadR = mainR * 0.52;
+          tctx.fillStyle = '#ffffff';
+          tctx.beginPath();
+          tctx.arc(px + wobble * 0.2, py + wobble * 0.15, treadR, 0, Math.PI * 2);
+          tctx.fill();
+        }
+      };
+
+      for (let ty = 1; ty < map.height - 1; ty++) {
+        for (let tx = 3; tx <= map.width - 4; tx++) {
+          if (!isVillageFootpathTile(tx, ty)) continue;
+          const p = nodePos(tx, ty);
+          const seedBase = tx * 31 + ty * 17;
+          // Connect to right, down, left, up neighbors (avoiding duplicate interior pairs)
+          const neighbors: Array<[number, number]> = [
+            [tx + 1, ty],
+            [tx, ty + 1],
+            [tx - 1, ty],
+            [tx, ty - 1],
+          ];
+          for (const [nx, ny] of neighbors) {
+            if (!isConnectable(nx, ny)) continue;
+            // Draw interior footpath-to-footpath edges once (right/down); always draw edges to cobble/bridge/door
+            if (isVillageFootpathTile(nx, ny) && (nx < tx || ny < ty)) continue;
+            dabSegment(p, nodePos(nx, ny), seedBase + nx * 7 + ny * 13);
+          }
+          // Gentle worn doorstep apron right in front of cottage doors
+          if (getTile(tx, ty - 1) === TILES.DOOR) {
+            mctx.fillStyle = '#ffffff';
+            mctx.beginPath();
+            mctx.ellipse(p.x, p.y - 10, 22, 14, 0, 0, Math.PI * 2);
+            mctx.fill();
+          }
+        }
+      }
+
+      // Layer 1: Soft worn olive-earth grass verge bleeding gently into the meadow
+      const vergeCvs = document.createElement('canvas');
+      vergeCvs.width = canvas.width;
+      vergeCvs.height = canvas.height;
+      const vctx = vergeCvs.getContext('2d');
+      if (vctx) {
+        vctx.filter = 'blur(7px)';
+        vctx.drawImage(maskCvs, 0, 0);
+        vctx.filter = 'none';
+        vctx.globalCompositeOperation = 'source-in';
+        vctx.fillStyle = 'rgba(132, 118, 56, 0.56)';
+        vctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(vergeCvs, 0, 0);
+      }
+
+      // Layer 2: Real painted HD dirt texture (`patDirt`) masked smoothly along the thin meandering footpath
+      const pathFillCvs = document.createElement('canvas');
+      pathFillCvs.width = canvas.width;
+      pathFillCvs.height = canvas.height;
+      const pctx = pathFillCvs.getContext('2d');
+      if (pctx) {
+        pctx.filter = 'blur(2.5px)';
+        pctx.drawImage(maskCvs, 0, 0);
+        pctx.filter = 'none';
+        pctx.globalCompositeOperation = 'source-in';
+        pctx.fillStyle = patDirt ?? pal.dirtBase;
+        pctx.fillRect(0, 0, canvas.width, canvas.height);
+        // Subtle warm earthen richness
+        pctx.fillStyle = 'rgba(154, 112, 62, 0.18)';
+        pctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(pathFillCvs, 0, 0);
+        ctx.restore();
+      }
+
+      // Layer 3: Subtle packed-earth worn center tread down the middle of the footpath for natural depth
+      const treadFillCvs = document.createElement('canvas');
+      treadFillCvs.width = canvas.width;
+      treadFillCvs.height = canvas.height;
+      const tfctx = treadFillCvs.getContext('2d');
+      if (tfctx) {
+        tfctx.filter = 'blur(3.5px)';
+        tfctx.drawImage(treadCvs, 0, 0);
+        tfctx.filter = 'none';
+        tfctx.globalCompositeOperation = 'source-in';
+        tfctx.fillStyle = 'rgba(116, 82, 42, 0.24)';
+        tfctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(treadFillCvs, 0, 0);
+      }
     }
   }
 
