@@ -876,24 +876,23 @@ export function renderOrganicGroundCanvas(
       };
 
       // Paint variable-width organic dabs along a curved segment between two connected path tiles
-      const dabSegment = (a: Point2D, b: Point2D, seedBase: number, widen = 0) => {
-        const mx = (a.x + b.x) * 0.5 + (hash2(Math.round(a.x), Math.round(b.y), seedBase) - 0.5) * 8;
-        const my = (a.y + b.y) * 0.5 + (hash2(Math.round(b.x), Math.round(a.y), seedBase + 7) - 0.5) * 8;
+      const dabSegment = (a: Point2D, b: Point2D, seedBase: number, radius = 20) => {
+        const mx = (a.x + b.x) * 0.5 + (hash2(Math.round(a.x), Math.round(b.y), seedBase) - 0.5) * 6;
+        const my = (a.y + b.y) * 0.5 + (hash2(Math.round(b.x), Math.round(a.y), seedBase + 7) - 0.5) * 6;
         const steps = 14;
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const omt = 1 - u;
           const px = omt * omt * a.x + 2 * omt * u * mx + u * u * b.x;
           const py = omt * omt * a.y + 2 * omt * u * my + u * u * b.y;
-          const wobble = Math.sin(u * Math.PI * 2 + seedBase) * 2.8;
-          // Natural ~22-25 world px footpath width (comfortably walkable, yet clearly narrower than main roads!)
-          const mainR = 22.5 + widen + wobble + (hash2(i, seedBase, 623) - 0.5) * 3.0;
+          const wobble = Math.sin(u * Math.PI * 2 + seedBase) * 2.0;
+          const mainR = radius + wobble + (hash2(i, seedBase, 623) - 0.5) * 2.2;
           mctx.fillStyle = '#ffffff';
           mctx.beginPath();
           mctx.arc(px, py, mainR, 0, Math.PI * 2);
           mctx.fill();
 
-          const treadR = mainR * 0.54;
+          const treadR = mainR * 0.5;
           tctx.fillStyle = '#ffffff';
           tctx.beginPath();
           tctx.arc(px + wobble * 0.15, py + wobble * 0.15, treadR, 0, Math.PI * 2);
@@ -901,9 +900,41 @@ export function renderOrganicGroundCanvas(
         }
       };
 
+      // Detect 2-tile paired doorway approaches (Guildhall, Sanctuary, Home, Talia) so we draw ONE clean centered walkway
+      // straight to the door center instead of a super-wide 2-tile road spilling under both windows!
+      const isPairedDoorWalkTile = (tx: number, ty: number): boolean => {
+        if (!isVillageFootpathTile(tx, ty)) return false;
+        // Direct row below a 2-tile doorway, or one row further south leading straight to a 2-tile doorway (e.g. Guildhall/Sanctuary y=8..9)
+        const hasDoorAbove =
+          getTile(tx, ty - 1) === TILES.DOOR ||
+          (isVillageFootpathTile(tx, ty - 1) && getTile(tx, ty - 2) === TILES.DOOR);
+        if (!hasDoorAbove) return false;
+        const leftDoor =
+          getTile(tx - 1, ty - 1) === TILES.DOOR ||
+          (isVillageFootpathTile(tx - 1, ty - 1) && getTile(tx - 1, ty - 2) === TILES.DOOR);
+        const rightDoor =
+          getTile(tx + 1, ty - 1) === TILES.DOOR ||
+          (isVillageFootpathTile(tx + 1, ty - 1) && getTile(tx + 1, ty - 2) === TILES.DOOR);
+        return leftDoor || rightDoor;
+      };
+
+      const drawnDoorPairs = new Set<string>();
       for (let ty = 1; ty < map.height - 1; ty++) {
         for (let tx = 3; tx <= map.width - 4; tx++) {
           if (!isVillageFootpathTile(tx, ty)) continue;
+
+          // If this is the left tile of a 2-tile doorway approach, draw ONE neat centered walkway straight to the door!
+          if (isPairedDoorWalkTile(tx, ty)) {
+            if (isPairedDoorWalkTile(tx + 1, ty) && !drawnDoorPairs.has(`${tx},${ty}`)) {
+              drawnDoorPairs.add(`${tx},${ty}`);
+              const midX = (tx + 1) * S; // Exact midpoint between the 2 door tiles!
+              const topY = getTile(tx, ty - 1) === TILES.DOOR ? ty * S - 6 : ty * S;
+              const botY = (ty + 1) * S + (getTile(tx, ty + 1) === TILES.COBBLE ? 8 : 2);
+              dabSegment({ x: midX, y: topY }, { x: midX, y: botY }, tx * 37 + ty * 19, 19);
+            }
+            continue;
+          }
+
           const p = nodePos(tx, ty);
           const seedBase = tx * 31 + ty * 17;
           const touchesBridge =
@@ -916,28 +947,29 @@ export function renderOrganicGroundCanvas(
           ];
           for (const [nx, ny] of neighbors) {
             if (!isConnectable(nx, ny)) continue;
+            if (isPairedDoorWalkTile(nx, ny)) continue;
             if (isVillageFootpathTile(nx, ny) && (nx < tx || ny < ty)) continue;
             const segBridge = touchesBridge || getTile(nx, ny) === TILES.BRIDGE;
-            dabSegment(p, nodePos(nx, ny), seedBase + nx * 7 + ny * 13, segBridge ? 6 : 0);
+            dabSegment(p, nodePos(nx, ny), seedBase + nx * 7 + ny * 13, segBridge ? 27 : 19.5);
           }
+
+          // Fill the solid interior of any 2x2 footpath block (like the 2-tile bridge approach!) so NO grass hole appears in the middle!
+          if (
+            isVillageFootpathTile(tx + 1, ty) &&
+            isVillageFootpathTile(tx, ty + 1) &&
+            isVillageFootpathTile(tx + 1, ty + 1)
+          ) {
+            mctx.fillStyle = '#ffffff';
+            mctx.fillRect((tx + 0.35) * S, (ty + 0.35) * S, S * 1.3, S * 1.3);
+          }
+
           // Smooth full-width landing right where footpaths meet wooden bridge planks
           if (getTile(tx, ty + 1) === TILES.BRIDGE) {
             mctx.fillStyle = '#ffffff';
-            mctx.beginPath();
-            mctx.ellipse((tx + 0.5) * S, (ty + 0.85) * S, 32, 22, 0, 0, Math.PI * 2);
-            mctx.fill();
+            mctx.fillRect(tx * S + 4, (ty + 0.45) * S, S - 8, S * 0.65);
           } else if (getTile(tx, ty - 1) === TILES.BRIDGE) {
             mctx.fillStyle = '#ffffff';
-            mctx.beginPath();
-            mctx.ellipse((tx + 0.5) * S, (ty + 0.15) * S, 32, 22, 0, 0, Math.PI * 2);
-            mctx.fill();
-          }
-          // Gentle worn doorstep apron right in front of cottage doors
-          if (getTile(tx, ty - 1) === TILES.DOOR) {
-            mctx.fillStyle = '#ffffff';
-            mctx.beginPath();
-            mctx.ellipse(p.x, p.y - 10, 28, 18, 0, 0, Math.PI * 2);
-            mctx.fill();
+            mctx.fillRect(tx * S + 4, ty * S - 6, S - 8, S * 0.55);
           }
         }
       }
@@ -948,46 +980,43 @@ export function renderOrganicGroundCanvas(
       vergeCvs.height = canvas.height;
       const vctx = vergeCvs.getContext('2d');
       if (vctx) {
-        vctx.filter = 'blur(8px)';
+        vctx.filter = 'blur(7px)';
         vctx.drawImage(maskCvs, 0, 0);
         vctx.filter = 'none';
         vctx.globalCompositeOperation = 'source-in';
-        vctx.fillStyle = 'rgba(148, 128, 62, 0.56)';
+        vctx.fillStyle = 'rgba(148, 128, 62, 0.58)';
         vctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(vergeCvs, 0, 0);
       }
 
-      // Layer 2: Real painted HD dirt texture (`patDirt`) matching Solara's warm sunlit golden-tan dirt color!
+      // Layer 2: Crisp solid HD dirt texture (`patDirt`) matching Solara's warm sunlit golden-tan dirt color (zero green bleed!)
       const pathFillCvs = document.createElement('canvas');
       pathFillCvs.width = canvas.width;
       pathFillCvs.height = canvas.height;
       const pctx = pathFillCvs.getContext('2d');
       if (pctx) {
-        pctx.filter = 'blur(3.5px)';
+        pctx.filter = 'blur(2px)';
         pctx.drawImage(maskCvs, 0, 0);
         pctx.filter = 'none';
         pctx.globalCompositeOperation = 'source-in';
         pctx.fillStyle = patDirt ?? pal.dirtBase;
         pctx.fillRect(0, 0, canvas.width, canvas.height);
-        pctx.fillStyle = 'rgba(234, 196, 114, 0.22)';
+        pctx.fillStyle = 'rgba(234, 196, 114, 0.24)';
         pctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.save();
-        ctx.globalAlpha = 0.92;
         ctx.drawImage(pathFillCvs, 0, 0);
-        ctx.restore();
       }
 
-      // Layer 3: Very subtle warm center wear for gentle footpath depth (no muddy darkening)
+      // Layer 3: Very subtle warm center wear for natural footpath depth
       const treadFillCvs = document.createElement('canvas');
       treadFillCvs.width = canvas.width;
       treadFillCvs.height = canvas.height;
       const tfctx = treadFillCvs.getContext('2d');
       if (tfctx) {
-        tfctx.filter = 'blur(4px)';
+        tfctx.filter = 'blur(3.5px)';
         tfctx.drawImage(treadCvs, 0, 0);
         tfctx.filter = 'none';
         tfctx.globalCompositeOperation = 'source-in';
-        tfctx.fillStyle = 'rgba(138, 104, 58, 0.12)';
+        tfctx.fillStyle = 'rgba(138, 104, 58, 0.10)';
         tfctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(treadFillCvs, 0, 0);
       }
