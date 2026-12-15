@@ -1014,6 +1014,46 @@ export function renderOrganicGroundCanvas(
         1.2,
       );
 
+      // 5. Carpenter Workshop access footpath + worn trodden-earth work yard around the shed & Wishing Well!
+      paintNaturalPath(
+        [
+          [19.0, 19.35],
+          [18.8, 21.6],
+          [19.3, 23.6],
+          [20.4, 24.6], // Leads cleanly from south bridge landing into the open front of the woodworking shed!
+        ],
+        R_DOOR,
+        41,
+        1.15,
+        1.3,
+      );
+      // Organic trodden-earth work yard wrapping around the woodworking shed so it looks actively worked-on
+      mctx.fillStyle = '#ffffff';
+      const yardCenters: Array<[number, number, number, number]> = [
+        [21.1, 24.4, 2.25 * S, 1.45 * S],
+        [20.2, 24.9, 1.35 * S, 0.85 * S],
+        [22.3, 24.1, 1.25 * S, 0.95 * S],
+        [21.4, 23.3, 1.55 * S, 0.85 * S],
+        // Natural worn-earth circle around the Stone Wishing Well
+        [24.2, 20.6, 0.95 * S, 0.65 * S],
+      ];
+      for (const [yx, yy, rx, ry] of yardCenters) {
+        mctx.beginPath();
+        mctx.ellipse(yx * S, yy * S, rx, ry, 0, 0, Math.PI * 2);
+        mctx.fill();
+      }
+      // Subtle short worn path from the mid-village lane down to the Stone Wishing Well
+      paintNaturalPath(
+        [
+          [24.0, 19.35],
+          [24.15, 20.45],
+        ],
+        15,
+        42,
+        1.15,
+        1.15,
+      );
+
       // Layer 1: Subtle warm earthy-grass transition halo around the ragged border
       const vergeCvs = document.createElement('canvas');
       vergeCvs.width = canvas.width;

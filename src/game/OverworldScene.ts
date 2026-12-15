@@ -1984,7 +1984,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v24_${mapId}`;
+        const texKey = `organic_ground_v25_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -2769,8 +2769,8 @@ export class OverworldScene extends Phaser.Scene {
       }
       if (this.textures.exists('prop_chicken_25d')) {
         const hens: Array<[number, number, boolean, number]> = [
-          [22.3, 16.3, false, 0],
-          [24.9, 16.5, true, 520],
+          [24.3, 15.9, false, 0],
+          [25.2, 16.7, true, 520],
         ];
         for (const [cx, cy, flip, delay] of hens) {
           const wx = cx * TILE_SIZE;
@@ -2798,10 +2798,10 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // 3. Carpenter Rowan's Open-Air Woodworking Shed on the south-east village green (facing open-front into the meadow!)
+      // 3. Carpenter Rowan's Open-Air Woodworking Shed on the south village green (open front facing toward the lane, with worn dirt work yard!)
       if (this.textures.exists('prop_carpenter_shed_25d')) {
-        this.track(this.add.ellipse(21.2 * TILE_SIZE, 22.3 * TILE_SIZE, 148, 40, 0x091c10, 0.34).setDepth(6));
-        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 21.2, 22.4, 0.66, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]], undefined, true);
+        this.track(this.add.ellipse(21.4 * TILE_SIZE, 24.2 * TILE_SIZE, 148, 40, 0x091c10, 0.34).setDepth(6));
+        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 21.4, 24.3, 0.66, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]], undefined, false);
       }
 
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
@@ -3057,7 +3057,6 @@ export class OverworldScene extends Phaser.Scene {
         this.time.delayedCall(150 + Math.random() * 700, flutterNext);
       }
       this.placeSolidBench(8.1, 13.3, 0.8);
-      this.placeSolidBench(22.2, 25.0, 0.8);
     } else if (mapId === 'route_1') {
       // North Clearing Archway Gate (centered over x=25..28 -> midpoint 27.0!)
       this.track(
