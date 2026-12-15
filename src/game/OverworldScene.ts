@@ -2806,18 +2806,19 @@ export class OverworldScene extends Phaser.Scene {
         this.doorMarkerOverrides.set('41,21', doorPt);
       }
 
-      // 5. Your Home Cottage (Upper-West Thatch Hillside Cottage: doors at x=17..18, y=15)
-      this.track(this.add.ellipse(18.5 * TILE_SIZE, 16.0 * TILE_SIZE, 170, 46, 0x091c10, 0.36).setDepth(6));
+      // 5. Your Home Cottage (Upper-West Thatch Hillside Cottage — flipped to face east toward the village lane: doors at x=17..18, y=15)
+      this.track(this.add.ellipse(16.8 * TILE_SIZE, 16.0 * TILE_SIZE, 170, 46, 0x091c10, 0.36).setDepth(6));
       const homeKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
       const homeImg = this.track(
         this.add
-          .image(18.5 * TILE_SIZE, 16.15 * TILE_SIZE, homeKey)
+          .image(16.8 * TILE_SIZE, 16.15 * TILE_SIZE, homeKey)
           .setOrigin(0.5, 0.94)
+          .setFlipX(homeKey === 'prop_house_thatch_left')
           .setDepth(100 + 15 * 10 + 1),
       );
       if (homeKey === 'prop_house_thatch_left') {
         homeImg.setDisplaySize(172, 167);
-        const doorPt = { x: 18.5 * TILE_SIZE - 86 + 172 * 0.21, y: 16.15 * TILE_SIZE - 167 * 0.94 + 167 * 0.76 };
+        const doorPt = { x: 16.8 * TILE_SIZE - 86 + 172 * 0.79, y: 16.15 * TILE_SIZE - 167 * 0.94 + 167 * 0.76 };
         this.doorMarkerOverrides.set('17,15', doorPt);
         this.doorMarkerOverrides.set('18,15', doorPt);
       }
@@ -2838,18 +2839,19 @@ export class OverworldScene extends Phaser.Scene {
         this.doorMarkerOverrides.set('12,20', doorPt);
       }
 
-      // 7. Kael's Family Cottage (Lower-West Thatch Cottage: doors at x=13..14, y=26)
-      this.track(this.add.ellipse(14.5 * TILE_SIZE, 27.0 * TILE_SIZE, 170, 46, 0x091c10, 0.34).setDepth(6));
+      // 7. Kael's Family Cottage (Lower-West Thatch Cottage — flipped to face east toward the village lane: doors at x=13..14, y=26)
+      this.track(this.add.ellipse(12.8 * TILE_SIZE, 27.0 * TILE_SIZE, 170, 46, 0x091c10, 0.34).setDepth(6));
       const kaelKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
       const kaelImg = this.track(
         this.add
-          .image(14.5 * TILE_SIZE, 27.15 * TILE_SIZE, kaelKey)
+          .image(12.8 * TILE_SIZE, 27.15 * TILE_SIZE, kaelKey)
           .setOrigin(0.5, 0.94)
+          .setFlipX(kaelKey === 'prop_house_thatch_left')
           .setDepth(100 + 26 * 10 + 1),
       );
       if (kaelKey === 'prop_house_thatch_left') {
         kaelImg.setDisplaySize(172, 167);
-        const doorPt = { x: 14.5 * TILE_SIZE - 86 + 172 * 0.21, y: 27.15 * TILE_SIZE - 167 * 0.94 + 167 * 0.76 };
+        const doorPt = { x: 12.8 * TILE_SIZE - 86 + 172 * 0.79, y: 27.15 * TILE_SIZE - 167 * 0.94 + 167 * 0.76 };
         this.doorMarkerOverrides.set('13,26', doorPt);
         this.doorMarkerOverrides.set('14,26', doorPt);
       }
@@ -2901,39 +2903,43 @@ export class OverworldScene extends Phaser.Scene {
         this.doorMarkerOverrides.set('48,25', doorPt);
       }
 
-      // 11. Central Market Square Fountain + 4 Inward-Facing Benches + 4 Market Stalls (Tight Concept 1 Framing!)
+      // 11. Central Market Square Fountain (full 3x3 basin blocked!) + 4 Inward-Facing Benches + 4 Market Stalls (Wide Concept 1 Plaza!)
       if (this.textures.exists('prop_fountain_25d')) {
         const fx = 31.5 * TILE_SIZE;
         const fy = 20.0 * TILE_SIZE;
         this.track(this.add.ellipse(fx, fy - 4, 124, 38, 0x091c10, 0.30).setDepth(6));
-        this.placeSolidLandmarkProp('prop_fountain_25d', 31.5, 20.0, 0.58, [[-1, -1], [0, -1], [-1, 0], [0, 0]]);
+        this.placeSolidLandmarkProp('prop_fountain_25d', 31.5, 20.0, 0.58, [
+          [-1, -1], [0, -1], [1, -1],
+          [-1, 0], [0, 0], [1, 0],
+          [-1, 1], [0, 1], [1, 1],
+        ]);
         this.addAnimatedFountainWater(fx, fy, 0.58, 100 + 20 * 10 + 9);
       }
-      this.placeSolidBench(31.5, 17.5, 0.58, 'south');
-      this.placeSolidBench(29.0, 20.0, 0.58, 'east');
-      this.placeSolidBench(34.0, 20.0, 0.58, 'west');
-      this.placeSolidBench(31.5, 22.3, 0.58, 'north');
+      this.placeSolidBench(31.5, 17.6, 0.58, 'south');
+      this.placeSolidBench(29.1, 20.0, 0.58, 'east');
+      this.placeSolidBench(33.9, 20.0, 0.58, 'west');
+      this.placeSolidBench(31.5, 22.2, 0.58, 'north');
 
-      // Market Stalls hugging the circular plaza rim
+      // Market Stalls hugging the wide circular plaza rim (clear of every building door!)
       if (this.textures.exists('prop_stall_striped')) {
-        this.placeSolidLandmarkProp('prop_stall_striped', 27.6, 17.5, 0.66, [[-1, 0], [0, 0]]);
+        this.placeSolidLandmarkProp('prop_stall_striped', 28.1, 17.9, 0.64, [[-1, 0], [0, 0]]);
       }
       if (this.textures.exists('prop_stall_green')) {
-        this.placeSolidLandmarkProp('prop_stall_green', 35.5, 17.5, 0.66, [[0, 0], [1, 0]]);
+        this.placeSolidLandmarkProp('prop_stall_green', 34.9, 17.9, 0.64, [[0, 0], [1, 0]]);
       }
       if (this.textures.exists('prop_market_stall')) {
-        this.placeSolidLandmarkProp('prop_market_stall', 36.1, 21.8, 0.72, [[0, 0], [1, 0]]);
+        this.placeSolidLandmarkProp('prop_market_stall', 35.8, 21.8, 0.68, [[0, 0], [1, 0]]);
       }
       if (this.textures.exists('prop_cart_stall')) {
-        this.placeSolidLandmarkProp('prop_cart_stall', 27.4, 24.4, 0.64, [[0, 0]]);
+        this.placeSolidLandmarkProp('prop_cart_stall', 27.3, 23.8, 0.62, [[0, 0]]);
       }
 
-      // Twin Arched Stone Bridges spanning the winding river on both sides of the Waystone Peninsula!
+      // Twin Arched Stone Bridges spanning the winding river on both sides of the Waystone Peninsula (deck aligned to y=28!)
       if (this.textures.exists('prop_bridge_stone_arch')) {
         for (const bx of [24.0, 39.0]) {
           this.track(
             this.add
-              .image(bx * TILE_SIZE, 29.4 * TILE_SIZE, 'prop_bridge_stone_arch')
+              .image(bx * TILE_SIZE, 29.1 * TILE_SIZE, 'prop_bridge_stone_arch')
               .setOrigin(0.5, 0.68)
               .setDisplaySize(166, 84)
               .setDepth(28),
@@ -3288,7 +3294,6 @@ export class OverworldScene extends Phaser.Scene {
         };
         this.time.delayedCall(150 + Math.random() * 700, flutterNext);
       }
-      this.placeSolidBench(8.1, 13.3, 0.8);
     } else if (mapId === 'route_1') {
       // North Clearing Archway Gate (centered over x=25..28 -> midpoint 27.0!)
       this.track(

@@ -795,6 +795,7 @@ export function renderOrganicGroundCanvas(
       if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
       const t = map.grid[ty][tx];
       if (isVillageFootpathTile(tx, ty)) return false;
+      if (isVillageFootpathMap && isCobbleTile(t)) return false;
       return isPathTile(t) || isCobbleTile(t);
     },
     { wobblePx: 6, chaikinPasses: 2, seed: 53 },
@@ -968,17 +969,17 @@ export function renderOrganicGroundCanvas(
       const R_LANE = 34; // Comfortable ~34 canvas px (1.06 tile) village walkway
 
       // 1. North Hilltop Road & North Plaza Doorways (Guildhall + Sanctuary Lodge)
-      paintNaturalPath([[31.5, 16.0], [31.3, 12.0], [32.3, 6.5], [32.0, 0.5]], R_LANE, 10, 1.25, 1.1);
-      paintNaturalPath([[29.2, 17.2], [27.8, 16.4], [27.3, 15.4]], R_DOOR, 11, 1.25, 1.3); // Wildbound Guildhall
-      paintNaturalPath([[33.8, 17.2], [35.6, 16.4], [36.8, 15.4]], R_DOOR, 12, 1.25, 1.3); // Sanctuary Lodge
+      paintNaturalPath([[31.5, 15.0], [31.3, 11.5], [32.3, 6.5], [32.0, 0.5]], R_LANE, 10, 1.25, 1.1);
+      paintNaturalPath([[29.0, 16.6], [27.8, 16.0], [27.4, 15.4]], R_DOOR, 11, 1.25, 1.3); // Wildbound Guildhall
+      paintNaturalPath([[34.0, 16.6], [35.6, 16.0], [36.7, 15.4]], R_DOOR, 12, 1.25, 1.3); // Sanctuary Lodge
 
       // 2. West Village Road (West Plaza -> West Meadow Lane exit) + West Cottage Doorways
       paintNaturalPath(
         [
-          [27.0, 20.4],
-          [23.8, 21.1],
+          [26.2, 20.4],
+          [23.7, 21.1],
           [18.0, 21.2],
-          [12.2, 21.3],
+          [12.3, 21.3],
           [6.0, 21.4],
           [0.0, 21.4],
         ],
@@ -987,15 +988,15 @@ export function renderOrganicGroundCanvas(
         1.15,
         1.1,
       );
-      paintNaturalPath([[23.8, 21.2], [23.8, 20.5]], R_DOOR, 21, 1.15, 1.3);                   // Outfitter Shop
-      paintNaturalPath([[18.0, 21.2], [17.5, 18.2], [17.0, 15.4]], R_DOOR, 22, 1.15, 1.3);     // Your Home Cottage
-      paintNaturalPath([[12.2, 21.3], [12.3, 20.2]], R_DOOR, 23, 1.15, 1.3);                   // Carpenter Rowan's Cottage
-      paintNaturalPath([[13.8, 21.3], [13.8, 24.2], [13.0, 26.2]], R_DOOR, 24, 1.15, 1.3);     // Kael's Family Cottage
+      paintNaturalPath([[23.7, 21.2], [23.7, 20.5]], R_DOOR, 21, 1.15, 1.3);                   // Outfitter Shop
+      paintNaturalPath([[18.0, 21.2], [17.7, 18.2], [17.6, 15.4]], R_DOOR, 22, 1.15, 1.3);     // Your Home Cottage (flipped east door!)
+      paintNaturalPath([[12.3, 21.3], [12.3, 20.2]], R_DOOR, 23, 1.15, 1.3);                   // Carpenter Rowan's Cottage
+      paintNaturalPath([[13.8, 21.3], [13.7, 24.2], [13.6, 26.2]], R_DOOR, 24, 1.15, 1.3);     // Kael's Family Cottage (flipped east door!)
 
       // 3. East Village Road (East Plaza -> Dewdrop Trail exit) + East Cottage Doorways
       paintNaturalPath(
         [
-          [36.0, 20.4],
+          [36.8, 20.4],
           [40.3, 21.1],
           [45.0, 21.2],
           [49.2, 21.3],
@@ -1007,15 +1008,15 @@ export function renderOrganicGroundCanvas(
         1.1,
       );
       paintNaturalPath([[40.3, 21.2], [40.3, 20.5]], R_DOOR, 31, 1.15, 1.3);                   // Baker Talia's Hearth Bakery
-      paintNaturalPath([[44.8, 21.2], [44.6, 16.5], [44.0, 12.4]], R_DOOR, 32, 1.15, 1.3);     // Keeper Orin's Cottage
-      paintNaturalPath([[49.0, 21.3], [49.0, 19.5], [48.9, 18.3]], R_DOOR, 33, 1.15, 1.3);     // Herbalist Fern's Cottage
-      paintNaturalPath([[47.4, 21.3], [47.4, 23.8], [47.2, 25.3]], R_DOOR, 34, 1.15, 1.3);     // Miller Pip's Cottage
+      paintNaturalPath([[44.8, 21.2], [44.6, 16.5], [44.3, 12.4]], R_DOOR, 32, 1.15, 1.3);     // Keeper Orin's Cottage
+      paintNaturalPath([[49.2, 21.3], [49.2, 19.5], [49.2, 18.3]], R_DOOR, 33, 1.15, 1.3);     // Herbalist Fern's Cottage
+      paintNaturalPath([[47.4, 21.3], [47.4, 23.8], [47.3, 25.3]], R_DOOR, 34, 1.15, 1.3);     // Miller Pip's Cottage
 
-      // 4. Twin Arched Stone Bridge Approaches (Peninsula <-> SW & SE Farmlands)
-      paintNaturalPath([[28.2, 24.8], [26.8, 27.2], [26.2, 29.0]], R_LANE, 40, 1.15, 1.2);     // SW Bridge East (Peninsula)
-      paintNaturalPath([[21.8, 29.0], [21.3, 31.2], [21.6, 33.0]], R_LANE, 41, 1.2, 1.15);     // SW Bridge West (Farmlands)
-      paintNaturalPath([[34.8, 24.8], [36.2, 27.2], [36.8, 29.0]], R_LANE, 42, 1.15, 1.2);     // SE Bridge West (Peninsula)
-      paintNaturalPath([[41.2, 29.0], [41.7, 31.2], [41.5, 33.0]], R_LANE, 43, 1.2, 1.15);     // SE Bridge East (Farmlands)
+      // 4. Twin Arched Stone Bridge Deck Approaches (Peninsula <-> SW & SE Farmlands at y=28.4!)
+      paintNaturalPath([[28.2, 24.8], [26.8, 27.6], [26.3, 28.4]], R_LANE, 40, 1.15, 1.2);     // SW Bridge East Deck (Peninsula)
+      paintNaturalPath([[21.7, 28.4], [21.3, 30.8], [21.6, 33.0]], R_LANE, 41, 1.2, 1.15);     // SW Bridge West Deck (Farmlands)
+      paintNaturalPath([[34.8, 24.8], [36.2, 27.6], [36.7, 28.4]], R_LANE, 42, 1.15, 1.2);     // SE Bridge West Deck (Peninsula)
+      paintNaturalPath([[41.3, 28.4], [41.7, 30.8], [41.5, 33.0]], R_LANE, 43, 1.2, 1.15);     // SE Bridge East Deck (Farmlands)
 
       // 5. Southern Farmlands Roads (Barn, Horse Pasture, Chicken Coop, Carpenter Yard & Crop Beds)
       paintNaturalPath(
@@ -1133,7 +1134,7 @@ export function renderOrganicGroundCanvas(
     // Concept 1 True Circular Cobblestone Market Square + Rounded Waystone Peninsula (direct clip = zero chunk seams!)
     const cx = 31.5 * S;
     const cy = 20.0 * S;
-    const rPlaza = 5.15 * S;
+    const rPlaza = 6.0 * S;
     const drawConcept1PlazaPath = (c: CanvasRenderingContext2D) => {
       c.beginPath();
       c.arc(cx, cy, rPlaza, 0, Math.PI * 2);
@@ -1256,16 +1257,16 @@ export function renderOrganicGroundCanvas(
     const riverPts: Array<[number, number]> = [
       [-1, 30.2],
       [0, 30.2],
-      [10, 29.9],
-      [17, 29.5],
-      [21.0, 27.5],
-      [24.0, 29.1],
-      [27.5, 31.3],
+      [10, 29.8],
+      [17, 29.2],
+      [20.6, 26.6],
+      [24.0, 29.3],
+      [27.5, 31.4],
       [31.5, 31.8],
-      [35.5, 31.3],
-      [39.0, 29.1],
-      [42.0, 27.5],
-      [46.0, 29.1],
+      [35.5, 31.4],
+      [39.0, 29.3],
+      [42.4, 26.6],
+      [46.0, 29.2],
       [54, 29.4],
       [55, 29.4],
     ];
@@ -1460,9 +1461,9 @@ export function renderOrganicGroundCanvas(
       }
       ctx.restore();
     };
-    // Kael's lower-west cottage garden wall (gap at x=12.2..13.8 for his doorstep path)
-    drawStoneWallRun(10.5, 27.3, 12.1, 27.3);
-    drawStoneWallRun(13.9, 27.3, 15.8, 27.3);
+    // Kael's lower-west cottage garden wall (gap at x=12.8..14.4 for his flipped east doorstep path)
+    drawStoneWallRun(10.0, 27.3, 12.7, 27.3);
+    drawStoneWallRun(14.5, 27.3, 15.8, 27.3);
     // Pip's lower-east cottage garden wall (gap at x=46.5..48.1 for his doorstep path)
     drawStoneWallRun(45.5, 26.3, 46.4, 26.3);
     drawStoneWallRun(48.2, 26.3, 51.0, 26.3);
