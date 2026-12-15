@@ -2941,25 +2941,7 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // Low Mossy Stone Garden Walls & Cottage Clotheslines (Concept 1 village charm!)
-      if (this.textures.exists('prop_stone_wall_h')) {
-        for (const [wx, wy] of [
-          [12.5, 27.6],
-          [16.0, 27.6],
-          [40.5, 23.2],
-          [47.0, 26.8],
-          [50.2, 26.8],
-        ]) {
-          this.track(
-            this.add
-              .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_stone_wall_h')
-              .setOrigin(0.5, 0.85)
-              .setDisplaySize(92, 25)
-              .setDepth(100 + Math.floor(wy) * 10 + 1),
-          );
-          this.blockedPropTiles.add(`${Math.floor(wx)},${Math.floor(wy)}`);
-        }
-      }
+      // Low mossy stone garden walls are painted seamlessly on the Concept 1 ground canvas around Kael's & Pip's yards!
       if (this.textures.exists('prop_clothesline')) {
         for (const [cx, cy] of [
           [21.4, 15.2],

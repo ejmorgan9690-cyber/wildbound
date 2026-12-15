@@ -964,138 +964,85 @@ export function renderOrganicGroundCanvas(
         }
       };
 
-      const R_DOOR = 17.5; // Trim ~17-19 world px natural cottage footpath
-      const R_LANE = 19.5; // Comfortable ~20 world px village walkway
+      const R_DOOR = 25; // Trim ~25 canvas px (0.78 tile) natural cottage footpath
+      const R_LANE = 34; // Comfortable ~34 canvas px (1.06 tile) village walkway
 
-      // 1. North building doorway footpaths (natural worn brown dirt leading straight from cobblestone square to each door)
-      paintNaturalPath([[7.0, 10.35], [7.05, 8.95], [7.0, 7.65]], R_DOOR, 11, 1.35, 1.15);      // Wildbound Guildhall
-      paintNaturalPath([[19.0, 10.35], [18.95, 8.95], [19.0, 7.65]], R_DOOR, 12, 1.35, 1.15);   // Sanctuary Lodge
-      paintNaturalPath([[27.4, 10.35], [27.75, 8.95], [28.1, 7.65]], R_DOOR, 13, 1.3, 1.15);    // Keeper Orin's angled door
+      // 1. North Hilltop Road & North Plaza Doorways (Guildhall + Sanctuary Lodge)
+      paintNaturalPath([[31.5, 16.0], [31.3, 12.0], [32.3, 6.5], [32.0, 0.5]], R_LANE, 10, 1.25, 1.1);
+      paintNaturalPath([[29.2, 17.2], [27.8, 16.4], [27.3, 15.4]], R_DOOR, 11, 1.25, 1.3); // Wildbound Guildhall
+      paintNaturalPath([[33.8, 17.2], [35.6, 16.4], [36.8, 15.4]], R_DOOR, 12, 1.25, 1.3); // Sanctuary Lodge
 
-      // 2. Wooden pond bridge approaches (solid warm earth connecting flush to both ends of the 2-tile wooden bridge)
-      mctx.fillStyle = '#ffffff';
-      mctx.beginPath();
-      mctx.roundRect(18.08 * S, 12.6 * S, 1.84 * S, 2.65 * S, 16); // North bridge approach
-      mctx.roundRect(18.08 * S, 18.7 * S, 1.84 * S, 1.1 * S, 16);  // South bridge landing
-      mctx.fill();
-
-      // 3. Mid-village east-west garden footpath fanning cleanly from the south bridge landing!
-      // West branch -> past Your Home Cottage -> curves gently up to Outfitter Supply Shop front door
+      // 2. West Village Road (West Plaza -> West Meadow Lane exit) + West Cottage Doorways
       paintNaturalPath(
         [
-          [19.0, 19.35],
-          [15.6, 19.35],
-          [13.0, 19.3],
-          [9.5, 19.35],
-          [7.1, 18.95],
-          [6.5, 17.85],
+          [27.0, 20.4],
+          [23.8, 21.1],
+          [18.0, 21.2],
+          [12.2, 21.3],
+          [6.0, 21.4],
+          [0.0, 21.4],
         ],
         R_LANE,
-        21,
-        1.15,
-        1.15,
-      );
-      // Short doorstep path up to Your Home Cottage door
-      paintNaturalPath([[13.0, 19.35], [13.0, 17.85]], R_DOOR, 22, 1.2, 1.15);
-
-      // East branch -> smooth gentle path straight across to Baker Talia's Hearth Bakery front porch
-      paintNaturalPath(
-        [
-          [19.0, 19.35],
-          [23.2, 19.35],
-          [26.8, 19.1],
-          [28.22, 17.85],
-        ],
-        R_LANE,
-        23,
-        1.15,
-        1.2,
-      );
-
-      // 4. South residential footpath -> branches cleanly south between Rowan's & Kael's yards into a natural Y-fork!
-      paintNaturalPath(
-        [
-          [9.5, 19.35],
-          [9.55, 21.8],
-          [9.55, 24.15],
-          [8.55, 24.7],
-          [7.45, 24.55], // Carpenter Rowan's angled front steps (stops cleanly at his steps!)
-        ],
-        R_LANE,
-        31,
-        1.2,
-        1.15,
-      );
-      paintNaturalPath(
-        [
-          [9.55, 24.05],
-          [11.2, 24.9],
-          [12.5, 25.05],
-          [13.15, 24.95], // Kael's Cottage angled front stone doorsteps (visibly meets the bottom step!)
-        ],
-        R_DOOR,
-        32,
-        1.2,
-        1.35,
-      );
-
-      // 5. SEAMLESS SUNMEADOW FARMLANDS — Natural country dirt lanes descending south from the village to the Barn, Crops, Coop & Timber Yard!
-      // West Farm Lane -> curves south from South Lane straight down to the Horse Barn & Pasture Gate!
-      paintNaturalPath(
-        [
-          [9.55, 24.3],
-          [9.8, 28.2],
-          [11.2, 32.0],
-          [11.0, 35.4],
-          [17.2, 38.2], // Curves around to the open eastern Horse Pasture gate
-        ],
-        R_LANE,
-        40,
-        1.1,
-        1.15,
-      );
-      // Central Farm Lane -> winds south from the pond bridge past the Farmlands sign to the Chicken Coop, Farm Well & Crop Fields!
-      paintNaturalPath(
-        [
-          [19.0, 19.35],
-          [19.1, 24.5],
-          [20.6, 29.5],
-          [23.2, 33.8],
-          [25.0, 37.8],
-          [25.0, 44.5],
-          [25.0, 49.0],
-        ],
-        R_LANE,
-        41,
+        20,
         1.15,
         1.1,
       );
-      // East Timber Yard Spur -> branches east from the Farm Yard straight into Carpenter Rowan's Open-Air Woodworking Yard!
+      paintNaturalPath([[23.8, 21.2], [23.8, 20.5]], R_DOOR, 21, 1.15, 1.3);                   // Outfitter Shop
+      paintNaturalPath([[18.0, 21.2], [17.5, 18.2], [17.0, 15.4]], R_DOOR, 22, 1.15, 1.3);     // Your Home Cottage
+      paintNaturalPath([[12.2, 21.3], [12.3, 20.2]], R_DOOR, 23, 1.15, 1.3);                   // Carpenter Rowan's Cottage
+      paintNaturalPath([[13.8, 21.3], [13.8, 24.2], [13.0, 26.2]], R_DOOR, 24, 1.15, 1.3);     // Kael's Family Cottage
+
+      // 3. East Village Road (East Plaza -> Dewdrop Trail exit) + East Cottage Doorways
       paintNaturalPath(
         [
-          [24.5, 35.8],
-          [29.8, 35.6],
-          [34.8, 36.2],
-          [36.5, 36.4],
+          [36.0, 20.4],
+          [40.3, 21.1],
+          [45.0, 21.2],
+          [49.2, 21.3],
+          [54.0, 21.4],
         ],
-        R_DOOR,
-        42,
-        1.2,
-        1.35,
+        R_LANE,
+        30,
+        1.15,
+        1.1,
       );
-      // Organic trodden-earth work yards around Carpenter Rowan's Timber Yard, Horse Stable front, Chicken Coop & Farm Well!
+      paintNaturalPath([[40.3, 21.2], [40.3, 20.5]], R_DOOR, 31, 1.15, 1.3);                   // Baker Talia's Hearth Bakery
+      paintNaturalPath([[44.8, 21.2], [44.6, 16.5], [44.0, 12.4]], R_DOOR, 32, 1.15, 1.3);     // Keeper Orin's Cottage
+      paintNaturalPath([[49.0, 21.3], [49.0, 19.5], [48.9, 18.3]], R_DOOR, 33, 1.15, 1.3);     // Herbalist Fern's Cottage
+      paintNaturalPath([[47.4, 21.3], [47.4, 23.8], [47.2, 25.3]], R_DOOR, 34, 1.15, 1.3);     // Miller Pip's Cottage
+
+      // 4. Twin Arched Stone Bridge Approaches (Peninsula <-> SW & SE Farmlands)
+      paintNaturalPath([[28.2, 24.8], [26.8, 27.2], [26.2, 29.0]], R_LANE, 40, 1.15, 1.2);     // SW Bridge East (Peninsula)
+      paintNaturalPath([[21.8, 29.0], [21.3, 31.2], [21.6, 33.0]], R_LANE, 41, 1.2, 1.15);     // SW Bridge West (Farmlands)
+      paintNaturalPath([[34.8, 24.8], [36.2, 27.2], [36.8, 29.0]], R_LANE, 42, 1.15, 1.2);     // SE Bridge West (Peninsula)
+      paintNaturalPath([[41.2, 29.0], [41.7, 31.2], [41.5, 33.0]], R_LANE, 43, 1.2, 1.15);     // SE Bridge East (Farmlands)
+
+      // 5. Southern Farmlands Roads (Barn, Horse Pasture, Chicken Coop, Carpenter Yard & Crop Beds)
+      paintNaturalPath(
+        [
+          [21.6, 33.0],
+          [26.5, 33.2],
+          [31.5, 33.4],
+          [36.5, 33.2],
+          [41.5, 33.0],
+        ],
+        R_LANE,
+        50,
+        1.1,
+        1.1,
+      );
+      paintNaturalPath([[31.5, 33.4], [31.5, 40.0], [31.5, 47.0]], R_LANE, 51, 1.1, 1.1);      // South Valley Trail
+      paintNaturalPath([[24.0, 33.1], [24.0, 37.2], [22.4, 38.6]], R_DOOR, 52, 1.15, 1.35);    // Red Barn Doorstep
+      paintNaturalPath([[24.0, 37.2], [27.2, 39.2], [27.0, 42.5], [26.0, 42.5]], R_DOOR, 53, 1.1, 1.2); // Horse Pasture Gate
+      paintNaturalPath([[41.5, 33.0], [41.3, 36.8], [31.5, 37.0]], R_LANE, 54, 1.1, 1.1);      // Carpenter & Crop Cross-Lane
+      paintNaturalPath([[39.5, 37.0], [39.5, 42.5], [39.5, 46.2]], R_DOOR, 55, 1.15, 1.15);    // Crop Plots Center Lane
+
+      // Organic trodden-earth work yards around Red Barn, Chicken Coop & Carpenter Rowan's Timber Yard
       mctx.fillStyle = '#ffffff';
       const yardCenters: Array<[number, number, number, number]> = [
-        // Carpenter Rowan's Southern Timber & Lumber Yard (37.5, 35.5)
-        [37.2, 36.0, 2.5 * S, 1.55 * S],
-        [35.6, 36.6, 1.45 * S, 1.0 * S],
-        [38.5, 35.3, 1.35 * S, 1.0 * S],
-        // Barn & Stable front apron (10.5, 35.0)
-        [10.8, 35.5, 1.85 * S, 0.95 * S],
-        // Chicken Coop front yard (26.0, 33.5)
-        [25.8, 34.3, 1.45 * S, 0.85 * S],
-        // Farm Wishing Well circle (24.5, 36.8)
-        [24.5, 36.8, 0.95 * S, 0.65 * S],
+        [22.3, 38.9, 1.5 * S, 0.85 * S],  // Red Barn front apron
+        [28.0, 38.4, 1.45 * S, 0.85 * S], // Chicken Coop front yard
+        [43.5, 35.0, 2.2 * S, 1.3 * S],   // Carpenter Rowan's Timber Yard
       ];
       for (const [yx, yy, rx, ry] of yardCenters) {
         mctx.beginPath();
@@ -1182,6 +1129,66 @@ export function renderOrganicGroundCanvas(
   }
 
   // 3. ORGANIC SWEEPING COBBLESTONE PLAZAS & WALKWAYS (Zero grid seams, natural curved stone borders!)
+  if (isVillageFootpathMap) {
+    // Concept 1 True Circular Cobblestone Market Square + Rounded Waystone Peninsula (direct clip = zero chunk seams!)
+    const cx = 31.5 * S;
+    const cy = 20.0 * S;
+    const rPlaza = 5.15 * S;
+    const drawConcept1PlazaPath = (c: CanvasRenderingContext2D) => {
+      c.beginPath();
+      c.arc(cx, cy, rPlaza, 0, Math.PI * 2);
+      c.roundRect(28.0 * S, 22.0 * S, 7.0 * S, 5.8 * S, [0, 0, 3.0 * S, 3.0 * S]);
+    };
+
+    // Soft mossy stone-edge soil shadow
+    ctx.save();
+    drawConcept1PlazaPath(ctx);
+    ctx.shadowColor = 'rgba(42, 38, 28, 0.48)';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = 'rgba(65, 58, 44, 0.48)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.restore();
+
+    // Seamless painted cobblestone fill clipped to the clean circle + peninsula
+    ctx.save();
+    drawConcept1PlazaPath(ctx);
+    ctx.clip();
+    ctx.fillStyle = patCobble ?? '#c4b89f';
+    ctx.fillRect(ox, oy, canvas.width, canvas.height);
+    // Subtle stone curb ring framing the central fountain
+    ctx.strokeStyle = 'rgba(78, 68, 52, 0.42)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.55 * S, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(245, 236, 214, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.52 * S, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Scattered natural weathered edging stones tucked cleanly around the circular rim
+    for (let i = 0; i < 48; i++) {
+      const ang = (i / 48) * Math.PI * 2;
+      const sx = cx + Math.cos(ang) * rPlaza;
+      const sy = cy + Math.sin(ang) * rPlaza;
+      if (sy > 22.8 * S && sx > 28.1 * S && sx < 34.9 * S) continue;
+      if (hash2(i, 1, 88) > 0.35) {
+        const rx = 6 + hash2(i, 2, 89) * 4;
+        const ry = 4 + hash2(i, 3, 90) * 3;
+        ctx.fillStyle = 'rgba(45, 40, 30, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(sx + 1, sy + 1.5, rx, ry, ang, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = hash2(i, 4, 91) > 0.5 ? '#c6baa2' : '#b2a68d';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, rx, ry, ang, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else {
   const cobbleLoops = traceOrganicLoops(
     map.width,
     map.height,
@@ -1241,8 +1248,84 @@ export function renderOrganicGroundCanvas(
       }
     }
   }
+  }
 
   // 4. ORGANIC CURVY SPARKLING WATER PONDS, BROOKS & LAVA POOLS (True 2026 spline shorelines!)
+  if (isVillageFootpathMap) {
+    // Concept 1 Smooth Winding S-Curve River passing cleanly under both arched stone bridges!
+    const riverPts: Array<[number, number]> = [
+      [-1, 30.2],
+      [0, 30.2],
+      [10, 29.9],
+      [17, 29.5],
+      [21.0, 27.5],
+      [24.0, 29.1],
+      [27.5, 31.3],
+      [31.5, 31.8],
+      [35.5, 31.3],
+      [39.0, 29.1],
+      [42.0, 27.5],
+      [46.0, 29.1],
+      [54, 29.4],
+      [55, 29.4],
+    ];
+    const riverSpline: Array<{ x: number; y: number }> = [];
+    for (let s = 0; s < riverPts.length - 1; s++) {
+      const pPrev = riverPts[Math.max(0, s - 1)];
+      const p0 = riverPts[s];
+      const p1 = riverPts[s + 1];
+      const pNext = riverPts[Math.min(riverPts.length - 1, s + 2)];
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        if (s > 0 && i === 0) continue;
+        const u = i / steps;
+        const u2 = u * u;
+        const u3 = u2 * u;
+        const rx =
+          0.5 *
+          (2 * p0[0] +
+            (-pPrev[0] + p1[0]) * u +
+            (2 * pPrev[0] - 5 * p0[0] + 4 * p1[0] - pNext[0]) * u2 +
+            (-pPrev[0] + 3 * p0[0] - 3 * p1[0] + pNext[0]) * u3);
+        const ry =
+          0.5 *
+          (2 * p0[1] +
+            (-pPrev[1] + p1[1]) * u +
+            (2 * pPrev[1] - 5 * p0[1] + 4 * p1[1] - pNext[1]) * u2 +
+            (-pPrev[1] + 3 * p0[1] - 3 * p1[1] + pNext[1]) * u3);
+        riverSpline.push({ x: rx * S, y: ry * S });
+      }
+    }
+    const strokeRiverSpline = (c: CanvasRenderingContext2D, width: number) => {
+      c.beginPath();
+      riverSpline.forEach((pt, idx) => {
+        if (idx === 0) c.moveTo(pt.x, pt.y);
+        else c.lineTo(pt.x, pt.y);
+      });
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.lineWidth = width;
+      c.stroke();
+    };
+
+    // 4A. Lush grassy-olive & pebble bank rim (no dark brown rectangle behind bridges!)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(82, 108, 48, 0.58)';
+    strokeRiverSpline(ctx, 2.08 * S);
+    ctx.strokeStyle = 'rgba(122, 108, 82, 0.55)';
+    strokeRiverSpline(ctx, 1.96 * S);
+
+    // 4B. Smooth painted water ribbon directly on ctx (zero chunk seams!)
+    ctx.strokeStyle = patWater ?? pal.waterDeep;
+    strokeRiverSpline(ctx, 1.85 * S);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.30)';
+    strokeRiverSpline(ctx, 1.82 * S);
+    ctx.strokeStyle = 'rgba(240, 249, 255, 0.34)';
+    strokeRiverSpline(ctx, 0.72 * S);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    strokeRiverSpline(ctx, 0.22 * S);
+    ctx.restore();
+  } else {
   const waterLoops = traceOrganicLoops(
     map.width,
     map.height,
@@ -1326,6 +1409,63 @@ export function renderOrganicGroundCanvas(
         }
       }
     }
+  }
+  }
+
+  // Concept 1 Low Mossy Stone Garden Walls around Kael's & Pip's cottage front yards (with clean footpath gate openings!)
+  if (isVillageFootpathMap) {
+    const drawStoneWallRun = (x0: number, y0: number, x1: number, y1: number) => {
+      const p0x = x0 * S;
+      const p0y = y0 * S;
+      const p1x = x1 * S;
+      const p1y = y1 * S;
+      const len = Math.hypot(p1x - p0x, p1y - p0y);
+      const steps = Math.max(2, Math.floor(len / 22));
+      // Soft ground shadow
+      ctx.save();
+      ctx.strokeStyle = 'rgba(20, 28, 16, 0.34)';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p0x, p0y + 4);
+      ctx.lineTo(p1x, p1y + 4);
+      ctx.stroke();
+      // Mortar base
+      ctx.strokeStyle = '#6c6659';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(p0x, p0y);
+      ctx.lineTo(p1x, p1y);
+      ctx.stroke();
+      // Individual stacked fieldstones + mossy top highlights
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const sx = p0x + (p1x - p0x) * t;
+        const sy = p0y + (p1y - p0y) * t;
+        const h = hash2(Math.round(sx), Math.round(sy), 911);
+        ctx.fillStyle = h > 0.5 ? '#a8a296' : '#948e82';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy - 2, 11 + h * 3, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(235, 228, 210, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(sx - 1, sy - 3.5, 7, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (h > 0.66) {
+          ctx.fillStyle = 'rgba(92, 138, 52, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(sx + 3, sy - 4, 4.5, 2.5, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    };
+    // Kael's lower-west cottage garden wall (gap at x=12.2..13.8 for his doorstep path)
+    drawStoneWallRun(10.5, 27.3, 12.1, 27.3);
+    drawStoneWallRun(13.9, 27.3, 15.8, 27.3);
+    // Pip's lower-east cottage garden wall (gap at x=46.5..48.1 for his doorstep path)
+    drawStoneWallRun(45.5, 26.3, 46.4, 26.3);
+    drawStoneWallRun(48.2, 26.3, 51.0, 26.3);
   }
 
   // Organic glowing magma/lava pools (for Cinderpeak Wastes — rich glowing molten veins!)

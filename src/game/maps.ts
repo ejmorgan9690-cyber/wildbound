@@ -405,20 +405,50 @@ function buildSunmeadowVillage(): GameMapDef {
   g[22][40] = TILES.DIRT; g[22][41] = TILES.DIRT; // -> Talia's Bakery doorstep (x=40..41, y=21)
   fillRect(g, 36, 16, 2, 2, TILES.DIRT); // -> Sanctuary Lodge doorstep (x=36..37, y=15)
 
-  // 3. Concept 1 Continuous Winding Southern River & Twin Arched Stone Bridges!
-  fillRect(g, 0, 28, 22, 3, TILES.WATER_A);   // West river reach (y=28..30)
-  fillRect(g, 21, 28, 6, 3, TILES.WATER_A);  // Under SW Arched Stone Bridge
-  fillRect(g, 26, 29, 11, 3, TILES.WATER_A); // Curves south around Waystone Peninsula (y=29..31)
-  fillRect(g, 36, 28, 6, 3, TILES.WATER_A);  // Under SE Arched Stone Bridge
-  fillRect(g, 41, 28, 13, 3, TILES.WATER_A); // East river reach (y=28..30)
-  // Twin Arched Stone Bridges (walkable spans connecting Peninsula <-> Farmlands with zero water gaps!)
-  fillRect(g, 22, 28, 4, 3, TILES.BRIDGE);
-  fillRect(g, 37, 28, 4, 3, TILES.BRIDGE);
+  // 3. Concept 1 Continuous Winding Southern River (S-curve matching visual Bezier river!) & Twin Arched Stone Bridges
+  const riverPts: Array<[number, number]> = [
+    [0, 30.2],
+    [10, 29.9],
+    [17, 29.5],
+    [21.0, 27.5],
+    [24.0, 29.1],
+    [27.5, 31.3],
+    [31.5, 31.8],
+    [35.5, 31.3],
+    [39.0, 29.1],
+    [42.0, 27.5],
+    [46.0, 29.1],
+    [54, 29.4],
+  ];
+  for (let i = 0; i < riverPts.length - 1; i++) {
+    const [x0, y0] = riverPts[i];
+    const [x1, y1] = riverPts[i + 1];
+    const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 6);
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const tx = Math.round(cx + dx);
+          const ty = Math.round(cy + dy);
+          if (tx >= 0 && tx < w && ty >= 0 && ty < h) {
+            if (Math.hypot(tx - cx, ty - cy) <= 1.15) {
+              g[ty][tx] = TILES.WATER_A;
+            }
+          }
+        }
+      }
+    }
+  }
+  // Twin Arched Stone Bridges (walkable spans connecting Peninsula <-> Farmlands with dry bank abutments!)
+  fillRect(g, 22, 28, 4, 2, TILES.BRIDGE);
+  fillRect(g, 37, 28, 4, 2, TILES.BRIDGE);
   // Approach paths connecting Market Square & Peninsula to both bridges (strictly on dry banks!)
-  fillRect(g, 26, 26, 2, 3, TILES.DIRT); // -> SW Bridge north-east landing (Peninsula)
-  fillRect(g, 21, 31, 2, 2, TILES.DIRT); // -> SW Bridge south-west landing (Farmlands)
-  fillRect(g, 35, 26, 2, 3, TILES.DIRT); // -> SE Bridge north-west landing (Peninsula)
-  fillRect(g, 40, 31, 2, 2, TILES.DIRT); // -> SE Bridge south-east landing (Farmlands)
+  fillRect(g, 26, 26, 2, 4, TILES.DIRT); // -> SW Bridge east landing (Peninsula)
+  fillRect(g, 20, 29, 2, 4, TILES.DIRT); // -> SW Bridge west landing (Farmlands)
+  fillRect(g, 35, 26, 2, 4, TILES.DIRT); // -> SE Bridge west landing (Peninsula)
+  fillRect(g, 41, 29, 2, 4, TILES.DIRT); // -> SE Bridge east landing (Farmlands)
 
   // 4. Southern Farmlands Winding Dirt Roads (Strictly South of River: y=31..46)
   fillRect(g, 21, 32, 2, 2, TILES.DIRT);
