@@ -343,17 +343,18 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 11, 3, 4, 7, TILES.COBBLE); // Walkway north to Fountain Courtyard
   fillRect(g, 10, 4, 6, 4, TILES.COBBLE); // Fountain Courtyard cobblestone ring
 
-  // Cozy village dirt paths branching off the cobblestone square directly to EVERY house door!
+  // Cozy meandering garden footpaths branching off the cobblestone square directly to EVERY house door!
   fillRect(g, 6, 8, 2, 2, TILES.DIRT);   // -> Wildbound Guildhall front door (x=6..7, y=7)
   fillRect(g, 18, 8, 2, 2, TILES.DIRT);  // -> Sanctuary Lodge front door (x=18..19, y=7)
-  fillRect(g, 27, 8, 2, 2, TILES.DIRT);  // -> Keeper Orin's angled front door (x=28, y=7)
+  g[9][28] = TILES.DIRT; g[8][28] = TILES.DIRT; // -> Keeper Orin's angled front door (x=28, y=7)
   fillRect(g, 18, 13, 2, 2, TILES.DIRT); // -> Wooden pond bridge north approach
-  fillRect(g, 18, 19, 2, 7, TILES.DIRT); // -> South bridge dirt lane down to South Meadow
-  fillRect(g, 6, 18, 10, 2, TILES.DIRT); // -> Outfitter Shop (x=6, y=17) & Your Home Cottage (x=12..13, y=17)
-  fillRect(g, 15, 19, 15, 1, TILES.DIRT); // -> Connects south of pond across to Baker Talia's front porch
-  fillRect(g, 25, 18, 5, 2, TILES.DIRT); // -> Baker Talia's Hearth Bakery front porch (x=28..29, y=17, stops cleanly at door!)
-  fillRect(g, 9, 19, 2, 7, TILES.DIRT);  // -> South-west dirt lane between Rowan's & Kael's cottages
-  fillRect(g, 7, 25, 13, 1, TILES.DIRT); // -> Branches cleanly to Rowan's steps (x=7..8, y=24) & Kael's door (x=13..14, y=24) without overshooting!
+  fillRect(g, 19, 19, 1, 7, TILES.DIRT); // -> South bridge garden footpath
+  fillRect(g, 6, 19, 23, 1, TILES.DIRT); // -> Winding mid-village garden footpath from Outfitter to Talia's Bakery
+  g[18][6] = TILES.DIRT;                 // -> Outfitter Shop front doorstep spur (x=6, y=17)
+  g[18][12] = TILES.DIRT; g[18][13] = TILES.DIRT; // -> Your Home Cottage front doorstep spur (x=12..13, y=17)
+  g[18][28] = TILES.DIRT; g[18][29] = TILES.DIRT; // -> Baker Talia's Hearth Bakery front porch spur (x=28..29, y=17)
+  fillRect(g, 9, 20, 1, 6, TILES.DIRT);  // -> South-west footpath between Rowan's & Kael's cottages
+  fillRect(g, 7, 25, 13, 1, TILES.DIRT); // -> Branches cleanly to Rowan's steps (x=7..8, y=24) & Kael's door (x=13..14, y=24)
 
   // Wildflower meadows & village gardens (laid cleanly outside dirt paths)
   fillRect(g, 3, 14, 7, 4, TILES.FLOWERS);

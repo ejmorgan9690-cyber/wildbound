@@ -753,6 +753,7 @@ export function renderOrganicGroundCanvas(
   }
 
   // 2. ORGANIC SWEEPING HAND-PAINTED DIRT TRAILS & BEACH SAND (Chaikin Bezier spline contours!)
+  const isVillageFootpathMap = map.id === 'sunmeadow_village';
   const dirtLoops = traceOrganicLoops(
     map.width,
     map.height,
@@ -762,7 +763,12 @@ export function renderOrganicGroundCanvas(
       const t = map.grid[ty][tx];
       return isPathTile(t) || isCobbleTile(t);
     },
-    { wobblePx: 6, chaikinPasses: 2, seed: 53 },
+    {
+      wobblePx: isVillageFootpathMap ? 10.5 : 6,
+      chaikinPasses: 2,
+      seed: 53,
+      insetPx: isVillageFootpathMap ? 5 : 0,
+    },
   );
   if (dirtLoops.length > 0) {
     if (is25dPrototype) {
@@ -778,7 +784,7 @@ export function renderOrganicGroundCanvas(
       traceLoopsOnContext(ctx, dirtLoops);
       ctx.filter = 'blur(4px)';
       ctx.fillStyle = patDirt ?? pal.dirtBase;
-      ctx.globalAlpha = 0.88;
+      ctx.globalAlpha = isVillageFootpathMap ? 0.78 : 0.88;
       ctx.fill();
       ctx.restore();
 
@@ -787,11 +793,76 @@ export function renderOrganicGroundCanvas(
       traceLoopsOnContext(ctx, dirtLoops);
       ctx.clip();
       ctx.fillStyle = patDirt ?? pal.dirtBase;
-      ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = isVillageFootpathMap ? 0.64 : 0.72;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(234, 196, 114, 0.22)';
+      ctx.fillStyle = 'rgba(234, 196, 114, 0.20)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
+
+      // Cozy village garden walkways: hand-painted flat stepping stones, scattered pebbles & encroaching grass tufts!
+      if (isVillageFootpathMap) {
+        for (let ty = 1; ty < map.height - 1; ty++) {
+          for (let tx = 3; tx < map.width - 3; tx++) {
+            if (getTile(tx, ty) !== TILES.DIRT) continue;
+            const cx = (tx + 0.5) * S;
+            const cy = (ty + 0.5) * S;
+            const h1 = hash2(tx, ty, 501);
+            const h2 = hash2(tx, ty, 502);
+            const h3 = hash2(tx, ty, 503);
+
+            // 1-2 organically shaped weathered limestone/sandstone stepping stones nestled in the dirt path
+            const stoneCount = h1 > 0.42 ? 2 : 1;
+            for (let s = 0; s < stoneCount; s++) {
+              const hs = hash2(tx * 3 + s, ty * 5 + s, 509);
+              const hs2 = hash2(tx * 7 + s, ty * 3 + s, 513);
+              const ox = stoneCount === 2 ? (s === 0 ? -11 : 11) + (hs - 0.5) * 8 : (hs - 0.5) * 14;
+              const oy = stoneCount === 2 ? (s === 0 ? -9 : 10) + (hs2 - 0.5) * 8 : (hs2 - 0.5) * 14;
+              const rx = 9.5 + hs * 5.5;
+              const ry = 6.2 + hs2 * 3.8;
+              const rot = (hs - 0.5) * 0.65;
+
+              // Earthy embedded rim shadow
+              ctx.fillStyle = 'rgba(62, 44, 24, 0.34)';
+              ctx.beginPath();
+              ctx.ellipse(cx + ox + 1.2, cy + oy + 2.0, rx + 1.2, ry + 1.0, rot, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Warm weathered garden flagstone base
+              const stonePalette = ['#c5bba6', '#b8ae98', '#cfc6b2', '#aba391'];
+              ctx.fillStyle = stonePalette[Math.floor(hs * stonePalette.length) % stonePalette.length];
+              ctx.beginPath();
+              ctx.ellipse(cx + ox, cy + oy, rx, ry, rot, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Subtle sunlit top bevel highlight
+              ctx.fillStyle = 'rgba(255, 250, 235, 0.32)';
+              ctx.beginPath();
+              ctx.ellipse(cx + ox - 1.5, cy + oy - 1.5, rx * 0.58, ry * 0.48, rot, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Tiny stray pebbles & subtle encroaching grass blades along the borders of the garden path
+            const bordersGrass =
+              getTile(tx - 1, ty) === TILES.GRASS ||
+              getTile(tx + 1, ty) === TILES.GRASS ||
+              getTile(tx, ty - 1) === TILES.GRASS ||
+              getTile(tx, ty + 1) === TILES.GRASS;
+            if (bordersGrass && h2 > 0.32) {
+              const gx = cx + (h3 - 0.5) * 34;
+              const gy = cy + (h2 - 0.5) * 34;
+              ctx.strokeStyle = '#3f762b';
+              ctx.lineWidth = 2.0;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(gx, gy);
+              ctx.lineTo(gx - 3, gy - 6);
+              ctx.moveTo(gx + 1, gy);
+              ctx.lineTo(gx + 3, gy - 5);
+              ctx.stroke();
+            }
+          }
+        }
+      }
     } else {
       // Soft feathered earthen rim around all trails
       ctx.save();
