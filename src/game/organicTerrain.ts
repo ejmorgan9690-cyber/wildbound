@@ -1004,13 +1004,14 @@ export function renderOrganicGroundCanvas(
       paintNaturalPath(
         [
           [9.55, 24.05],
-          [11.2, 24.75],
-          [13.35, 24.55], // Kael's Cottage angled front door (stops cleanly at his door!)
+          [11.3, 24.65],
+          [12.7, 24.65],
+          [13.5, 24.15], // Kael's Cottage angled front stone doorsteps!
         ],
         R_DOOR,
         32,
         1.2,
-        1.15,
+        1.2,
       );
 
       // Layer 1: Subtle warm earthy-grass transition halo around the ragged border

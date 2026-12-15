@@ -1984,7 +1984,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v23_${mapId}`;
+        const texKey = `organic_ground_v24_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -2817,10 +2817,8 @@ export class OverworldScene extends Phaser.Scene {
         [25.6, 9.8, false],   // North edge of East Avenue
         [30.9, 13.5, true],   // East Avenue entrance
         [27.4, 19.6, false],  // Front of Talia's Hearth Bakery
-        // South Residential Dirt Lanes (Rowan's, Kael's & South Bridge)
-        [8.6, 25.4, false],   // Beside Rowan's front-step dirt path
-        [10.7, 24.9, true],   // Beside South-West Lane -> leans left over lane!
-        [17.4, 24.9, false],  // Beside South Bridge Lane -> leans right over lane!
+        // South Residential Dirt Lanes (Rowan's & Kael's Cottages)
+        [10.7, 24.9, true],   // Beside South-West Lane -> leans left over footpath!
       ];
       for (const [lx, ly, flipLantern] of lamps) {
         this.track(
