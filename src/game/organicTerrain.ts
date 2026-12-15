@@ -830,151 +830,85 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 2B. COZY THIN MEANDERING VILLAGE DIRT FOOTPATHS (Sunmeadow Village residential paths!)
-  // Uses an offscreen painterly variable-width brush mask + real HD dirt texture (zero straight grid lines, zero drawn rocks!)
+  // 2B. EXPLICIT SWEEPING CURVED 2.5D SUNMEADOW VILLAGE DIRT WALKWAYS
+  // Uses true smooth Bezier curves (zero 90° grid elbows!) sweeping naturally from the cobblestone square
+  // and pond bridge directly into every building's exact front door — angled to match each 3/4 cottage!
   if (isVillageFootpathMap) {
     const maskCvs = document.createElement('canvas');
     maskCvs.width = canvas.width;
     maskCvs.height = canvas.height;
     const mctx = maskCvs.getContext('2d');
 
-    const treadCvs = document.createElement('canvas');
-    treadCvs.width = canvas.width;
-    treadCvs.height = canvas.height;
-    const tctx = treadCvs.getContext('2d');
-
-    if (mctx && tctx) {
-      const isConnectable = (tx: number, ty: number) => {
-        const t = getTile(tx, ty);
-        return (
-          isVillageFootpathTile(tx, ty) ||
-          t === TILES.COBBLE ||
-          t === TILES.BRIDGE ||
-          t === TILES.DOOR
-        );
-      };
-      // Seeded organic meander offset for each footpath node (pinned cleanly at doors, bridges & cobble junctions!)
-      const nodePos = (tx: number, ty: number): Point2D => {
-        const cx = (tx + 0.5) * S;
-        const cy = (ty + 0.5) * S;
-        const t = getTile(tx, ty);
-        if (t === TILES.DOOR) return { x: cx, y: cy + S * 0.35 };
-        if (t === TILES.COBBLE || t === TILES.BRIDGE) return { x: cx, y: cy };
-        const nearBridge =
-          getTile(tx, ty - 1) === TILES.BRIDGE ||
-          getTile(tx, ty + 1) === TILES.BRIDGE;
-        if (nearBridge) return { x: cx, y: cy };
-        const nearPin =
-          getTile(tx, ty - 1) === TILES.DOOR ||
-          getTile(tx, ty + 1) === TILES.DOOR ||
-          getTile(tx, ty - 1) === TILES.COBBLE ||
-          getTile(tx, ty + 1) === TILES.COBBLE;
-        const amp = nearPin ? 3.5 : 8.5;
-        const ox = (hash2(tx, ty, 611) - 0.5) * 2 * amp;
-        const oy = (hash2(tx, ty, 619) - 0.5) * 2 * amp;
-        return { x: cx + ox, y: cy + oy };
+    if (mctx) {
+      const strokeQuad = (
+        p0: [number, number],
+        ctrl: [number, number],
+        p1: [number, number],
+        widthPx: number,
+      ) => {
+        mctx.save();
+        mctx.strokeStyle = '#ffffff';
+        mctx.lineWidth = widthPx;
+        mctx.lineCap = 'round';
+        mctx.lineJoin = 'round';
+        mctx.beginPath();
+        mctx.moveTo(p0[0] * S, p0[1] * S);
+        mctx.quadraticCurveTo(ctrl[0] * S, ctrl[1] * S, p1[0] * S, p1[1] * S);
+        mctx.stroke();
+        mctx.restore();
       };
 
-      // Paint variable-width organic dabs along a curved segment between two connected path tiles
-      const dabSegment = (a: Point2D, b: Point2D, seedBase: number, radius = 20) => {
-        const mx = (a.x + b.x) * 0.5 + (hash2(Math.round(a.x), Math.round(b.y), seedBase) - 0.5) * 6;
-        const my = (a.y + b.y) * 0.5 + (hash2(Math.round(b.x), Math.round(a.y), seedBase + 7) - 0.5) * 6;
-        const steps = 14;
-        for (let i = 0; i <= steps; i++) {
-          const u = i / steps;
-          const omt = 1 - u;
-          const px = omt * omt * a.x + 2 * omt * u * mx + u * u * b.x;
-          const py = omt * omt * a.y + 2 * omt * u * my + u * u * b.y;
-          const wobble = Math.sin(u * Math.PI * 2 + seedBase) * 2.0;
-          const mainR = radius + wobble + (hash2(i, seedBase, 623) - 0.5) * 2.2;
-          mctx.fillStyle = '#ffffff';
-          mctx.beginPath();
-          mctx.arc(px, py, mainR, 0, Math.PI * 2);
-          mctx.fill();
-
-          const treadR = mainR * 0.5;
-          tctx.fillStyle = '#ffffff';
-          tctx.beginPath();
-          tctx.arc(px + wobble * 0.15, py + wobble * 0.15, treadR, 0, Math.PI * 2);
-          tctx.fill();
-        }
+      const strokeCubic = (
+        p0: [number, number],
+        c1: [number, number],
+        c2: [number, number],
+        p1: [number, number],
+        widthPx: number,
+      ) => {
+        mctx.save();
+        mctx.strokeStyle = '#ffffff';
+        mctx.lineWidth = widthPx;
+        mctx.lineCap = 'round';
+        mctx.lineJoin = 'round';
+        mctx.beginPath();
+        mctx.moveTo(p0[0] * S, p0[1] * S);
+        mctx.bezierCurveTo(c1[0] * S, c1[1] * S, c2[0] * S, c2[1] * S, p1[0] * S, p1[1] * S);
+        mctx.stroke();
+        mctx.restore();
       };
 
-      // Detect 2-tile paired doorway approaches (Guildhall, Sanctuary, Home, Talia) so we draw ONE clean centered walkway
-      // straight to the door center instead of a super-wide 2-tile road spilling under both windows!
-      const isPairedDoorWalkTile = (tx: number, ty: number): boolean => {
-        if (!isVillageFootpathTile(tx, ty)) return false;
-        // Direct row below a 2-tile doorway, or one row further south leading straight to a 2-tile doorway (e.g. Guildhall/Sanctuary y=8..9)
-        const hasDoorAbove =
-          getTile(tx, ty - 1) === TILES.DOOR ||
-          (isVillageFootpathTile(tx, ty - 1) && getTile(tx, ty - 2) === TILES.DOOR);
-        if (!hasDoorAbove) return false;
-        const leftDoor =
-          getTile(tx - 1, ty - 1) === TILES.DOOR ||
-          (isVillageFootpathTile(tx - 1, ty - 1) && getTile(tx - 1, ty - 2) === TILES.DOOR);
-        const rightDoor =
-          getTile(tx + 1, ty - 1) === TILES.DOOR ||
-          (isVillageFootpathTile(tx + 1, ty - 1) && getTile(tx + 1, ty - 2) === TILES.DOOR);
-        return leftDoor || rightDoor;
-      };
+      const W_DOOR = 36;  // ~18 world px trim doorway footpath
+      const W_LANE = 42;  // ~21 world px natural curving garden walkway
 
-      const drawnDoorPairs = new Set<string>();
-      for (let ty = 1; ty < map.height - 1; ty++) {
-        for (let tx = 3; tx <= map.width - 4; tx++) {
-          if (!isVillageFootpathTile(tx, ty)) continue;
+      // 1. North building doorway walkways (gentle natural curves from cobblestone square straight into each door!)
+      strokeQuad([7.0, 7.65], [7.15, 9.0], [7.35, 10.35], W_DOOR);      // Wildbound Guildhall door
+      strokeQuad([19.0, 7.65], [18.85, 9.0], [18.65, 10.35], W_DOOR);   // Sanctuary Lodge door
+      strokeQuad([28.1, 7.65], [27.55, 8.95], [26.85, 10.35], W_DOOR);  // Keeper Orin's 3/4 left-angled door (sweeps diagonally SW!)
 
-          // If this is the left tile of a 2-tile doorway approach, draw ONE neat centered walkway straight to the door!
-          if (isPairedDoorWalkTile(tx, ty)) {
-            if (isPairedDoorWalkTile(tx + 1, ty) && !drawnDoorPairs.has(`${tx},${ty}`)) {
-              drawnDoorPairs.add(`${tx},${ty}`);
-              const midX = (tx + 1) * S; // Exact midpoint between the 2 door tiles!
-              const topY = getTile(tx, ty - 1) === TILES.DOOR ? ty * S - 6 : ty * S;
-              const botY = (ty + 1) * S + (getTile(tx, ty + 1) === TILES.COBBLE ? 8 : 2);
-              dabSegment({ x: midX, y: topY }, { x: midX, y: botY }, tx * 37 + ty * 19, 19);
-            }
-            continue;
-          }
+      // 2. Wooden pond bridge approaches (solid full 2-tile bridge width, zero center grass hole!)
+      mctx.fillStyle = '#ffffff';
+      mctx.beginPath();
+      mctx.roundRect(18.08 * S, 12.6 * S, 1.84 * S, 2.7 * S, 14); // North bridge approach
+      mctx.roundRect(18.08 * S, 18.7 * S, 1.84 * S, 1.15 * S, 14); // South bridge landing
+      mctx.fill();
 
-          const p = nodePos(tx, ty);
-          const seedBase = tx * 31 + ty * 17;
-          const touchesBridge =
-            getTile(tx, ty - 1) === TILES.BRIDGE || getTile(tx, ty + 1) === TILES.BRIDGE;
-          const neighbors: Array<[number, number]> = [
-            [tx + 1, ty],
-            [tx, ty + 1],
-            [tx - 1, ty],
-            [tx, ty - 1],
-          ];
-          for (const [nx, ny] of neighbors) {
-            if (!isConnectable(nx, ny)) continue;
-            if (isPairedDoorWalkTile(nx, ny)) continue;
-            if (isVillageFootpathTile(nx, ny) && (nx < tx || ny < ty)) continue;
-            const segBridge = touchesBridge || getTile(nx, ny) === TILES.BRIDGE;
-            dabSegment(p, nodePos(nx, ny), seedBase + nx * 7 + ny * 13, segBridge ? 27 : 19.5);
-          }
+      // 3. Sweeping Mid-Village Garden Walkway (curved S-arcs — zero boxy 90° corners!)
+      // South bridge -> curves smoothly west past Your Home -> sweeps gracefully up into Outfitter Shop door!
+      strokeCubic([19.0, 19.45], [16.2, 20.1], [10.4, 19.85], [6.5, 17.85], W_LANE);
+      // Gentle curved spur up into Your Home Cottage front door
+      strokeQuad([13.2, 19.75], [13.05, 18.8], [13.0, 17.85], W_DOOR);
+      // South bridge -> sweeps smoothly east & curves up into Baker Talia's Bakery front porch!
+      strokeCubic([19.0, 19.45], [22.4, 20.15], [26.8, 19.95], [28.22, 17.85], W_LANE);
 
-          // Fill the solid interior of any 2x2 footpath block (like the 2-tile bridge approach!) so NO grass hole appears in the middle!
-          if (
-            isVillageFootpathTile(tx + 1, ty) &&
-            isVillageFootpathTile(tx, ty + 1) &&
-            isVillageFootpathTile(tx + 1, ty + 1)
-          ) {
-            mctx.fillStyle = '#ffffff';
-            mctx.fillRect((tx + 0.35) * S, (ty + 0.35) * S, S * 1.3, S * 1.3);
-          }
+      // 4. Sweeping South Residential Garden Walkways (curving diagonally to match each 3/4 cottage!)
+      // Fork south-west from mid-village curve -> winds smoothly down & curves diagonally into Rowan's front steps!
+      strokeCubic([10.3, 19.45], [9.6, 21.8], [9.9, 24.4], [7.45, 24.55], W_LANE);
+      // Branches smoothly southeast from the lane right into Kael's left-angled front door!
+      strokeQuad([9.6, 23.6], [11.2, 25.15], [13.35, 24.55], W_DOOR);
+      // Graceful curving southern garden loop connecting Kael's cottage back east & north to the bridge!
+      strokeCubic([13.35, 24.75], [16.4, 25.75], [19.4, 24.3], [19.0, 19.45], W_LANE);
 
-          // Smooth full-width landing right where footpaths meet wooden bridge planks
-          if (getTile(tx, ty + 1) === TILES.BRIDGE) {
-            mctx.fillStyle = '#ffffff';
-            mctx.fillRect(tx * S + 4, (ty + 0.45) * S, S - 8, S * 0.65);
-          } else if (getTile(tx, ty - 1) === TILES.BRIDGE) {
-            mctx.fillStyle = '#ffffff';
-            mctx.fillRect(tx * S + 4, ty * S - 6, S - 8, S * 0.55);
-          }
-        }
-      }
-
-      // Layer 1: Soft worn grass verge matching the exact warm golden-olive blend of Solara's trails
+      // Layer 1: Soft warm golden-olive worn grass verge blending cleanly into the meadow
       const vergeCvs = document.createElement('canvas');
       vergeCvs.width = canvas.width;
       vergeCvs.height = canvas.height;
@@ -984,41 +918,26 @@ export function renderOrganicGroundCanvas(
         vctx.drawImage(maskCvs, 0, 0);
         vctx.filter = 'none';
         vctx.globalCompositeOperation = 'source-in';
-        vctx.fillStyle = 'rgba(148, 128, 62, 0.58)';
+        vctx.fillStyle = 'rgba(148, 128, 62, 0.56)';
         vctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(vergeCvs, 0, 0);
       }
 
-      // Layer 2: Crisp solid HD dirt texture (`patDirt`) matching Solara's warm sunlit golden-tan dirt color (zero green bleed!)
+      // Layer 2: Crisp solid HD dirt texture (`patDirt`) matching Solara's warm golden-tan dirt roads (zero green bleed!)
       const pathFillCvs = document.createElement('canvas');
       pathFillCvs.width = canvas.width;
       pathFillCvs.height = canvas.height;
       const pctx = pathFillCvs.getContext('2d');
       if (pctx) {
-        pctx.filter = 'blur(2px)';
+        pctx.filter = 'blur(2.5px)';
         pctx.drawImage(maskCvs, 0, 0);
         pctx.filter = 'none';
         pctx.globalCompositeOperation = 'source-in';
         pctx.fillStyle = patDirt ?? pal.dirtBase;
         pctx.fillRect(0, 0, canvas.width, canvas.height);
-        pctx.fillStyle = 'rgba(234, 196, 114, 0.24)';
+        pctx.fillStyle = 'rgba(234, 196, 114, 0.22)';
         pctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(pathFillCvs, 0, 0);
-      }
-
-      // Layer 3: Very subtle warm center wear for natural footpath depth
-      const treadFillCvs = document.createElement('canvas');
-      treadFillCvs.width = canvas.width;
-      treadFillCvs.height = canvas.height;
-      const tfctx = treadFillCvs.getContext('2d');
-      if (tfctx) {
-        tfctx.filter = 'blur(3.5px)';
-        tfctx.drawImage(treadCvs, 0, 0);
-        tfctx.filter = 'none';
-        tfctx.globalCompositeOperation = 'source-in';
-        tfctx.fillStyle = 'rgba(138, 104, 58, 0.10)';
-        tfctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(treadFillCvs, 0, 0);
       }
     }
   }
