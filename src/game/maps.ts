@@ -392,7 +392,7 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 0, 20, 17, 3, TILES.DIRT);
   fillRect(g, 17, 16, 2, 5, TILES.DIRT); // -> Home Cottage doorstep (x=17..18, y=15)
   fillRect(g, 11, 21, 2, 1, TILES.DIRT); // -> Rowan's Brown-Shingle Cottage door (x=11..12, y=20)
-  fillRect(g, 13, 22, 2, 6, TILES.DIRT); // -> Kael's Lower-West Cottage door (x=13..14, y=27)
+  fillRect(g, 13, 22, 2, 5, TILES.DIRT); // -> Kael's Lower-West Cottage door (x=13..14, y=26)
   g[22][23] = TILES.DIRT; g[22][24] = TILES.DIRT; // -> Outfitter Shop doorstep (x=23..24, y=21)
   fillRect(g, 26, 16, 2, 2, TILES.DIRT); // -> Guildhall doorstep (x=26..27, y=15)
 
@@ -468,10 +468,10 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 9, 19, 5, 2, TILES.WALL_WIN);
   g[20][11] = TILES.DOOR; g[20][12] = TILES.DOOR;
 
-  // 7. Kael's Family Cottage (Lower-West Thatch Cottage: doors at 13..14, 27)
-  fillRect(g, 11, 24, 5, 2, TILES.ROOF_BLUE);
-  fillRect(g, 11, 26, 5, 2, TILES.WALL_WIN);
-  g[27][13] = TILES.DOOR; g[27][14] = TILES.DOOR;
+  // 7. Kael's Family Cottage (Lower-West Thatch Cottage: doors at 13..14, 26 — dry yard above river!)
+  fillRect(g, 11, 23, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 11, 25, 5, 2, TILES.WALL_WIN);
+  g[26][13] = TILES.DOOR; g[26][14] = TILES.DOOR;
 
   // 8. Keeper Orin's Lore Cottage (Upper-East Thatch Cottage: doors at 44..45, 12)
   fillRect(g, 43, 9, 5, 2, TILES.ROOF_RED);
@@ -565,8 +565,8 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 18, y: 15, targetMap: 'sunmeadow_home', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 11, y: 20, targetMap: 'rowan_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 12, y: 20, targetMap: 'rowan_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 13, y: 27, targetMap: 'kael_home', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 14, y: 27, targetMap: 'kael_home', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 13, y: 26, targetMap: 'kael_home', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 14, y: 26, targetMap: 'kael_home', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 44, y: 12, targetMap: 'orin_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
       { x: 45, y: 12, targetMap: 'orin_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
       { x: 49, y: 18, targetMap: 'fern_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
@@ -5004,7 +5004,7 @@ function buildKaelHome(): GameMapDef {
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_village',
     returnX: 13,
-    returnY: 28,
+    returnY: 27,
     npcs: [
       {
         id: 'kael_mom_mara',

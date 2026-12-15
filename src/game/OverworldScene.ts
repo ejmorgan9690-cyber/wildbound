@@ -2838,20 +2838,20 @@ export class OverworldScene extends Phaser.Scene {
         this.doorMarkerOverrides.set('12,20', doorPt);
       }
 
-      // 7. Kael's Family Cottage (Lower-West Thatch Cottage: doors at x=13..14, y=27)
-      this.track(this.add.ellipse(14.5 * TILE_SIZE, 28.0 * TILE_SIZE, 170, 46, 0x091c10, 0.34).setDepth(6));
+      // 7. Kael's Family Cottage (Lower-West Thatch Cottage: doors at x=13..14, y=26)
+      this.track(this.add.ellipse(14.5 * TILE_SIZE, 27.0 * TILE_SIZE, 170, 46, 0x091c10, 0.34).setDepth(6));
       const kaelKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
       const kaelImg = this.track(
         this.add
-          .image(14.5 * TILE_SIZE, 28.15 * TILE_SIZE, kaelKey)
+          .image(14.5 * TILE_SIZE, 27.15 * TILE_SIZE, kaelKey)
           .setOrigin(0.5, 0.94)
-          .setDepth(100 + 27 * 10 + 1),
+          .setDepth(100 + 26 * 10 + 1),
       );
       if (kaelKey === 'prop_house_thatch_left') {
         kaelImg.setDisplaySize(172, 167);
-        const doorPt = { x: 14.5 * TILE_SIZE - 86 + 172 * 0.21, y: 28.15 * TILE_SIZE - 167 * 0.94 + 167 * 0.76 };
-        this.doorMarkerOverrides.set('13,27', doorPt);
-        this.doorMarkerOverrides.set('14,27', doorPt);
+        const doorPt = { x: 14.5 * TILE_SIZE - 86 + 172 * 0.21, y: 27.15 * TILE_SIZE - 167 * 0.94 + 167 * 0.76 };
+        this.doorMarkerOverrides.set('13,26', doorPt);
+        this.doorMarkerOverrides.set('14,26', doorPt);
       }
 
       // 8. Keeper Orin's Lore Cottage (Upper-East Thatch Cottage: doors at x=44..45, y=12)
@@ -2944,8 +2944,8 @@ export class OverworldScene extends Phaser.Scene {
       // Low Mossy Stone Garden Walls & Cottage Clotheslines (Concept 1 village charm!)
       if (this.textures.exists('prop_stone_wall_h')) {
         for (const [wx, wy] of [
-          [12.5, 29.0],
-          [16.0, 29.0],
+          [12.5, 27.6],
+          [16.0, 27.6],
           [40.5, 23.2],
           [47.0, 26.8],
           [50.2, 26.8],
@@ -3156,7 +3156,7 @@ export class OverworldScene extends Phaser.Scene {
         [40.5, 21.4],
         [17.5, 15.4],
         [11.5, 20.4],
-        [13.5, 27.4],
+        [13.5, 26.4],
         [44.5, 12.4],
         [49.5, 18.4],
         [47.5, 25.4],
@@ -3179,7 +3179,7 @@ export class OverworldScene extends Phaser.Scene {
         [43.4, 17.8],   // Baker Talia's Hearth Bakery chimney
         [19.1, 12.2],   // Your Home Cottage chimney
         [10.8, 16.9],   // Carpenter Rowan's Cottage chimney
-        [15.1, 24.2],   // Kael's Cottage chimney
+        [15.1, 23.2],   // Kael's Cottage chimney
         [46.1, 9.2],    // Keeper Orin's Cottage chimney
         [51.1, 15.2],   // Herbalist Fern's Cottage chimney
         [47.9, 22.0],   // Miller Pip's Cottage chimney
