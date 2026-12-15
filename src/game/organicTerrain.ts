@@ -20,6 +20,7 @@ export interface PaintedTerrainPack {
   cliffLedgeTex?: HTMLImageElement | HTMLCanvasElement;
   stoneStairsTex?: HTMLImageElement | HTMLCanvasElement;
   flagstonePath?: HTMLImageElement | HTMLCanvasElement;
+  troddenEarth?: HTMLImageElement | HTMLCanvasElement;
 }
 
 function hash2(x: number, y: number, salt = 0): number {
@@ -500,7 +501,9 @@ export function renderOrganicGroundCanvas(
   const patDirt = makeScaledPattern(ctx, pack.dirtTrail, 256);
   const patCobble = makeScaledPattern(ctx, pack.cobble, 224);
   const patFlagstone = makeScaledPattern(ctx, pack.flagstonePath, 192);
+  const patTroddenEarth = makeScaledPattern(ctx, pack.troddenEarth, 224);
   const patWater = makeScaledPattern(ctx, pack.water, 256);
+  void patFlagstone; // Kept ready for future stone towns & courtyards!
 
   const getTile = (tx: number, ty: number): number => {
     if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) {
@@ -832,128 +835,256 @@ export function renderOrganicGroundCanvas(
     }
   }
 
-  // 2B. EXPLICIT SWEEPING CURVED 2.5D SUNMEADOW VILLAGE DIRT WALKWAYS
-  // Uses true smooth Bezier curves (zero 90° grid elbows!) sweeping naturally from the cobblestone square
-  // and pond bridge directly into every building's exact front door — angled to match each 3/4 cottage!
+  // 2B. OPTION E — NATURAL TRODDEN COUNTRY DIRT & GRASSY-EDGED FOOTPATHS (Sunmeadow Village)
+  // Painted with organically jittered, ragged multi-lobe dabs (NO uniform tube/hose!), rich brown trodden earth texture,
+  // natural flared doorstep & curb junctions, and wispy meadow grass tufts creeping organically over the edges!
   if (isVillageFootpathMap) {
     const maskCvs = document.createElement('canvas');
     maskCvs.width = canvas.width;
     maskCvs.height = canvas.height;
     const mctx = maskCvs.getContext('2d');
 
+    const edgeTuftPoints: Array<{ x: number; y: number; nx: number; ny: number; seed: number }> = [];
+
     if (mctx) {
-      const strokeQuad = (
-        p0: [number, number],
-        ctrl: [number, number],
-        p1: [number, number],
-        widthPx: number,
+      // Paint a single organic footpath polyline with natural ragged width jitter, flared ends, and wispy edge points
+      const paintNaturalPath = (
+        pts: Array<[number, number]>,
+        baseR: number,
+        seedId: number,
+        flareStart = 1.0,
+        flareEnd = 1.0,
       ) => {
-        mctx.save();
-        mctx.strokeStyle = '#ffffff';
-        mctx.lineWidth = widthPx;
-        mctx.lineCap = 'round';
-        mctx.lineJoin = 'round';
-        mctx.beginPath();
-        mctx.moveTo(p0[0] * S, p0[1] * S);
-        mctx.quadraticCurveTo(ctrl[0] * S, ctrl[1] * S, p1[0] * S, p1[1] * S);
-        mctx.stroke();
-        mctx.restore();
+        if (pts.length < 2) return;
+        // Sample dense smooth points along piecewise Catmull-Rom / midpoint quadratic spline
+        const dense: Array<{ x: number; y: number; t: number }> = [];
+        const totalSegs = pts.length - 1;
+        for (let s = 0; s < totalSegs; s++) {
+          const pPrev = pts[Math.max(0, s - 1)];
+          const p0 = pts[s];
+          const p1 = pts[s + 1];
+          const pNext = pts[Math.min(pts.length - 1, s + 2)];
+          const distPx = Math.hypot((p1[0] - p0[0]) * S, (p1[1] - p0[1]) * S);
+          const steps = Math.max(8, Math.ceil(distPx / 5));
+          for (let i = 0; i <= steps; i++) {
+            if (s > 0 && i === 0) continue;
+            const u = i / steps;
+            const u2 = u * u;
+            const u3 = u2 * u;
+            // Catmull-Rom spline for silky organic curves through every waypoint
+            const x =
+              0.5 *
+              (2 * p0[0] +
+                (-pPrev[0] + p1[0]) * u +
+                (2 * pPrev[0] - 5 * p0[0] + 4 * p1[0] - pNext[0]) * u2 +
+                (-pPrev[0] + 3 * p0[0] - 3 * p1[0] + pNext[0]) * u3);
+            const y =
+              0.5 *
+              (2 * p0[1] +
+                (-pPrev[1] + p1[1]) * u +
+                (2 * pPrev[1] - 5 * p0[1] + 4 * p1[1] - pNext[1]) * u2 +
+                (-pPrev[1] + 3 * p0[1] - 3 * p1[1] + pNext[1]) * u3);
+            dense.push({ x: x * S, y: y * S, t: (s + u) / totalSegs });
+          }
+        }
+
+        mctx.fillStyle = '#ffffff';
+        for (let i = 0; i < dense.length; i++) {
+          const cur = dense[i];
+          const prev = dense[Math.max(0, i - 1)];
+          const next = dense[Math.min(dense.length - 1, i + 1)];
+          const dx = next.x - prev.x;
+          const dy = next.y - prev.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+
+          // Organic width variation + gentle flare near doors/curbs
+          const startBoost = cur.t < 0.16 ? 1 + (flareStart - 1) * (1 - cur.t / 0.16) : 1;
+          const endBoost = cur.t > 0.84 ? 1 + (flareEnd - 1) * ((cur.t - 0.84) / 0.16) : 1;
+          const n1 = Math.sin(i * 0.42 + seedId * 1.7) * 2.6 + (hash2(i, seedId, 701) - 0.5) * 4.5;
+          const r = baseR * startBoost * endBoost + n1;
+
+          // Slight lateral organic drift so borders are ragged & hand-trodden, never ruler-parallel
+          const sideDrift = (hash2(i, seedId, 709) - 0.5) * 4.2;
+          const cx = cur.x + nx * sideDrift;
+          const cy = cur.y + ny * sideDrift;
+
+          mctx.beginPath();
+          mctx.ellipse(cx, cy, r, r * 0.86, Math.atan2(dy, dx), 0, Math.PI * 2);
+          mctx.fill();
+
+          // Occasional irregular ragged dirt shoulder lobe along the outer edge
+          if (i % 3 === 0) {
+            const side = hash2(i, seedId, 719) > 0.5 ? 1 : -1;
+            const lobeR = r * (0.42 + hash2(i, seedId, 727) * 0.28);
+            const lx = cx + nx * side * (r * 0.62);
+            const ly = cy + ny * side * (r * 0.62);
+            mctx.beginPath();
+            mctx.arc(lx, ly, lobeR, 0, Math.PI * 2);
+            mctx.fill();
+          }
+
+          // Collect outer-border grass tuft anchors so wispy meadow grass creeps organically onto the dirt edge!
+          if (i % 4 === 1) {
+            const side = hash2(i, seedId, 733) > 0.5 ? 1 : -1;
+            edgeTuftPoints.push({
+              x: cx + nx * side * (r * 0.86),
+              y: cy + ny * side * (r * 0.86),
+              nx: nx * side,
+              ny: ny * side,
+              seed: seedId * 97 + i,
+            });
+          }
+        }
       };
 
-      const strokeCubic = (
-        p0: [number, number],
-        c1: [number, number],
-        c2: [number, number],
-        p1: [number, number],
-        widthPx: number,
-      ) => {
-        mctx.save();
-        mctx.strokeStyle = '#ffffff';
-        mctx.lineWidth = widthPx;
-        mctx.lineCap = 'round';
-        mctx.lineJoin = 'round';
-        mctx.beginPath();
-        mctx.moveTo(p0[0] * S, p0[1] * S);
-        mctx.bezierCurveTo(c1[0] * S, c1[1] * S, c2[0] * S, c2[1] * S, p1[0] * S, p1[1] * S);
-        mctx.stroke();
-        mctx.restore();
-      };
+      const R_DOOR = 17.5; // Trim ~17-19 world px natural cottage footpath
+      const R_LANE = 19.5; // Comfortable ~20 world px village walkway
 
-      const W_DOOR = 36;  // ~18 world px trim doorway footpath
-      const W_LANE = 42;  // ~21 world px natural curving garden walkway
+      // 1. North building doorway footpaths (natural worn brown dirt leading straight from cobblestone square to each door)
+      paintNaturalPath([[7.0, 10.35], [7.05, 8.95], [7.0, 7.65]], R_DOOR, 11, 1.35, 1.15);      // Wildbound Guildhall
+      paintNaturalPath([[19.0, 10.35], [18.95, 8.95], [19.0, 7.65]], R_DOOR, 12, 1.35, 1.15);   // Sanctuary Lodge
+      paintNaturalPath([[27.4, 10.35], [27.75, 8.95], [28.1, 7.65]], R_DOOR, 13, 1.3, 1.15);    // Keeper Orin's angled door
 
-      // 1. North building doorway walkways (gentle natural curves from cobblestone square straight into each door!)
-      strokeQuad([7.0, 7.65], [7.15, 9.0], [7.35, 10.35], W_DOOR);      // Wildbound Guildhall door
-      strokeQuad([19.0, 7.65], [18.85, 9.0], [18.65, 10.35], W_DOOR);   // Sanctuary Lodge door
-      strokeQuad([28.1, 7.65], [27.55, 8.95], [26.85, 10.35], W_DOOR);  // Keeper Orin's 3/4 left-angled door (sweeps diagonally SW!)
-
-      // 2. Wooden pond bridge approaches (solid full 2-tile bridge width, zero center grass hole!)
+      // 2. Wooden pond bridge approaches (solid warm earth connecting flush to both ends of the 2-tile wooden bridge)
       mctx.fillStyle = '#ffffff';
       mctx.beginPath();
-      mctx.roundRect(18.08 * S, 12.6 * S, 1.84 * S, 2.7 * S, 14); // North bridge approach
-      mctx.roundRect(18.08 * S, 18.7 * S, 1.84 * S, 1.15 * S, 14); // South bridge landing
+      mctx.roundRect(18.08 * S, 12.6 * S, 1.84 * S, 2.65 * S, 16); // North bridge approach
+      mctx.roundRect(18.08 * S, 18.7 * S, 1.84 * S, 1.1 * S, 16);  // South bridge landing
       mctx.fill();
 
-      // 3. Sweeping Mid-Village Garden Walkway (curved S-arcs — zero boxy 90° corners!)
-      // South bridge -> curves smoothly west past Your Home -> sweeps gracefully up into Outfitter Shop door!
-      strokeCubic([19.0, 19.45], [16.2, 20.1], [10.4, 19.85], [6.5, 17.85], W_LANE);
-      // Gentle curved spur up into Your Home Cottage front door
-      strokeQuad([13.2, 19.75], [13.05, 18.8], [13.0, 17.85], W_DOOR);
-      // South bridge -> sweeps smoothly east & curves up into Baker Talia's Bakery front porch!
-      strokeCubic([19.0, 19.45], [22.4, 20.15], [26.8, 19.95], [28.22, 17.85], W_LANE);
+      // 3. Mid-village east-west garden footpath fanning cleanly from the south bridge landing!
+      // West branch -> past Your Home Cottage -> curves gently up to Outfitter Supply Shop front door
+      paintNaturalPath(
+        [
+          [19.0, 19.35],
+          [15.6, 19.35],
+          [13.0, 19.3],
+          [9.5, 19.35],
+          [7.1, 18.95],
+          [6.5, 17.85],
+        ],
+        R_LANE,
+        21,
+        1.15,
+        1.15,
+      );
+      // Short doorstep path up to Your Home Cottage door
+      paintNaturalPath([[13.0, 19.35], [13.0, 17.85]], R_DOOR, 22, 1.2, 1.15);
 
-      // 4. Sweeping South Residential Garden Walkways (curving diagonally to match each 3/4 cottage!)
-      // Fork south-west from mid-village curve -> winds smoothly down & curves diagonally into Rowan's front steps!
-      strokeCubic([10.3, 19.45], [9.6, 21.8], [9.9, 24.4], [7.45, 24.55], W_LANE);
-      // Branches smoothly southeast from the lane right into Kael's left-angled front door!
-      strokeQuad([9.6, 23.6], [11.2, 25.15], [13.35, 24.55], W_DOOR);
-      // Graceful curving southern garden loop connecting Kael's cottage back east & north to the bridge!
-      strokeCubic([13.35, 24.75], [16.4, 25.75], [19.4, 24.3], [19.0, 19.45], W_LANE);
+      // East branch -> smooth gentle path straight across to Baker Talia's Hearth Bakery front porch
+      paintNaturalPath(
+        [
+          [19.0, 19.35],
+          [23.2, 19.35],
+          [26.8, 19.1],
+          [28.22, 17.85],
+        ],
+        R_LANE,
+        23,
+        1.15,
+        1.2,
+      );
 
-      // Layer 1: Crisp overhanging meadow-grass drop shadow for genuine recessed 2.5D depth
-      const shadowCvs = document.createElement('canvas');
-      shadowCvs.width = canvas.width;
-      shadowCvs.height = canvas.height;
-      const sctx = shadowCvs.getContext('2d');
-      if (sctx) {
-        sctx.filter = 'blur(6px)';
-        sctx.drawImage(maskCvs, 0, 2);
-        sctx.filter = 'none';
-        sctx.globalCompositeOperation = 'source-in';
-        sctx.fillStyle = 'rgba(20, 38, 14, 0.46)';
-        sctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(shadowCvs, 0, 0);
-      }
+      // 4. South residential footpath -> branches cleanly south between Rowan's & Kael's yards into a natural Y-fork!
+      paintNaturalPath(
+        [
+          [9.5, 19.35],
+          [9.55, 21.8],
+          [9.55, 24.15],
+          [8.55, 24.7],
+          [7.45, 24.55], // Carpenter Rowan's angled front steps (stops cleanly at his steps!)
+        ],
+        R_LANE,
+        31,
+        1.2,
+        1.15,
+      );
+      paintNaturalPath(
+        [
+          [9.55, 24.05],
+          [11.2, 24.75],
+          [13.35, 24.55], // Kael's Cottage angled front door (stops cleanly at his door!)
+        ],
+        R_DOOR,
+        32,
+        1.2,
+        1.15,
+      );
 
-      // Layer 2: Rich dark-brown packed-earth recessed soil rim framing the mossy flagstones (Option B!)
+      // Layer 1: Subtle warm earthy-grass transition halo around the ragged border
       const vergeCvs = document.createElement('canvas');
       vergeCvs.width = canvas.width;
       vergeCvs.height = canvas.height;
       const vctx = vergeCvs.getContext('2d');
       if (vctx) {
-        vctx.filter = 'blur(4.5px)';
+        vctx.filter = 'blur(6px)';
         vctx.drawImage(maskCvs, 0, 0);
         vctx.filter = 'none';
         vctx.globalCompositeOperation = 'source-in';
-        vctx.fillStyle = 'rgba(92, 60, 30, 0.88)';
+        vctx.fillStyle = 'rgba(104, 88, 38, 0.54)';
         vctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(vergeCvs, 0, 0);
       }
 
-      // Layer 3: Hand-painted seamless Option B Mossy Flagstone & Packed-Dirt Garden Walkway texture!
+      // Layer 2: Crisp dark-shadowed recessed soil rim for genuine 2.5D depth against the bright meadow grass
+      const rimCvs = document.createElement('canvas');
+      rimCvs.width = canvas.width;
+      rimCvs.height = canvas.height;
+      const rctx = rimCvs.getContext('2d');
+      if (rctx) {
+        rctx.filter = 'blur(2.5px)';
+        rctx.drawImage(maskCvs, 0, 1.5);
+        rctx.filter = 'none';
+        rctx.globalCompositeOperation = 'source-in';
+        rctx.fillStyle = 'rgba(58, 36, 18, 0.52)';
+        rctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(rimCvs, 0, 0);
+      }
+
+      // Layer 3: Rich hand-painted Option E Trodden Country Brown Earth (`tex-trodden-earth.jpg`)!
       const pathFillCvs = document.createElement('canvas');
       pathFillCvs.width = canvas.width;
       pathFillCvs.height = canvas.height;
       const pctx = pathFillCvs.getContext('2d');
       if (pctx) {
-        pctx.filter = 'blur(1.5px)';
+        pctx.filter = 'blur(2px)';
         pctx.drawImage(maskCvs, 0, 0);
         pctx.filter = 'none';
         pctx.globalCompositeOperation = 'source-in';
-        pctx.fillStyle = patFlagstone ?? patDirt ?? pal.dirtBase;
+        pctx.fillStyle = patTroddenEarth ?? patDirt ?? pal.dirtBase;
         pctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(pathFillCvs, 0, 0);
       }
+
+      // Layer 4: Wispy meadow grass blades & tiny clover tufts creeping organically over the ragged dirt borders (Option E!)
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const tp of edgeTuftPoints) {
+        const h1 = hash2(tp.seed, 1, 751);
+        const h2 = hash2(tp.seed, 2, 757);
+        // Skip if overlapping cobble or bridge
+        const gx = Math.floor(tp.x / S);
+        const gy = Math.floor(tp.y / S);
+        const tileHere = getTile(gx, gy);
+        if (tileHere === TILES.COBBLE || tileHere === TILES.BRIDGE || tileHere === TILES.WATER_A) continue;
+        // Soft tiny mossy-green grass patch encroaching slightly onto the dirt edge
+        ctx.fillStyle = h1 > 0.5 ? 'rgba(84, 134, 46, 0.52)' : 'rgba(102, 152, 54, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(tp.x, tp.y, 4.5 + h1 * 3.5, 2.8 + h2 * 2.0, h1 * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+        // 2-3 fine painterly grass blades overlapping the dirt edge
+        ctx.strokeStyle = h2 > 0.5 ? '#3d7427' : '#538e34';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tp.x - 2, tp.y + 1);
+        ctx.lineTo(tp.x - 4.5, tp.y - 4.5 - h1 * 2.5);
+        ctx.moveTo(tp.x + 1, tp.y + 1);
+        ctx.lineTo(tp.x + 2.5, tp.y - 5.0 - h2 * 2.5);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
