@@ -1766,7 +1766,7 @@ export class OverworldScene extends Phaser.Scene {
             start: row * 4,
             end: row * 4 + 3,
           }),
-          frameRate: 5,
+          frameRate: 7,
           repeat: -1,
         });
       }
@@ -6105,6 +6105,7 @@ export class OverworldScene extends Phaser.Scene {
       this.playerLabel.setPosition(rx, ry - 44);
     }
     if (this.followerSprite?.active && this.followerSprite.visible) {
+      this.tweens.killTweensOf(this.followerSprite);
       const fx = this.prevTileX * TILE_SIZE + TILE_SIZE / 2;
       const fy = this.prevTileY * TILE_SIZE + TILE_SIZE - 2;
       const leadId = this.bridgeState.leadSpeciesId;
@@ -6112,7 +6113,7 @@ export class OverworldScene extends Phaser.Scene {
         this.followerSprite
           .setTexture(`kin_${leadId}_walk`, this.getFollowerIdleFrame(this.followerDir))
           .setFlipX(false)
-          .setDisplaySize(36, 36);
+          .setDisplaySize(38, 38);
       }
       this.followerSprite.setPosition(fx, fy).setDepth(100 + this.prevTileY * 10 + 4);
       this.followerShadow?.setPosition(fx, fy - 2).setVisible(true);
@@ -7956,10 +7957,10 @@ export class OverworldScene extends Phaser.Scene {
       const stepDir: 'up' | 'down' | 'left' | 'right' =
         dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
       this.facing = stepDir;
-      this.updateFollowerFacing(stepDir);
       if (this.canWalkTo(nextStep.x, nextStep.y)) {
         this.movePlayer(nextStep.x, nextStep.y, stepDir);
       } else {
+        this.updateFollowerFacing(stepDir, false);
         this.clearWalkPath();
         this.stopPlayerAnim();
       }
