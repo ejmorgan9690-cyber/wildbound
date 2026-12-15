@@ -340,170 +340,195 @@ function buildCliffRidge(
 }
 
 function buildSunmeadowVillage(): GameMapDef {
-  const w = 56, h = 54;
+  const w = 64, h = 58;
   const g = makeGrid(w, h, TILES.GRASS);
 
-  // Organic irregular valley treelines (NO boxy GameBoy square tree walls!)
+  // Rolling organic hillside treelines framing Concept 1 Riverbend Storybook Valley
   for (let x = 0; x < w; x++) {
     g[0][x] = TILES.TREE;
     g[h - 1][x] = TILES.TREE;
-    // Irregular natural northern forest edge (1..3 tiles deep, clear around Fountain Courtyard x=9..17)
-    if (x < 3 || (x > 22 && x < 26) || x > 33) {
-      g[1][x] = TILES.TREE;
-      if ((x * 7) % 3 === 0 && x > 34) g[2][x] = TILES.TREE;
-    } else if (x < 9 || x > 16) {
-      g[1][x] = TILES.TREE;
+    // Keep north hilltop road (x=29..34) open all the way up the valley ridge!
+    if (x < 28 || x > 35) {
+      if ((x * 5) % 4 === 0 || x < 4 || x > 59) g[1][x] = TILES.TREE;
+      if ((x * 7) % 6 === 0 && (x < 16 || x > 46)) g[2][x] = TILES.TREE;
     }
-    // Irregular rolling southern forest edge beyond the Farmlands
-    if (x < 6 || x > 44 || (x * 5) % 4 === 0) {
+    if (x < 7 || x > 55 || (x * 5) % 4 === 0) {
       g[h - 2][x] = TILES.TREE;
     }
   }
   for (let y = 0; y < h; y++) {
     g[y][0] = TILES.TREE;
     g[y][w - 1] = TILES.TREE;
-    if (y < 9 || y > 13) {
+    // West exit gap at y=22..24 -> West Meadow Lane
+    if (y < 22 || y > 24) {
       g[y][1] = TILES.TREE;
-      if ((y * 3) % 5 === 0 && y > 26 && y < 48) g[y][2] = TILES.TREE;
+      if ((y * 3) % 5 === 0 && (y < 14 || y > 38)) g[y][2] = TILES.TREE;
     }
-    if (y < 9 || y > 13) {
+    // East exit gap at y=22..24 -> Dewdrop Trail
+    if (y < 22 || y > 24) {
       g[y][w - 2] = TILES.TREE;
-      if ((y * 7) % 4 === 0 && y > 15 && y < 48) g[y][w - 3] = TILES.TREE;
+      if ((y * 7) % 5 === 0 && (y < 14 || y > 38)) g[y][w - 3] = TILES.TREE;
     }
   }
-  // Natural scattered woodland groves framing the rolling eastern meadows & farmlands (organic clusters, not walls!)
+  // Concept 1 scattered oak/pine grove accents on the hillside corners
   for (const [gx, gy] of [
-    [38, 4], [39, 4], [40, 5], [44, 5], [45, 5], [46, 6], [50, 4], [51, 5],
-    [49, 16], [50, 17], [51, 16], [48, 25], [49, 26], [50, 25],
-    [46, 36], [47, 37], [48, 36], [45, 44], [46, 45],
-    [3, 30], [4, 31], [3, 41], [4, 42],
+    [4, 4], [5, 5], [7, 4], [56, 4], [58, 5], [60, 6],
+    [3, 48], [4, 50], [5, 52], [58, 49], [59, 51],
   ]) {
     if (g[gy]?.[gx] !== undefined) g[gy][gx] = TILES.TREE;
   }
 
-  // West exit road to West Meadow Lane (x=0..2, y=10..12) & East country road to Route 1: Dewdrop Trail (x=33..55, y=10..12)
-  fillRect(g, 0, 10, 3, 3, TILES.DIRT);
-  fillRect(g, 33, 10, 23, 3, TILES.DIRT);
+  // 1. Central Circular Cobblestone Market Square (x=25..38, y=15..27) + Waystone Riverside Peninsula (x=27..35, y=27..32)!
+  carveOrganicBlob(g, 31.5, 20.5, 6.8, 6.0, TILES.COBBLE, 0.0);
+  fillRect(g, 27, 26, 9, 6, TILES.COBBLE);
+  fillRect(g, 28, 31, 7, 2, TILES.COBBLE);
 
-  // Main East-West Cobblestone Boulevard across Sunmeadow Village + circular Waystone Plaza + Fountain Courtyard!
-  fillRect(g, 3, 10, 30, 3, TILES.COBBLE);
-  carveOrganicBlob(g, 12.5, 11.2, 3.8, 3.2, TILES.COBBLE, 7.1); // Circular cobblestone Waystone square
-  fillRect(g, 11, 3, 4, 7, TILES.COBBLE); // Walkway north to Fountain Courtyard
-  fillRect(g, 10, 4, 6, 4, TILES.COBBLE); // Fountain Courtyard cobblestone ring
+  // 2. Concept 1 Winding Dirt Roads:
+  // North Hilltop Road (from plaza y=15 winding gently north to y=2)
+  fillRect(g, 30, 10, 3, 6, TILES.DIRT);
+  fillRect(g, 31, 5, 3, 6, TILES.DIRT);
+  fillRect(g, 32, 1, 3, 5, TILES.DIRT);
 
-  // Cozy meandering garden footpaths branching off the cobblestone square directly to EVERY house door!
-  fillRect(g, 6, 8, 2, 2, TILES.DIRT);   // -> Wildbound Guildhall front door (x=6..7, y=7)
-  fillRect(g, 18, 8, 2, 2, TILES.DIRT);  // -> Sanctuary Lodge front door (x=18..19, y=7)
-  g[9][28] = TILES.DIRT; g[8][28] = TILES.DIRT; // -> Keeper Orin's angled front door (x=28, y=7)
-  fillRect(g, 18, 13, 2, 2, TILES.DIRT); // -> Wooden pond bridge north approach
-  fillRect(g, 19, 19, 1, 7, TILES.DIRT); // -> South bridge garden footpath
-  fillRect(g, 6, 19, 23, 1, TILES.DIRT); // -> Mid-village garden footpath from Outfitter to Talia's Bakery
-  g[18][6] = TILES.DIRT;                 // -> Outfitter Shop front doorstep spur (x=6, y=17)
-  g[18][12] = TILES.DIRT; g[18][13] = TILES.DIRT; // -> Your Home Cottage front doorstep spur (x=12..13, y=17)
-  g[18][28] = TILES.DIRT; g[18][29] = TILES.DIRT; // -> Baker Talia's Hearth Bakery front porch spur (x=28..29, y=17)
-  fillRect(g, 9, 20, 1, 6, TILES.DIRT);  // -> South-west footpath between Rowan's & Kael's cottages
-  fillRect(g, 7, 25, 13, 1, TILES.DIRT); // -> Branches cleanly to Rowan's steps (x=7..8, y=24) & Kael's door (x=13..14, y=24)
+  // West Village Road (from west plaza x=24 winding west past Outfitter, Rowan's, Home, Kael's out to x=0, y=22..24)
+  fillRect(g, 14, 23, 12, 2, TILES.DIRT);
+  fillRect(g, 0, 22, 15, 3, TILES.DIRT);
+  fillRect(g, 12, 15, 2, 8, TILES.DIRT); // -> North-west spur to Home Cottage (x=12..13, y=14)
+  fillRect(g, 7, 21, 2, 2, TILES.DIRT);  // -> Rowan's Brown-Shingle Cottage door (x=7..8, y=20)
+  fillRect(g, 8, 25, 2, 5, TILES.DIRT);  // -> Kael's Lower-West Cottage door (x=8..9, y=28)
+  g[24][18] = TILES.DIRT; g[24][19] = TILES.DIRT; // -> Outfitter Shop doorstep (x=18..19, y=23)
+  fillRect(g, 22, 15, 2, 4, TILES.DIRT); // -> Guildhall doorstep (x=22..23, y=14) into Market Square!
 
-  // Wildflower meadows & village gardens (laid cleanly outside dirt paths)
-  fillRect(g, 3, 14, 7, 4, TILES.FLOWERS);
-  fillRect(g, 3, 15, 5, 3, TILES.GRASS);
-  g[16][4] = TILES.FLOWERS; g[16][6] = TILES.FLOWERS; g[15][8] = TILES.FLOWERS;
-  g[22][21] = TILES.FLOWERS; g[23][22] = TILES.FLOWERS; g[22][23] = TILES.FLOWERS; g[23][24] = TILES.FLOWERS;
-  g[13][25] = TILES.FLOWERS; g[13][31] = TILES.FLOWERS;
-  g[15][37] = TILES.FLOWERS; g[16][38] = TILES.FLOWERS; g[22][36] = TILES.FLOWERS;
-  g[32][18] = TILES.FLOWERS; g[33][20] = TILES.FLOWERS; g[41][33] = TILES.FLOWERS;
+  // East Village Road (from east plaza x=38 winding east past Talia's Bakery & 3 East Hillside Cottages out to x=63, y=22..24)
+  fillRect(g, 38, 23, 12, 2, TILES.DIRT);
+  fillRect(g, 49, 22, 15, 3, TILES.DIRT);
+  fillRect(g, 49, 12, 3, 11, TILES.DIRT); // -> Up to Orin's Upper-East Cottage (x=50..51, y=11)
+  fillRect(g, 52, 18, 5, 2, TILES.DIRT);  // -> Across to Fern's Mid-East Cottage (x=55..56, y=17)
+  fillRect(g, 54, 25, 2, 3, TILES.DIRT);  // -> Pip's Lower-East Cottage door (x=54..55, y=26)
+  g[24][44] = TILES.DIRT; g[24][45] = TILES.DIRT; // -> Talia's Bakery doorstep (x=44..45, y=23)
+  fillRect(g, 40, 15, 2, 4, TILES.DIRT); // -> Sanctuary Lodge doorstep (x=40..41, y=14) into Market Square!
 
-  // Wildbound Guildhall (Northwest building: blue roof!)
-  fillRect(g, 4, 4, 6, 2, TILES.ROOF_BLUE);
-  fillRect(g, 4, 6, 6, 2, TILES.WALL_WIN);
-  g[7][6] = TILES.DOOR;
-  g[7][7] = TILES.DOOR; // Centered 2-tile doorway at (6..7, 7)
+  // 3. Concept 1 Winding Southern River & Central Peninsula (Twin Arched Stone Bridges!)
+  // West river reach (y=34..36), curving NE to SW bridge (x=21..24, y=31..32),
+  // dipping SOUTH around the Waystone Peninsula (y=34..36), passing SE bridge (x=39..42, y=31..32), flowing east!
+  fillRect(g, 0, 34, 19, 3, TILES.WATER_A);
+  fillRect(g, 17, 32, 4, 4, TILES.WATER_A);
+  fillRect(g, 20, 30, 5, 5, TILES.WATER_A); // SW Bridge span
+  fillRect(g, 23, 33, 5, 4, TILES.WATER_A);
+  fillRect(g, 26, 34, 12, 3, TILES.WATER_A); // Curves cleanly south under Waystone Peninsula
+  fillRect(g, 36, 33, 4, 4, TILES.WATER_A);
+  fillRect(g, 39, 30, 5, 5, TILES.WATER_A); // SE Bridge span
+  fillRect(g, 43, 31, 21, 3, TILES.WATER_A);
+  // Twin Arched Stone Bridges (walkable 2-tile-tall decks!)
+  fillRect(g, 20, 31, 5, 2, TILES.BRIDGE);
+  fillRect(g, 39, 31, 5, 2, TILES.BRIDGE);
+  // Approach paths connecting Market Square & Peninsula to both bridges
+  fillRect(g, 25, 28, 3, 5, TILES.DIRT); // -> SW Bridge east landing
+  fillRect(g, 17, 31, 3, 2, TILES.DIRT); // -> SW Bridge west bank
+  fillRect(g, 36, 28, 3, 5, TILES.DIRT); // -> SE Bridge west landing
+  fillRect(g, 44, 31, 4, 2, TILES.DIRT); // -> SE Bridge east bank
 
-  // Sanctuary Lodge (Northeast building: terracotta roof!)
-  fillRect(g, 16, 4, 6, 2, TILES.ROOF_RED);
-  fillRect(g, 16, 6, 6, 2, TILES.WALL_WIN);
-  g[7][18] = TILES.DOOR;
-  g[7][19] = TILES.DOOR; // Centered 2-tile doorway at (18..19, 7)
+  // 4. Southern Farmlands Winding Dirt Roads (South of the River: y=33..55)
+  fillRect(g, 17, 32, 2, 7, TILES.DIRT);
+  fillRect(g, 17, 38, 16, 2, TILES.DIRT); // Cross-farm road connecting SW Barn/Coop & SE Carpenter/Crops
+  fillRect(g, 31, 39, 3, 17, TILES.DIRT); // South valley trailhead road
+  fillRect(g, 33, 42, 16, 2, TILES.DIRT); // -> East to Crop Plots & Carpenter Yard
+  fillRect(g, 46, 32, 3, 11, TILES.DIRT); // -> North-south lane from SE Bridge past Carpenter Shed
+  fillRect(g, 18, 44, 4, 1, TILES.DIRT);  // -> Red Barn doorstep spur
+  fillRect(g, 21, 39, 2, 6, TILES.DIRT);  // -> Connects Red Barn cleanly up to farm road!
 
-  // Keeper Orin's Lore Cottage (Far Northeast residential lot: door at x=28..29, y=7!)
-  fillRect(g, 26, 5, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 26, 7, 5, 1, TILES.WALL_WIN);
-  g[7][28] = TILES.DOOR;
-  g[7][29] = TILES.DOOR;
-
-  // Outfitter Supply Shop (Southwest: door at x=6, y=17!)
-  fillRect(g, 4, 15, 5, 2, TILES.ROOF_BLUE);
-  fillRect(g, 4, 17, 5, 1, TILES.WALL_WIN);
-  g[17][6] = TILES.DOOR;
-
-  // Your Home Cottage (South-Center cozy cottage: centered 2-tile doorway at x=12..13, y=17!)
-  fillRect(g, 10, 15, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 10, 17, 5, 1, TILES.WALL_WIN);
-  g[17][12] = TILES.DOOR;
-  g[17][13] = TILES.DOOR;
-
-  // Baker Talia's Meadow Bakery (East-Center residential lot: door at x=28..29, y=17!)
-  fillRect(g, 26, 15, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 26, 17, 5, 1, TILES.WALL_WIN);
-  g[17][28] = TILES.DOOR;
-  g[17][29] = TILES.DOOR;
-
-  // Carpenter Rowan's Cottage (South-West residential lane: door at x=6..7, y=24!)
-  fillRect(g, 4, 22, 5, 2, TILES.ROOF_RED);
-  fillRect(g, 4, 24, 5, 1, TILES.WALL_WIN);
-  g[24][6] = TILES.DOOR;
-  g[24][7] = TILES.DOOR;
-
-  // Kael's Family Cottage (South-Center right across from your home: door at x=13..14, y=24!)
-  fillRect(g, 11, 22, 5, 2, TILES.ROOF_BLUE);
-  fillRect(g, 11, 24, 5, 1, TILES.WALL_WIN);
-  g[24][13] = TILES.DOOR;
-  g[24][14] = TILES.DOOR;
-
-  // Village Brook & Natural Organic Pond (Center-South) with unified timber bridge!
-  fillRect(g, 16, 15, 7, 4, TILES.WATER_A);
-  g[15][16] = TILES.GRASS;
-  g[15][22] = TILES.FLOWERS;
-  g[18][16] = TILES.FLOWERS;
-  g[18][22] = TILES.GRASS;
-  g[16][23] = TILES.WATER_A;
-  g[17][23] = TILES.WATER_A;
-  fillRect(g, 18, 15, 2, 4, TILES.BRIDGE);
+  // 5. Wildflower Meadows & Cottage Gardens
+  fillRect(g, 5, 29, 4, 3, TILES.FLOWERS);
+  g[16][10] = TILES.FLOWERS; g[16][11] = TILES.FLOWERS;
+  g[28][52] = TILES.FLOWERS; g[29][54] = TILES.FLOWERS;
+  g[40][10] = TILES.FLOWERS; g[42][8] = TILES.FLOWERS;
+  g[52][24] = TILES.FLOWERS; g[53][40] = TILES.FLOWERS;
 
   // =========================================================================
-  // SEAMLESS SUNMEADOW FARMLANDS (South of Village: y=27..52, zero loading screen!)
+  // ALL 11 ENTERABLE BUILDINGS (Matching Concept 1 Positions!)
   // =========================================================================
-  // Horse Pasture Wooden Paddock Fences (x=5..16, y=36..43, wide open east entrance gate at x=16, y=38..39!)
-  fillRect(g, 5, 36, 12, 1, TILES.FENCE);
-  fillRect(g, 5, 43, 12, 1, TILES.FENCE);
-  fillRect(g, 5, 36, 1, 8, TILES.FENCE);
-  fillRect(g, 16, 36, 1, 2, TILES.FENCE);
-  fillRect(g, 16, 40, 1, 4, TILES.FENCE);
-  // South Farm Irrigation Pond (x=35..41, y=42..46)
-  carveOrganicBlob(g, 38.0, 44.0, 3.4, 2.2, TILES.WATER_A, 19.3);
+  // 1. Wildbound Guildhall (NW Plaza: doors at 22..23, 14)
+  fillRect(g, 19, 10, 7, 3, TILES.ROOF_BLUE);
+  fillRect(g, 19, 13, 7, 2, TILES.WALL_WIN);
+  g[14][22] = TILES.DOOR; g[14][23] = TILES.DOOR;
 
-  // Decorative village fences & signs
-  fillRect(g, 3, 13, 3, 1, TILES.FENCE);
-  fillRect(g, 16, 13, 2, 1, TILES.FENCE);
-  fillRect(g, 20, 13, 3, 1, TILES.FENCE);
-  g[8][9] = TILES.SIGN;
-  g[8][16] = TILES.SIGN;
-  g[25][10] = TILES.SIGN;
-  g[30][20] = TILES.SIGN; // Sunmeadow Farmlands welcome signpost!
+  // 2. Sanctuary Lodge (NE Plaza: doors at 40..41, 14)
+  fillRect(g, 38, 10, 7, 3, TILES.ROOF_RED);
+  fillRect(g, 38, 13, 7, 2, TILES.WALL_WIN);
+  g[14][40] = TILES.DOOR; g[14][41] = TILES.DOOR;
 
-  // Waystone monument in village square
-  g[11][12] = TILES.WAYSTONE;
+  // 3. Outfitter Supply Shop (West Plaza Blue Cottage: doors at 18..19, 23)
+  fillRect(g, 16, 20, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 16, 22, 5, 2, TILES.WALL_WIN);
+  g[23][18] = TILES.DOOR; g[23][19] = TILES.DOOR;
 
-  // Starter-friendly wild meadow tall grass patches (East Sunmeadow Outskirts & South Farmland Pastures!)
-  fillRect(g, 38, 16, 7, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 41, 24, 6, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 6, 46, 9, 4, TILES.TALL_GRASS_A);
-  fillRect(g, 34, 48, 8, 3, TILES.TALL_GRASS_A);
+  // 4. Baker Talia's Hearth Bakery (East Plaza Red Cottage: doors at 44..45, 23)
+  fillRect(g, 43, 20, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 43, 22, 5, 2, TILES.WALL_WIN);
+  g[23][44] = TILES.DOOR; g[23][45] = TILES.DOOR;
+
+  // 5. Your Home Cottage (Upper-West Thatch Hillside Cottage: doors at 12..13, 14)
+  fillRect(g, 10, 11, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 10, 13, 5, 2, TILES.WALL_WIN);
+  g[14][12] = TILES.DOOR; g[14][13] = TILES.DOOR;
+
+  // 6. Carpenter Rowan's Cottage (Mid-West Brown-Shingle Cottage: doors at 7..8, 20)
+  fillRect(g, 5, 17, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 5, 19, 5, 2, TILES.WALL_WIN);
+  g[20][7] = TILES.DOOR; g[20][8] = TILES.DOOR;
+
+  // 7. Kael's Family Cottage (Lower-West Thatch Cottage: doors at 8..9, 28)
+  fillRect(g, 6, 25, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 6, 27, 5, 2, TILES.WALL_WIN);
+  g[28][8] = TILES.DOOR; g[28][9] = TILES.DOOR;
+
+  // 8. Keeper Orin's Lore Cottage (Upper-East Thatch Cottage: doors at 50..51, 11)
+  fillRect(g, 49, 8, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 49, 10, 5, 2, TILES.WALL_WIN);
+  g[11][50] = TILES.DOOR; g[11][51] = TILES.DOOR;
+
+  // 9. Herbalist Fern's Cottage (Mid-East Thatch Cottage: doors at 55..56, 17)
+  fillRect(g, 54, 14, 5, 2, TILES.ROOF_RED);
+  fillRect(g, 54, 16, 5, 2, TILES.WALL_WIN);
+  g[17][55] = TILES.DOOR; g[17][56] = TILES.DOOR;
+
+  // 10. Miller Pip's Cottage (Lower-East Moss-Stone Cottage: doors at 54..55, 26)
+  fillRect(g, 53, 23, 5, 2, TILES.ROOF_BLUE);
+  fillRect(g, 53, 25, 5, 2, TILES.WALL_WIN);
+  g[26][54] = TILES.DOOR; g[26][55] = TILES.DOOR;
+
+  // 11. Sunmeadow Red Farm Barn (SW Farmlands: doors at 18..19, 43)
+  fillRect(g, 15, 39, 6, 3, TILES.ROOF_RED);
+  fillRect(g, 15, 42, 6, 2, TILES.WALL_WIN);
+  g[43][18] = TILES.DOOR; g[43][19] = TILES.DOOR;
+
+  // =========================================================================
+  // FARMLANDS PADDOCKS, FENCES & WAYSTONE PENINSULA
+  // =========================================================================
+  // Horse Pasture Wooden Paddock Fences (x=12..25, y=45..52, wide east entrance gate at x=25, y=47..48!)
+  fillRect(g, 12, 45, 14, 1, TILES.FENCE);
+  fillRect(g, 12, 52, 14, 1, TILES.FENCE);
+  fillRect(g, 12, 45, 1, 8, TILES.FENCE);
+  fillRect(g, 25, 45, 1, 2, TILES.FENCE);
+  fillRect(g, 25, 49, 1, 4, TILES.FENCE);
+
+  // Waystone Obelisk on the Central Riverside Peninsula between the Twin Bridges!
+  g[30][31] = TILES.WAYSTONE;
+
+  // Notice Board & Directional Signs
+  g[16][24] = TILES.SIGN;
+  g[27][29] = TILES.SIGN;
+  g[39][30] = TILES.SIGN;
+
+  // Starter-friendly wild meadow tall grass glades in the outskirts & south meadows
+  fillRect(g, 4, 6, 5, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 56, 7, 5, 4, TILES.TALL_GRASS_A);
+  fillRect(g, 5, 46, 6, 5, TILES.TALL_GRASS_A);
+  fillRect(g, 54, 46, 6, 5, TILES.TALL_GRASS_A);
 
   return {
     id: 'sunmeadow_village',
     name: 'Sunmeadow Valley',
-    subtitle: 'Village & Southern Farmlands',
+    subtitle: 'Riverbend Village & Farmlands',
     width: w,
     height: h,
     battleBg: 'meadow',
@@ -513,61 +538,59 @@ function buildSunmeadowVillage(): GameMapDef {
       {
         id: 'sunmeadow_village',
         name: 'Sunmeadow Village',
-        subtitle: 'Breezy Starter Haven',
+        subtitle: 'Riverbend Market Haven',
         minX: 0,
-        maxX: 35,
+        maxX: 63,
         minY: 0,
-        maxY: 27,
+        maxY: 32,
       },
       {
         id: 'sunmeadow_farmlands',
         name: 'Sunmeadow Farmlands',
-        subtitle: 'Pastures, Crops & Timber Yard',
+        subtitle: 'Red Barn, Pastures & Crops',
         minX: 0,
-        maxX: 48,
-        minY: 28,
-        maxY: 53,
-      },
-      {
-        id: 'sunmeadow_meadows',
-        name: 'Sunmeadow Meadows',
-        subtitle: 'Rolling Eastern Outskirts',
-        minX: 36,
-        maxX: 55,
-        minY: 0,
-        maxY: 27,
+        maxX: 63,
+        minY: 33,
+        maxY: 57,
       },
     ],
     farmPlots: [
-      { x: 19, y: 39, w: 5, h: 4 },
-      { x: 26, y: 39, w: 5, h: 4 },
-      { x: 19, y: 45, w: 5, h: 4 },
-      { x: 26, y: 45, w: 5, h: 4 },
+      { x: 37, y: 45, w: 6, h: 4 },
+      { x: 45, y: 45, w: 6, h: 4 },
+      { x: 37, y: 50, w: 6, h: 4 },
+      { x: 45, y: 50, w: 6, h: 4 },
     ],
     warps: [
-      { x: 6, y: 7, targetMap: 'wayfarer_lab', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 7, y: 7, targetMap: 'wayfarer_lab', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 18, y: 7, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 19, y: 7, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 28, y: 7, targetMap: 'orin_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 29, y: 7, targetMap: 'orin_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 6, y: 17, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 12, y: 17, targetMap: 'sunmeadow_home', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 13, y: 17, targetMap: 'sunmeadow_home', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 28, y: 17, targetMap: 'talia_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 29, y: 17, targetMap: 'talia_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 6, y: 24, targetMap: 'rowan_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 7, y: 24, targetMap: 'rowan_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
-      { x: 13, y: 24, targetMap: 'kael_home', targetX: 6, targetY: 10, targetFacing: 'up' },
-      { x: 14, y: 24, targetMap: 'kael_home', targetX: 7, targetY: 10, targetFacing: 'up' },
-      // West exit -> West Meadow Lane (scenic country route leading straight West to Blossom Orchard!)
-      { x: 0, y: 10, targetMap: 'orchard_trail', targetX: 34, targetY: 9, targetFacing: 'left' },
-      { x: 0, y: 11, targetMap: 'orchard_trail', targetX: 34, targetY: 10, targetFacing: 'left' },
-      { x: 0, y: 12, targetMap: 'orchard_trail', targetX: 34, targetY: 11, targetFacing: 'left' },
-      // East exit -> Route 1: Dewdrop Trail (seamless edge at x=55!)
-      { x: 55, y: 10, targetMap: 'route_1', targetX: 1, targetY: 21, targetFacing: 'right' },
-      { x: 55, y: 11, targetMap: 'route_1', targetX: 1, targetY: 22, targetFacing: 'right' },
-      { x: 55, y: 12, targetMap: 'route_1', targetX: 1, targetY: 23, targetFacing: 'right' },
+      { x: 22, y: 14, targetMap: 'wayfarer_lab', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 23, y: 14, targetMap: 'wayfarer_lab', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 40, y: 14, targetMap: 'sanctuary_lodge', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 41, y: 14, targetMap: 'sanctuary_lodge', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 18, y: 23, targetMap: 'outfitter_shop', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 23, targetMap: 'outfitter_shop', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 44, y: 23, targetMap: 'talia_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 45, y: 23, targetMap: 'talia_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 12, y: 14, targetMap: 'sunmeadow_home', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 13, y: 14, targetMap: 'sunmeadow_home', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 7, y: 20, targetMap: 'rowan_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 8, y: 20, targetMap: 'rowan_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 8, y: 28, targetMap: 'kael_home', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 9, y: 28, targetMap: 'kael_home', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 50, y: 11, targetMap: 'orin_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 51, y: 11, targetMap: 'orin_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 55, y: 17, targetMap: 'fern_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 56, y: 17, targetMap: 'fern_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 54, y: 26, targetMap: 'pip_cottage', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 55, y: 26, targetMap: 'pip_cottage', targetX: 7, targetY: 10, targetFacing: 'up' },
+      { x: 18, y: 43, targetMap: 'sunmeadow_barn', targetX: 6, targetY: 10, targetFacing: 'up' },
+      { x: 19, y: 43, targetMap: 'sunmeadow_barn', targetX: 7, targetY: 10, targetFacing: 'up' },
+      // West exit -> West Meadow Lane
+      { x: 0, y: 22, targetMap: 'orchard_trail', targetX: 34, targetY: 9, targetFacing: 'left' },
+      { x: 0, y: 23, targetMap: 'orchard_trail', targetX: 34, targetY: 10, targetFacing: 'left' },
+      { x: 0, y: 24, targetMap: 'orchard_trail', targetX: 34, targetY: 11, targetFacing: 'left' },
+      // East exit -> Route 1: Dewdrop Trail
+      { x: 63, y: 22, targetMap: 'route_1', targetX: 1, targetY: 21, targetFacing: 'right' },
+      { x: 63, y: 23, targetMap: 'route_1', targetX: 1, targetY: 22, targetFacing: 'right' },
+      { x: 63, y: 24, targetMap: 'route_1', targetX: 1, targetY: 23, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -576,13 +599,13 @@ function buildSunmeadowVillage(): GameMapDef {
         role: 'villager',
         spriteRow: 4,
         spriteId: 11,
-        x: 10,
-        y: 12,
+        x: 27,
+        y: 22,
         facing: 'right',
         lookAround: true,
         dialogue: [
-          'Easy there, {name}—the northern wilds aren’t safe for an Unbound.',
-          'Head into the blue-roofed Wildbound Guildhall to the northwest for your Bonding Rite with Guildmaster Aldric, and stop by your cottage south of the square to say goodbye to Aunt Clara!',
+          'Easy there, {name}—the trails outside Sunmeadow aren’t safe for an Unbound.',
+          'Head into the blue-roofed Wildbound Guildhall on the northwest corner of the square for your Bonding Rite with Guildmaster Aldric!',
         ],
         dialogueByRank: {
           unbound: [
@@ -654,14 +677,14 @@ function buildSunmeadowVillage(): GameMapDef {
         role: 'villager',
         spriteRow: 4,
         spriteId: 10,
-        x: 17,
-        y: 11,
+        x: 34,
+        y: 19,
         facing: 'down',
         patrolPath: [
-          { x: 17, y: 11 },
-          { x: 19, y: 11 },
-          { x: 19, y: 12 },
-          { x: 17, y: 12 },
+          { x: 34, y: 19 },
+          { x: 36, y: 19 },
+          { x: 36, y: 21 },
+          { x: 34, y: 21 },
         ],
         dialogue: [
           'I heard there’s a secret Blossom Orchard west of Dewdrop Trail and a sparkling Brook Hollow to the east—complete with cozy cabins you can walk right inside!',
@@ -699,14 +722,14 @@ function buildSunmeadowVillage(): GameMapDef {
         role: 'villager',
         spriteRow: 2,
         spriteId: 9,
-        x: 25,
-        y: 11,
+        x: 37,
+        y: 23,
         facing: 'left',
         patrolPath: [
-          { x: 25, y: 11 },
-          { x: 27, y: 11 },
-          { x: 27, y: 12 },
-          { x: 25, y: 12 },
+          { x: 37, y: 23 },
+          { x: 39, y: 23 },
+          { x: 39, y: 24 },
+          { x: 37, y: 24 },
         ],
         dialogue: [
           'Fresh Sunberry Tarts just came out of the oven! Stop by my cottage down East Lane anytime you want a breather.',
@@ -719,12 +742,12 @@ function buildSunmeadowVillage(): GameMapDef {
         role: 'villager',
         spriteRow: 1,
         spriteId: 4,
-        x: 34,
-        y: 36,
+        x: 45,
+        y: 40,
         facing: 'right',
         lookAround: true,
         dialogue: [
-          'Moved my woodworking shed down here to the South Farmlands so I’ve got proper room to stack timber and saw beams!',
+          'Moved my woodworking shed down here by the southeast stone bridge so I’ve got proper room to stack timber and saw beams!',
           'Built half the roofs in Sunmeadow with these two hands—stop by the horse paddock or crop beds while you’re down here!',
         ],
       },
@@ -734,13 +757,13 @@ function buildSunmeadowVillage(): GameMapDef {
         role: 'villager',
         spriteRow: 4,
         spriteId: 6,
-        x: 17,
-        y: 38,
+        x: 22,
+        y: 43,
         facing: 'left',
         lookAround: true,
         dialogue: [
           'Welcome to Sunmeadow Farmlands! Our horses love stretching their legs out here in the south pasture.',
-          'You’ll even spot Pipmouse and Cottontuft darting through the tall pasture grass south of the paddock!',
+          'Feel free to step inside the Red Barn if you want to check the hayloft!',
         ],
       },
       {
@@ -749,36 +772,62 @@ function buildSunmeadowVillage(): GameMapDef {
         role: 'villager',
         spriteRow: 2,
         spriteId: 7,
-        x: 25,
-        y: 43,
+        x: 35,
+        y: 44,
         facing: 'down',
         wanderRadius: 1,
         dialogue: [
-          'The spring soil down here in the valley grows the sweetest turnips and sunberries in all of Solara!',
-          'We moved the chicken coop down here by the crop beds too—much quieter for the hens than being next to the town pond.',
+          'The spring soil down here in the valley grows the sweetest pumpkins, cabbages, and sunberries in all of Solara!',
+          'We keep the chicken coop right beside the red barn—much quieter for the hens than the busy Market Square.',
+        ],
+      },
+      {
+        id: 'market_vendor_claire',
+        name: 'Grocer Claire',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 11,
+        x: 28,
+        y: 18,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Crisp apples, fresh meadow greens, and warm loaves straight from Baker Talia’s hearth!',
+          'Nothing beats the sound of the Market Square fountain on a sunny morning.',
+        ],
+      },
+      {
+        id: 'market_vendor_finn',
+        name: 'Herbalist Bram',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 8,
+        x: 35,
+        y: 18,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Wildflower honey and dried orchard herbs—best remedies in Sunmeadow!',
         ],
       },
     ],
     signs: [
-      { x: 9, y: 8, text: 'WILDBOUND GUILDHALL — Guildmaster Aldric’s Bonding Hall & Order Registry.' },
-      { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
-      { x: 10, y: 25, text: 'SOUTH LANE — Carpenter Rowan’s Cottage (West), Kael’s Cottage (East) & ▼ SOUTH: Sunmeadow Farmlands.' },
-      { x: 20, y: 30, text: 'SUNMEADOW FARMLANDS — Horse Stables (West), Crop Fields & Chicken Coop (Center), Woodworking Yard (East).' },
-      { x: 10, y: 9, text: '✦ SUNMEADOW NOTICE BOARD ✦  • "Bounty: Sightings of Shadow Syndicate scouts near Blossom Orchard — report to Elder Maeve!"  • "Talia’s Hearth Bakery: Fresh Sunberry Tarts every dawn!"  • "Order Registry: Complete your Bonding Rite at the Guildhall to earn Initiate rank."' },
-      { x: 24, y: 36, text: 'SUNMEADOW FARM WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
+      { x: 24, y: 16, text: '✦ SUNMEADOW NOTICE BOARD ✦  • "Bounty: Sightings of Shadow Syndicate scouts near Blossom Orchard — report to Elder Maeve!"  • "Talia’s Hearth Bakery: Fresh Sunberry Tarts every dawn!"  • "Order Registry: Complete your Bonding Rite at the Guildhall to earn Initiate rank."' },
+      { x: 27, y: 29, text: 'WAYSTONE PENINSULA — Attune to the Ancient Waystone Obelisk between Sunmeadow’s Twin Stone Bridges!' },
+      { x: 39, y: 30, text: 'SOUTHEAST STONE BRIDGE — ▼ SOUTH: Sunmeadow Farmlands (Red Barn, Horse Paddock, Crops & Timber Yard) | ▶ EAST: Dewdrop Trail.' },
     ],
     pickups: [
-      { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
+      { id: 'village_free_cores', x: 35, y: 26, itemId: 'bind_core', quantity: 3 },
     ],
     clueSpots: [
       {
         id: 'clue_village_mooring',
-        x: 22,
-        y: 19,
+        x: 24,
+        y: 33,
         name: 'Weathered Mooring Stone',
         style: 'stone',
         dormantText:
-          'An old weathered mooring stone sits half-sunk in the grass beside Sunmeadow Pond. Faint initials are carved into its cap, though you aren’t sure what they mean yet.',
+          'An old weathered mooring stone sits half-sunk in the grass beside Sunmeadow’s riverbend. Faint initials are carved into its cap, though you aren’t sure what they mean yet.',
         completedText:
           'The hollow base of the mooring stone is empty now—you already retrieved the brass riddle tube hidden inside.',
       },
@@ -830,8 +879,8 @@ function buildWayfarerLab(): GameMapDef {
     isInterior: true,
     grid: g,
     warps: [
-      { x: 6, y: 11, targetMap: 'sunmeadow_village', targetX: 6, targetY: 8, targetFacing: 'down' },
-      { x: 7, y: 11, targetMap: 'sunmeadow_village', targetX: 6, targetY: 8, targetFacing: 'down' },
+      { x: 6, y: 11, targetMap: 'sunmeadow_village', targetX: 22, targetY: 15, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: 'sunmeadow_village', targetX: 23, targetY: 15, targetFacing: 'down' },
     ],
     npcs: [
       {
@@ -907,8 +956,8 @@ function buildSanctuaryLodge(): GameMapDef {
     isInterior: true,
     grid: g,
     warps: [
-      { x: 6, y: 11, targetMap: 'sunmeadow_village', targetX: 18, targetY: 8, targetFacing: 'down' },
-      { x: 7, y: 11, targetMap: 'sunmeadow_village', targetX: 18, targetY: 8, targetFacing: 'down' },
+      { x: 6, y: 11, targetMap: 'sunmeadow_village', targetX: 40, targetY: 15, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: 'sunmeadow_village', targetX: 41, targetY: 15, targetFacing: 'down' },
     ],
     npcs: [
       {
@@ -1005,8 +1054,8 @@ function buildOutfitterShop(): GameMapDef {
     isInterior: true,
     grid: g,
     warps: [
-      { x: 6, y: 11, targetMap: 'sunmeadow_village', targetX: 6, targetY: 18, targetFacing: 'down' },
-      { x: 7, y: 11, targetMap: 'sunmeadow_village', targetX: 6, targetY: 18, targetFacing: 'down' },
+      { x: 6, y: 11, targetMap: 'sunmeadow_village', targetX: 18, targetY: 24, targetFacing: 'down' },
+      { x: 7, y: 11, targetMap: 'sunmeadow_village', targetX: 19, targetY: 24, targetFacing: 'down' },
     ],
     npcs: [
       {
@@ -1202,10 +1251,10 @@ function buildRoute1(): GameMapDef {
     isInterior: false,
     grid: g,
     warps: [
-      // West -> Sunmeadow Valley (seamless eastern road edge at x=54!)
-      { x: 0, y: 21, targetMap: 'sunmeadow_village', targetX: 54, targetY: 10, targetFacing: 'left' },
-      { x: 0, y: 22, targetMap: 'sunmeadow_village', targetX: 54, targetY: 11, targetFacing: 'left' },
-      { x: 0, y: 23, targetMap: 'sunmeadow_village', targetX: 54, targetY: 12, targetFacing: 'left' },
+      // West -> Sunmeadow Valley (seamless eastern road edge!)
+      { x: 0, y: 21, targetMap: 'sunmeadow_village', targetX: 62, targetY: 22, targetFacing: 'left' },
+      { x: 0, y: 22, targetMap: 'sunmeadow_village', targetX: 62, targetY: 23, targetFacing: 'left' },
+      { x: 0, y: 23, targetMap: 'sunmeadow_village', targetX: 62, targetY: 24, targetFacing: 'left' },
       // North -> Dewdrop Brook Hollow (matching Solara Atlas!)
       { x: 25, y: 0, targetMap: 'dewdrop_brook', targetX: 12, targetY: 22, targetFacing: 'up' },
       { x: 26, y: 0, targetMap: 'dewdrop_brook', targetX: 13, targetY: 22, targetFacing: 'up' },
@@ -4885,7 +4934,7 @@ function buildSunmeadowHome(): GameMapDef {
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_village',
     returnX: 12,
-    returnY: 18,
+    returnY: 15,
     hasFountain: true,
     npcs: [
       {
@@ -4959,11 +5008,11 @@ function buildKaelHome(): GameMapDef {
   return buildCozyInterior({
     id: 'kael_home',
     name: 'Kael’s Family Cottage',
-    subtitle: 'South Lane, Sunmeadow Village',
+    subtitle: 'West Lane, Sunmeadow Village',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_village',
-    returnX: 13,
-    returnY: 25,
+    returnX: 8,
+    returnY: 29,
     npcs: [
       {
         id: 'kael_mom_mara',
@@ -5006,11 +5055,11 @@ function buildOrinCottage(): GameMapDef {
   return buildCozyInterior({
     id: 'orin_cottage',
     name: 'Keeper Orin’s Lore Cottage',
-    subtitle: 'East Lane, Sunmeadow Village',
+    subtitle: 'East Hillside, Sunmeadow Village',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_village',
-    returnX: 28,
-    returnY: 8,
+    returnX: 50,
+    returnY: 12,
     npcs: [
       {
         id: 'orin_apprentice_milo',
@@ -5039,11 +5088,11 @@ function buildTaliaCottage(): GameMapDef {
   return buildCozyInterior({
     id: 'talia_cottage',
     name: 'Talia’s Hearth Bakery',
-    subtitle: 'East Lane, Sunmeadow Village',
+    subtitle: 'East Market Plaza, Sunmeadow Village',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_village',
-    returnX: 28,
-    returnY: 18,
+    returnX: 44,
+    returnY: 24,
     npcs: [
       {
         id: 'talia_daughter_pippa',
@@ -5082,11 +5131,11 @@ function buildRowanCottage(): GameMapDef {
   return buildCozyInterior({
     id: 'rowan_cottage',
     name: 'Rowan’s Carpentry Cottage',
-    subtitle: 'South Lane, Sunmeadow Village',
+    subtitle: 'West Hillside, Sunmeadow Village',
     floorTile: TILES.FLOOR_WOOD,
     returnMap: 'sunmeadow_village',
-    returnX: 6,
-    returnY: 25,
+    returnX: 7,
+    returnY: 21,
     npcs: [
       {
         id: 'rowan_wife_bryn',
@@ -5107,6 +5156,102 @@ function buildRowanCottage(): GameMapDef {
     signs: [
       { x: 11, y: 8, text: 'ROWAN’S CARVING BENCH — Tiny hand-whittled oak figurines of Blazeling, Finspark, and Bramblet sit neatly beside wood shavings.' },
       { x: 11, y: 9, text: 'ROWAN’S CARVING BENCH — Tiny hand-whittled oak figurines of Blazeling, Finspark, and Bramblet sit neatly beside wood shavings.' },
+    ],
+  });
+}
+
+function buildFernCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'fern_cottage',
+    name: 'Herbalist Fern’s Cottage',
+    subtitle: 'East Hillside, Sunmeadow Village',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 55,
+    returnY: 18,
+    npcs: [
+      {
+        id: 'sunmeadow_herbalist_nora',
+        name: 'Herbalist Nora',
+        role: 'villager',
+        spriteRow: 2,
+        spriteId: 6,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Welcome in! I dry sunleaf bundles and lavender petals for the Sanctuary Lodge across the square.',
+          'Whenever the wind blows east from Blossom Orchard, our whole hillside smells like apple blossoms!',
+        ],
+      },
+    ],
+    signs: [
+      { x: 11, y: 8, text: 'HERB DRYING RACK — Bundles of sunleaf, chamomile, and meadow mint hang neatly from twine.' },
+    ],
+  });
+}
+
+function buildPipCottage(): GameMapDef {
+  return buildCozyInterior({
+    id: 'pip_cottage',
+    name: 'Pip’s Moss-Stone Cottage',
+    subtitle: 'Lower East Lane, Sunmeadow Village',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 54,
+    returnY: 27,
+    npcs: [
+      {
+        id: 'sunmeadow_villager_theo',
+        name: 'Weaver Theo',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 9,
+        x: 6,
+        y: 6,
+        facing: 'right',
+        lookAround: true,
+        dialogue: [
+          'Listen closely and you can hear the twin arched bridges humming above the riverbend right outside our garden wall!',
+          'That old Waystone on the peninsula has watched over Sunmeadow since my grandparents were kids.',
+        ],
+      },
+    ],
+    signs: [
+      { x: 11, y: 8, text: 'WEAVER’S LOOM — Colorful market stall awnings and woolen travel cloaks sit folded by the hearth.' },
+    ],
+  });
+}
+
+function buildSunmeadowBarn(): GameMapDef {
+  return buildCozyInterior({
+    id: 'sunmeadow_barn',
+    name: 'Sunmeadow Red Barn',
+    subtitle: 'Southern Farmlands Hayloft',
+    floorTile: TILES.FLOOR_WOOD,
+    returnMap: 'sunmeadow_village',
+    returnX: 18,
+    returnY: 44,
+    npcs: [
+      {
+        id: 'barn_keeper_hal',
+        name: 'Stablehand Hal',
+        role: 'villager',
+        spriteRow: 1,
+        spriteId: 7,
+        x: 6,
+        y: 5,
+        facing: 'down',
+        lookAround: true,
+        dialogue: [
+          'Mind your boots—fresh golden hay just came in from the eastern wheat fields!',
+          'Our three paddock horses love trotting out south of the twin stone bridges.',
+        ],
+      },
+    ],
+    signs: [
+      { x: 11, y: 8, text: 'BARN LEDGER — Oats, saddles, and fresh meadow hay for Sunmeadow’s workhorses.' },
     ],
   });
 }
@@ -5533,10 +5678,10 @@ function buildOrchardTrail(): GameMapDef {
       { x: 0, y: 9, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 13, targetFacing: 'left' },
       { x: 0, y: 10, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 14, targetFacing: 'left' },
       { x: 0, y: 11, targetMap: 'sunmeadow_orchard', targetX: 32, targetY: 15, targetFacing: 'left' },
-      // East exit -> Sunmeadow Village
-      { x: 35, y: 9, targetMap: 'sunmeadow_village', targetX: 1, targetY: 10, targetFacing: 'right' },
-      { x: 35, y: 10, targetMap: 'sunmeadow_village', targetX: 1, targetY: 11, targetFacing: 'right' },
-      { x: 35, y: 11, targetMap: 'sunmeadow_village', targetX: 1, targetY: 12, targetFacing: 'right' },
+      // East exit -> Sunmeadow Village (West Road at y=22..24!)
+      { x: 35, y: 9, targetMap: 'sunmeadow_village', targetX: 1, targetY: 22, targetFacing: 'right' },
+      { x: 35, y: 10, targetMap: 'sunmeadow_village', targetX: 1, targetY: 23, targetFacing: 'right' },
+      { x: 35, y: 11, targetMap: 'sunmeadow_village', targetX: 1, targetY: 24, targetFacing: 'right' },
     ],
     npcs: [
       {
@@ -5599,7 +5744,7 @@ function buildOrchardTrail(): GameMapDef {
 export const WAYSTONE_HUBS: Partial<
   Record<MapId, { x: number; y: number; spawnX: number; spawnY: number }>
 > = {
-  sunmeadow_village: { x: 12, y: 11, spawnX: 12, spawnY: 12 },
+  sunmeadow_village: { x: 31, y: 30, spawnX: 31, spawnY: 31 },
   sunlit_clearing: { x: 27, y: 13, spawnX: 27, spawnY: 14 },
   millbrook_town: { x: 22, y: 14, spawnX: 22, spawnY: 15 },
   rustcanyon_trail: { x: 33, y: 15, spawnX: 33, spawnY: 16 },
@@ -5617,6 +5762,9 @@ export const MAPS: Record<MapId, GameMapDef> = {
   orin_cottage: buildOrinCottage(),
   talia_cottage: buildTaliaCottage(),
   rowan_cottage: buildRowanCottage(),
+  fern_cottage: buildFernCottage(),
+  pip_cottage: buildPipCottage(),
+  sunmeadow_barn: buildSunmeadowBarn(),
   wayfarer_lab: buildWayfarerLab(),
   sanctuary_lodge: buildSanctuaryLodge(),
   healing_clinic: buildHealingClinic(),

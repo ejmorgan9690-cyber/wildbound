@@ -781,8 +781,10 @@ export function renderOrganicGroundCanvas(
   const isVillageFootpathMap = map.id === 'sunmeadow_village';
   const isVillageFootpathTile = (tx: number, ty: number) =>
     isVillageFootpathMap &&
-    tx >= 3 &&
-    tx <= 32 &&
+    tx >= 2 &&
+    tx <= 61 &&
+    ty >= 2 &&
+    ty <= 55 &&
     getTile(tx, ty) === TILES.DIRT;
 
   const dirtLoops = traceOrganicLoops(

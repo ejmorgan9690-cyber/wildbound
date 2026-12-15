@@ -85,8 +85,8 @@ export const TREASURE_DIG_SPOTS: TreasureDigSpot[] = [
   {
     id: 'dig_village_wildflowers',
     mapId: 'sunmeadow_village',
-    x: 4,
-    y: 18,
+    x: 6,
+    y: 30,
     regionClue: 'Somewhere along the quiet wildflower edge of Sunmeadow Village...',
     landmarkNote: 'South of the blue supply shop, tucked near the southern treeline.',
     tiers: ['common', 'uncommon'],

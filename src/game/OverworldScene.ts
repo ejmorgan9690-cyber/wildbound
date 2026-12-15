@@ -263,7 +263,7 @@ export class OverworldScene extends Phaser.Scene {
     } catch {
       // ignore
     }
-    return { mapId: 'sunmeadow_village' as MapId, tileX: 18, tileY: 8 };
+    return { mapId: 'sunmeadow_village' as MapId, tileX: 40, tileY: 15 };
   })();
   private stepCount = 0;
 
@@ -367,6 +367,14 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('prop_horse_25d', '/sprites/prop-horse-25d.png?v=t1');
     this.load.image('prop_chicken_25d', '/sprites/prop-chicken-25d.png?v=t1');
     this.load.image('prop_fountain_25d', '/sprites/prop-fountain-25d.png?v=f1');
+    this.load.image('prop_bridge_stone_arch', '/sprites/prop-bridge-stone-arch.png?v=c1');
+    this.load.image('prop_barn_red', '/sprites/prop-barn-red.png?v=c1');
+    this.load.image('prop_stall_striped', '/sprites/prop-stall-striped.png?v=c1');
+    this.load.image('prop_stall_green', '/sprites/prop-stall-green.png?v=c1');
+    this.load.image('prop_cart_stall', '/sprites/prop-cart-stall.png?v=c1');
+    this.load.image('prop_stone_wall_h', '/sprites/prop-stone-wall-h.png?v=c1');
+    this.load.image('prop_house_shingle_right', '/sprites/prop-house-shingle-right.png?v=c1');
+    this.load.image('prop_clothesline', '/sprites/prop-clothesline.png?v=c1');
     this.load.image('prop_bench_north', '/sprites/prop-bench-north.png?v=b1');
     this.load.image('prop_bench_east', '/sprites/prop-bench-east.png?v=b1');
     this.load.image('player_sit_down', '/sprites/player-sit-down.png?v=s1');
@@ -2728,197 +2736,334 @@ export class OverworldScene extends Phaser.Scene {
 
   private decorateMapProps(mapId: MapId) {
     if (mapId === 'sunmeadow_village') {
-      // Iconic Circular Stone Plaza Medallion centered dead-on the Waystone Obelisk at (12, 11)!
+      // =========================================================================
+      // CONCEPT 1: RIVERBEND STORYBOOK VILLAGE (Exact Layout & Landmarks!)
+      // =========================================================================
+      // Circular Cobblestone Market Square medallion centered under the Fountain (31.5, 20.8)!
       this.track(
         this.add
-          .image(12.5 * TILE_SIZE, 11.55 * TILE_SIZE, 'prop_plaza')
-          .setScale(0.76)
+          .image(31.5 * TILE_SIZE, 20.8 * TILE_SIZE, 'prop_plaza')
+          .setScale(0.92)
           .setDepth(4),
       );
 
-      // Unified HD Wayfarer Lab (spans x: 4..10, y: 3..8; door aligned at tile x=6, y=7!)
-      this.track(this.add.ellipse(7 * TILE_SIZE + 4, 7.95 * TILE_SIZE, 195, 46, 0x091c10, 0.34).setDepth(6));
+      // 1. Wildbound Guildhall (NW Market Square: x=19..25, y=10..14; doors at x=22..23, y=14)
+      this.track(this.add.ellipse(22.5 * TILE_SIZE + 4, 14.95 * TILE_SIZE, 210, 48, 0x091c10, 0.34).setDepth(6));
       this.track(
         this.add
-          .image(7 * TILE_SIZE, 8 * TILE_SIZE, 'prop_lab')
+          .image(22.5 * TILE_SIZE, 15.05 * TILE_SIZE, 'prop_lab')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 7 * 10 + 1),
+          .setScale(1.06)
+          .setDepth(100 + 14 * 10 + 1),
       );
 
-      // Unified HD Sanctuary Lodge (spans x: 16..22, y: 3..8; door aligned at tile x=18, y=7!)
-      this.track(this.add.ellipse(19 * TILE_SIZE + 4, 7.95 * TILE_SIZE, 195, 46, 0x091c10, 0.34).setDepth(6));
+      // 2. Sanctuary Lodge (NE Market Square: x=38..44, y=10..14; doors at x=40..41, y=14)
+      this.track(this.add.ellipse(41.5 * TILE_SIZE + 4, 14.95 * TILE_SIZE, 210, 48, 0x091c10, 0.34).setDepth(6));
       this.track(
         this.add
-          .image(19 * TILE_SIZE, 8 * TILE_SIZE, 'prop_sanctuary')
+          .image(41.5 * TILE_SIZE, 15.05 * TILE_SIZE, 'prop_sanctuary')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 7 * 10 + 1),
+          .setScale(1.06)
+          .setDepth(100 + 14 * 10 + 1),
       );
 
-      // Outfitter Supply Shop (southwest x: 4..9, y: 14..18; door aligned at x=6, y=17!)
-      this.track(this.add.ellipse(6.5 * TILE_SIZE + 4, 18.0 * TILE_SIZE, 175, 44, 0x091c10, 0.34).setDepth(6));
+      // 3. Outfitter Supply Shop (West Plaza Blue Cottage: x=16..20, y=20..23; doors at x=18..19, y=23)
+      this.track(this.add.ellipse(18.5 * TILE_SIZE + 4, 24.0 * TILE_SIZE, 175, 44, 0x091c10, 0.34).setDepth(6));
       this.track(
         this.add
-          .image(6.5 * TILE_SIZE, 18.2 * TILE_SIZE, 'prop_shop')
+          .image(18.5 * TILE_SIZE, 24.2 * TILE_SIZE, 'prop_shop')
           .setOrigin(0.5, 0.96)
-          .setDepth(100 + 17 * 10 + 1),
+          .setDepth(100 + 23 * 10 + 1),
       );
 
-      // Cozy Home Cottage (south-center x: 10..15, y: 15..18; centered 2-tile door at x=12..13 -> midpoint 13.0!)
-      this.track(this.add.ellipse(13 * TILE_SIZE + 4, 18.0 * TILE_SIZE, 168, 42, 0x091c10, 0.34).setDepth(6));
-      this.track(
-        this.add
-          .image(13 * TILE_SIZE, 18.1 * TILE_SIZE, 'prop_cottage')
-          .setOrigin(0.5, 0.96)
-          .setScale(1.05)
-          .setDepth(100 + 17 * 10 + 1),
-      );
-
-      // Keeper Orin's Lore Cottage (NE residential lot: golden thatched 3/4 front-left cottage, doors at x=28..29, y=7!)
-      this.track(this.add.ellipse(29.7 * TILE_SIZE, 8.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
-      const orinKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
-      const orinImg = this.track(
-        this.add
-          .image(29.7 * TILE_SIZE, 8.2 * TILE_SIZE, orinKey)
-          .setOrigin(0.5, 0.94)
-          .setDepth(100 + 7 * 10 + 1),
-      );
-      if (orinKey === 'prop_house_thatch_left') {
-        orinImg.setDisplaySize(176, 171);
-        const doorPt = { x: 29.7 * TILE_SIZE - 88 + 176 * 0.21, y: 8.2 * TILE_SIZE - 171 * 0.94 + 171 * 0.76 };
-        this.doorMarkerOverrides.set('28,7', doorPt);
-        this.doorMarkerOverrides.set('29,7', doorPt);
-      }
-
-      // Baker Talia's Village Bakery (east residential lot: warm terracotta-tile front-facing bakery, doors at x=28..29, y=17!)
-      this.track(this.add.ellipse(29.1 * TILE_SIZE, 18.05 * TILE_SIZE, 184, 46, 0x091c10, 0.36).setDepth(6));
+      // 4. Baker Talia's Hearth Bakery (East Plaza Red Cottage: x=43..47, y=20..23; doors at x=44..45, y=23)
+      this.track(this.add.ellipse(45.1 * TILE_SIZE, 24.05 * TILE_SIZE, 184, 46, 0x091c10, 0.36).setDepth(6));
       const taliaKey = this.textures.exists('prop_house_redtile_front') ? 'prop_house_redtile_front' : 'prop_cottage';
       const taliaImg = this.track(
         this.add
-          .image(29.1 * TILE_SIZE, 18.18 * TILE_SIZE, taliaKey)
+          .image(45.1 * TILE_SIZE, 24.18 * TILE_SIZE, taliaKey)
           .setOrigin(0.5, 0.94)
-          .setDepth(100 + 17 * 10 + 1),
+          .setDepth(100 + 23 * 10 + 1),
       );
       if (taliaKey === 'prop_house_redtile_front') {
         taliaImg.setDisplaySize(188, 156);
-        const doorPt = { x: 29.1 * TILE_SIZE - 94 + 188 * 0.35, y: 18.18 * TILE_SIZE - 156 * 0.94 + 156 * 0.80 };
-        this.doorMarkerOverrides.set('28,17', doorPt);
-        this.doorMarkerOverrides.set('29,17', doorPt);
+        const doorPt = { x: 45.1 * TILE_SIZE - 94 + 188 * 0.35, y: 24.18 * TILE_SIZE - 156 * 0.94 + 156 * 0.80 };
+        this.doorMarkerOverrides.set('44,23', doorPt);
+        this.doorMarkerOverrides.set('45,23', doorPt);
       }
 
-      // Carpenter Rowan's Cottage (south-west lane: blue-slate roof 3/4 front-right cottage, doors at x=6..7, y=24!)
-      this.track(this.add.ellipse(5.8 * TILE_SIZE, 25.05 * TILE_SIZE, 178, 48, 0x091c10, 0.36).setDepth(6));
-      const rowanKey = this.textures.exists('prop_house_slate_right') ? 'prop_house_slate_right' : 'prop_cottage';
+      // 5. Your Home Cottage (Upper-West Thatch Hillside Cottage: doors at x=12..13, y=14)
+      this.track(this.add.ellipse(13.5 * TILE_SIZE, 15.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
+      const homeKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
+      const homeImg = this.track(
+        this.add
+          .image(13.5 * TILE_SIZE, 15.2 * TILE_SIZE, homeKey)
+          .setOrigin(0.5, 0.94)
+          .setDepth(100 + 14 * 10 + 1),
+      );
+      if (homeKey === 'prop_house_thatch_left') {
+        homeImg.setDisplaySize(176, 171);
+        const doorPt = { x: 13.5 * TILE_SIZE - 88 + 176 * 0.21, y: 15.2 * TILE_SIZE - 171 * 0.94 + 171 * 0.76 };
+        this.doorMarkerOverrides.set('12,14', doorPt);
+        this.doorMarkerOverrides.set('13,14', doorPt);
+      }
+
+      // 6. Carpenter Rowan's Cottage (Mid-West Brown-Shingle Cottage: doors at x=7..8, y=20)
+      this.track(this.add.ellipse(7.2 * TILE_SIZE, 21.05 * TILE_SIZE, 178, 48, 0x091c10, 0.36).setDepth(6));
+      const rowanKey = this.textures.exists('prop_house_shingle_right') ? 'prop_house_shingle_right' : 'prop_cottage';
       const rowanImg = this.track(
         this.add
-          .image(5.8 * TILE_SIZE, 25.2 * TILE_SIZE, rowanKey)
+          .image(7.2 * TILE_SIZE, 21.2 * TILE_SIZE, rowanKey)
           .setOrigin(0.5, 0.94)
-          .setDepth(100 + 24 * 10 + 1),
+          .setDepth(100 + 20 * 10 + 1),
       );
-      if (rowanKey === 'prop_house_slate_right') {
-        rowanImg.setDisplaySize(178, 170);
-        const doorPt = { x: 5.8 * TILE_SIZE - 89 + 178 * 0.79, y: 25.2 * TILE_SIZE - 170 * 0.94 + 170 * 0.76 };
-        this.doorMarkerOverrides.set('6,24', doorPt);
-        this.doorMarkerOverrides.set('7,24', doorPt);
+      if (rowanKey === 'prop_house_shingle_right') {
+        rowanImg.setDisplaySize(180, 166);
+        const doorPt = { x: 7.2 * TILE_SIZE - 90 + 180 * 0.66, y: 21.2 * TILE_SIZE - 166 * 0.94 + 166 * 0.78 };
+        this.doorMarkerOverrides.set('7,20', doorPt);
+        this.doorMarkerOverrides.set('8,20', doorPt);
       }
 
-      // Kael's Family Cottage (south lane: mossy green-shingle stone 3/4 front-left cottage, doors at x=13..14, y=24!)
-      this.track(this.add.ellipse(14.7 * TILE_SIZE, 25.05 * TILE_SIZE, 162, 42, 0x091c10, 0.22).setDepth(6));
-      const kaelKey = this.textures.exists('prop_house_mossstone_left') ? 'prop_house_mossstone_left' : 'prop_cottage';
+      // 7. Kael's Family Cottage (Lower-West Thatch Cottage: doors at x=8..9, y=28)
+      this.track(this.add.ellipse(9.5 * TILE_SIZE, 29.05 * TILE_SIZE, 174, 48, 0x091c10, 0.34).setDepth(6));
+      const kaelKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
       const kaelImg = this.track(
         this.add
-          .image(14.7 * TILE_SIZE, 25.2 * TILE_SIZE, kaelKey)
+          .image(9.5 * TILE_SIZE, 29.2 * TILE_SIZE, kaelKey)
           .setOrigin(0.5, 0.94)
-          .setDepth(100 + 24 * 10 + 1),
+          .setDepth(100 + 28 * 10 + 1),
       );
-      if (kaelKey === 'prop_house_mossstone_left') {
-        kaelImg.setDisplaySize(176, 163);
-        const doorPt = { x: 14.7 * TILE_SIZE - 88 + 176 * 0.25, y: 25.2 * TILE_SIZE - 163 * 0.94 + 163 * 0.79 };
-        this.doorMarkerOverrides.set('13,24', doorPt);
-        this.doorMarkerOverrides.set('14,24', doorPt);
+      if (kaelKey === 'prop_house_thatch_left') {
+        kaelImg.setDisplaySize(176, 171);
+        const doorPt = { x: 9.5 * TILE_SIZE - 88 + 176 * 0.21, y: 29.2 * TILE_SIZE - 171 * 0.94 + 171 * 0.76 };
+        this.doorMarkerOverrides.set('8,28', doorPt);
+        this.doorMarkerOverrides.set('9,28', doorPt);
+      }
+
+      // 8. Keeper Orin's Lore Cottage (Upper-East Thatch Cottage: doors at x=50..51, y=11)
+      this.track(this.add.ellipse(51.5 * TILE_SIZE, 12.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
+      const orinKey = this.textures.exists('prop_house_thatch_left') ? 'prop_house_thatch_left' : 'prop_cottage';
+      const orinImg = this.track(
+        this.add
+          .image(51.5 * TILE_SIZE, 12.2 * TILE_SIZE, orinKey)
+          .setOrigin(0.5, 0.94)
+          .setDepth(100 + 11 * 10 + 1),
+      );
+      if (orinKey === 'prop_house_thatch_left') {
+        orinImg.setDisplaySize(176, 171);
+        const doorPt = { x: 51.5 * TILE_SIZE - 88 + 176 * 0.21, y: 12.2 * TILE_SIZE - 171 * 0.94 + 171 * 0.76 };
+        this.doorMarkerOverrides.set('50,11', doorPt);
+        this.doorMarkerOverrides.set('51,11', doorPt);
+      }
+
+      // 9. Herbalist Fern's Cottage (Mid-East Thatch Cottage: doors at x=55..56, y=17)
+      this.track(this.add.ellipse(56.5 * TILE_SIZE, 18.05 * TILE_SIZE, 174, 48, 0x091c10, 0.36).setDepth(6));
+      const fernImg = this.track(
+        this.add
+          .image(56.5 * TILE_SIZE, 18.2 * TILE_SIZE, orinKey)
+          .setOrigin(0.5, 0.94)
+          .setDepth(100 + 17 * 10 + 1),
+      );
+      if (orinKey === 'prop_house_thatch_left') {
+        fernImg.setDisplaySize(176, 171);
+        const doorPt = { x: 56.5 * TILE_SIZE - 88 + 176 * 0.21, y: 18.2 * TILE_SIZE - 171 * 0.94 + 171 * 0.76 };
+        this.doorMarkerOverrides.set('55,17', doorPt);
+        this.doorMarkerOverrides.set('56,17', doorPt);
+      }
+
+      // 10. Miller Pip's Cottage (Lower-East Moss-Stone Cottage: doors at x=54..55, y=26)
+      this.track(this.add.ellipse(55.5 * TILE_SIZE, 27.05 * TILE_SIZE, 176, 48, 0x091c10, 0.36).setDepth(6));
+      const pipKey = this.textures.exists('prop_house_mossstone_left') ? 'prop_house_mossstone_left' : 'prop_cottage';
+      const pipImg = this.track(
+        this.add
+          .image(55.5 * TILE_SIZE, 27.2 * TILE_SIZE, pipKey)
+          .setOrigin(0.5, 0.94)
+          .setDepth(100 + 26 * 10 + 1),
+      );
+      if (pipKey === 'prop_house_mossstone_left') {
+        pipImg.setDisplaySize(176, 163);
+        const doorPt = { x: 55.5 * TILE_SIZE - 88 + 176 * 0.25, y: 27.2 * TILE_SIZE - 163 * 0.94 + 163 * 0.79 };
+        this.doorMarkerOverrides.set('54,26', doorPt);
+        this.doorMarkerOverrides.set('55,26', doorPt);
+      }
+
+      // 11. Central Market Square Fountain + 4 Inward-Facing Sittable Benches + 4 Colorful Market Stalls!
+      if (this.textures.exists('prop_fountain_25d')) {
+        const fx = 31.5 * TILE_SIZE;
+        const fy = 20.8 * TILE_SIZE;
+        this.track(this.add.ellipse(fx, fy - 4, 132, 42, 0x091c10, 0.30).setDepth(6));
+        this.placeSolidLandmarkProp('prop_fountain_25d', 31.5, 20.8, 0.62, [[-1, -1], [0, -1], [-1, 0], [0, 0]]);
+        this.addAnimatedFountainWater(fx, fy, 0.62, 100 + 20 * 10 + 9);
+      }
+      this.placeSolidBench(31.5, 18.0, 0.62, 'south');
+      this.placeSolidBench(28.5, 20.8, 0.62, 'east');
+      this.placeSolidBench(34.5, 20.8, 0.62, 'west');
+      this.placeSolidBench(31.5, 23.4, 0.62, 'north');
+
+      // Market Stalls ringing the cobblestone plaza (matching Concept 1!)
+      if (this.textures.exists('prop_stall_striped')) {
+        this.placeSolidLandmarkProp('prop_stall_striped', 27.0, 17.6, 0.72, [[-1, 0], [0, 0]]);
+      }
+      if (this.textures.exists('prop_stall_green')) {
+        this.placeSolidLandmarkProp('prop_stall_green', 36.2, 17.6, 0.72, [[0, 0], [1, 0]]);
+      }
+      if (this.textures.exists('prop_market_stall')) {
+        this.placeSolidLandmarkProp('prop_market_stall', 37.0, 22.8, 0.78, [[0, 0], [1, 0]]);
+      }
+      if (this.textures.exists('prop_cart_stall')) {
+        this.placeSolidLandmarkProp('prop_cart_stall', 26.3, 25.8, 0.70, [[0, 0]]);
+      }
+
+      // Twin Arched Stone Bridges spanning the winding river on both sides of the Waystone Peninsula!
+      if (this.textures.exists('prop_bridge_stone_arch')) {
+        for (const bx of [22.5, 41.5]) {
+          this.track(
+            this.add
+              .image(bx * TILE_SIZE, 32.3 * TILE_SIZE, 'prop_bridge_stone_arch')
+              .setOrigin(0.5, 0.68)
+              .setDisplaySize(176, 88)
+              .setDepth(28),
+          );
+        }
+      }
+
+      // Low Mossy Stone Garden Walls & Cottage Clotheslines (Concept 1 village charm!)
+      if (this.textures.exists('prop_stone_wall_h')) {
+        for (const [wx, wy] of [
+          [7.5, 30.2],
+          [11.0, 30.2],
+          [44.5, 25.4],
+          [53.8, 28.4],
+          [57.2, 28.4],
+        ]) {
+          this.track(
+            this.add
+              .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_stone_wall_h')
+              .setOrigin(0.5, 0.85)
+              .setDisplaySize(96, 26)
+              .setDepth(100 + Math.floor(wy) * 10 + 1),
+          );
+          this.blockedPropTiles.add(`${Math.floor(wx)},${Math.floor(wy)}`);
+        }
+      }
+      if (this.textures.exists('prop_clothesline')) {
+        for (const [cx, cy] of [
+          [16.8, 14.5],
+          [13.4, 28.4],
+        ]) {
+          this.track(
+            this.add
+              .image(cx * TILE_SIZE, cy * TILE_SIZE, 'prop_clothesline')
+              .setOrigin(0.5, 0.88)
+              .setDisplaySize(72, 58)
+              .setDepth(100 + Math.floor(cy) * 10 + 2),
+          );
+          this.blockedPropTiles.add(`${Math.floor(cx)},${Math.floor(cy)}`);
+        }
       }
 
       // Curated Sunmeadow Village & Farmlands fruit trees (mix of Sunapple & Blossom Peach!) + shaded wild mushroom spots
       const villageTrees: Array<[number, number, FruitTreeKind]> = [
-        [3.2, 8.8, 'sunapple'],
-        [15.8, 4.4, 'peach'],
-        [23.4, 7.6, 'sunapple'],
-        [32.6, 8.0, 'peach'],
-        [24.2, 23.6, 'sunapple'],
-        [37.2, 13.8, 'peach'],
-        [44.5, 13.4, 'sunapple'],
-        [32.5, 31.8, 'sunapple'],
-        [15.2, 32.0, 'peach'],
+        [15.8, 10.6, 'peach'],
+        [45.8, 11.4, 'sunapple'],
+        [4.5, 24.4, 'peach'],
+        [51.4, 20.6, 'sunapple'],
+        [59.8, 26.8, 'peach'],
+        [28.5, 42.4, 'sunapple'],
+        [54.2, 39.8, 'peach'],
       ];
       for (const [bx, by, kind] of villageTrees) {
         this.placeSolidFruitTree(bx, by, 0.84, kind);
       }
-      this.placeWildMushroomSpot('village_mush_ne', 32.8, 3.6, 'common');
+      this.placeWildMushroomSpot('village_mush_ne', 59.5, 8.5, 'common');
 
-      // Living Town & Farmlands Structures in Seamless Sunmeadow Valley!
-      // 1. Carved Stone Water Fountain Courtyard with realistic flowing water streams, ripples & splashes
-      if (this.textures.exists('prop_fountain_25d')) {
-        const fx = 13.0 * TILE_SIZE;
-        const fy = 5.6 * TILE_SIZE;
-        this.track(this.add.ellipse(fx, fy - 4, 132, 42, 0x091c10, 0.30).setDepth(6));
-        this.placeSolidLandmarkProp('prop_fountain_25d', 13.0, 5.6, 0.62, [[-1, -1], [0, -1], [-1, 0], [0, 0]]);
-        this.addAnimatedFountainWater(fx, fy, 0.62, 100 + 5 * 10 + 9);
+      // 12. SUNMEADOW FARMLANDS (SW) — Red Timber Barn (enterable!) + Natural Grazing/Walking Horses + Chicken Coop!
+      if (this.textures.exists('prop_barn_red')) {
+        this.track(this.add.ellipse(18.0 * TILE_SIZE, 43.8 * TILE_SIZE, 204, 52, 0x091c10, 0.36).setDepth(6));
+        const barnImg = this.track(
+          this.add
+            .image(18.0 * TILE_SIZE, 44.1 * TILE_SIZE, 'prop_barn_red')
+            .setOrigin(0.5, 0.94)
+            .setDisplaySize(208, 186)
+            .setDepth(100 + 43 * 10 + 1),
+        );
+        const doorPt = { x: 18.0 * TILE_SIZE - 104 + 208 * 0.72, y: 44.1 * TILE_SIZE - 186 * 0.94 + 186 * 0.82 };
+        this.doorMarkerOverrides.set('18,43', doorPt);
+        this.doorMarkerOverrides.set('19,43', doorPt);
+        void barnImg;
       }
-      // Cozy sittable benches arranged around the Fountain Courtyard — all matching normal scale & facing INWARD!
-      this.placeSolidBench(13.0, 3.15, 0.62, 'south');
-      this.placeSolidBench(10.35, 5.75, 0.62, 'east');
-      this.placeSolidBench(15.65, 5.75, 0.62, 'west');
-      this.placeSolidBench(13.0, 7.75, 0.62, 'north');
 
-      // 2. SUNMEADOW FARMLANDS (South) — Barn & Horse Stable + Grazing Horses in fenced pasture!
-      if (this.textures.exists('prop_stable_25d')) {
-        this.track(this.add.ellipse(10.5 * TILE_SIZE, 34.8 * TILE_SIZE, 190, 48, 0x091c10, 0.34).setDepth(6));
-        this.placeSolidLandmarkProp('prop_stable_25d', 10.5, 35.0, 0.72, [
-          [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2],
-          [-2, -1], [-1, -1], [0, -1], [1, -1], [2, -1],
-          [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0],
-        ]);
-      }
+      // 3 Chestnut Farm Horses in the fenced SW pasture — natural wandering + pausing to graze (no floating!)
       if (this.textures.exists('prop_horse_25d')) {
-        const horses: Array<[number, number, boolean, number]> = [
-          [8.6, 39.4, false, 0],
-          [13.0, 40.8, true, 900],
+        const paddockBounds = { minX: 13.8 * TILE_SIZE, maxX: 23.6 * TILE_SIZE, minY: 46.8 * TILE_SIZE, maxY: 50.8 * TILE_SIZE };
+        const horseStarts: Array<[number, number, boolean]> = [
+          [15.2, 48.0, false],
+          [19.0, 49.6, true],
+          [22.4, 48.2, false],
         ];
-        for (const [hx, hy, flip, delay] of horses) {
+        for (const [hx, hy, flip] of horseStarts) {
           const wx = hx * TILE_SIZE;
           const wy = hy * TILE_SIZE;
-          this.track(this.add.ellipse(wx, wy + 3, 44, 14, 0x091c10, 0.30).setDepth(7));
+          const shadow = this.track(this.add.ellipse(wx, wy + 2, 42, 13, 0x091c10, 0.30).setDepth(7));
           const horse = this.track(
             this.add
               .image(wx, wy, 'prop_horse_25d')
               .setOrigin(0.5, 0.92)
-              .setScale(0.68)
+              .setScale(0.64)
               .setFlipX(flip)
               .setDepth(100 + Math.floor(hy) * 10 + 3),
           );
-          this.blockedPropTiles.add(`${Math.floor(hx)},${Math.floor(hy)}`);
-          this.tweens.add({
-            targets: horse,
-            y: wy - 2.2,
-            duration: 1400,
-            delay,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut',
-          });
+          const roamStep = () => {
+            if (!horse.active) return;
+            const grazeFirst = Math.random() < 0.55;
+            if (grazeFirst) {
+              // Lower head subtly as if nibbling pasture grass, stay planted on the ground!
+              this.tweens.add({
+                targets: horse,
+                scaleY: 0.59,
+                angle: horse.flipX ? -4 : 4,
+                duration: 650,
+                yoyo: true,
+                hold: 1500 + Math.random() * 1400,
+                ease: 'Sine.easeInOut',
+                onComplete: () => this.time.delayedCall(600 + Math.random() * 1200, roamStep),
+              });
+            } else {
+              const nx = Phaser.Math.Clamp(horse.x + (Math.random() - 0.5) * 86, paddockBounds.minX, paddockBounds.maxX);
+              const ny = Phaser.Math.Clamp(horse.y + (Math.random() - 0.5) * 48, paddockBounds.minY, paddockBounds.maxY);
+              horse.setFlipX(nx < horse.x);
+              const dist = Math.hypot(nx - horse.x, ny - horse.y);
+              const dur = Math.max(900, Math.round(dist * 26));
+              this.tweens.add({
+                targets: horse,
+                x: nx,
+                y: ny,
+                duration: dur,
+                ease: 'Sine.easeInOut',
+                onUpdate: () => {
+                  if (!horse.active) return;
+                  shadow.setPosition(horse.x, horse.y + 2);
+                  horse.setDepth(100 + Math.floor(horse.y / TILE_SIZE) * 10 + 3);
+                },
+                onComplete: () => this.time.delayedCall(1200 + Math.random() * 1600, roamStep),
+              });
+            }
+          };
+          this.time.delayedCall(400 + Math.random() * 1800, roamStep);
         }
       }
 
-      // 3. SUNMEADOW FARMLANDS — Cozy Chicken Coop & 4 animated pecking hens on dry sunny farmyard grass!
+      // Cozy Chicken Coop & 4 animated pecking hens beside the Red Barn
       if (this.textures.exists('prop_chicken_coop_25d')) {
-        this.track(this.add.ellipse(26.0 * TILE_SIZE, 33.4 * TILE_SIZE, 96, 28, 0x091c10, 0.30).setDepth(6));
-        this.placeSolidLandmarkProp('prop_chicken_coop_25d', 26.0, 33.5, 0.66, [[-1, 0], [0, 0]]);
+        this.track(this.add.ellipse(26.5 * TILE_SIZE, 42.4 * TILE_SIZE, 96, 28, 0x091c10, 0.30).setDepth(6));
+        this.placeSolidLandmarkProp('prop_chicken_coop_25d', 26.5, 42.5, 0.66, [[-1, 0], [0, 0]]);
       }
       if (this.textures.exists('prop_chicken_25d')) {
         const hens: Array<[number, number, boolean, number]> = [
-          [24.6, 34.4, false, 0],
-          [25.9, 34.9, true, 420],
-          [27.2, 34.4, false, 810],
-          [26.6, 35.3, true, 1180],
+          [25.1, 43.4, false, 0],
+          [26.4, 43.9, true, 420],
+          [27.7, 43.4, false, 810],
+          [27.1, 44.3, true, 1180],
         ];
         for (const [cx, cy, flip, delay] of hens) {
           const wx = cx * TILE_SIZE;
@@ -2934,7 +3079,7 @@ export class OverworldScene extends Phaser.Scene {
           );
           this.tweens.add({
             targets: hen,
-            y: wy - 2.5,
+            y: wy - 2.2,
             angle: flip ? -5 : 5,
             duration: 620,
             delay,
@@ -2946,27 +3091,22 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // 4. SUNMEADOW FARMLANDS — Carpenter Rowan's Open-Air Woodworking Workshop & Timber Yard!
+      // 13. SUNMEADOW FARMLANDS (SE) — Carpenter Rowan's Open-Air Woodworking Shed & Timber Yard below the SE Bridge!
       if (this.textures.exists('prop_carpenter_shed_25d')) {
-        this.track(this.add.ellipse(37.5 * TILE_SIZE, 35.4 * TILE_SIZE, 152, 42, 0x091c10, 0.34).setDepth(6));
-        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 37.5, 35.5, 0.68, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]], undefined, false);
+        this.track(this.add.ellipse(49.5 * TILE_SIZE, 40.4 * TILE_SIZE, 152, 42, 0x091c10, 0.34).setDepth(6));
+        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 49.5, 40.5, 0.68, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]], undefined, false);
       }
 
-      // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
+      // Cozy Wrought-Iron Streetlamps framing the Market Square & Twin Bridges
       const lamps: Array<[number, number, boolean]> = [
-        // Central Sunmeadow Square
-        [10.55, 9.8, false],  // Left side of central plaza -> lantern leans right over cobble!
-        [15.45, 9.8, true],   // Right side of central plaza -> lantern leans left over cobble!
-        [9.4, 13.5, true],    // Beside west path -> lantern leans left over path!
-        [16.6, 13.5, false],  // Beside east bridge path -> lantern leans right over path!
-        // West & East Avenues
-        [5.6, 9.8, false],    // West Plaza Avenue
-        [20.6, 9.8, false],   // Mid East Avenue
-        [25.6, 9.8, false],   // North edge of East Avenue
-        [30.9, 13.5, true],   // East Avenue entrance
-        [27.4, 19.6, false],  // Front of Talia's Hearth Bakery
-        // South Residential Dirt Lanes (Rowan's & Kael's Cottages)
-        [10.7, 24.9, true],   // Beside South-West Lane -> leans left over footpath!
+        [27.2, 18.6, false],
+        [35.8, 18.6, true],
+        [27.2, 24.4, false],
+        [35.8, 24.4, true],
+        [26.2, 29.8, false],
+        [36.8, 29.8, true],
+        [21.4, 22.4, false],
+        [41.6, 22.4, true],
       ];
       for (const [lx, ly, flipLantern] of lamps) {
         this.track(
@@ -2977,121 +3117,72 @@ export class OverworldScene extends Phaser.Scene {
             .setFlipX(flipLantern)
             .setDepth(100 + Math.floor(ly) * 10 + 2),
         );
-        // Real usable warm lantern light pool spilling across the cobblestones (brightens dramatically at Sunset & Moonlit Night!)
         const haloX = lx * TILE_SIZE + (flipLantern ? -8 : 8);
         this.addLanternLightPool(haloX, ly * TILE_SIZE - 8, 60, lx * 0.7);
       }
 
-      // Cozy Lived-In Cottage Yard Props — positioned cleanly OUTSIDE building footprints with zero wall/window overlap!
+      // Cozy Yard Props (woodpiles beside cottages & bakery barrels beside Talia's Bakery)
       if (this.textures.exists('prop_woodpile')) {
         for (const [wx, wy, bx, by] of [
-          [3.35, 24.75, 3, 24],  // Beside Rowan's Carpentry Cottage (left yard, clear of wall)
-          [25.35, 7.75, 25, 7],  // Beside Keeper Orin's Cottage (left yard, clear of wall)
+          [16.2, 23.8, 16, 23],
+          [48.2, 23.8, 48, 23],
         ] as Array<[number, number, number, number]>) {
-          this.track(
-            this.add
-              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 30, 10, 0x0f172a, 0.32)
-              .setDepth(100 + Math.floor(wy) * 10),
-          );
-          this.track(
-            this.add
-              .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_woodpile')
-              .setOrigin(0.5, 0.78)
-              .setDisplaySize(32, 32)
-              .setDepth(100 + Math.floor(wy) * 10 + 2),
-          );
+          this.track(this.add.ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 30, 10, 0x0f172a, 0.32).setDepth(100 + Math.floor(wy) * 10));
+          this.track(this.add.image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_woodpile').setOrigin(0.5, 0.78).setDisplaySize(32, 32).setDepth(100 + Math.floor(wy) * 10 + 2));
           this.blockedPropTiles.add(`${bx},${by}`);
         }
       }
       if (this.textures.exists('prop_bakery_barrels')) {
-        // Placed cleanly beside Baker Talia's Hearth Bakery (left yard — Outfitter Shop already has built-in porch barrels!)
-        for (const [wx, wy, bx, by] of [
-          [25.35, 17.75, 25, 17],
-        ] as Array<[number, number, number, number]>) {
-          this.track(
-            this.add
-              .ellipse(wx * TILE_SIZE, wy * TILE_SIZE + 4, 32, 10, 0x0f172a, 0.32)
-              .setDepth(100 + Math.floor(wy) * 10),
-          );
-          this.track(
-            this.add
-              .image(wx * TILE_SIZE, wy * TILE_SIZE, 'prop_bakery_barrels')
-              .setOrigin(0.5, 0.78)
-              .setDisplaySize(34, 32)
-              .setDepth(100 + Math.floor(wy) * 10 + 2),
-          );
-          this.blockedPropTiles.add(`${bx},${by}`);
-        }
+        this.track(this.add.ellipse(42.4 * TILE_SIZE, 23.8 * TILE_SIZE + 4, 32, 10, 0x0f172a, 0.32).setDepth(100 + 23 * 10));
+        this.track(this.add.image(42.4 * TILE_SIZE, 23.8 * TILE_SIZE, 'prop_bakery_barrels').setOrigin(0.5, 0.78).setDisplaySize(34, 32).setDepth(100 + 23 * 10 + 2));
+        this.blockedPropTiles.add('42,23');
       }
 
-      // Warm cottage & guildhall doorway/window glow pools that illuminate the village softly at Sunset & Night!
+      // Warm doorway/window glow pools at Sunset & Night
       for (const [wx, wy] of [
-        [7.0, 7.2],
-        [19.0, 7.2],
-        [6.5, 17.4],
-        [13.0, 17.4],
-        [29.0, 7.4],
-        [29.0, 17.4],
-        [7.0, 24.4],
-        [14.0, 24.4],
+        [22.5, 14.4],
+        [41.5, 14.4],
+        [18.5, 23.4],
+        [44.5, 23.4],
+        [12.5, 14.4],
+        [7.5, 20.4],
+        [8.5, 28.4],
+        [50.5, 11.4],
+        [55.5, 17.4],
+        [54.5, 26.4],
       ]) {
         this.addLanternLightPool(wx * TILE_SIZE, wy * TILE_SIZE, 48, wx * 0.4 + wy * 0.2);
       }
 
-      // Medieval Town Notice Board in Sunmeadow Square (tile (10, 9) — solid & inspectable!)
+      // Medieval Town Notice Board at NW corner of Market Square (tile 24, 16)
       if (this.textures.exists('prop_notice_board')) {
-        this.track(
-          this.add
-            .ellipse(10.5 * TILE_SIZE, 9.85 * TILE_SIZE, 36, 12, 0x0f172a, 0.34)
-            .setDepth(100 + 9 * 10),
-        );
-        this.track(
-          this.add
-            .image(10.5 * TILE_SIZE, 9.85 * TILE_SIZE, 'prop_notice_board')
-            .setOrigin(0.5, 0.88)
-            .setDisplaySize(44, 52)
-            .setDepth(100 + 9 * 10 + 3),
-        );
-        this.blockedPropTiles.add('10,9');
+        this.track(this.add.ellipse(24.5 * TILE_SIZE, 16.85 * TILE_SIZE, 36, 12, 0x0f172a, 0.34).setDepth(100 + 16 * 10));
+        this.track(this.add.image(24.5 * TILE_SIZE, 16.85 * TILE_SIZE, 'prop_notice_board').setOrigin(0.5, 0.88).setDisplaySize(44, 52).setDepth(100 + 16 * 10 + 3));
+        this.blockedPropTiles.add('24,16');
       }
 
-      // Medieval Stone Wishing Well in Sunmeadow Farmlands (tile (24, 36) — right beside the Chicken Coop & Crop Plots!)
-      if (this.textures.exists('prop_stone_well')) {
-        this.track(
-          this.add
-            .ellipse(24.5 * TILE_SIZE, 36.8 * TILE_SIZE, 40, 14, 0x0f172a, 0.34)
-            .setDepth(100 + 36 * 10),
-        );
-        this.track(
-          this.add
-            .image(24.5 * TILE_SIZE, 36.8 * TILE_SIZE, 'prop_stone_well')
-            .setOrigin(0.5, 0.88)
-            .setDisplaySize(46, 62)
-            .setDepth(100 + 36 * 10 + 3),
-        );
-        this.blockedPropTiles.add('24,36');
-      }
-
-      // Cozy drifting chimney smoke wisps rising directly out of the TOP flue mouth of each stone chimney!
+      // Cozy drifting chimney smoke wisps rising directly out of Concept 1 cottage chimneys!
       const chimneys: Array<[number, number]> = [
-        [20.5, 4.02],   // Sanctuary Lodge chimney top
-        [8.09, 14.58],  // Outfitter Shop chimney top
-        [14.31, 14.36], // Home Cottage chimney top
-        [30.31, 4.36],  // Orin's Cottage chimney top
-        [30.31, 14.36], // Talia's Hearth Bakery chimney top
-        [8.31, 21.36],  // Rowan's Cottage chimney top
-        [15.31, 21.36], // Kael's Cottage chimney top
+        [43.1, 10.7],   // Sanctuary Lodge chimney
+        [20.1, 20.5],   // Outfitter Shop chimney
+        [47.5, 19.8],   // Baker Talia's Hearth Bakery chimney
+        [14.1, 11.2],   // Your Home Cottage chimney
+        [6.6, 16.9],    // Carpenter Rowan's Cottage chimney
+        [10.1, 25.2],   // Kael's Cottage chimney
+        [52.1, 8.2],    // Keeper Orin's Cottage chimney
+        [57.1, 14.2],   // Herbalist Fern's Cottage chimney
+        [54.9, 23.0],   // Miller Pip's Cottage chimney
       ];
       for (const [cx, cy] of chimneys) {
         this.addChimneySmoke(cx, cy);
       }
 
-      // Free-roaming tapered Koi fish with swishing forked tails smoothly turning & cruising around the pond!
+      // Free-roaming tapered Koi fish cruising along the winding southern river!
       const koiZones: Array<{ minX: number; maxX: number; minY: number; maxY: number; col: number }> = [
-        { minX: 16.5, maxX: 17.6, minY: 15.8, maxY: 17.6, col: 0xf97316 },
-        { minX: 16.6, maxX: 17.6, minY: 16.0, maxY: 17.6, col: 0xfbbf24 },
-        { minX: 20.4, maxX: 22.3, minY: 15.7, maxY: 17.5, col: 0xf97316 },
-        { minX: 20.5, maxX: 22.2, minY: 15.8, maxY: 17.6, col: 0xfef08a },
+        { minX: 11.5, maxX: 16.5, minY: 34.6, maxY: 36.2, col: 0xf97316 },
+        { minX: 27.5, maxX: 35.5, minY: 34.5, maxY: 36.2, col: 0xfbbf24 },
+        { minX: 29.0, maxX: 34.5, minY: 34.6, maxY: 36.1, col: 0xf97316 },
+        { minX: 46.5, maxX: 54.0, minY: 31.6, maxY: 33.2, col: 0xfef08a },
       ];
       for (const kz of koiZones) {
         const startX = ((kz.minX + kz.maxX) / 2) * TILE_SIZE;
@@ -7268,6 +7359,9 @@ export class OverworldScene extends Phaser.Scene {
       orin_cottage: { rugMain: 0x7c2d12, rugBorder: 0xfde68a, quilt: 0x92400e, curtain: 0xd97706, accent: 0xfef3c7, hasBed: true },
       talia_cottage: { rugMain: 0xbe185d, rugBorder: 0xfbcfe8, quilt: 0xe11d48, curtain: 0xf472b6, accent: 0xfef08a, hasBed: true },
       rowan_cottage: { rugMain: 0x065f46, rugBorder: 0x6ee7b7, quilt: 0x15803d, curtain: 0x10b981, accent: 0xdcfce7, hasBed: true },
+      fern_cottage: { rugMain: 0x15803d, rugBorder: 0x86efac, quilt: 0x22c55e, curtain: 0x4ade80, accent: 0xdcfce7, hasBed: true },
+      pip_cottage: { rugMain: 0x92400e, rugBorder: 0xfde68a, quilt: 0xb45309, curtain: 0xd97706, accent: 0xfef3c7, hasBed: true },
+      sunmeadow_barn: { rugMain: 0x9a3412, rugBorder: 0xfdba74, quilt: 0xb45309, curtain: 0xea580c, accent: 0xfef3c7, hasBed: false },
       orchard_cottage: { rugMain: 0xbe185d, rugBorder: 0xfbcfe8, quilt: 0x16a34a, curtain: 0xf472b6, accent: 0xfef08a, hasBed: true },
       orchard_cider_house: { rugMain: 0x9a3412, rugBorder: 0xfdba74, quilt: 0xb45309, curtain: 0xea580c, accent: 0xfef3c7, hasBed: false },
       orchard_grower_cottage: { rugMain: 0x15803d, rugBorder: 0x86efac, quilt: 0xd946ef, curtain: 0x4ade80, accent: 0xfbcfe8, hasBed: true },

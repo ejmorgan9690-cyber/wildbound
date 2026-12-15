@@ -304,6 +304,9 @@ export function resolveOverworldMapId(mapId: MapId): MapId {
     mapId === 'orin_cottage' ||
     mapId === 'talia_cottage' ||
     mapId === 'rowan_cottage' ||
+    mapId === 'fern_cottage' ||
+    mapId === 'pip_cottage' ||
+    mapId === 'sunmeadow_barn' ||
     mapId === 'outfitter_shop'
   ) {
     return 'sunmeadow_village';

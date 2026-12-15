@@ -509,7 +509,7 @@ export function createInitialProgress(): PlayerProgress {
     starterChosen: false,
     mapId: 'sunmeadow_village',
     tileX: 12,
-    tileY: 14,
+    tileY: 15,
     facing: 'up',
     gold: 10,
     sigils: [],
