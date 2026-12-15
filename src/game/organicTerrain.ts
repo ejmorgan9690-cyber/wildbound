@@ -19,6 +19,7 @@ export interface PaintedTerrainPack {
   fenceProp?: HTMLImageElement | HTMLCanvasElement;
   cliffLedgeTex?: HTMLImageElement | HTMLCanvasElement;
   stoneStairsTex?: HTMLImageElement | HTMLCanvasElement;
+  flagstonePath?: HTMLImageElement | HTMLCanvasElement;
 }
 
 function hash2(x: number, y: number, salt = 0): number {
@@ -498,6 +499,7 @@ export function renderOrganicGroundCanvas(
   const patForest = makeScaledPattern(ctx, pack.forestMoss, 256);
   const patDirt = makeScaledPattern(ctx, pack.dirtTrail, 256);
   const patCobble = makeScaledPattern(ctx, pack.cobble, 224);
+  const patFlagstone = makeScaledPattern(ctx, pack.flagstonePath, 192);
   const patWater = makeScaledPattern(ctx, pack.water, 256);
 
   const getTile = (tx: number, ty: number): number => {
@@ -908,34 +910,47 @@ export function renderOrganicGroundCanvas(
       // Graceful curving southern garden loop connecting Kael's cottage back east & north to the bridge!
       strokeCubic([13.35, 24.75], [16.4, 25.75], [19.4, 24.3], [19.0, 19.45], W_LANE);
 
-      // Layer 1: Soft warm golden-olive worn grass verge blending cleanly into the meadow
+      // Layer 1: Crisp overhanging meadow-grass drop shadow for genuine recessed 2.5D depth
+      const shadowCvs = document.createElement('canvas');
+      shadowCvs.width = canvas.width;
+      shadowCvs.height = canvas.height;
+      const sctx = shadowCvs.getContext('2d');
+      if (sctx) {
+        sctx.filter = 'blur(6px)';
+        sctx.drawImage(maskCvs, 0, 2);
+        sctx.filter = 'none';
+        sctx.globalCompositeOperation = 'source-in';
+        sctx.fillStyle = 'rgba(20, 38, 14, 0.46)';
+        sctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(shadowCvs, 0, 0);
+      }
+
+      // Layer 2: Rich dark-brown packed-earth recessed soil rim framing the mossy flagstones (Option B!)
       const vergeCvs = document.createElement('canvas');
       vergeCvs.width = canvas.width;
       vergeCvs.height = canvas.height;
       const vctx = vergeCvs.getContext('2d');
       if (vctx) {
-        vctx.filter = 'blur(7px)';
+        vctx.filter = 'blur(4.5px)';
         vctx.drawImage(maskCvs, 0, 0);
         vctx.filter = 'none';
         vctx.globalCompositeOperation = 'source-in';
-        vctx.fillStyle = 'rgba(148, 128, 62, 0.56)';
+        vctx.fillStyle = 'rgba(92, 60, 30, 0.88)';
         vctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(vergeCvs, 0, 0);
       }
 
-      // Layer 2: Crisp solid HD dirt texture (`patDirt`) matching Solara's warm golden-tan dirt roads (zero green bleed!)
+      // Layer 3: Hand-painted seamless Option B Mossy Flagstone & Packed-Dirt Garden Walkway texture!
       const pathFillCvs = document.createElement('canvas');
       pathFillCvs.width = canvas.width;
       pathFillCvs.height = canvas.height;
       const pctx = pathFillCvs.getContext('2d');
       if (pctx) {
-        pctx.filter = 'blur(2.5px)';
+        pctx.filter = 'blur(1.5px)';
         pctx.drawImage(maskCvs, 0, 0);
         pctx.filter = 'none';
         pctx.globalCompositeOperation = 'source-in';
-        pctx.fillStyle = patDirt ?? pal.dirtBase;
-        pctx.fillRect(0, 0, canvas.width, canvas.height);
-        pctx.fillStyle = 'rgba(234, 196, 114, 0.22)';
+        pctx.fillStyle = patFlagstone ?? patDirt ?? pal.dirtBase;
         pctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(pathFillCvs, 0, 0);
       }
