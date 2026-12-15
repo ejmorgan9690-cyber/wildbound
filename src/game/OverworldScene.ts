@@ -368,8 +368,8 @@ export class OverworldScene extends Phaser.Scene {
     this.load.image('player_sit_down', '/sprites/player-sit-down.png?v=s1');
     this.load.image('player_sit_right', '/sprites/player-sit-right.png?v=s1');
     for (const st of ['bramblet', 'blazeling', 'finspark']) {
-      this.load.image(`kin_${st}_sit_down`, `/sprites/${st}-sit-down.png?v=s2`);
-      this.load.image(`kin_${st}_sit_right`, `/sprites/${st}-sit-right.png?v=s2`);
+      this.load.image(`kin_${st}_sit_down`, `/sprites/${st}-sit-down.png?v=s3`);
+      this.load.image(`kin_${st}_sit_right`, `/sprites/${st}-sit-right.png?v=s3`);
     }
     this.load.image('prop_pine_25d', '/sprites/prop-pine-25d.png?v=25d1');
     this.load.image('prop_oak_25d', '/sprites/prop-oak-25d.png?v=25d1');
@@ -1982,7 +1982,7 @@ export class OverworldScene extends Phaser.Scene {
       // 1. Base Ground Layer (Hand-Painted 2x Organic Terrain for Outdoor Maps; Crisp Tileset for Interiors)
       const useOrganic = !this.mapDef.isInterior;
       if (useOrganic) {
-        const texKey = `organic_ground_v15_${mapId}`;
+        const texKey = `organic_ground_v16_${mapId}`;
         if (!this.textures.exists(texKey)) {
           const getSrc = (k: string): HTMLImageElement | HTMLCanvasElement | undefined => {
             if (!this.textures.exists(k)) return undefined;
@@ -2794,10 +2794,10 @@ export class OverworldScene extends Phaser.Scene {
         }
       }
 
-      // 3. Carpenter Rowan's Open-Air Woodworking Shed on the south-east village green
+      // 3. Carpenter Rowan's Open-Air Woodworking Shed on the south-east village green (facing open-front into the meadow!)
       if (this.textures.exists('prop_carpenter_shed_25d')) {
-        this.track(this.add.ellipse(21.6 * TILE_SIZE, 22.8 * TILE_SIZE, 148, 40, 0x091c10, 0.34).setDepth(6));
-        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 21.6, 22.9, 0.66, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]]);
+        this.track(this.add.ellipse(21.2 * TILE_SIZE, 22.3 * TILE_SIZE, 148, 40, 0x091c10, 0.34).setDepth(6));
+        this.placeSolidLandmarkProp('prop_carpenter_shed_25d', 21.2, 22.4, 0.66, [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0]], undefined, true);
       }
 
       // Cozy Wrought-Iron Streetlamps cleanly framing the plaza & lanes (lantern bracket angled OVER the walkway!)
@@ -2810,15 +2810,13 @@ export class OverworldScene extends Phaser.Scene {
         // West & East Avenues
         [5.6, 9.8, false],    // West Plaza Avenue
         [20.6, 9.8, false],   // Mid East Avenue
-        [25.6, 9.8, false],   // North edge of East Lane -> leans right over lane!
-        [30.9, 13.5, true],   // East edge of East Lane -> leans left over lane!
+        [25.6, 9.8, false],   // North edge of East Avenue
+        [30.9, 13.5, true],   // East Avenue entrance
         [27.4, 19.6, false],  // Front of Talia's Hearth Bakery
-        // South Residential Boulevard (Rowan's, Kael's & South Meadow)
-        [5.2, 26.8, false],   // West end of South Lane
+        // South Residential Dirt Lanes (Rowan's, Kael's & South Bridge)
+        [8.6, 25.4, false],   // Beside Rowan's front-step dirt path
         [10.7, 24.9, true],   // Beside South-West Lane -> leans left over lane!
         [17.4, 24.9, false],  // Beside South Bridge Lane -> leans right over lane!
-        [23.8, 26.8, true],   // South Lane Garden Park
-        [29.4, 26.8, true],   // Southeast Lane corner
       ];
       for (const [lx, ly, flipLantern] of lamps) {
         this.track(
@@ -2907,21 +2905,21 @@ export class OverworldScene extends Phaser.Scene {
         this.blockedPropTiles.add('10,9');
       }
 
-      // Medieval Stone Wishing Well in South Lane Meadow Garden (tile (22, 22) — solid & inspectable!)
+      // Medieval Stone Wishing Well in South Meadow Garden (tile (24, 20) — clear of carpenter shed & inspectable!)
       if (this.textures.exists('prop_stone_well')) {
         this.track(
           this.add
-            .ellipse(22.5 * TILE_SIZE, 22.88 * TILE_SIZE, 40, 14, 0x0f172a, 0.34)
-            .setDepth(100 + 22 * 10),
+            .ellipse(24.2 * TILE_SIZE, 20.68 * TILE_SIZE, 40, 14, 0x0f172a, 0.34)
+            .setDepth(100 + 20 * 10),
         );
         this.track(
           this.add
-            .image(22.5 * TILE_SIZE, 22.88 * TILE_SIZE, 'prop_stone_well')
+            .image(24.2 * TILE_SIZE, 20.68 * TILE_SIZE, 'prop_stone_well')
             .setOrigin(0.5, 0.88)
             .setDisplaySize(46, 62)
-            .setDepth(100 + 22 * 10 + 3),
+            .setDepth(100 + 20 * 10 + 3),
         );
-        this.blockedPropTiles.add('22,22');
+        this.blockedPropTiles.add('24,20');
       }
 
       // Cozy drifting chimney smoke wisps rising directly out of the TOP flue mouth of each stone chimney!
@@ -3057,8 +3055,7 @@ export class OverworldScene extends Phaser.Scene {
         this.time.delayedCall(150 + Math.random() * 700, flutterNext);
       }
       this.placeSolidBench(8.1, 13.3, 0.8);
-      this.placeSolidBench(17.9, 13.3, 0.8);
-      this.placeSolidBench(22.5, 24.5, 0.8);
+      this.placeSolidBench(22.2, 25.0, 0.8);
     } else if (mapId === 'route_1') {
       // North Clearing Archway Gate (centered over x=25..28 -> midpoint 27.0!)
       this.track(
@@ -5568,12 +5565,14 @@ export class OverworldScene extends Phaser.Scene {
     scale = 0.8,
     blockOffsets: Array<[number, number]> = [[0, 0]],
     tint?: number,
+    flipX = false,
   ) {
     if (!this.textures.exists(texKey)) return;
     const img = this.add
       .image(tx * TILE_SIZE, ty * TILE_SIZE, texKey)
       .setOrigin(0.5, 0.9)
       .setScale(scale)
+      .setFlipX(flipX)
       .setDepth(100 + Math.floor(ty - 0.15) * 10 + 1);
     if (tint !== undefined) img.setTint(tint);
     this.track(img);

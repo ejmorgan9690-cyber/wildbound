@@ -333,23 +333,30 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 0, 0, 2, h, TILES.TREE);
   fillRect(g, w - 2, 0, 2, h, TILES.TREE);
 
-  // West exit road to Blossom Orchard (x=0..4, y=10..12) & East exit road to Route 1: Dewdrop Trail (x=31..35, y=10..12)!
-  fillRect(g, 0, 10, 5, 3, TILES.DIRT);
-  fillRect(g, 31, 10, 5, 3, TILES.DIRT);
+  // West exit road to Blossom Orchard (x=0..2, y=10..12) & East exit road to Route 1: Dewdrop Trail (x=33..35, y=10..12)
+  fillRect(g, 0, 10, 3, 3, TILES.DIRT);
+  fillRect(g, 33, 10, 3, 3, TILES.DIRT);
 
-  // Central village cobblestone plaza leading up to and wrapping all the way around the Fountain Courtyard!
-  fillRect(g, 11, 3, 4, 13, TILES.COBBLE);
-  fillRect(g, 10, 4, 6, 4, TILES.COBBLE);
-  fillRect(g, 5, 10, 26, 3, TILES.COBBLE);
-  fillRect(g, 6, 13, 2, 3, TILES.DIRT);
-  fillRect(g, 18, 13, 2, 3, TILES.DIRT);
-  fillRect(g, 28, 8, 2, 12, TILES.COBBLE); // East lane connecting Orin's & Talia's cottages
-  fillRect(g, 9, 18, 2, 9, TILES.COBBLE);  // South-west lane between Rowan's & Kael's cottages
-  fillRect(g, 18, 19, 2, 8, TILES.COBBLE); // South lane from the wooden bridge
-  fillRect(g, 4, 25, 27, 2, TILES.COBBLE); // Southern residential street
+  // Main East-West Cobblestone Boulevard running cleanly across the entire village + circular Waystone Plaza + Fountain Courtyard!
+  fillRect(g, 3, 10, 30, 3, TILES.COBBLE);
+  carveOrganicBlob(g, 12.5, 11.2, 3.8, 3.2, TILES.COBBLE, 7.1); // Circular cobblestone Waystone square
+  fillRect(g, 11, 3, 4, 7, TILES.COBBLE); // Walkway north to Fountain Courtyard
+  fillRect(g, 10, 4, 6, 4, TILES.COBBLE); // Fountain Courtyard cobblestone ring
 
-  // Wildflower meadows & village gardens
-  fillRect(g, 3, 14, 7, 5, TILES.FLOWERS);
+  // Cozy village dirt paths branching off the cobblestone square directly to EVERY house door!
+  fillRect(g, 6, 8, 2, 2, TILES.DIRT);   // -> Wildbound Guildhall front door (x=6..7, y=7)
+  fillRect(g, 18, 8, 2, 2, TILES.DIRT);  // -> Sanctuary Lodge front door (x=18..19, y=7)
+  fillRect(g, 27, 8, 2, 2, TILES.DIRT);  // -> Keeper Orin's angled front door (x=28, y=7)
+  fillRect(g, 18, 13, 2, 2, TILES.DIRT); // -> Wooden pond bridge north approach
+  fillRect(g, 18, 19, 2, 7, TILES.DIRT); // -> South bridge dirt lane down to South Meadow
+  fillRect(g, 6, 18, 10, 2, TILES.DIRT); // -> Outfitter Shop (x=6, y=17) & Your Home Cottage (x=12..13, y=17)
+  fillRect(g, 15, 19, 15, 1, TILES.DIRT); // -> Connects south of pond across to Baker Talia's front porch
+  fillRect(g, 25, 18, 5, 2, TILES.DIRT); // -> Baker Talia's Hearth Bakery front porch (x=28..29, y=17, stops cleanly at door!)
+  fillRect(g, 9, 19, 2, 7, TILES.DIRT);  // -> South-west dirt lane between Rowan's & Kael's cottages
+  fillRect(g, 7, 25, 13, 1, TILES.DIRT); // -> Branches cleanly to Rowan's steps (x=7..8, y=24) & Kael's door (x=13..14, y=24) without overshooting!
+
+  // Wildflower meadows & village gardens (laid cleanly outside dirt paths)
+  fillRect(g, 3, 14, 7, 4, TILES.FLOWERS);
   fillRect(g, 3, 15, 5, 3, TILES.GRASS);
   g[16][4] = TILES.FLOWERS; g[16][6] = TILES.FLOWERS; g[15][8] = TILES.FLOWERS;
   g[22][21] = TILES.FLOWERS; g[23][22] = TILES.FLOWERS; g[22][23] = TILES.FLOWERS; g[23][24] = TILES.FLOWERS;
@@ -360,14 +367,12 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 4, 6, 6, 2, TILES.WALL_WIN);
   g[7][6] = TILES.DOOR;
   g[7][7] = TILES.DOOR; // Centered 2-tile doorway at (6..7, 7)
-  fillRect(g, 6, 8, 2, 2, TILES.COBBLE);
 
   // Sanctuary Lodge (Northeast building: terracotta roof!)
   fillRect(g, 16, 4, 6, 2, TILES.ROOF_RED);
   fillRect(g, 16, 6, 6, 2, TILES.WALL_WIN);
   g[7][18] = TILES.DOOR;
   g[7][19] = TILES.DOOR; // Centered 2-tile doorway at (18..19, 7)
-  fillRect(g, 18, 8, 2, 2, TILES.COBBLE);
 
   // Keeper Orin's Lore Cottage (Far Northeast residential lot: door at x=28..29, y=7!)
   fillRect(g, 26, 5, 5, 2, TILES.ROOF_RED);
@@ -385,16 +390,12 @@ function buildSunmeadowVillage(): GameMapDef {
   fillRect(g, 10, 17, 5, 1, TILES.WALL_WIN);
   g[17][12] = TILES.DOOR;
   g[17][13] = TILES.DOOR;
-  fillRect(g, 6, 18, 10, 2, TILES.COBBLE);
 
   // Baker Talia's Meadow Bakery (East-Center residential lot: door at x=28..29, y=17!)
   fillRect(g, 26, 15, 5, 2, TILES.ROOF_RED);
   fillRect(g, 26, 17, 5, 1, TILES.WALL_WIN);
   g[17][28] = TILES.DOOR;
   g[17][29] = TILES.DOOR;
-  // Continuous cobblestone promenade connecting Baker Talia's front porch to the wooden bridge & east road!
-  fillRect(g, 20, 18, 12, 2, TILES.COBBLE);
-  fillRect(g, 31, 13, 2, 7, TILES.COBBLE);
 
   // Carpenter Rowan's Cottage (South-West residential lane: door at x=6..7, y=24!)
   fillRect(g, 4, 22, 5, 2, TILES.ROOF_RED);
@@ -632,7 +633,7 @@ function buildSunmeadowVillage(): GameMapDef {
       { x: 16, y: 8, text: 'SANCTUARY LODGE — Free Wildkin Healing, Aether Vault Storage & Field Supplies.' },
       { x: 10, y: 25, text: 'SOUTH LANE — Kael’s Family Cottage (East) & Carpenter Rowan’s Workshop (West).' },
       { x: 10, y: 9, text: '✦ SUNMEADOW NOTICE BOARD ✦  • "Bounty: Sightings of Shadow Syndicate scouts near Blossom Orchard — report to Elder Maeve!"  • "Talia’s Hearth Bakery: Fresh Sunberry Tarts every dawn!"  • "Order Registry: Complete your Bonding Rite at the Guildhall to earn Initiate rank."' },
-      { x: 22, y: 22, text: 'SUNMEADOW WISHING WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
+      { x: 24, y: 20, text: 'SUNMEADOW WISHING WELL — Cool crystal spring water shimmers at the bottom. Toss in a wish for safe travels across Solara!' },
     ],
     pickups: [
       { id: 'village_free_cores', x: 22, y: 12, itemId: 'bind_core', quantity: 3 },
