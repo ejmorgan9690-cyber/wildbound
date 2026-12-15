@@ -1373,8 +1373,8 @@ export function renderOrganicGroundCanvas(
     ctx.restore();
   }
 
-  // 5. RUSTIC TIMBER BRIDGES (Painted planks + water cast shadow; OverworldScene overlays HD arched railings!)
-  for (let ty = 0; ty < map.height; ty++) {
+  // 5. RUSTIC TIMBER BRIDGES (Sunmeadow Village uses 2.5D Arched Stone Bridges directly over the water!)
+  if (map.id !== 'sunmeadow_village') for (let ty = 0; ty < map.height; ty++) {
     for (let tx = 0; tx < map.width; tx++) {
       if (getTile(tx, ty) !== TILES.BRIDGE) continue;
       const px = tx * S;
